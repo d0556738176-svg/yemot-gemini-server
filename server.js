@@ -3930,7 +3930,14 @@ async function videoPendingUpdate(fn) {
 // The caller's subtitle answer per video, kept in Yemot so a restart resumes
 // the job with the same choice.
 const VIDEO_OPTIONS = 'ivr2:/2/youtubejobs/video_options.json';
+// Owner, 29.11: "the paid backup engine has my permission" - for what a caller
+// asks for (audio and video, every extension), the backup engine is used at
+// once when the free download fails, with no key to press. The automatic
+// downloads of extension 11 stay on the free way only (they call the
+// download directly with consent=false). BRANCH2_PAID_AUTO=off restores the key.
+const paidAuto = () => String(process.env.BRANCH2_PAID_AUTO || 'on').toLowerCase() !== 'off';
 function startYouTubeVideoJob(video) {
+  if (paidAuto() && video && !video.paidConsent) video = { ...video, paidConsent: true };
   const id = String(video?.videoId || '');
   const existing = youtubeVideoJobs.get(id);
   if (existing && existing.status === 'running') return existing;
@@ -4014,6 +4021,7 @@ async function videoStartGate(v) {
       return { ask: 'redo', prompt: 'הסרטון הזה כבר שמור בתיקיית וידאו בלי כתובית. כדי להוסיף כתובית בעברית צריך להוריד אותו שוב. להורדה מחדש הקש 1, לביטול הקש 2.' };
     }
   } catch {}
+  if (paidAuto()) return null; // owner, 29.11: the backup engine goes ahead by itself
   const { directProbe } = await import('./youtube-direct.js');
   if (await directProbe(v.videoId, { mode: 'video', height: 720 })) return null;
   return { ask: 'paid', prompt: PAID_ASK };
@@ -4027,6 +4035,7 @@ function videoJobStatusText(id) {
 }
 
 function startYouTubePlaybackJob(video, opts = {}) {
+  if (paidAuto() && !opts.consentToFallback) opts = { ...opts, consentToFallback: true }; // owner, 29.11
   const key = String(video?.videoId || '').trim();
   const existing = youtubePlaybackJobs.get(key);
   if (existing && (existing.status === 'running')) return existing;
