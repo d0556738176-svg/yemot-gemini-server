@@ -615,7 +615,9 @@ async function downloadApifySource(id, output, signal, onProgress=()=>{}, consen
       // (a run already paid for, e.g. before a restart, is still finished).
       if (!consent && String(process.env.BRANCH2_PAID_NEEDS_CONSENT || 'on') !== 'off') {
         const receipt = await readCacheJson(apifyReceiptPath(id)).catch(() => null);
-        if (!receipt?.runId) throw Object.assign(new Error('free direct download failed; the paid engine needs the caller\'s consent'), { code: 'paid_needs_consent' });
+        // 29.11: when the free download failed because YouTube asks to confirm 'not a bot', the message says so (the news slows down instead of knocking again at once).
+        const botNote = /confirm you.?re not a bot|sign in to confirm/i.test(String(e?.message || '')) ? ' [Sign in to confirm you\'re not a bot]' : '';
+        if (!receipt?.runId) throw Object.assign(new Error('free direct download failed' + botNote + '; the paid engine needs the caller\'s consent'), { code: 'paid_needs_consent' });
       }
     }
   }

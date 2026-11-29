@@ -792,6 +792,7 @@ export async function workOnce(deps, now = Date.now()) {
     const lane = TOPICS[t].ownLane ? 'own' + t : !TOPICS[t].news || q.dub ? 'other' : q.durationSec && q.durationSec > LONG_SEC ? 'long' : 'short';
     if (lane === 'other') continue; // the shared lanes are filled below, folder by folder
     if (busy[lane]) continue;
+    if (botWait) continue; // 29.11: while YouTube asks 'not a bot', nothing knocks again (every try makes the block longer)
     busy[lane] = true; status.working[videoId] = { lane, topic: t, since: new Date().toISOString(), title: q.title?.slice(0, 80) };
     started.push(runOne(videoId, q, lane, deps).finally(() => { busy[lane] = false; delete status.working[videoId]; }));
   }
@@ -854,7 +855,13 @@ async function runOne(videoId, q, lane, deps) {
   } catch (e) {
     const msg = String(e?.message || e).slice(0, 200);
     note({ failed: videoId, topic: t, ch: q.ch, error: msg });
-    if (BOT.test(msg)) botPause();
+    if (BOT.test(msg)) {
+      // 29.11: YouTube blocking this server is not the video's fault: it waits for the pause to end, and never counts toward giving up (before, 8 such failures dropped a news item for good).
+      botPause();
+      log.warn?.('[NEWS11] not published: YouTube asks to confirm not a bot; waiting', { videoId, topic: t });
+      update(videoId, st => { const x = st.queue[videoId]; if (x) { x.wait = 'bot check'; x.nextAt = bot.until; } });
+      return;
+    }
     log.warn?.('[NEWS11] not published; tried again later', { videoId, topic: t, message: msg });
     if ((q.tries || 0) >= 8) update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'failed'; });
     else retryLater(videoId, Math.min(120, 5 * 2 ** Math.min(5, q.tries || 0)), 'failed: ' + msg.slice(0, 80));
