@@ -16,11 +16,16 @@ set -u
 STATUS=/var/lib/yemot-data/warp-status.json
 mkdir -p /var/lib/yemot-data
 status() { printf '{"state":"%s","at":"%s","detail":"%s"}\n' "$1" "$(date -u +%FT%TZ)" "$2" > "$STATUS"; logger -t yemot-warp "$1: $2"; }
-netstate() { { ip route show default; ip -6 route show default; ip rule show; } 2>/dev/null | md5sum; }
+netdump() { { echo "## v4 default"; ip route show default; echo "## v6 default"; ip -6 route show default; echo "## rules v4"; ip rule show; echo "## rules v6"; ip -6 rule show; echo "## links"; ip -o link show | awk -F': ' '{print $2}'; } 2>/dev/null; }
+netstate() { netdump | md5sum; }
 myip() { curl -4 -fsS -m 10 https://api.ipify.org 2>/dev/null; }
 [ -f /var/lib/yemot-data/warp-off ] && { status off "switched off by the owner"; exit 0; }
+# After a safety stop it never tries again by itself: only a new version of
+# this script (a fix) tries once more.
+ME=$(md5sum "$0" | cut -c1-12)
+if [ -f /var/lib/yemot-data/warp-stopped ] && [ "$(cat /var/lib/yemot-data/warp-stopped)" = "$ME" ]; then exit 0; fi
 
-before_net=$(netstate); before_ip=$(myip)
+netdump > /var/lib/yemot-data/warp-net-before.txt; before_net=$(netstate); before_ip=$(myip)
 
 # 1. The official client, once (unofficial ones are rate-limited by Cloudflare).
 if ! command -v warp-cli >/dev/null 2>&1; then
@@ -48,8 +53,11 @@ for i in $(seq 1 15); do $W status 2>/dev/null | grep -qi 'Connected' && break; 
 # 3. The server itself must be exactly as before.
 after_net=$(netstate); after_ip=$(myip)
 if [ "$before_net" != "$after_net" ] || { [ -n "$before_ip" ] && [ "$after_ip" != "$before_ip" ]; }; then
+  netdump > /var/lib/yemot-data/warp-net-after.txt
   $W disconnect >/dev/null 2>&1; systemctl disable --now warp-svc >/dev/null 2>&1
-  status failed "the server's own network changed - WARP stopped and switched off"
+  echo "$ME" > /var/lib/yemot-data/warp-stopped
+  d=$(diff /var/lib/yemot-data/warp-net-before.txt /var/lib/yemot-data/warp-net-after.txt | grep '^[<>]' | tr '"\\' "'/" | head -8 | tr '\n' ';')
+  status failed "the server's own network changed - WARP stopped and switched off. ip before=${before_ip:-?} after=${after_ip:-?}. diff: $d"
   exit 0
 fi
 
