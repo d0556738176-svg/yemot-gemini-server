@@ -16,7 +16,9 @@ set -u
 STATUS=/var/lib/yemot-data/warp-status.json
 mkdir -p /var/lib/yemot-data
 status() { printf '{"state":"%s","at":"%s","detail":"%s"}\n' "$1" "$(date -u +%FT%TZ)" "$2" > "$STATUS"; logger -t yemot-warp "$1: $2"; }
-netdump() { { echo "## v4 default"; ip route show default; echo "## v6 default"; ip -6 route show default; echo "## rules v4"; ip rule show; echo "## rules v6"; ip -6 rule show; echo "## links"; ip -o link show | awk -F': ' '{print $2}'; } 2>/dev/null; }
+# (29.11: an IPv6 route learned from the router carries a countdown -
+# "expires 1586sec" - that changes every second by itself; it is not a change.)
+netdump() { { echo "## v4 default"; ip route show default; echo "## v6 default"; ip -6 route show default; echo "## rules v4"; ip rule show; echo "## rules v6"; ip -6 rule show; echo "## links"; ip -o link show | awk -F': ' '{print $2}'; } 2>/dev/null | sed -E 's/ expires [0-9]+sec//'; }
 netstate() { netdump | md5sum; }
 myip() { curl -4 -fsS -m 10 https://api.ipify.org 2>/dev/null; }
 [ -f /var/lib/yemot-data/warp-off ] && { status off "switched off by the owner"; exit 0; }
