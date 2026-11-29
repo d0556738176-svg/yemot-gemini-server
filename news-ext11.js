@@ -122,7 +122,7 @@ export const NEWS_MARK = 'news11=yes';
 // files (owner, 27.11: the other topics keep every file until he deletes it).
 export const TOPICS = {
   '1': { title: 'חדשות מהערוצים המרכזיים', menuTitle: 'חדשות אונליין', dir: '/11/1/1', news: true, kind: 'lesson', index: INDEX, priority: 0, firstHours: 2, maxAgeDays: 7, everyMin: 2, channels: NEWS_CHANNELS },
-  '5': { title: 'חדשות שונות', dir: '/11/1/2', parent: '1', news: true, kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t5_index.json', priority: 0.5, firstHours: 2, maxAgeDays: 7, everyMin: 6, channels: OTHER_NEWS_CHANNELS },
+  '5': { title: 'חדשות שונות', dir: '/11/1/2', parent: '1', news: true, kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t5_index.json', priority: 0.5, firstHours: 2, maxAgeDays: 7, everyMin: 6, frozen: true, channels: OTHER_NEWS_CHANNELS },
   // Owner, 27.11: 11/2 in two parts - 11/2/1 the channels he chose,
   // 11/2/2 every Torah channel of LobbyTube.
   // Owner, 27.11: the chosen channels without a limit - every new lesson,
@@ -458,6 +458,8 @@ export async function pollOnce(deps, now = Date.now()) {
   const topics = deps.topics || Object.keys(TOPICS);
   for (const t of topics) {
     const topic = TOPICS[t];
+    // Owner, 29.11: the other news is frozen (kept as it is) until he asks to switch it on.
+    if (topic.frozen && !deps.unfreeze) continue;
     if (!deps.force && (st.topicPolled[t] || 0) > now - (topic.everyMin || 2) * 60000 + 20000) continue;
     st.topicPolled[t] = now;
     const firstRun = !st.topicStarted[t];
@@ -759,7 +761,7 @@ export function serverBusy(load = os.loadavg()[0], freeMB = os.freemem() / 10485
 export async function workOnce(deps, now = Date.now()) {
   const st = loadState(); st.queue ||= {}; st.seen ||= {};
   if (trimQueue(st)) saveState(st);
-  const due = Object.entries(st.queue).filter(([, q]) => (q.nextAt || 0) <= now)
+  const due = Object.entries(st.queue).filter(([, q]) => (q.nextAt || 0) <= now && !TOPICS[topicOf(q)].frozen)
     // 27.11 (owner: the news always up to date): the newest video first.
     // Before, the oldest went first, so a week-old backlog of a newly added
     // channel held back the fresh news for hours.

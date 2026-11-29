@@ -236,6 +236,7 @@ test('files of a channel taken out of a topic are removed once', async () => {
 
 test('an English channel is published in spoken Hebrew; an already-Hebrew one as it is', async () => {
   N._resetForTests();
+  N.TOPICS['5'].frozen = false; // switched on for this test only
   const io = fakeYemot();
   const st = N.loadState(); st.queue = { eeeeeeeeee1: { topic: '5', ch: 'united24', chTitle: 'UNITED24', dub: true, title: 'Report', published: new Date().toISOString(), tries: 0, nextAt: 0 } }; N.saveState(st);
   const mastered = [];
@@ -249,6 +250,15 @@ test('an English channel is published in spoken Hebrew; an already-Hebrew one as
   const idx = await io.readJson('ivr2:/2/youtubeaudio/news11_t5_index.json');
   assert.equal(idx.items.eeeeeeeeee1.title, 'Report - מתורגם לעברית');
   assert.ok(io.files.has('ivr2:/11/1/2/000.wav'));
+  N.TOPICS['5'].frozen = true;
+});
+
+test('other news (topic 5) is frozen: nothing of it is polled or downloaded', async () => {
+  N._resetForTests();
+  assert.equal(N.TOPICS['5'].frozen, true);
+  const st = N.loadState(); st.queue = { ffffffffff1: { topic: '5', ch: 'ihud', title: 'x', published: new Date().toISOString(), tries: 0, nextAt: 0 } }; N.saveState(st);
+  const r = await N.workOnce({ log: { info() {}, warn() {} }, busy: () => false, probe: async () => { throw new Error('must not run'); } });
+  assert.equal(r.count, 0);
 });
 
 test('LobbyTube topics: the shipped lists make 11/5 on, Torah joins 11/2, its news topic is left out', async () => {
