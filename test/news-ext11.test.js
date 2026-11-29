@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+process.env.NEWS11_ACTIVE = '1,5,2,T2,3,4,' + Array.from({ length: 60 }, (_, i) => 'L' + i).join(',');
 process.env.NEWS_STATE_DIR = mkdtempSync(path.join(os.tmpdir(), 'news-'));
 const N = await import('../news-ext11.js');
 const K = await import('../branch2-media-keys.js');

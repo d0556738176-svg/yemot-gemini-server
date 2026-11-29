@@ -6000,7 +6000,7 @@ if (String(process.env.NEWS11 || 'on').toLowerCase() !== 'off') setTimeout(()=>{
   const work=async()=>{ try { const N=await import('./news-ext11.js'); N.status.started ||= new Date().toISOString(); await N.workOnce(await newsDeps()); } catch(e) { console.warn('[NEWS11] work round skipped',{message:String(e?.message||e).slice(0,160)}); } };
   poll(); setInterval(poll, 2*60*1000).unref?.();
   // 28.11: each folder's list checked against the folder itself (start, then every 30 minutes).
-  const reconcile=async()=>{ try { const N=await import('./news-ext11.js'); const io=await newsIo(); for(const t of Object.keys(N.TOPICS)) await N.reconcileTopic(t, io).catch(e=>console.warn('[NEWS11] folder check skipped',{t,message:String(e?.message||e).slice(0,120)})); } catch {} };
+  const reconcile=async()=>{ try { const N=await import('./news-ext11.js'); const io=await newsIo(); for(const t of Object.keys(N.TOPICS).filter(t=>!N.topicOff(t))) await N.reconcileTopic(t, io).catch(e=>console.warn('[NEWS11] folder check skipped',{t,message:String(e?.message||e).slice(0,120)})); } catch {} };
   setTimeout(reconcile, 30*1000); setInterval(reconcile, 30*60*1000).unref?.(); setInterval(work, 20*1000).unref?.();
 }, 90*1000).unref?.();
 // 27.11 (owner): the channel lists of the LobbyTube topics, read in the
@@ -6385,14 +6385,14 @@ async function configureYemotStructure() {
         // Whatever /11 held before is kept once, so going back is one copy.
         const rio = await replayIo();
         const parents = N.menuTopics().filter(k => N.childTopics(k).length > 1);
-        const dirs = [N.NEWS_ROOT, ...parents.map(k => N.NEWS_ROOT + '/' + k), ...Object.keys(N.TOPICS).map(N.topicDir)];
+        const dirs = [N.NEWS_ROOT, ...parents.map(k => N.NEWS_ROOT + '/' + k), ...Object.keys(N.TOPICS).filter(k => !N.topicOff(k)).map(N.topicDir)];
         for (const d of dirs) {
           const before = await rio.getText('ivr2:' + d + '/ext.ini').catch(() => null);
           if (before && before.trim() && !before.includes(N.NEWS_MARK) && !(await rio.getText('ivr2:' + d + '/ext_before_news.ini').catch(() => null))) await rio.putText('ivr2:' + d + '/ext_before_news.ini', before).catch(() => {});
         }
         await io.saveSettings(N.NEWS_ROOT, N.menuIni(publicUrl));
         for (const k of parents) await io.saveSettings(N.NEWS_ROOT + '/' + k, N.partMenuIni(publicUrl, k));
-        for (const k of Object.keys(N.TOPICS)) {
+        for (const k of Object.keys(N.TOPICS).filter(k => !N.topicOff(k))) {
           await io.saveSettings(N.topicDir(k), N.playIni(publicUrl, N.topicDir(k), N.TOPICS[k].title));
           const idx = await N.readIndex(io, k).catch(() => ({}));
           for (let a = 1; a <= (idx.archives || 0); a++) { const d = N.archiveDir(k, a); await io.saveSettings(d, N.playIni(publicUrl, d, 'ארכיון ' + N.TOPICS[k].title + ' ' + a)); }

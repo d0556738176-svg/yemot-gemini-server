@@ -202,11 +202,16 @@ export function importLobby(data) {
 const STATE_FILE = path.join(STATE_DIR, 'state.json');
 
 export const file3 = n => String(n).padStart(3, '0');
+// Owner, 29.11: only 11/1 (main news, with the frozen other news) and 11/2 (the chosen channels)
+// work; every other topic is off: not polled, not downloaded, not on the menu, not set up.
+// Nothing is deleted - NEWS11_ACTIVE (comma list) switches topics back on.
+const ACTIVE_TOPICS = new Set(String(process.env.NEWS11_ACTIVE || '1,5,2').split(',').map(x => x.trim()).filter(Boolean));
+export const topicOff = t => !ACTIVE_TOPICS.has(String(t));
 export const topicDir = t => TOPICS[t]?.dir || NEWS_ROOT + '/' + t;
 export const archiveDir = (t, a) => topicDir(t) + '/' + a;
 // The topics on the first menu (11/1 holds two, 11/1/1 and 11/1/2).
-export const menuTopics = () => Object.keys(TOPICS).filter(k => !TOPICS[k].parent);
-export const childTopics = k => [k, ...Object.keys(TOPICS).filter(c => TOPICS[c].parent === k)];
+export const menuTopics = () => Object.keys(TOPICS).filter(k => !TOPICS[k].parent && !topicOff(k));
+export const childTopics = k => [k, ...Object.keys(TOPICS).filter(c => TOPICS[c].parent === k && !topicOff(c))];
 // "/11/2" -> { t: '2', a: 0 }; "/11/2/3" -> { t: '2', a: 3 }; "/11/1/2/4" -> { t: '5', a: 4 }.
 export function topicOfDir(dir) {
   const d = String(dir || '').replace(/\/+$/, '');
@@ -459,7 +464,7 @@ export async function pollOnce(deps, now = Date.now()) {
   for (const t of topics) {
     const topic = TOPICS[t];
     // Owner, 29.11: the other news is frozen (kept as it is) until he asks to switch it on.
-    if (topic.frozen && !deps.unfreeze) continue;
+    if (topicOff(t) || (topic.frozen && !deps.unfreeze)) continue;
     if (!deps.force && (st.topicPolled[t] || 0) > now - (topic.everyMin || 2) * 60000 + 20000) continue;
     st.topicPolled[t] = now;
     const firstRun = !st.topicStarted[t];
@@ -761,7 +766,7 @@ export function serverBusy(load = os.loadavg()[0], freeMB = os.freemem() / 10485
 export async function workOnce(deps, now = Date.now()) {
   const st = loadState(); st.queue ||= {}; st.seen ||= {};
   if (trimQueue(st)) saveState(st);
-  const due = Object.entries(st.queue).filter(([, q]) => (q.nextAt || 0) <= now && !TOPICS[topicOf(q)].frozen)
+  const due = Object.entries(st.queue).filter(([, q]) => (q.nextAt || 0) <= now && !TOPICS[topicOf(q)].frozen && !topicOff(topicOf(q)))
     // 27.11 (owner: the news always up to date): the newest video first.
     // Before, the oldest went first, so a week-old backlog of a newly added
     // channel held back the fresh news for hours.
