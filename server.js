@@ -5982,6 +5982,12 @@ async function newsDeps() {
     master:async(src,out,title,kind)=>p.preparePhoneAudio(src,out,{sampleRate:await p.phoneRate(),title,kind:kind==='song'?'song':'lesson'}),
     // A channel site's own video file (Yedid Nefesh), at most 2 GB.
     downloadUrl:async(url,out)=>{
+      // An HLS playlist (some official sites): taken by ffmpeg as one audio+video file.
+      if(/\.m3u8(\?|$)/i.test(new URL(url).pathname+new URL(url).search)){
+        const { spawn }=await import('node:child_process'); const ff=(await import('ffmpeg-static')).default;
+        await new Promise((ok,bad)=>{ const c=spawn(ff,['-y','-loglevel','error','-i',url,'-c','copy','-f','mp4',out],{stdio:['ignore','ignore','pipe']}); let e=''; c.stderr.on('data',d=>{e=(e+d).slice(-300);}); const t=setTimeout(()=>c.kill('SIGKILL'),30*60*1000); c.on('error',bad); c.on('close',code=>{clearTimeout(t); code===0?ok():bad(new Error('site playlist failed: '+e.trim()));}); });
+        return;
+      }
       const { createWriteStream }=await import('node:fs'); const { pipeline }=await import('node:stream/promises'); const { Readable }=await import('node:stream');
       const r=await fetch(url,{headers:{'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36'},signal:AbortSignal.timeout(30*60*1000)});
       if(!r.ok||!r.body) throw new Error('site file HTTP '+r.status);

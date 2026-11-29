@@ -18,6 +18,7 @@ import { promises as fs, readFileSync, writeFileSync, mkdirSync, renameSync } fr
 import os from 'node:os';
 import path from 'node:path';
 import { PLAY_KEYS } from './branch2-ext7.js';
+import { readSite } from './news-site-source.js';
 
 // id: the channel id when known (checked: 25.11); handle: resolved on the
 // server; query: found by YouTube's own channel search (checked in
@@ -28,11 +29,11 @@ import { PLAY_KEYS } from './branch2-ext7.js';
 // dub: the channel speaks English; each video is turned into spoken Hebrew.
 const q = (key, title, query, names, extra = {}) => ({ key, title, query, names, ...extra });
 export const NEWS_CHANNELS = [
-  { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat' },
+  { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat', site: { rss: 'https://www.kikar.co.il/feed' } },
   { key: '14', title: 'עכשיו 14', id: 'UCKEImtWikw9usC1pl_9m1nQ', handle: 'c14news' },
   q('arutz7', 'ערוץ 7', 'ערוץ 7 חדשות', ['ערוץ 7', 'Arutz Sheva', 'Arutz 7']),
   { key: '12', title: 'חדשות 12', handle: 'israelnews' },
-  { key: 'i24', title: 'i24NEWS בעברית', id: 'UCisowXt5wZkp2sR3rFh9lnQ' },
+  { key: 'i24', title: 'i24NEWS בעברית', id: 'UCisowXt5wZkp2sR3rFh9lnQ', site: { rss: 'https://www.i24news.tv/he/rss' } },
   { key: 'kan', title: 'כאן חדשות', id: 'UC_HwfTAcjBESKZRJq6BTCpg', handle: 'KAN11NEWS' },
   { key: '13', title: 'חדשות 13', id: 'UCvQmPpU20hw1Trss_CVwaew' },
   q('ch16', 'ערוץ 16', 'ערוץ 16', ['ערוץ 16', 'Channel 16', 'ch16']),
@@ -492,6 +493,19 @@ export async function pollOnce(deps, now = Date.now()) {
           }
           row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = posts.length ? 'post ' + posts[0] : null;
           continue;
+        }
+        // Owner, 29.11: a channel with an official site is read from the site first
+        // (its own video file); YouTube only when the site cannot be read.
+        if (ch.site) {
+          try {
+            const got = await readSite(ch, st, deps, now);
+            got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
+            row.site = { ok: true, at: new Date(now).toISOString(), posts: got.posts, videos: got.items.length };
+            row.lastOk = row.site.at; row.error = null;
+            if (got.items.length) row.latest = got.items[0].title;
+            st.chStarted ||= {}; st.chStarted[chMark] = row.site.at;
+            continue;
+          } catch (e) { row.site = { ok: false, at: new Date(now).toISOString(), error: String(e?.message || e).slice(0, 100) }; }
         }
         const ids = await channelIds(ch, st, row, deps, now);
         row.ids = ids;
