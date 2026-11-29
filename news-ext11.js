@@ -19,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { PLAY_KEYS } from './branch2-ext7.js';
 import { readSite } from './news-site-source.js';
+import { readDrive, readHamenagen } from './music-sources.js';
 
 // id: the channel id when known (checked: 25.11); handle: resolved on the
 // server; query: found by YouTube's own channel search (checked in
@@ -103,6 +104,14 @@ export const MUSIC_CHANNELS = [
   { key: 'dadya', title: 'איציק דדיה', query: 'איציק דדיה' },
   { key: 'ziongolan', title: 'ציון גולן', query: 'ציון גולן' },
 ];
+// Owner, 29.11: 11/3 is "music updates" - every new song of the public Google
+// Drive folder of new singles (its own mp3 files, no YouTube) and of
+// hamenagen.net's new songs (their YouTube video). Drive first, so a song
+// found there is not taken again from hamenagen.
+export const MUSIC_UPDATE_CHANNELS = [
+  { key: 'gdrive_singles', title: 'סינגלים חדשים', type: 'gdrive', folder: '1rSmPFwZcFsobxBuS4aT1_ysYtiVnvBiG', firstPerChannel: 10, maxAgeDays: 30 },
+  { key: 'hamenagen', title: 'המנגן', type: 'hamenagen', rss: 'https://hamenagen.net/category/music-news/feed/', firstPerChannel: 10, maxAgeDays: 14 },
+];
 export const TECH_CHANNELS = [
   // 27.11: Y4PC has no findable YouTube channel any more (the search gave an
   // unrelated English one), so it is left out.
@@ -133,7 +142,8 @@ export const TOPICS = {
   // 26.11: singers upload seldom, so a 14-day limit left most of them empty;
   // the newest songs of each are taken even if months old (firstKey: their
   // first round is made again once with the new limit).
-  '3': { title: 'מוזיקה', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_t3_index.json', priority: 2, firstPerChannel: 3, maxAgeDays: 365, firstKey: 'v2', everyMin: 15, channels: MUSIC_CHANNELS },
+  // 29.11 (owner): 11/3 = music updates (see MUSIC_UPDATE_CHANNELS).
+  '3': { title: 'עדכוני מוזיקה', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_t3_index.json', priority: 1.5, firstPerChannel: 10, maxAgeDays: 30, firstKey: 'v3', everyMin: 10, channels: MUSIC_UPDATE_CHANNELS },
   '4': { title: 'טכנולוגיה', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t4_index.json', priority: 2, firstPerChannel: 2, maxAgeDays: 14, everyMin: 15, channels: TECH_CHANNELS },
 };
 const STATE_DIR = process.env.NEWS_STATE_DIR || path.join(os.homedir(), 'yemot-news');
@@ -147,8 +157,10 @@ const STATE_DIR = process.env.NEWS_STATE_DIR || path.join(os.homedir(), 'yemot-n
 // spread over hours), a channel's first round takes only its newest video
 // of the last 3 days, and each topic gets at most LOBBY_PER_DAY files a day.
 export const LOBBY_FILE = path.join(STATE_DIR, 'lobby.json');
-export const LOBBY_SKIP = ['חדשות ואקטואליה'];
-const LOBBY_JOIN = { 'שיעורי תורה': 'T2', 'מוזיקה': '3', "טכנולוגיה וגאדג'טים": '4' };
+// 29.11: LobbyTube's music is left out too (11/3 is now the music updates);
+// skipping it keeps every other LobbyTube folder number as it was.
+export const LOBBY_SKIP = ['חדשות ואקטואליה', 'מוזיקה'];
+const LOBBY_JOIN = { 'שיעורי תורה': 'T2', "טכנולוגיה וגאדג'טים": '4' };
 const LOBBY_SONGS = ['מוזיקה', 'חדשות מוזיקה'];
 export const LOBBY_PER_DAY = Number(process.env.LOBBY_PER_DAY || 15);
 const LOBBY_SLICE = Number(process.env.LOBBY_SLICE || 15);
@@ -206,7 +218,7 @@ export const file3 = n => String(n).padStart(3, '0');
 // Owner, 29.11: only 11/1 (main news, with the frozen other news) and 11/2 (the chosen channels)
 // work; every other topic is off: not polled, not downloaded, not on the menu, not set up.
 // Nothing is deleted - NEWS11_ACTIVE (comma list) switches topics back on.
-const ACTIVE_TOPICS = new Set(String(process.env.NEWS11_ACTIVE || '1,5,2').split(',').map(x => x.trim()).filter(Boolean));
+const ACTIVE_TOPICS = new Set(String(process.env.NEWS11_ACTIVE || '1,5,2,3').split(',').map(x => x.trim()).filter(Boolean));
 export const topicOff = t => !ACTIVE_TOPICS.has(String(t));
 export const topicDir = t => TOPICS[t]?.dir || NEWS_ROOT + '/' + t;
 export const archiveDir = (t, a) => topicDir(t) + '/' + a;
@@ -477,6 +489,14 @@ export async function pollOnce(deps, now = Date.now()) {
       st.chStarted ||= {};
       const chFirst = ch.lobby ? !st.chStarted[chMark] : firstRun || ((st.topicStarted[t] && !st.chStarted[chMark] && (topic.firstKey || ch.names)) ? 'again' : false);
       try {
+        // 29.11: the music updates of 11/3 (Drive folder, hamenagen.net).
+        if (ch.type === 'gdrive' || ch.type === 'hamenagen') {
+          const got = ch.type === 'gdrive' ? await readDrive(ch, st, deps, now) : await readHamenagen(ch, st, deps, now);
+          got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
+          row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = got.items[0]?.title || null;
+          st.chStarted[chMark] = row.lastOk;
+          continue;
+        }
         if (ch.type === 'chatfree') {
           const sm = await deps.fetch(ch.base + '/sitemap.xml', { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
           if (!sm.ok) throw new Error('site list HTTP ' + sm.status);

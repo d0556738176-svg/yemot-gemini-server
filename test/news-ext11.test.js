@@ -163,7 +163,7 @@ test('topics: each topic files into its own extension and its own index', async 
   const site = await N.lookupNews('/11/2/1', '001', io);
   assert.equal(site.videoId, null); assert.match(site.url, /objectstorage/);
   assert.deepEqual(N.topicOfDir('/11/3/2'), { t: '3', a: 2 }); assert.equal(N.topicOfDir('/11/97'), null);
-  assert.match(io.ini.get('/11/3'), /title=מוזיקה/);
+  assert.match(io.ini.get('/11/3'), /title=עדכוני מוזיקה/);
 });
 
 test('channel site: post list and a post page with its video file', () => {
@@ -209,6 +209,10 @@ test('channel search never takes an automatic Topic channel and prefers the sing
 
 test('a topic whose first round is made again looks once more at songs it skipped as old', async () => {
   N._resetForTests();
+  // (29.11: 11/3 is now the music updates; the mechanism is checked on a topic of YouTube singers.)
+  const saved = { ...N.TOPICS['3'] };
+  Object.assign(N.TOPICS['3'], { channels: N.MUSIC_CHANNELS, maxAgeDays: 365, firstKey: 'v2', firstPerChannel: 3 });
+  try {
   const now = Date.parse('2026-11-26T10:00:00Z');
   const st0 = N.loadState();
   st0.topicStarted = { '3': '2026-11-25T20:00:00Z' }; st0.seen = { bbbbbbbbbb1: 'old', bbbbbbbbbb2: 'old' }; st0.queue = {};
@@ -222,6 +226,30 @@ test('a topic whose first round is made again looks once more at songs it skippe
   delete st.queue.bbbbbbbbbb1; st.seen.bbbbbbbbbb1 = 'old'; N.saveState(st);
   await N.pollOnce({ fetch, topics: ['3'], force: true, searchesPerRound: 100, searchGapMs: 0 }, now + 3600e3);
   assert.ok(!N.loadState().queue.bbbbbbbbbb1);
+  } finally { N.TOPICS['3'] = saved; }
+});
+
+test('11/3 music updates: new Drive singles come as their own files, hamenagen posts as their YouTube video, no song twice', async () => {
+  N._resetForTests();
+  const now = Date.parse('2026-11-29T17:00:00Z');
+  const entry = (id, name, date) => `<div class="flip-entry" id="entry-${id}"><a href="https://drive.google.com/file/d/${id}/view"><div class="flip-entry-title">${name}</div></a></div><div class="flip-entry-last-modified"><div>${date}</div></div>`;
+  const drive = entry('1RzAqUF51xLNnm_93slsiqMt9XksnJ3X7', 'אברהם פריד &amp; ארי שטרן - Be Happy.mp3', 'Nov 26') + entry('1amrVJR4BYGJs0a71wRotbQs-_JAGAu2H', 'אברהם יצחק - שחרר.mp3', 'Nov 23');
+  const rss = '<rss><channel>' + [['https://hamenagen.net/a/', 'אברהם פריד וארי שטרן | Be Happy | צפו'], ['https://hamenagen.net/b/', 'להקת זושא בסינגל | ניסים | צפו']].map(([l, t]) => `<item><title>${t}</title><link>${l}</link><pubDate>Sun, 29 Nov 2026 09:36:02 +0000</pubDate></item>`).join('') + '</channel></rss>';
+  const fetch = async u => {
+    u = String(u);
+    if (u.includes('embeddedfolderview')) return { ok: true, text: async () => drive };
+    if (u.includes('/feed/')) return { ok: true, text: async () => rss };
+    if (u === 'https://hamenagen.net/b/') return { ok: true, text: async () => '<img src="/up/HWEc26YGG4s-maxresdefault.jpg">' };
+    if (u === 'https://hamenagen.net/a/') throw new Error('must not be read: the song came from Drive');
+    return { ok: false, status: 404, text: async () => '' };
+  };
+  await N.pollOnce({ fetch, topics: ['3'], force: true, searchesPerRound: 100, searchGapMs: 0 }, now);
+  const q = N.loadState().queue;
+  assert.equal(q['gd:1RzAqUF51xLNnm_93slsiqMt9XksnJ3X7']?.src, 'url');
+  assert.match(q['gd:1RzAqUF51xLNnm_93slsiqMt9XksnJ3X7'].url, /drive\.usercontent\.google\.com/);
+  assert.ok(q['gd:1amrVJR4BYGJs0a71wRotbQs-_JAGAu2H']);
+  assert.equal(q.HWEc26YGG4s?.src, 'yt');
+  assert.equal(q.HWEc26YGG4s.topic, '3');
 });
 
 test('files of a channel taken out of a topic are removed once', async () => {

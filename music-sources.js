@@ -1,0 +1,96 @@
+// Owner, 29.11: extension 11/3 "music updates" - every new song from
+//  (1) the public Google Drive folder of new singles ("סינגלים וקליפים"):
+//      its own mp3 files, downloaded straight from Drive (no YouTube at all);
+//  (2) hamenagen.net "שירים חדשים" (its public RSS list): each post's
+//      YouTube video, taken through the usual YouTube way (yt-route.js).
+// A song that came from the Drive folder is not taken a second time from
+// hamenagen (same singer and song in the post title).
+import { parseRss } from './news-site-source.js';
+
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36';
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const unent = s => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+
+// Drive's "Last modified" column: "12:30 PM" (today), "Nov 26" (this year)
+// or "Nov 26, 2025". Returns an ISO time (noon UTC for a day).
+export function driveDate(text, now = Date.now()) {
+  const t = String(text || '').trim();
+  if (/^\d{1,2}:\d{2}/.test(t)) return new Date(now).toISOString();
+  const m = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})(?:,\s*(\d{4}))?$/.exec(t);
+  if (!m || MONTHS[m[1].toLowerCase()] == null) return null;
+  const year = m[3] ? Number(m[3]) : new Date(now).getUTCFullYear();
+  let d = Date.UTC(year, MONTHS[m[1].toLowerCase()], Number(m[2]), 12);
+  if (!m[3] && d > now + 36 * 3600e3) d = Date.UTC(year - 1, MONTHS[m[1].toLowerCase()], Number(m[2]), 12);
+  return new Date(d).toISOString();
+}
+
+// The folder's public listing page -> [{ id, name, title, ext, published }],
+// newest first; an mp3 wins over a clip (mp4) of the same song.
+export function parseDriveFolder(html, now = Date.now()) {
+  const out = new Map();
+  const re = /id="entry-([A-Za-z0-9_-]{20,})"[\s\S]*?class="flip-entry-title">([^<]+)<[\s\S]*?class="flip-entry-last-modified"><div>([^<]*)</g;
+  for (const m of String(html || '').matchAll(re)) {
+    const name = unent(m[2]);
+    const ext = (/\.([A-Za-z0-9]{2,4})$/.exec(name) || [])[1]?.toLowerCase();
+    if (!['mp3', 'm4a', 'wav', 'mp4'].includes(ext)) continue; // folders and other files
+    const title = name.replace(/\.[A-Za-z0-9]{2,4}$/, '').trim();
+    const have = out.get(title);
+    if (have && have.ext !== 'mp4') continue;
+    if (have && ext === 'mp4') continue;
+    out.set(title, { id: m[1], name, title, ext, published: driveDate(m[3], now) });
+  }
+  return [...out.values()].filter(x => x.published).sort((a, b) => Date.parse(b.published) - Date.parse(a.published) || a.title.localeCompare(b.title));
+}
+export const driveFileUrl = id => 'https://drive.usercontent.google.com/download?id=' + encodeURIComponent(id) + '&export=download&confirm=t';
+
+// The YouTube video of a hamenagen post (embed, watch link or its picture).
+export function youtubeIdIn(html) {
+  const s = String(html || '').replace(/\\\//g, '/');
+  const m = /(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|shorts\/|v\/)|youtu\.be\/|ytimg\.com\/vi(?:_webp)?\/)([A-Za-z0-9_-]{11})/.exec(s)
+    || /["'\/]([A-Za-z0-9_-]{11})-maxresdefault/.exec(s)
+    || /data-(?:video-?id|yt-?id|youtube-?id)=["']([A-Za-z0-9_-]{11})["']/i.exec(s);
+  return m ? m[1] : null;
+}
+
+const norm = s => String(s || '').toLowerCase().replace(/[֑-ׇ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// "Singer & Other - Song" (a Drive file) is in a post title?
+export function sameSong(driveTitle, postTitle) {
+  const [artist, ...rest] = String(driveTitle || '').split(' - ');
+  const song = norm(rest.join(' - ')), who = norm(artist).split(' ')[0] || '';
+  const p = norm(postTitle);
+  return song.length >= 2 && who.length >= 2 && p.includes(song) && p.includes(who);
+}
+
+// One round of the Drive folder: {posts, items:[{id,title,published,url,channel}]}
+export async function readDrive(ch, st, deps, now) {
+  const r = await deps.fetch('https://drive.google.com/embeddedfolderview?id=' + encodeURIComponent(ch.folder), { headers: { 'user-agent': UA, 'accept-language': 'en-US' }, signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error('drive folder HTTP ' + r.status);
+  const files = parseDriveFolder(await r.text(), now);
+  if (!files.length) throw new Error('drive folder: no files read');
+  st.driveTitles = files.slice(0, 400).map(f => f.title);
+  return { posts: files.length, items: files.map(f => ({ id: 'gd:' + f.id, title: f.title, published: f.published, url: driveFileUrl(f.id), channel: ch.title })) };
+}
+
+// One round of hamenagen's new songs: the YouTube video of each new post.
+export async function readHamenagen(ch, st, deps, now, { maxPages = 10 } = {}) {
+  const r = await deps.fetch(ch.rss, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error('hamenagen list HTTP ' + r.status);
+  const posts = parseRss(await r.text()).sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
+  const items = []; let pages = 0;
+  st.hmPosts ||= {};
+  for (const p of posts) {
+    const key = 'hm:' + p.link;
+    if (st.hmPosts[key]) { if (st.hmPosts[key] !== 'none' && st.hmPosts[key] !== 'drive') items.push({ id: st.hmPosts[key], title: p.title, published: p.published, channel: ch.title }); continue; }
+    if ((st.driveTitles || []).some(t => sameSong(t, p.title))) { st.hmPosts[key] = 'drive'; continue; }
+    if (pages++ >= maxPages) break;
+    let page;
+    try { page = await deps.fetch(p.link, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) }); } catch { continue; }
+    if (!page.ok) continue;
+    const vid = youtubeIdIn(await page.text());
+    st.hmPosts[key] = vid || 'none';
+    if (vid) items.push({ id: vid, title: p.title, published: p.published, channel: ch.title });
+  }
+  // keep the memory small
+  const keys = Object.keys(st.hmPosts); if (keys.length > 600) for (const k of keys.slice(0, keys.length - 600)) delete st.hmPosts[k];
+  return { posts: posts.length, items };
+}
