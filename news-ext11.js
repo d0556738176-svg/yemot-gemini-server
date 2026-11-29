@@ -806,7 +806,7 @@ export async function workOnce(deps, now = Date.now()) {
     const lane = TOPICS[t].ownLane ? 'own' + t : !TOPICS[t].news || q.dub ? 'other' : q.durationSec && q.durationSec > LONG_SEC ? 'long' : 'short';
     if (lane === 'other') continue; // the shared lanes are filled below, folder by folder
     if (busy[lane]) continue;
-    if (botWait) continue; // 29.11: while YouTube asks 'not a bot', nothing knocks again (every try makes the block longer)
+    if (botWait && q.src !== 'url') continue; // 29.11 (a video from the channel's own site does not knock on YouTube, so it never waits): while YouTube asks 'not a bot', nothing knocks again (every try makes the block longer)
     busy[lane] = true; status.working[videoId] = { lane, topic: t, since: new Date().toISOString(), title: q.title?.slice(0, 80) };
     started.push(runOne(videoId, q, lane, deps).finally(() => { busy[lane] = false; delete status.working[videoId]; }));
   }
