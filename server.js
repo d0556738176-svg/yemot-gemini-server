@@ -4648,6 +4648,8 @@ async function youtubeCallHandler(call) {
       // 27.11 (owner): 11/1 holds two parts (1 main channels, 2 other channels);
       // its own folder asks which (news_parent=1).
       const parentPart=String(call?.values?.news_parent ?? call?.req?.query?.news_parent ?? '').trim();
+      // 29.11: 11/1 holds only the main news now - straight in, no question.
+      if(parentPart&&N.TOPICS[parentPart]&&N.childTopics(parentPart).length===1) return call.go_to_folder(N.topicDir(parentPart));
       const isPart=!!(parentPart&&N.TOPICS[parentPart]&&N.childTopics(parentPart).length>1);
       const list=isPart?N.childTopics(parentPart):N.menuTopics();
       // 27.11: the LobbyTube topics are folders 11/5 and on: the number of

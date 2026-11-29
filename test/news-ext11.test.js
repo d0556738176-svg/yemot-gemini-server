@@ -278,7 +278,7 @@ test('an English channel is published in spoken Hebrew; an already-Hebrew one as
   assert.deepEqual(mastered, ['dub.flac']);
   const idx = await io.readJson('ivr2:/2/youtubeaudio/news11_t5_index.json');
   assert.equal(idx.items.eeeeeeeeee1.title, 'Report - מתורגם לעברית');
-  assert.ok(io.files.has('ivr2:/11/1/2/000.wav'));
+  assert.ok(io.files.has('ivr2:/11/5/000.wav')); // 29.11: other news is 11/5
   N.TOPICS['5'].frozen = true;
 });
 
@@ -293,7 +293,8 @@ test('other news (topic 5) is frozen: nothing of it is polled or downloaded', as
 test('LobbyTube topics: the shipped lists make 11/5 on, Torah joins 11/2, its news topic is left out', async () => {
   const N = await import('../news-ext11.js');
   const byTitle = t => Object.keys(N.TOPICS).find(k => N.TOPICS[k].title === t);
-  assert.equal(N.topicDir(byTitle('חדשות מוזיקה')), '/11/5');
+  // 29.11: 11/5 is the other news; LobbyTube's music news is left out, every other folder number stays.
+  assert.ok(!byTitle('חדשות מוזיקה')); assert.equal(N.topicDir('5'), '/11/5');
   assert.equal(N.topicDir(byTitle('כללי')), '/11/36');
   assert.ok(N.TOPICS.T2.channels.some(c => c.lobby) && N.TOPICS['2'].channels.some(c => c.key === 'yedid') && !N.TOPICS['2'].channels.some(c => c.lobby));
   assert.equal(N.topicDir('T2'), '/11/2/2');
@@ -322,10 +323,10 @@ test('channels moved from 11/1/1 to 11/1/2 take their files, once', async () => 
   await io.writeJson('ivr2:/2/youtubeaudio/news11_t5_index.json', { next: 7, items: {} });
   const st = { queue: { q000000000c: { topic: '1', ch: 'ch24' } } };
   assert.equal(await N.moveChannelFiles(io, st), 1);
-  assert.equal(io.files.get('ivr2:/11/1/2/007.wav'), 'a');
+  assert.equal(io.files.get('ivr2:/11/5/007.wav'), 'a');
   assert.ok(io.files.has('ivr2:/11/1/1/001.wav'));
   assert.equal(st.queue.q000000000c.topic, '5');
-  assert.equal((await N.lookupNews('/11/1/2', '007', io)).videoId, 'r000000000a');
+  assert.equal((await N.lookupNews('/11/5', '007', io)).videoId, 'r000000000a');
   assert.equal(await N.moveChannelFiles(io, st), 0);
 });
 
@@ -408,4 +409,21 @@ test('a folder with files its list does not know: numbering goes above them, not
   assert.ok(io.files.has('ivr2:' + dir + '/266.wav'), 'nothing deleted');
   const e = await N.publishNews('newvideo123', '/tmp/x.wav', { title: 'newest', topic: '1' }, io);
   assert.equal(e.file, '267', 'the newest plays first');
+});
+
+test('29.11: other news moves from 11/1/2 to 11/5 with its files, what sat in 11/5 is put aside; fresh start empties the queue once', async () => {
+  N._resetForTests();
+  const io = fakeYemot();
+  io.list = async d => [...io.files.keys()].filter(k => k.startsWith(d + '/') && !k.slice(d.length + 1).includes('/')).map(k => k.slice(d.length + 1));
+  io.files.set('ivr2:/11/1/2/000.wav', 'n0'); io.files.set('ivr2:/11/1/2/001.wav', 'n1'); io.files.set('ivr2:/11/5/000.wav', 'lobbymusic');
+  await io.writeJson('ivr2:/2/youtubeaudio/news11_t5_index.json', { next: 2, items: { a0000000000: { dir: '/11/1/2', file: '000' } } });
+  assert.equal(await N.moveTopicFolder(io, '5', '/11/1/2', 'x'), 2);
+  assert.equal(io.files.get('ivr2:/11/5/000.wav'), 'n0');
+  assert.equal(io.files.get('ivr2:/11/5_old/000.wav'), 'lobbymusic');
+  assert.equal((await N.lookupNews('/11/5', '000', io)).videoId, 'a0000000000');
+  assert.equal(await N.moveTopicFolder(io, '5', '/11/1/2', 'x'), 0);
+  const st = { queue: { q1: {}, q2: {} }, seen: {} };
+  assert.equal(N.freshStart(st, Date.parse('2026-11-29T18:00:00Z')), 2);
+  assert.deepEqual(st.queue, {}); assert.equal(st.seen.q1, 'reset');
+  assert.equal(N.freshStart(st, Date.now()), 0);
 });

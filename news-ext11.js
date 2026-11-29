@@ -132,7 +132,9 @@ export const NEWS_MARK = 'news11=yes';
 // files (owner, 27.11: the other topics keep every file until he deletes it).
 export const TOPICS = {
   '1': { title: 'חדשות מהערוצים המרכזיים', menuTitle: 'חדשות אונליין', dir: '/11/1/1', news: true, kind: 'lesson', index: INDEX, priority: 0, firstHours: 2, maxAgeDays: 7, everyMin: 2, channels: NEWS_CHANNELS },
-  '5': { title: 'חדשות שונות', dir: '/11/1/2', parent: '1', news: true, kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t5_index.json', priority: 0.5, firstHours: 2, maxAgeDays: 7, everyMin: 6, frozen: true, channels: OTHER_NEWS_CHANNELS },
+  // 29.11 (owner, chat): the other news is extension 11/5 (its files moved
+  // there from 11/1/2), frozen: not polled and not downloaded until he asks.
+  '5': { title: 'חדשות שונות', dir: '/11/5', menuTitle: 'חדשות שונות', news: true, kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t5_index.json', priority: 0.5, firstHours: 2, maxAgeDays: 7, everyMin: 6, frozen: true, channels: OTHER_NEWS_CHANNELS },
   // Owner, 27.11: 11/2 in two parts - 11/2/1 the channels he chose,
   // 11/2/2 every Torah channel of LobbyTube.
   // Owner, 27.11: the chosen channels without a limit - every new lesson,
@@ -159,7 +161,7 @@ const STATE_DIR = process.env.NEWS_STATE_DIR || path.join(os.homedir(), 'yemot-n
 export const LOBBY_FILE = path.join(STATE_DIR, 'lobby.json');
 // 29.11: LobbyTube's music is left out too (11/3 is now the music updates);
 // skipping it keeps every other LobbyTube folder number as it was.
-export const LOBBY_SKIP = ['חדשות ואקטואליה', 'מוזיקה'];
+export const LOBBY_SKIP = ['חדשות ואקטואליה', 'מוזיקה', 'חדשות מוזיקה'];
 const LOBBY_JOIN = { 'שיעורי תורה': 'T2', "טכנולוגיה וגאדג'טים": '4' };
 const LOBBY_SONGS = ['מוזיקה', 'חדשות מוזיקה'];
 export const LOBBY_PER_DAY = Number(process.env.LOBBY_PER_DAY || 15);
@@ -169,11 +171,15 @@ export function applyLobby(data) {
   // A topic keeps its folder once it has one (found by its name); a new one
   // takes the next free folder.
   let folder = Math.max(4, ...Object.values(TOPICS).filter(x => x.lobby).map(x => Number(x.dir.split('/')[2]) || 0)) + 1, added = 0;
+  // 29.11: a folder of a fixed topic (11/5 = other news) is never taken.
+  const fixedFolders = new Set(Object.values(TOPICS).filter(x => !x.lobby).map(x => Number(String(x.dir || '').split('/')[2]) || 0));
+  const nextFree = () => { while (fixedFolders.has(folder)) folder++; return folder; };
   for (const name of data?.order || Object.keys(cats)) {
     if (LOBBY_SKIP.includes(name) || !Array.isArray(cats[name])) continue;
     const ids = [...new Set(cats[name].filter(id => /^UC[A-Za-z0-9_-]{22}$/.test(id)))];
     let t = LOBBY_JOIN[name] || Object.keys(TOPICS).find(k => TOPICS[k].lobby && TOPICS[k].title === name);
     if (!t) {
+      nextFree();
       t = 'L' + folder;
       TOPICS[t] ||= { title: name, dir: NEWS_ROOT + '/' + folder, lobby: true, kind: LOBBY_SONGS.includes(name) ? 'song' : 'lesson',
         index: 'ivr2:/2/youtubeaudio/news11_' + t + '_index.json', priority: 3, maxAgeDays: 3, everyMin: 30, perDay: LOBBY_PER_DAY, channels: [] };
@@ -370,6 +376,8 @@ function consider(st, t, topic, ch, it, now, firstRun, rank) {
   // as too old or before the start is looked at once more.
   if (firstRun === 'again' && (st.seen[it.id] === 'old' || st.seen[it.id] === 'before-start')) delete st.seen[it.id];
   if (st.seen[it.id] || st.queue[it.id]) return;
+  // 29.11: only what is published after the fresh start.
+  if (st.fresh?.at && it.published && Date.parse(it.published) < Date.parse(st.fresh.at)) { st.seen[it.id] = 'before-fresh'; return; }
   const age = now - (Date.parse(it.published) || now);
   if (firstRun && topic.firstHours && age > topic.firstHours * 3600e3) { st.seen[it.id] = 'before-start'; return; }
   const perChannel = ch.firstPerChannel ?? topic.firstPerChannel;
@@ -397,6 +405,43 @@ export function moveNewsToMainPart(io, t = '1', oldDir = NEWS_DIR) {
     note({ movedToMainPart: moved, topic: t });
     return moved;
   });
+}
+// Owner, 29.11 (chat): a topic whose folder changed takes all its files with
+// it (same numbers), once. Whatever already sat in the new folder (the old
+// LobbyTube "music news" file in 11/5) is put aside in <folder>_old first,
+// never deleted.
+export function moveTopicFolder(io, t, fromDir, id) {
+  return serial(async () => {
+    const idx = await readIndex(io, t);
+    if ((idx.moves || []).includes(id) || !io.list) return 0;
+    const toDir = topicDir(t);
+    const from = await io.list('ivr2:' + fromDir);
+    if (!from) return 0; // not read: tried again at the next start
+    const there = (await io.list('ivr2:' + toDir)) || [];
+    for (const n of there.filter(n => /^\d{3}\.wav$/i.test(n))) await io.move('ivr2:' + toDir + '/' + n, 'ivr2:' + toDir + '_old/' + n).catch(() => {});
+    let moved = 0;
+    for (const n of from.filter(n => /^\d{3}\.wav$/i.test(n))) {
+      try { await io.move('ivr2:' + fromDir + '/' + n, 'ivr2:' + toDir + '/' + n); moved++; } catch {}
+    }
+    for (const e of Object.values(idx.items || {})) if (e.dir === fromDir) e.dir = toDir;
+    idx.moves = [...(idx.moves || []), id];
+    await io.writeJson(indexOf(t), idx); rememberIndex(t, idx);
+    note({ topicFolderMoved: t, from: fromDir, to: toDir, moved, setAside: there.length });
+    return moved;
+  });
+}
+// Owner, 29.11 (chat): "delete everything waiting to download and start
+// again from now": the queue is emptied once, and from then on only what
+// is published after that moment is taken.
+export const FRESH_START_ID = 'fresh-29.11';
+export function freshStart(st, now) {
+  if (st.fresh?.id === FRESH_START_ID) return 0;
+  const n = Object.keys(st.queue || {}).length;
+  for (const id of Object.keys(st.queue || {})) st.seen[id] = 'reset';
+  st.queue = {};
+  st.fresh = { id: FRESH_START_ID, at: new Date(now).toISOString(), dropped: n };
+  note({ freshStart: n });
+  return n;
 }
 // Owner, 27.11: channels moved from one news part to the other take their
 // files with them (the next free numbers there), once per move.
@@ -468,8 +513,9 @@ function channelsThisRound(t, topic, st) {
 export async function pollOnce(deps, now = Date.now()) {
   const st = loadState();
   searchBudget.left = deps.searchesPerRound ?? 6;
-  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); }
+  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
   st.seen ||= {}; st.queue ||= {}; st.ids ||= {}; st.topicStarted ||= {}; st.topicPolled ||= {};
+  if (!process.env.NODE_TEST_CONTEXT || deps.freshStart) freshStart(st, now);
   if (!st.started) st.started = new Date(now).toISOString();
   // The news ran alone before topics existed: its first round was then.
   if (!st.topicStarted['1'] && Object.keys(st.seen).length) st.topicStarted['1'] = st.started;
