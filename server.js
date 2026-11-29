@@ -5183,11 +5183,15 @@ async function callHandler(call) {
       const withHistory=typeof brainBranch==='function'&&!!brainBranch()&&callerPhone!=='לא מזוהה';
       // 28.11 (owner): in extension 12, 4 = hear the answers to his requests.
       const isOwner12=!!callPersona.getStore()?.owner;
-      const choice=String(await call.read([{type:'text',data:'לשיחה בדיבור הקש 1. להקלדה במקשי הטלפון הקש 2.'+(withHistory?' להיסטוריית השיחות הקש 3.':'')+(isOwner12?' לשמיעת התשובות על הבקשות שלך הקש 4.':'')}],'tap',
+      const choice=String(await call.read([{type:'text',data:'לשיחה בדיבור הקש 1. להקלדה במקשי הטלפון הקש 2.'+(withHistory?' להיסטוריית השיחות הקש 3.':'')+(isOwner12?' לשמיעת התשובות על הבקשות שלך הקש 4. לתשובות מהצ\'אט של קלוד הקש 5.':'')}],'tap',
         {max_digits:1,min_digits:1,sec_wait:5,typing_playback_mode:'No',allow_empty:true,empty_val:'None',
-         digits_allowed:[...(withHistory?['1','2','3']:['1','2']),...(isOwner12?['4']:[]),'*'],timeout:10*60*1000})||'').trim();
+         digits_allowed:[...(withHistory?['1','2','3']:['1','2']),...(isOwner12?['4','5']:[]),'*'],timeout:10*60*1000})||'').trim();
       if(choice==='4'&&isOwner12) {
         const r=await owner12AnswersMenu(call);
+        if(r?.hangup) { activeCalls.delete(activeKey); return; }
+      }
+      if(choice==='5'&&isOwner12) {
+        const r=await owner12ChatMenu(call);
         if(r?.hangup) { activeCalls.delete(activeKey); return; }
       }
       console.info('[CALL_FLOW] input mode chosen',{callId:activeKey,choice});
@@ -6533,6 +6537,29 @@ async function owner12AnswersMenu(call){
     i++; // no key: go on to the next one
   }
   await call.read([{type:'text',data:'אלה כל התשובות. חוזרים לשיחה.'}],'tap',{max_digits:1,min_digits:1,sec_wait:1,allow_empty:true,empty_val:'None',typing_playback_mode:'No'}).catch(e=>{ if(isCallerHangupError(e)) return; });
+  return {};
+}
+// 29.11 (owner): extension 12, key 5 - the answers written for him in the
+// Claude chat (branch owner/answers, chat.json), newest first, one at a
+// time: 1 next, 2 again, 3 back to the conversation.
+const OWNER12_CHAT='/var/lib/yemot-data/owner12-chat.json';
+async function owner12ChatMenu(call){
+  const d=await owner12Read(OWNER12_CHAT,{items:[]});
+  const items=(d.items||[]).slice().reverse();
+  const say=async(text,allowed,wait=10)=>String(await call.read(branch1SpeechItems(text),'tap',{max_digits:1,min_digits:1,sec_wait:wait,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:allowed,timeout:10*60*1000})||'').trim();
+  try {
+    if(!items.length) { await say('אין עדיין תשובות מהצ\'אט. חוזרים לשיחה.',['1'],1); return {}; }
+    let i=0, intro='יש '+items.length+' תשובות מהצ\'אט, מהחדשה לישנה. ';
+    while(i<items.length){
+      const when=(()=>{ try { return new Date(items[i].at).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}); } catch { return ''; } })();
+      const k=await say(intro+'תשובה '+(i+1)+(when?', מ '+when:'')+'. '+items[i].text+' לתשובה הבאה הקש 1. לשמיעה חוזרת הקש 2. לחזרה לשיחה הקש 3.',['1','2','3','*']);
+      intro='';
+      if(k==='3'||k==='*') return {};
+      if(k==='2') continue;
+      i++;
+    }
+    await say('אלה כל התשובות מהצ\'אט. חוזרים לשיחה.',['1'],1);
+  } catch(e) { if(isCallerHangupError(e)) return {hangup:true}; if(e instanceof ExitError) throw e; }
   return {};
 }
 async function ownerStatus(){

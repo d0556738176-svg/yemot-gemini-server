@@ -88,6 +88,13 @@ if [ -n "$ans_sha" ] && [ "$ans_sha" != "$(cat $ROOT/.answers-seen 2>/dev/null)"
         fs.mkdirSync("/var/lib/yemot-data",{recursive:true});
         fs.writeFileSync("/var/lib/yemot-data/owner12-answers.json",JSON.stringify(out));
       }catch{}});' && echo "$ans_sha" > $ROOT/.answers-seen && logger -t yemot-update "owner answers updated"
+    # 29.11 (owner): answers written in the Claude chat (extension 12, key 5).
+    git -C $ROOT/main show FETCH_HEAD:chat.json 2>/dev/null | head -c 400000 | node -e '
+      let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{
+        const j=JSON.parse(s), fs=require("fs");
+        const items=(j.items||[]).slice(-100).map(a=>({id:String(a.id||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,20),at:String(a.at||"").slice(0,40),text:String(a.text||"").slice(0,4000)})).filter(a=>a.id&&a.text);
+        fs.writeFileSync("/var/lib/yemot-data/owner12-chat.json",JSON.stringify({items}));
+      }catch{}});'
   fi
 fi
 # keep this script itself current
