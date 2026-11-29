@@ -145,4 +145,28 @@ echo "addresses: main_changed=$changed_main ext2_changed=$changed_ext2"
 # Its own short-lived system job (a background child of this update would be
 # stopped together with the update job; 25.11 it never got past apt).
 systemctl is-active -q yemot-searxng-setup 2>/dev/null || systemd-run --quiet --no-block --collect --unit=yemot-searxng-setup --property=Nice=15 /bin/bash /opt/yemot/main/deploy/vps/searxng-setup.sh >/dev/null 2>&1 || true
+# 29.11 (owner approved): Cloudflare WARP in PROXY mode only, for YouTube
+# downloads (see warp-setup.sh for the safety checks). Every 15 minutes it
+# reconnects if needed; its own job, so a slow install never holds the update.
+cat > /etc/systemd/system/yemot-warp.service <<'UNIT'
+[Unit]
+Description=Cloudflare WARP proxy for YouTube downloads (proxy mode only)
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/bin/bash /opt/yemot/main/deploy/vps/warp-setup.sh
+UNIT
+cat > /etc/systemd/system/yemot-warp.timer <<'UNIT'
+[Unit]
+Description=Keep the YouTube WARP proxy connected
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=15min
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable yemot-warp.timer >/dev/null 2>&1
+systemctl start yemot-warp.timer >/dev/null 2>&1
+systemctl start --no-block yemot-warp.service >/dev/null 2>&1 || true
 echo MAINTAIN-OK

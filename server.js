@@ -6721,6 +6721,9 @@ app.get('/deploy-status',rateLimit(30,60*1000,'deploy-status'),async(req,res)=>{
     let rb=null; try { rb=JSON.parse(await rd('/var/lib/yemot-data/rollback-'+n+'.json')); } catch {}
     out[n]={running:(await rd('/opt/yemot/.running-'+n)).slice(0,40)||null,lastRollback:rb};
   }
+  // 29.11: the YouTube route - WARP proxy state and the direct-address block.
+  try { out.warp=JSON.parse(await rd('/var/lib/yemot-data/warp-status.json')); } catch { out.warp=null; }
+  try { out.youtubeRoute=JSON.parse(await rd('/var/lib/yemot-data/yt-route.json')); } catch { out.youtubeRoute=null; }
   res.set('cache-control','no-store').json(out);
 });
 app.get('/owner12/requests',rateLimit(20,60*1000,'owner12'),async(req,res)=>{ const d=await owner12Requests(); res.set('cache-control','no-store').json({requests:(d.requests||[]).map(r=>({id:r.id,at:r.at,text:r.text,answered:!!r.answer}))}); });
