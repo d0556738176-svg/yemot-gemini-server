@@ -1,0 +1,77 @@
+// Owner, 29.11 (approved): which way a YouTube download leaves the server.
+//
+// What happened: YouTube started answering the server's own address with
+// "Sign in to confirm you're not a bot". Every blocked video was then tried
+// 4 more times (one per player type), up to 3 videos at once - each try one
+// more knock from an address YouTube already distrusted, so the block only
+// deepened. A "not a bot" answer is about the ADDRESS, not the player type.
+//
+// So now:
+//  - the first "not a bot" on a route stops that route at once (no more
+//    player types on it) and rests it: 30 min, then 1 h, 2 h, 4 h if it
+//    repeats; a success resets it;
+//  - while the server's own address rests, YouTube is reached through the
+//    Cloudflare WARP proxy (deploy/vps/warp-setup.sh, proxy mode only);
+//  - when both rest, nothing knocks at all: the caller gets a "not a bot"
+//    error at once (extension 11 then waits; extension 2 offers the paid
+//    engine to the caller, as before).
+// State for /deploy-status: /var/lib/yemot-data/yt-route.json
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+
+export const BOT_RE = /confirm you.?re not a bot|sign in to confirm/i;
+const DATA = process.env.YEMOT_DATA_DIR || (process.env.NODE_TEST_CONTEXT ? '/tmp/yt-route-test' : '/var/lib/yemot-data');
+const WARP_STATUS = DATA + '/warp-status.json';
+const ROUTE_FILE = DATA + '/yt-route.json';
+const REST_MIN = [0, 30, 60, 120, 240];
+
+const st = {
+  direct: { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null },
+  warp: { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null }
+};
+
+let warpCache = { at: 0, url: null };
+export function warpProxy(env = process.env, now = Date.now()) {
+  if (String(env.YT_WARP || 'on').toLowerCase() === 'off') return null;
+  if (now - warpCache.at < 30000) return warpCache.url;
+  let url = null;
+  try {
+    const s = JSON.parse(readFileSync(WARP_STATUS, 'utf8'));
+    // The keeper runs every 15 minutes; an old "ok" is not trusted.
+    if (s.state === 'ok' && now - Date.parse(s.at) < 40 * 60e3) url = env.YT_WARP_PROXY || 'socks5://127.0.0.1:40000';
+  } catch {}
+  warpCache = { at: now, url };
+  return url;
+}
+
+// The ways to try, in order: [{ via, args }]. Empty = every way is resting.
+export function youtubeRoutes(now = Date.now(), env = process.env) {
+  const out = [];
+  if (now >= st.direct.until) out.push({ via: 'direct', args: [] });
+  const w = warpProxy(env, now);
+  if (w && now >= st.warp.until) out.push({ via: 'warp', args: ['--proxy', w] });
+  return out;
+}
+
+export function noteResult(via, ok, message = '', now = Date.now()) {
+  const r = st[via]; if (!r) return;
+  if (ok) { r.ok++; r.step = 0; r.until = 0; r.lastOk = new Date(now).toISOString(); }
+  else if (BOT_RE.test(String(message))) {
+    r.bot++; r.step = Math.min(r.step + 1, REST_MIN.length - 1);
+    r.until = now + REST_MIN[r.step] * 60e3; r.lastBot = new Date(now).toISOString();
+  } else return;
+  save(now);
+}
+
+export function routeState(now = Date.now()) {
+  const v = r => ({ resting: now < r.until, restUntil: r.until ? new Date(r.until).toISOString() : null, ok: r.ok, bot: r.bot, lastOk: r.lastOk, lastBot: r.lastBot });
+  return { at: new Date(now).toISOString(), warpReady: !!warpProxy(), direct: v(st.direct), warp: v(st.warp) };
+}
+function save(now) {
+  try { mkdirSync(DATA, { recursive: true }); writeFileSync(ROUTE_FILE, JSON.stringify(routeState(now))); } catch {}
+}
+export function restingError() {
+  return Object.assign(new Error('Sign in to confirm you’re not a bot (YouTube is resting this server; tried again later)'), { code: 'direct_failed', resting: true });
+}
+// tests
+export function _reset() { for (const k of ['direct', 'warp']) Object.assign(st[k], { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null }); warpCache = { at: 0, url: null }; }
+export function _setWarp(url) { warpCache = { at: Date.now() + 1e12, url }; }

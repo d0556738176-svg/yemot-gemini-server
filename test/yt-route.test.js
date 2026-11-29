@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { youtubeRoutes, noteResult, _reset, _setWarp, routeState } from '../yt-route.js';
+import { directDownload } from '../youtube-direct.js';
+
+test('a "not a bot" answer rests the route, escalating; a success resets it', () => {
+  _reset(); _setWarp(null);
+  const t = Date.now();
+  assert.deepEqual(youtubeRoutes(t).map(r => r.via), ['direct']);
+  noteResult('direct', false, "Sign in to confirm you're not a bot", t);
+  assert.deepEqual(youtubeRoutes(t + 1000), []);
+  assert.deepEqual(youtubeRoutes(t + 31 * 60e3).map(r => r.via), ['direct']);
+  noteResult('direct', false, 'confirm you’re not a bot', t + 31 * 60e3);
+  assert.deepEqual(youtubeRoutes(t + 62 * 60e3), [], 'second time rests an hour');
+  noteResult('direct', true, '', t + 95 * 60e3);
+  assert.equal(routeState(t + 95 * 60e3).direct.resting, false);
+  noteResult('direct', false, 'HTTP Error 404', t);
+  assert.equal(routeState(t).direct.bot, 2, 'other errors do not rest a route');
+});
+
+test('while the server address rests, WARP is used; both resting = no knock', () => {
+  _reset(); _setWarp('socks5://127.0.0.1:40000');
+  const t = Date.now();
+  assert.deepEqual(youtubeRoutes(t).map(r => r.via), ['direct', 'warp']);
+  noteResult('direct', false, 'Sign in to confirm you’re not a bot', t);
+  const r = youtubeRoutes(t + 1);
+  assert.deepEqual(r.map(x => x.via), ['warp']);
+  assert.deepEqual(r[0].args, ['--proxy', 'socks5://127.0.0.1:40000']);
+  noteResult('warp', false, 'Sign in to confirm you’re not a bot', t);
+  assert.deepEqual(youtubeRoutes(t + 2), []);
+});
+
+test('download: one "not a bot" on the direct way, then WARP downloads it (no more player types on the blocked way)', async () => {
+  _reset(); _setWarp('socks5://127.0.0.1:40000');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ytr-'));
+  const log = path.join(dir, 'calls.txt');
+  const bin = path.join(dir, 'fake-ytdlp.sh');
+  await fs.writeFile(bin, `#!/bin/bash
+echo "$@" >> ${log}
+out=""; prev=""; for a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; done
+case " $* " in *" --proxy "*) echo data > "$out"; echo "TITLE:ok"; exit 0;; esac
+echo "ERROR: [youtube] abcdefghijk: Sign in to confirm you’re not a bot." >&2; exit 1
+`, { mode: 0o755 });
+  const out = path.join(dir, 'a.m4a');
+  const r = await directDownload('abcdefghijk', out, { bin, withCaptions: false, log: { info() {}, warn() {} } });
+  assert.equal(r.title, 'ok');
+  const calls = (await fs.readFile(log, 'utf8')).trim().split('\n').filter(l => l.includes('-o'));
+  assert.equal(calls.length, 2, 'one direct try, one WARP try: ' + calls.length);
+  assert.ok(!calls[0].includes('--proxy') && calls[1].includes('--proxy socks5://127.0.0.1:40000'));
+  // the direct way now rests: the next video goes to WARP at once
+  await fs.writeFile(log, '');
+  await directDownload('bcdefghijkl', path.join(dir, 'b.m4a'), { bin, withCaptions: false, log: { info() {}, warn() {} } });
+  const calls2 = (await fs.readFile(log, 'utf8')).trim().split('\n').filter(l => l.includes('-o'));
+  assert.equal(calls2.length, 1); assert.ok(calls2[0].includes('--proxy'));
+});
+
+test('download: every way resting -> fails at once with a "not a bot" error, no knock', async () => {
+  _reset(); _setWarp(null);
+  noteResult('direct', false, 'Sign in to confirm you’re not a bot');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ytr-'));
+  const bin = path.join(dir, 'never.sh');
+  await fs.writeFile(bin, `#!/bin/bash\ntouch ${dir}/knocked\nexit 1\n`, { mode: 0o755 });
+  await assert.rejects(directDownload('abcdefghijk', path.join(dir, 'x.m4a'), { bin, withCaptions: false, log: { info() {}, warn() {} } }), /not a bot/);
+  await assert.rejects(fs.stat(path.join(dir, 'knocked')));
+});

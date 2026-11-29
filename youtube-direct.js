@@ -17,6 +17,7 @@ import { refreshMakoItem } from './mako-public-media.js';
 import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
+import { youtubeRoutes, noteResult, BOT_RE, restingError } from './yt-route.js';
 
 const require = createRequire(import.meta.url);
 // /usr/local/bin/yt-dlp is the up-to-date standalone build the server
@@ -42,7 +43,7 @@ export function formatFor(mode, height) {
   return `bestvideo[height<=${h}][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=${h}]+bestaudio/best[height<=${h}]/best`;
 }
 
-export function argsFor(videoId, output, { mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null } = {}) {
+export function argsFor(videoId, output, { mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null } = {}) {
   const a = ['--no-warnings', '--no-playlist', '--newline', '--no-part', '--force-overwrites', '--no-cache-dir',
     '--retries', '3', '--fragment-retries', '5', '--socket-timeout', '30', '--concurrent-fragments', '4',
     '-f', target && mode !== 'video' ? 'bestaudio/best/best*' : formatFor(mode, height), '-o', output,
@@ -59,6 +60,7 @@ export function argsFor(videoId, output, { mode = 'audio', height, client = '', 
   if (cookie && !/[\r\n]/.test(cookie)) a.push('--add-headers', 'Cookie:' + cookie); // browser engine, this download only
   // A player found inside another page (e.g. Vimeo) plays only for that page.
   if (referer) a.push('--referer', referer);
+  if (proxy) a.push('--proxy', proxy); // 29.11: YouTube through WARP (yt-route.js)
   a.push('--', target || videoId);
   return a;
 }
@@ -204,20 +206,28 @@ async function directDownloadPlain(videoId, output, { mode = 'audio', height, ff
     }
   }
   let last = null;
+  // 29.11 (owner): YouTube is reached by the way yt-route.js picks (the
+  // server's own address, else the WARP proxy); a "not a bot" answer stops
+  // that way at once - the other player types would only knock again.
+  const routes = web ? [{ via: 'site', args: [] }] : youtubeRoutes();
+  if (!routes.length) { log.warn?.('[DIRECT] YouTube is resting this server; not knocking now', { videoId }); throw restingError(); }
+  for (const route of routes) {
+  const proxy = route.via === 'warp' ? route.args[1] : null;
   for (const [attempt, client] of clients.entries()) {
     if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     const t0 = Date.now();
     try {
       await fs.rm(output, { force: true });
-      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null }), { signal, stallMs, onProgress });
+      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy }), { signal, stallMs, onProgress });
       const { size } = await fs.stat(output);
       if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });
       if (size > maxBytes) { await fs.rm(output, { force: true }); throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' }); }
-      log.info?.('[DIRECT] downloaded straight from YouTube', { videoId, mode, client: client || 'default', bytes: size, seconds: Math.round((Date.now() - t0) / 1000) });
+      if (!web) noteResult(route.via, true);
+      log.info?.('[DIRECT] downloaded straight from YouTube', { videoId, mode, client: client || 'default', via: route.via, bytes: size, seconds: Math.round((Date.now() - t0) / 1000) });
       // Captions (owner, 15.11): fetched separately, never able to fail the download.
       let captions = [];
       if (withCaptions) {
-        captions = await directCaptions(videoId, output, { bin, client, log, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer, httpHeaders: web?.httpHeaders }).catch(() => []);
+        captions = await directCaptions(videoId, output, { bin, client, log, proxy, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer, httpHeaders: web?.httpHeaders }).catch(() => []);
         if (captions.length && mode === 'video' && ffmpegPath) await embedCaptions(output, captions, ffmpegPath).catch(e => log.warn?.('[DIRECT] captions not embedded', { videoId, message: String(e?.message || e).slice(0, 120) }));
         if (captions.length && mode !== 'video') await fs.writeFile(output + '.lyrics.txt', lyricsText(captions)).catch(() => {});
       }
@@ -225,8 +235,10 @@ async function directDownloadPlain(videoId, output, { mode = 'audio', height, ff
     } catch (e) {
       if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
       last = e;
-      log.warn?.('[DIRECT] try failed', { videoId, mode, client: client || 'default', message: String(e?.message || e).slice(0, 200) });
+      log.warn?.('[DIRECT] try failed', { videoId, mode, client: client || 'default', via: route.via, message: String(e?.message || e).slice(0, 200) });
+      if (!web && BOT_RE.test(String(e?.message || ''))) { noteResult(route.via, false, e.message); break; }
     }
+  }
   }
   await fs.rm(output, { force: true }).catch(() => {});
   // 19.11: the reason of the stream tool too, so a failed site can be fixed.
@@ -244,17 +256,24 @@ export async function directProbe(videoId, { mode = 'audio', height, timeoutMs =
   const targets = web ? [web.url, ...(web.alternateUrls || [])] : [];
   if (web) clients = targets.map(() => '');
   const until = Date.now() + timeoutMs;
+  // 29.11: same way as the download (yt-route.js); stop a way at "not a bot".
+  const routes = web ? [{ via: 'site', args: [] }] : youtubeRoutes();
+  for (const route of routes) {
   for (const [attempt, client] of clients.entries()) {
     const left = until - Date.now();
     if (left < 3000) break;
-    const args = ['--no-warnings', '--no-playlist', '--simulate', '-f', web && mode !== 'video' ? 'bestaudio/best/best*' : formatFor(mode, height), ...(client ? ['--extractor-args', 'youtube:player_client=' + client] : []), ...(web?.impersonate ? ['--impersonate', 'chrome'] : []), ...mediaHeaderArgs(web?.httpHeaders), ...(web?.referer ? ['--referer', web.referer] : []), '--', targets[attempt] || videoId];
+    const args = ['--no-warnings', '--no-playlist', '--simulate', '-f', web && mode !== 'video' ? 'bestaudio/best/best*' : formatFor(mode, height), ...(client ? ['--extractor-args', 'youtube:player_client=' + client] : []), ...(web?.impersonate ? ['--impersonate', 'chrome'] : []), ...mediaHeaderArgs(web?.httpHeaders), ...(web?.referer ? ['--referer', web.referer] : []), ...route.args, '--', targets[attempt] || videoId];
+    let errText = '';
     const ok = await new Promise(resolve => {
-      const p = spawn(bin, args, { stdio: 'ignore', env: { ...process.env, PATH: (process.env.PATH || '') + ':/usr/local/bin:/usr/bin' } });
+      const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PATH: (process.env.PATH || '') + ':/usr/local/bin:/usr/bin' } });
+      p.stderr.on('data', d => { errText = (errText + d).slice(-600); });
       const t = setTimeout(() => { p.kill('SIGKILL'); resolve(false); }, left);
       p.on('error', () => { clearTimeout(t); resolve(false); });
       p.on('close', c => { clearTimeout(t); resolve(c === 0); });
     });
-    if (ok) return true;
+    if (ok) { if (!web) noteResult(route.via, true); return true; }
+    if (!web && BOT_RE.test(errText)) { noteResult(route.via, false, errText); break; }
+  }
   }
   log.warn?.('[DIRECT] probe: YouTube does not give this file to the server', { videoId, mode });
   return false;
@@ -264,11 +283,11 @@ export async function directProbe(videoId, { mode = 'audio', height, timeoutMs =
 // video (written by the uploader first, else automatic), as SRT files next to
 // `output`. Returns [{ lang, file }]. At most a minute; failures give [].
 export const CAPTION_LANGS = 'he,iw,en,.*-orig';
-export async function directCaptions(videoId, output, { bin = ytdlpPath(), client = '', log = console, timeoutMs = 60000, target = null, impersonate = false, referer = null, httpHeaders = null } = {}) {
+export async function directCaptions(videoId, output, { bin = ytdlpPath(), client = '', log = console, timeoutMs = 60000, target = null, impersonate = false, referer = null, httpHeaders = null, proxy = null } = {}) {
   const dir = path.dirname(output), base = path.basename(output) + '.cap';
   const args = ['--no-warnings', '--no-playlist', '--skip-download', '--write-subs', '--write-auto-subs', '--sub-langs', CAPTION_LANGS,
     '--sub-format', 'srt/vtt/best', '--convert-subs', 'srt', '--sleep-subtitles', '1', '-o', path.join(dir, base + '.%(ext)s'),
-    ...(client ? ['--extractor-args', 'youtube:player_client=' + client] : []), ...(impersonate ? ['--impersonate', 'chrome'] : []), ...mediaHeaderArgs(httpHeaders), ...(referer ? ['--referer', referer] : []), '--', target || videoId];
+    ...(client ? ['--extractor-args', 'youtube:player_client=' + client] : []), ...(impersonate ? ['--impersonate', 'chrome'] : []), ...mediaHeaderArgs(httpHeaders), ...(referer ? ['--referer', referer] : []), ...(proxy ? ['--proxy', proxy] : []), '--', target || videoId];
   await new Promise(resolve => {
     const p = spawn(bin, args, { stdio: 'ignore', env: { ...process.env, PATH: (process.env.PATH || '') + ':/usr/local/bin:/usr/bin' } });
     const t = setTimeout(() => { p.kill('SIGKILL'); resolve(); }, timeoutMs);
