@@ -30,7 +30,7 @@ import { readDrive, readHamenagen } from './music-sources.js';
 // dub: the channel speaks English; each video is turned into spoken Hebrew.
 const q = (key, title, query, names, extra = {}) => ({ key, title, query, names, ...extra });
 export const NEWS_CHANNELS = [
-  { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat', site: { rss: 'https://www.kikar.co.il/feed' } },
+  { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat', site: { rss: 'https://www.kikar.co.il/feed' }, alsoYoutube: true },
   { key: '14', title: 'עכשיו 14', id: 'UCKEImtWikw9usC1pl_9m1nQ', handle: 'c14news' },
   q('arutz7', 'ערוץ 7', 'ערוץ 7 חדשות', ['ערוץ 7', 'Arutz Sheva', 'Arutz 7']),
   { key: '12', title: 'חדשות 12', handle: 'israelnews' },
@@ -570,7 +570,8 @@ export async function pollOnce(deps, now = Date.now()) {
             row.lastOk = row.site.at; row.error = null;
             if (got.items.length) row.latest = got.items[0].title;
             st.chStarted ||= {}; st.chStarted[chMark] = row.site.at;
-            continue;
+            // Owner, 30.11: Kikar HaShabbat is read from the site AND from its YouTube channel.
+            if (!ch.alsoYoutube) continue;
           } catch (e) { row.site = { ok: false, at: new Date(now).toISOString(), error: String(e?.message || e).slice(0, 100) }; }
         }
         const ids = await channelIds(ch, st, row, deps, now);
