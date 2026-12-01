@@ -257,7 +257,7 @@ test('files of a channel taken out of a topic are removed once', async () => {
   const io = fakeYemot();
   io.json.set('ivr2:/2/youtubeaudio/news11_t4_index.json', { version: 1, next: 2, archives: 0, items: { v1: { dir: '/11/4', file: '000', ch: 'y4pc' }, v2: { dir: '/11/4', file: '001', ch: 'hwzone' } } });
   io.files.set('ivr2:/11/4/000.wav', 'a'); io.files.set('ivr2:/11/4/001.wav', 'b');
-  const st = { queue: { v3: { topic: '4', ch: 'y4pc' } }, seen: {} };
+  const st = { queue: { v3: { topic: 'T4', ch: 'y4pc' } }, seen: {} };
   assert.equal(await N.removeDroppedChannels(io, st), 1);
   assert.ok(!io.files.has('ivr2:/11/4/000.wav') && io.files.has('ivr2:/11/4/001.wav'));
   assert.ok(!st.queue.v3);
@@ -433,4 +433,22 @@ test('worker: a download past its time limit frees the lane and waits (owner, 1.
   assert.equal(N.jobLimitMs('short', 60), 25 * 60e3);
   assert.equal(N.jobLimitMs('long', 4 * 3600), Math.min(3 * 3600e3, 30 * 60e3 + 4 * 3600 * 250));
   assert.ok(N.jobLimitMs('long2', 3 * 3600) <= 3 * 3600e3);
+});
+
+test('11/4 = Channel 12 site updates: old technology files set aside to 11/4_old, Channel 12 site files moved from 11/1/1 (owner, 1.12)', async () => {
+  const N = await import('../news-ext11.js');
+  const io = fakeYemot();
+  io.json.set('ivr2:/2/youtubeaudio/news11_t4_index.json', { version: 1, next: 1, items: { t1: { dir: '/11/4', file: '000', ch: 'hwzone' } } });
+  io.files.set('ivr2:/11/4/000.wav', 'tech');
+  io.json.set(N.INDEX, { version: 1, next: 3, items: { 'mako:abc': { dir: '/11/1/1', file: '001', ch: '12' }, 'pod:12:x': { dir: '/11/1/1', file: '002', ch: '12' } } });
+  io.files.set('ivr2:/11/1/1/001.wav', 'n12'); io.files.set('ivr2:/11/1/1/002.wav', 'pod');
+  if (!io.list) io.list = async d => [...io.files.keys()].filter(k => k.startsWith(d + '/')).map(k => k.slice(d.length + 1));
+  const st = { queue: { 'mako:q': { topic: '1', ch: '12' }, yt1: { topic: '1', ch: '12' } }, seen: {} };
+  assert.equal(await N.setAsideTech(io), 1);
+  assert.ok(io.files.has('ivr2:/11/4_old/000.wav'));
+  await N.moveChannelFiles(io, st);
+  assert.ok(io.files.has('ivr2:/11/4/000.wav') && io.files.get('ivr2:/11/4/000.wav') === 'n12');
+  assert.ok(io.files.has('ivr2:/11/1/1/002.wav'));
+  assert.equal(st.queue['mako:q'].topic, '4'); assert.equal(st.queue.yt1.topic, '1');
+  assert.equal(N.TOPICS['1'].channels.find(c => c.key === '12').handle, 'israelnews');
 });
