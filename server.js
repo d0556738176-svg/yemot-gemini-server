@@ -384,7 +384,7 @@ function withPersona(contents) {
 const EXT3_ANSWER_STYLE = 'ענה בהרחבה ובבהירות, כמו מומחה טוב וחם שמסביר בטלפון: קודם התשובה הישירה במשפט אחד, אחר כך הסבר מלא ומסודר עם הפרטים החשובים, דוגמה או טיפ מעשי, ובסוף משפט סיכום. בדרך כלל 6 עד 12 משפטים קצרים וברורים, כל אחד מסתיים בנקודה. בשאלה פשוטה שהתשובה עליה קצרה (שעה, שם, כן או לא) ענה קצר. אל תמציא שמות של מקומות, מחירים, שעות או מספרים שאינך בטוח בהם; כשמבקשים לפרט על מקום, אדם או עסק שהוזכר, מסור רק מה שנאמר עליו קודם במקורות או מה שידוע לך בוודאות, ואם אין לך פרטים מאומתים אמור זאת והצע לחפש באינטרנט. ';
 const RECALL_INSTRUCTION = 'המתקשר שואל על שיחות קודמות או על עצמו. ענה מתוך ההקשר הקודם בלבד, ובדיוק על מה שנשאל: כשהוא שואל פרט אחד (איפה אני גר, מה שמי, מה המלצת לי) ענה עליו במשפט או שניים בלי לסכם שוב את כל השיחה; רק כשהוא שואל מה דיברנו או מה אתה זוכר עליי, הזכר את הפרטים שסיפר על עצמו (שם, מקום מגורים, משפחה, תוכניות) וסכם את הנושאים העיקריים. אם פרט לא מופיע בהקשר, אמור בכנות שאינך זוכר אותו. ';
 const EXT3_SYNTH_MS = Number(process.env.EXT3_SYNTH_MS || 12000);
-const EXT3_GEMINI_MS = Number(process.env.EXT3_GEMINI_MS || 8500);
+const EXT3_GEMINI_MS = Number(process.env.EXT3_GEMINI_MS || 10500); // 1.12: longer answers in extension 3
 function isExt3() { return callPersona.getStore()?.branch==='3'; }
 // The grounded turn brain (ext3-brain.js) serves extension 3 (woman's voice,
 // full answers) and extension 1 (its own man's voice, short answers).
@@ -449,7 +449,7 @@ async function generateWithRetry(contents, useWebSearch=false, fastPhone=false, 
   // try more configured models before declaring a transient provider outage.
   const phoneBudgetMs = phoneBudgetOverrideMs == null
     ? Math.min(4000, Math.max(1000, Number(process.env.PHONE_GEMINI_TOTAL_BUDGET_MS || 4000)))
-    : Math.min(8500, Math.max(1000, Number(phoneBudgetOverrideMs || 7500)));
+    : Math.min(10500, Math.max(1000, Number(phoneBudgetOverrideMs || 7500)));
   const phoneDeadline = fastPhone ? Date.now() + phoneBudgetMs : Infinity;
   let lastError;
 
@@ -2643,7 +2643,7 @@ async function raceSynthesis(prompt,budgetMs,{gemini=true,maxTokens=700,validate
     }
     if(branch1PrimaryCooldown.isCoolingDown('primary')) { geminiTrace({skipped:'primary cooling'}); console.info('[BRANCH1_WEB_SYNTH] Gemini resting after a failure; skipped'); throw Object.assign(new Error('Gemini cooling down'),{status:503}); }
     try {
-      const r=await generateWithRetry([{role:'user',parts:[{text:prompt}]}],false,true,geminiBudgetMs?Math.min(geminiBudgetMs,7500):null,Number(geminiBudgetMs||process.env.BRANCH1_PHONE_GEMINI_BUDGET_MS||2200));
+      const r=await generateWithRetry([{role:'user',parts:[{text:prompt}]}],false,true,geminiBudgetMs?Math.min(geminiBudgetMs,isExt3()?10000:7500):null,Number(geminiBudgetMs||process.env.BRANCH1_PHONE_GEMINI_BUDGET_MS||2200));
       branch1PrimaryCooldown.clear('primary');
       const gt=String(r?.response?.text?.()||'').trim();
       const broken=brokenAnswer(gt);
@@ -2670,7 +2670,7 @@ async function raceSynthesis(prompt,budgetMs,{gemini=true,maxTokens=700,validate
   // quota spent on every turn).
   const tiered=brainQ();
   const tierOf=p=>/gpt-oss-120b/i.test(String(p.model||''))?1:(/^Groq:/.test(String(p.name||''))||/^(?:Mistral|ZAI|Cerebras)/.test(String(p.name||'')))?2:3;
-  const patience=[quality?Number(process.env.EXT3_GEMINI_PATIENCE_MS||6500):Number(process.env.EXT3_PLANNER_GEMINI_PATIENCE_MS||2000),Number(process.env.EXT3_TIER1_PATIENCE_MS||3500),Number(process.env.EXT3_TIER2_PATIENCE_MS||3000),0];
+  const patience=[quality?Number(process.env.EXT3_GEMINI_PATIENCE_MS||(isExt3()?9000:6500)):Number(process.env.EXT3_PLANNER_GEMINI_PATIENCE_MS||2000),Number(process.env.EXT3_TIER1_PATIENCE_MS||3500),Number(process.env.EXT3_TIER2_PATIENCE_MS||3000),0];
   const gate=createTierGate(patience,{isDone:()=>raceDone});
   if(tiered&&racers.length) { gate.add(0); racers[0].catch(()=>gate.fail(0)); }
   const providers=[
@@ -5129,6 +5129,7 @@ async function callHandler(call) {
     startedAt:new Date().toISOString(),status:'ממתין להקלטה'});
   let firstTurn=true;
   let openingPrompt=null;
+  let ownerChatReply=null; // 1.12: extension 12 key 5, then 4 - his reply to a chat answer
   let nextPrompt=null;
   let emptyRecordAttempts=0;
   let feedbackPending=false;
@@ -5193,6 +5194,7 @@ async function callHandler(call) {
       if(choice==='5'&&isOwner12) {
         const r=await owner12ChatMenu(call);
         if(r?.hangup) { activeCalls.delete(activeKey); return; }
+        if(r?.reply) { ownerChatReply=r.reply; openingPrompt='אמור עכשיו את התגובה שלך לתשובה הזאת, ואני ארשום אותה ואטפל בה.'; }
       }
       console.info('[CALL_FLOW] input mode chosen',{callId:activeKey,choice});
       if(choice.includes('*')) { activeCalls.delete(activeKey); return call.go_to_folder('/'); }
@@ -5379,7 +5381,13 @@ async function callHandler(call) {
           } }
         // Owner, 19.11: "שיחה חדשה" starts over; "היסטוריה" goes back to an
         // earlier conversation of this extension.
-        if(callPersona.getStore()?.owner) {
+        if(callPersona.getStore()?.owner&&ownerChatReply&&String(userTranscript||'').trim()) {
+          const a=ownerChatReply; ownerChatReply=null;
+          const id=await owner12AddRequest('תגובה לתשובה מהצ\'אט'+(a.when?' ('+a.when+')':'')+'. התשובה: "'+String(a.text).replace(/\s+/g,' ').slice(0,700)+'". התגובה שלי: '+String(userTranscript).trim()).catch(()=>0);
+          replyText=id?'רשמתי את התגובה שלך, בקשה מספר '+id+'. אני מטפלת בה עכשיו, והתשובה תחכה לך במקש 4. אפשר להמשיך לדבר.':'לא הצלחתי לרשום את התגובה. נסה שוב דרך מקש 5.';
+          ext3Done=true; turnContext.noThreadSave=true;
+        }
+        if(!ext3Done&&callPersona.getStore()?.owner) {
           const o=await ownerTurn(userTranscript).catch(e=>{ console.warn('[OWNER12] turn failed',String(e?.message||e).slice(0,120)); return ''; });
           if(o) { replyText=o; ext3Done=true; turnContext.noThreadSave=true; }
         }
@@ -6277,6 +6285,7 @@ async function backupCallHandler(call) {
 
   let firstTurn=true;
   let openingPrompt=null;
+  let ownerChatReply=null; // 1.12: extension 12 key 5, then 4 - his reply to a chat answer
   let nextPrompt=null;
   let emptyRecordAttempts=0;
   let feedbackPending=false;
@@ -6541,7 +6550,7 @@ async function owner12AnswersMenu(call){
 }
 // 29.11 (owner): extension 12, key 5 - the answers written for him in the
 // Claude chat (branch owner/answers, chat.json), newest first, one at a
-// time: 1 next, 2 again, 3 back to the conversation.
+// time: 1 next, 2 again, 3 back to the conversation, 4 reply to it (1.12).
 const OWNER12_CHAT='/var/lib/yemot-data/owner12-chat.json';
 async function owner12ChatMenu(call){
   const d=await owner12Read(OWNER12_CHAT,{items:[]});
@@ -6552,8 +6561,10 @@ async function owner12ChatMenu(call){
     let i=0, intro='יש '+items.length+' תשובות מהצ\'אט, מהחדשה לישנה. ';
     while(i<items.length){
       const when=(()=>{ try { return new Date(items[i].at).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}); } catch { return ''; } })();
-      const k=await say(intro+'תשובה '+(i+1)+(when?', מ '+when:'')+'. '+items[i].text+' לתשובה הבאה הקש 1. לשמיעה חוזרת הקש 2. לחזרה לשיחה הקש 3.',['1','2','3','*']);
+      const k=await say(intro+'תשובה '+(i+1)+(when?', מ '+when:'')+'. '+items[i].text+' לתשובה הבאה הקש 1. לשמיעה חוזרת הקש 2. לחזרה לשיחה הקש 3. להגיב על התשובה הזאת הקש 4.',['1','2','3','4','*']);
       intro='';
+      // 1.12 (owner): 4 = answer it - the next thing he says is his reply.
+      if(k==='4') return {reply:{text:String(items[i].text||''),when}};
       if(k==='3'||k==='*') return {};
       if(k==='2') continue;
       i++;
@@ -6609,6 +6620,17 @@ async function owner12Wake(id){
   console.info('[OWNER12] wake',{id,status:r.status});
   return r.ok;
 }
+async function owner12AddRequest(t){
+  const raw=await owner12Read(OWNER12_FILE,{requests:[]});
+  const id=(raw.requests||[]).reduce((m,r)=>Math.max(m,r.id),0)+1;
+  raw.requests=[...(raw.requests||[]),{id,at:new Date().toISOString(),text:String(t).slice(0,1500),status:'pending'}].slice(-200);
+  await owner12Write(raw);
+  console.info('[OWNER12] request',{id,text:String(t).slice(0,1500)});
+  // 28.11 (owner): the request wakes the Claude session at once (the
+  // routine's API trigger); the hourly run stays as a backup.
+  void owner12Wake(id).catch(()=>{});
+  return id;
+}
 async function ownerTurn(text){
   const t=String(text||'').trim();
   if(/^(מה\s+)?(ה)?(מצב|סטטוס)|מצב המערכת|בדיקת מערכת|תבדקי? את המערכת|מה קורה במערכת|יש תקלות/.test(t)) return await ownerStatus();
@@ -6620,14 +6642,7 @@ async function ownerTurn(text){
     return say;
   }
   if(/^(תתקני?|תוסיפי?|תשני?|תסירי?|תמחקי?|תעבירי?|תבני?|תפתחי?|תגדירי?|תעדכני?|תסדרי?|בקשה)\b|במערכת|בשלוחה|בשרת/.test(t)) {
-    const raw=await owner12Read(OWNER12_FILE,{requests:[]});
-    const id=(raw.requests||[]).reduce((m,r)=>Math.max(m,r.id),0)+1;
-    raw.requests=[...(raw.requests||[]),{id,at:new Date().toISOString(),text:t.slice(0,1500),status:'pending'}].slice(-200);
-    await owner12Write(raw);
-    console.info('[OWNER12] request',{id,text:t.slice(0,1500)});
-    // 28.11 (owner): the request wakes the Claude session at once (the
-    // routine's API trigger); the hourly run stays as a backup.
-    void owner12Wake(id).catch(()=>{});
+    const id=await owner12AddRequest(t);
     return 'רשמתי את הבקשה, מספר '+id+'. אני מתחילה לטפל בה עכשיו, והתשובה תחכה לך כאן. כדי לשמוע אותה אמור: תשובות.';
   }
   return '';
