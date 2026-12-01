@@ -30,11 +30,11 @@ import { readDrive, readHamenagen } from './music-sources.js';
 // dub: the channel speaks English; each video is turned into spoken Hebrew.
 const q = (key, title, query, names, extra = {}) => ({ key, title, query, names, ...extra });
 export const NEWS_CHANNELS = [
-  { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat', site: { rss: 'https://www.kikar.co.il/feed' }, alsoYoutube: true },
+  { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat' },
   { key: '14', title: 'עכשיו 14', id: 'UCKEImtWikw9usC1pl_9m1nQ', handle: 'c14news' },
   q('arutz7', 'ערוץ 7', 'ערוץ 7 חדשות', ['ערוץ 7', 'Arutz Sheva', 'Arutz 7']),
   { key: '12', title: 'חדשות 12', handle: 'israelnews' },
-  { key: 'i24', title: 'i24NEWS בעברית', id: 'UCisowXt5wZkp2sR3rFh9lnQ', site: { rss: 'https://www.i24news.tv/he/rss' } },
+  { key: 'i24', title: 'i24NEWS בעברית', id: 'UCisowXt5wZkp2sR3rFh9lnQ' },
   { key: 'kan', title: 'כאן חדשות', id: 'UC_HwfTAcjBESKZRJq6BTCpg', handle: 'KAN11NEWS' },
   { key: '13', title: 'חדשות 13', id: 'UCvQmPpU20hw1Trss_CVwaew' },
   q('ch16', 'ערוץ 16', 'ערוץ 16', ['ערוץ 16', 'Channel 16', 'ch16']),
@@ -570,7 +570,7 @@ export async function pollOnce(deps, now = Date.now()) {
             row.lastOk = row.site.at; row.error = null;
             if (got.items.length) row.latest = got.items[0].title;
             st.chStarted ||= {}; st.chStarted[chMark] = row.site.at;
-            // Owner, 30.11: Kikar HaShabbat is read from the site AND from its YouTube channel.
+            // Owner, 1.12: Kikar HaShabbat and i24 now come from their official YouTube channels (no site).
             if (!ch.alsoYoutube) continue;
           } catch (e) { row.site = { ok: false, at: new Date(now).toISOString(), error: String(e?.message || e).slice(0, 100) }; }
         }
