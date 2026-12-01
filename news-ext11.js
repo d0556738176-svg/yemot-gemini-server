@@ -19,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { PLAY_KEYS } from './branch2-ext7.js';
 import { readSite } from './news-site-source.js';
+import { readPodcasts } from './podcast-source.js';
 import { readDrive, readHamenagen } from './music-sources.js';
 
 // id: the channel id when known (checked: 25.11); handle: resolved on the
@@ -33,7 +34,8 @@ export const NEWS_CHANNELS = [
   { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat' },
   { key: '14', title: 'עכשיו 14', id: 'UCKEImtWikw9usC1pl_9m1nQ', handle: 'c14news' },
   q('arutz7', 'ערוץ 7', 'ערוץ 7 חדשות', ['ערוץ 7', 'Arutz Sheva', 'Arutz 7']),
-  // Owner, 1.12: Channel 12 removed. Its YouTube channel (@israelnews) stopped uploading (last video May 2026), and its site (mako/N12) blocks automatic readers with a CAPTCHA.
+  // Owner, 1.12: Channel 12's YouTube channel (@israelnews) stopped uploading (last video May 2026) and its site (mako/N12) blocks automatic readers, so it comes from N12's own official podcast feed ("אחד ביום", found through Apple's public podcast directory).
+  { key: '12', title: 'חדשות 12', type: 'podcast', appleIds: ['1553686409'], firstPerChannel: 3 },
   { key: 'i24', title: 'i24NEWS בעברית', id: 'UCisowXt5wZkp2sR3rFh9lnQ' },
   { key: 'kan', title: 'כאן חדשות', id: 'UC_HwfTAcjBESKZRJq6BTCpg', handle: 'KAN11NEWS' },
   { key: '13', title: 'חדשות 13', id: 'UCvQmPpU20hw1Trss_CVwaew' },
@@ -540,6 +542,13 @@ export async function pollOnce(deps, now = Date.now()) {
           const got = ch.type === 'gdrive' ? await readDrive(ch, st, deps, now) : await readHamenagen(ch, st, deps, now);
           got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
           row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = got.items[0]?.title || null;
+          st.chStarted[chMark] = row.lastOk;
+          continue;
+        }
+        if (ch.type === 'podcast') {
+          const got = await readPodcasts(ch, st, deps, now);
+          got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
+          row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = got.items[0]?.title || row.latest || null; row.feeds = got.feeds;
           st.chStarted[chMark] = row.lastOk;
           continue;
         }
