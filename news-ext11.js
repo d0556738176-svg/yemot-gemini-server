@@ -853,6 +853,7 @@ export function probeVideo(videoId, bin, timeoutMs = 60000) {
 // more lane, and wait while the server is busy, so news and calls come first.
 const LONG_SEC = 20 * 60;
 const busy = { short: false, long: false, long2: false, other: false, other2: false };
+// (lanes of the owner's chosen channels are added to it as they start)
 // Owner, 1.12 (Kikar HaShabbat waited 4 hours behind one stuck broadcast): a
 // download has a time limit by its length; past it, the lane is freed and
 // the video tries again later (twice, then it is let go).
@@ -883,6 +884,10 @@ export function trimQueue(st) {
   }
   return dropped;
 }
+// Owner, 1.12 (extension 11 fell under load): downloads run one after the
+// other, never two or three together. NEWS11_MAX_PARALLEL raises it (default 1).
+export const maxParallel = () => Math.max(1, Number(process.env.NEWS11_MAX_PARALLEL) || 1);
+const running = () => Object.keys(busy).filter(k => busy[k]).length;
 export function serverBusy(load = os.loadavg()[0], freeMB = os.freemem() / 1048576) { return load > Number(process.env.NEWS11_MAX_LOAD || 3) || freeMB < Number(process.env.NEWS11_MIN_FREE_MB || 450); }
 export async function workOnce(deps, now = Date.now()) {
   const st = loadState(); st.queue ||= {}; st.seen ||= {};
@@ -891,7 +896,7 @@ export async function workOnce(deps, now = Date.now()) {
     // 27.11 (owner: the news always up to date): the newest video first.
     // Before, the oldest went first, so a week-old backlog of a newly added
     // channel held back the fresh news for hours.
-    .sort((a, b) => (TOPICS[topicOf(a[1])].priority - TOPICS[topicOf(b[1])].priority) || ((Date.parse(b[1].published) || 0) - (Date.parse(a[1].published) || 0)));
+    .sort((a, b) => (TOPICS[topicOf(a[1])].priority - TOPICS[topicOf(b[1])].priority) || (((a[1].durationSec || 0) > LONG_SEC) - ((b[1].durationSec || 0) > LONG_SEC)) || ((Date.parse(b[1].published) || 0) - (Date.parse(a[1].published) || 0)));
   const started = [];
   const tooBusy = (deps.busy || serverBusy)();
   const botWait = bot.until > now;
@@ -915,6 +920,7 @@ export async function workOnce(deps, now = Date.now()) {
     // 1.12: two long lanes, so one long broadcast never holds up the others.
     if (lane === 'long' && busy.long && !busy.long2 && !tooBusy) lane = 'long2';
     if (busy[lane]) continue;
+    if (running() >= maxParallel()) continue;
     if (botWait && q.src !== 'url' && q.src !== 'tts') continue; // 29.11 (a video from the channel's own site does not knock on YouTube, so it never waits): while YouTube asks 'not a bot', nothing knocks again (every try makes the block longer)
     busy[lane] = true; status.working[videoId] = { lane, topic: t, since: new Date().toISOString(), title: q.title?.slice(0, 80) };
     started.push(runOne(videoId, q, lane, deps).finally(() => { busy[lane] = false; delete status.working[videoId]; }));
@@ -922,7 +928,7 @@ export async function workOnce(deps, now = Date.now()) {
   // The shared lanes (two when the server is not busy): the next folder in turn.
   if (!tooBusy && !botWait) for (const t of turnOrder) {
     const lane = !busy.other ? 'other' : !busy.other2 ? 'other2' : null;
-    if (!lane) break;
+    if (!lane || running() >= maxParallel()) break;
     const videoId = firstOf[t], q = st.queue[videoId];
     if (!q || status.working[videoId]) continue;
     st.turn[t] = now; update(videoId, s2 => { s2.turn ||= {}; s2.turn[t] = now; });

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 process.env.NEWS11_ACTIVE = '1,5,2,T2,3,4,' + Array.from({ length: 60 }, (_, i) => 'L' + i).join(',');
+process.env.NEWS11_MAX_PARALLEL = '9'; // the lane tests below; the one-at-a-time default has its own test
 process.env.NEWS_STATE_DIR = mkdtempSync(path.join(os.tmpdir(), 'news-'));
 const N = await import('../news-ext11.js');
 const K = await import('../branch2-media-keys.js');
@@ -387,6 +388,23 @@ test('the shared lanes go round the folders in turn (a folder with hundreds wait
   assert.ok(started.includes('lobbyvideo1'), 'the LobbyTube folder got a turn at once: ' + started.join(','));
   assert.equal(started.filter(v => v.startsWith('m')).length, 1, 'music got one turn, not both lanes');
   assert.ok(Object.keys(N.loadState().queue).filter(v => v.startsWith('m')).length <= 25, 'a folder keeps at most 25 waiting');
+});
+
+test('downloads run one after the other by default (owner, 1.12)', async () => {
+  N._resetForTests();
+  delete process.env.NEWS11_MAX_PARALLEL;
+  try {
+    assert.equal(N.maxParallel(), 1);
+    const st = N.loadState(); st.queue = {}; st.turn = {}; st.perDay = {};
+    const pub = new Date().toISOString();
+    for (let i = 0; i < 6; i++) st.queue['n' + String(i).padStart(10, '0')] = { topic: i % 2 ? '3' : '1', title: 'n' + i, published: pub, nextAt: 0 };
+    N.saveState(st);
+    let now = 0, peak = 0;
+    const deps = { busy: () => false, log: { info() {}, warn() {} }, probe: async () => { now++; peak = Math.max(peak, now); await new Promise(r => setTimeout(r, 10)); now--; return { live: 'is_upcoming' }; } };
+    const r = await N.workOnce(deps); await r.done;
+    assert.equal(r.count, 1, 'one video started, not several');
+    assert.equal(peak, 1);
+  } finally { process.env.NEWS11_MAX_PARALLEL = '9'; }
 });
 
 test('live check by the YouTube Data API', () => {
