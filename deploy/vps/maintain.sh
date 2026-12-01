@@ -154,6 +154,8 @@ Description=Cloudflare WARP proxy for YouTube downloads (proxy mode only)
 [Service]
 Type=oneshot
 Nice=10
+# 1.12: a stuck run is stopped, so the timer runs it again.
+TimeoutStartSec=8min
 ExecStart=/bin/bash /opt/yemot/main/deploy/vps/warp-setup.sh
 UNIT
 cat > /etc/systemd/system/yemot-warp.timer <<'UNIT'
@@ -168,5 +170,7 @@ UNIT
 systemctl daemon-reload
 systemctl enable yemot-warp.timer >/dev/null 2>&1
 systemctl start yemot-warp.timer >/dev/null 2>&1
+# 1.12: a run stuck from before (no time limit then) is stopped first; WARP itself is not touched.
+[ "$(systemctl show -p ActiveState --value yemot-warp.service 2>/dev/null)" = activating ] && systemctl stop yemot-warp.service >/dev/null 2>&1
 systemctl start --no-block yemot-warp.service >/dev/null 2>&1 || true
 echo MAINTAIN-OK

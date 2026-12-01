@@ -38,7 +38,9 @@ if ! command -v warp-cli >/dev/null 2>&1; then
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cloudflare-warp >/dev/null 2>&1 || { status failed "install failed"; exit 0; }
 fi
 systemctl enable --now warp-svc >/dev/null 2>&1; sleep 3
-W="warp-cli --accept-tos"
+# 1.12: every warp-cli call has a time limit (on 1.12 one call hung, the job
+# never finished, and the 15-minute timer never ran it again).
+W="timeout 30 warp-cli --accept-tos"
 
 # 2. Proxy mode first - never connect in any other mode.
 $W registration show >/dev/null 2>&1 || $W registration new >/dev/null 2>&1
@@ -49,10 +51,9 @@ if ! $W settings 2>/dev/null | grep -qi 'WarpProxy'; then
   status failed "WARP is not in proxy mode - kept disconnected"
   exit 0
 fi
-$W connect >/dev/null 2>&1
-for i in $(seq 1 15); do $W status 2>/dev/null | grep -qi 'Connected' && break; sleep 2; done
-
-# 3. The server itself must be exactly as before.
+connect_now() { $W connect >/dev/null 2>&1; for i in $(seq 1 15); do $W status 2>/dev/null | grep -qi 'Connected' && break; sleep 2; done; }
+# 3. The server itself must be exactly as before (checked after every connect).
+safe_or_stop() {
 after_net=$(netstate); after_ip=$(myip)
 if [ "$before_net" != "$after_net" ] || { [ -n "$before_ip" ] && [ "$after_ip" != "$before_ip" ]; }; then
   netdump > /var/lib/yemot-data/warp-net-after.txt
@@ -62,10 +63,28 @@ if [ "$before_net" != "$after_net" ] || { [ -n "$before_ip" ] && [ "$after_ip" !
   status failed "the server's own network changed - WARP stopped and switched off. ip before=${before_ip:-?} after=${after_ip:-?}. diff: $d"
   exit 0
 fi
+}
+proxy_ok() { curl -fsS -m 20 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null | grep -q 'warp=on'; }
+proxy_mode() { $W mode proxy >/dev/null 2>&1; $W proxy port 40000 >/dev/null 2>&1; $W settings 2>/dev/null | grep -qi 'WarpProxy'; }
+connect_now; safe_or_stop
 
-# 4. Does the proxy really leave through Cloudflare?
-if curl -fsS -m 20 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null | grep -q 'warp=on'; then
-  status ok "proxy socks5://127.0.0.1:40000 leaves through Cloudflare; server address unchanged"
+# 4. Does the proxy really leave through Cloudflare? 1.12: if not, it heals
+# itself in steps (reconnect; restart the WARP service; a new free
+# registration), each step in proxy mode only and checked for safety.
+how=""
+if ! proxy_ok; then
+  $W disconnect >/dev/null 2>&1; sleep 3; connect_now; safe_or_stop; proxy_ok && how="reconnected"
+fi
+if [ -z "$how" ] && ! proxy_ok; then
+  $W disconnect >/dev/null 2>&1; systemctl restart warp-svc >/dev/null 2>&1; sleep 5
+  if proxy_mode; then connect_now; safe_or_stop; proxy_ok && how="service restarted"; else $W disconnect >/dev/null 2>&1; fi
+fi
+if [ -z "$how" ] && ! proxy_ok; then
+  $W disconnect >/dev/null 2>&1; $W registration delete >/dev/null 2>&1; $W registration new >/dev/null 2>&1
+  if proxy_mode; then connect_now; safe_or_stop; proxy_ok && how="new registration"; else $W disconnect >/dev/null 2>&1; fi
+fi
+if proxy_ok; then
+  status ok "proxy socks5://127.0.0.1:40000 leaves through Cloudflare; server address unchanged${how:+ (healed: $how)}"
 else
-  status failed "proxy not answering through Cloudflare"
+  status failed "proxy not answering through Cloudflare (reconnect, service restart and new registration tried)"
 fi
