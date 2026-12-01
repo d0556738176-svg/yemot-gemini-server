@@ -33,7 +33,7 @@ export const NEWS_CHANNELS = [
   { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat' },
   { key: '14', title: 'עכשיו 14', id: 'UCKEImtWikw9usC1pl_9m1nQ', handle: 'c14news' },
   q('arutz7', 'ערוץ 7', 'ערוץ 7 חדשות', ['ערוץ 7', 'Arutz Sheva', 'Arutz 7']),
-  { key: '12', title: 'חדשות 12', handle: 'israelnews' },
+  // Owner, 1.12: Channel 12 removed. Its YouTube channel (@israelnews) stopped uploading (last video May 2026), and its site (mako/N12) blocks automatic readers with a CAPTCHA.
   { key: 'i24', title: 'i24NEWS בעברית', id: 'UCisowXt5wZkp2sR3rFh9lnQ' },
   { key: 'kan', title: 'כאן חדשות', id: 'UC_HwfTAcjBESKZRJq6BTCpg', handle: 'KAN11NEWS' },
   { key: '13', title: 'חדשות 13', id: 'UCvQmPpU20hw1Trss_CVwaew' },
