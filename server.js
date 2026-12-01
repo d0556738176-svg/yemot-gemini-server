@@ -5987,7 +5987,7 @@ async function newsDeps() {
     // 28.11: the YouTube Data API first (no visit to the YouTube site), yt-dlp only when no key answers.
     probe:async v=>(await N.probeViaApi(v, (await import('./youtube-ivr.js')).youtubeKeysFrom(process.env)).catch(()=>null)) || N.probeVideo(v, ytdlpPath()),
     // The free path only (our own server); never the paid engine.
-    download:(v,out)=>p.downloadApifySource(v,out,undefined,()=>{},false),
+    download:(v,out,signal)=>p.downloadApifySource(v,out,signal,()=>{},false),
     // Speech (news, lessons, technology) or music (kind 'song': no low cut or
     // noise reduction, peak -3 dB), at the owner's phone spec.
     master:async(src,out,title,kind)=>p.preparePhoneAudio(src,out,{sampleRate:await p.phoneRate(),title,kind:kind==='song'?'song':'lesson'}),

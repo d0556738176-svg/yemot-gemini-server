@@ -427,3 +427,10 @@ test('29.11: other news moves from 11/1/2 to 11/5 with its files, what sat in 11
   assert.deepEqual(st.queue, {}); assert.equal(st.seen.q1, 'reset');
   assert.equal(N.freshStart(st, Date.now()), 0);
 });
+
+test('worker: a download past its time limit frees the lane and waits (owner, 1.12)', async () => {
+  const N = await import('../news-ext11.js');
+  assert.equal(N.jobLimitMs('short', 60), 25 * 60e3);
+  assert.equal(N.jobLimitMs('long', 4 * 3600), Math.min(3 * 3600e3, 30 * 60e3 + 4 * 3600 * 250));
+  assert.ok(N.jobLimitMs('long2', 3 * 3600) <= 3 * 3600e3);
+});

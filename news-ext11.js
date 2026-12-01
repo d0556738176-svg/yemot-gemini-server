@@ -819,7 +819,14 @@ export function probeVideo(videoId, bin, timeoutMs = 60000) {
 // session never holds up a one-minute news item); the other topics share one
 // more lane, and wait while the server is busy, so news and calls come first.
 const LONG_SEC = 20 * 60;
-const busy = { short: false, long: false, other: false, other2: false };
+const busy = { short: false, long: false, long2: false, other: false, other2: false };
+// Owner, 1.12 (Kikar HaShabbat waited 4 hours behind one stuck broadcast): a
+// download has a time limit by its length; past it, the lane is freed and
+// the video tries again later (twice, then it is let go).
+export function jobLimitMs(lane, durationSec) {
+  if (lane === 'long' || lane === 'long2') return Math.min(3 * 3600e3, 30 * 60e3 + (durationSec || 4 * 3600) * 250);
+  return 25 * 60e3;
+}
 // Owner, 28.11: when YouTube says "confirm you're not a bot", the server
 // slows down for a while (news only; the other folders wait), longer each
 // time it repeats, so the address is not blocked for everything.
@@ -870,8 +877,10 @@ export async function workOnce(deps, now = Date.now()) {
     if (q.lobby && ((st.perDay || {})[day + ':' + t] || 0) >= (TOPICS[t].perDay || LOBBY_PER_DAY)) continue;
     // The owner's chosen Torah channels (11/2/1) have a lane of their own, so
     // they never wait behind the LobbyTube topics or a dubbing.
-    const lane = TOPICS[t].ownLane ? 'own' + t : !TOPICS[t].news || q.dub ? 'other' : q.durationSec && q.durationSec > LONG_SEC ? 'long' : 'short';
+    let lane = TOPICS[t].ownLane ? 'own' + t : !TOPICS[t].news || q.dub ? 'other' : q.durationSec && q.durationSec > LONG_SEC ? 'long' : 'short';
     if (lane === 'other') continue; // the shared lanes are filled below, folder by folder
+    // 1.12: two long lanes, so one long broadcast never holds up the others.
+    if (lane === 'long' && busy.long && !busy.long2 && !tooBusy) lane = 'long2';
     if (busy[lane]) continue;
     if (botWait && q.src !== 'url') continue; // 29.11 (a video from the channel's own site does not knock on YouTube, so it never waits): while YouTube asks 'not a bot', nothing knocks again (every try makes the block longer)
     busy[lane] = true; status.working[videoId] = { lane, topic: t, since: new Date().toISOString(), title: q.title?.slice(0, 80) };
@@ -915,19 +924,24 @@ async function runOne(videoId, q, lane, deps) {
   if (lane === 'short' && pr.durationSec > LONG_SEC) { update(videoId, st => { if (st.queue[videoId]) st.queue[videoId].nextAt = 0; }); return; }
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'news11-'));
   const t0 = Date.now();
+  const ac = new AbortController();
+  const limit = (deps.jobLimitMs || jobLimitMs)(lane, pr.durationSec || q.durationSec);
+  let timer;
+  const overtime = new Promise((_, bad) => { timer = setTimeout(() => { ac.abort(); bad(Object.assign(new Error('took too long'), { code: 'job_timeout' })); }, limit); timer.unref?.(); });
+  const within = p => Promise.race([p, overtime]);
   try {
     const src = path.join(tmp, 'source');
-    if (fromSite) await deps.downloadUrl(q.url, src); else await deps.download(videoId, src);
+    if (fromSite) await within(deps.downloadUrl(q.url, src)); else await within(deps.download(videoId, src, ac.signal));
     let title = q.title, sound = src;
     // Owner, 27.11: an English channel is heard in spoken Hebrew (the
     // original sound stays low underneath). Already Hebrew: as it is.
     if (q.dub && deps.dub) {
-      const d = await deps.dub(src, path.join(tmp, 'dub.m4a'), q.title);
+      const d = await within(deps.dub(src, path.join(tmp, 'dub.m4a'), q.title));
       if (d?.file) { sound = d.file; title = q.title + ' - מתורגם לעברית'; }
       else if (d?.state !== 'already_hebrew' && d?.state !== 'no_speech') throw new Error('dubbing failed: ' + (d?.state || 'unknown'));
     }
     const wav = path.join(tmp, 'phone.wav');
-    const m = await deps.master(sound, wav, title, TOPICS[t].kind);
+    const m = await within(deps.master(sound, wav, title, TOPICS[t].kind));
     await fs.rm(src, { force: true }).catch(() => {});
     const entry = await deps.publish(videoId, wav, { topic: t, title, ch: q.ch, chTitle: q.chTitle, ytChannel: q.ytChannel, published: q.published, url: fromSite ? q.url : null, minutes: Math.round((m?.durationSec || pr.durationSec || 0) / 60) });
     update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'done'; if (q.lobby) { st.perDay ||= {}; const k = new Date().toISOString().slice(0, 10) + ':' + t; st.perDay[k] = (st.perDay[k] || 0) + 1; for (const d of Object.keys(st.perDay)) if (d < new Date(Date.now() - 3 * 86400e3).toISOString().slice(0, 10)) delete st.perDay[d]; } });
@@ -943,13 +957,20 @@ async function runOne(videoId, q, lane, deps) {
       update(videoId, st => { const x = st.queue[videoId]; if (x) { x.wait = 'bot check'; x.nextAt = bot.until; } });
       return;
     }
+    if (e?.code === 'job_timeout') {
+      log.warn?.('[NEWS11] took too long; the lane is freed', { videoId, topic: t, lane, minutes: Math.round(limit / 60000) });
+      const n = (q.timeouts || 0) + 1;
+      if (n >= 3) update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'too-slow'; });
+      else retryLater(videoId, 60, 'took too long', { timeouts: n });
+      return;
+    }
     log.warn?.('[NEWS11] not published; tried again later', { videoId, topic: t, message: msg });
     if ((q.tries || 0) >= 8) update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'failed'; });
     else retryLater(videoId, Math.min(120, 5 * 2 ** Math.min(5, q.tries || 0)), 'failed: ' + msg.slice(0, 80));
-  } finally { await fs.rm(tmp, { recursive: true, force: true }).catch(() => {}); }
+  } finally { clearTimeout(timer); overtime.catch(() => {}); await fs.rm(tmp, { recursive: true, force: true }).catch(() => {}); }
 }
 
-export function _resetForTests() { bot.until = 0; bot.step = 0; busy.other2 = false; busy.short = busy.long = busy.other = false; status.working = {}; status.log.length = 0; chain = Promise.resolve(); }
+export function _resetForTests() { bot.until = 0; bot.step = 0; busy.other2 = false; busy.short = busy.long = busy.long2 = busy.other = false; status.working = {}; status.log.length = 0; chain = Promise.resolve(); }
 
 // The LobbyTube topics, as saved last time.
 loadLobby();
