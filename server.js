@@ -6006,6 +6006,8 @@ async function newsDeps() {
       await pipeline(Readable.fromWeb(r.body),createWriteStream(out));
     },
     publish:(v,wav,meta)=>N.publishNews(v,wav,meta,io),
+    // 1.12: Channel 12's site updates, read aloud (Microsoft's Hebrew voice).
+    speak:async(text,out)=>{ const d=await import('./youtube-dub.js'); await d.speakHebrew(text,out,{log:console}); },
     // English channels (owner, 27.11): spoken Hebrew over the original sound.
     dub:async(src,out,title)=>{ const d=await import('./youtube-dub.js'); return d.dubFile(src,out,{ffmpegPath:(await import('ffmpeg-static')).default,title,log:console,maxMinutes:600}); },
     io,

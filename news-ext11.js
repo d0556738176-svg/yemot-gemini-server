@@ -19,7 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { PLAY_KEYS } from './branch2-ext7.js';
 import { readSite } from './news-site-source.js';
-import { readPodcasts } from './podcast-source.js';
+import { readMako } from './mako-source.js';
 import { readDrive, readHamenagen } from './music-sources.js';
 
 // id: the channel id when known (checked: 25.11); handle: resolved on the
@@ -34,8 +34,8 @@ export const NEWS_CHANNELS = [
   { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat' },
   { key: '14', title: 'עכשיו 14', id: 'UCKEImtWikw9usC1pl_9m1nQ', handle: 'c14news' },
   q('arutz7', 'ערוץ 7', 'ערוץ 7 חדשות', ['ערוץ 7', 'Arutz Sheva', 'Arutz 7']),
-  // Owner, 1.12: Channel 12's YouTube channel (@israelnews) stopped uploading (last video May 2026) and its site (mako/N12) blocks automatic readers, so it comes from N12's own official podcast feed ("אחד ביום", found through Apple's public podcast directory).
-  { key: '12', title: 'חדשות 12', type: 'podcast', appleIds: ['1553686409'], firstPerChannel: 3 },
+  // Owner, 1.12: Channel 12's YouTube channel (@israelnews) stopped uploading (last video May 2026); its site's own news updates come from N12's official RSS lists (the article pages block automatic readers), each read aloud in Hebrew. Not the podcasts (owner).
+  { key: '12', title: 'חדשות 12', type: 'mako', firstPerChannel: 5, maxAgeDays: 1 },
   { key: 'i24', title: 'i24NEWS בעברית', id: 'UCisowXt5wZkp2sR3rFh9lnQ' },
   { key: 'kan', title: 'כאן חדשות', id: 'UC_HwfTAcjBESKZRJq6BTCpg', handle: 'KAN11NEWS' },
   { key: '13', title: 'חדשות 13', id: 'UCvQmPpU20hw1Trss_CVwaew' },
@@ -386,7 +386,7 @@ function consider(st, t, topic, ch, it, now, firstRun, rank) {
   if (firstRun && perChannel != null && rank >= perChannel) { st.seen[it.id] = 'before-start'; return; }
   const maxAgeDays = ch.maxAgeDays || topic.maxAgeDays || 7;
   if (age > maxAgeDays * 86400e3) { st.seen[it.id] = 'old'; return; }
-  st.queue[it.id] = { topic: t, ch: ch.key, chTitle: ch.title, ...(ch.dub ? { dub: true } : {}), ...(ch.lobby ? { lobby: true, maxAgeDays } : {}), ytChannel: it.channel || null, title: it.title, published: it.published, short: !!it.short, src: it.url ? 'url' : 'yt', url: it.url || null, tries: 0, nextAt: 0, added: new Date(now).toISOString() };
+  st.queue[it.id] = { topic: t, ch: ch.key, chTitle: ch.title, ...(ch.dub ? { dub: true } : {}), ...(ch.lobby ? { lobby: true, maxAgeDays } : {}), ytChannel: it.channel || null, title: it.title, published: it.published, short: !!it.short, src: it.text ? 'tts' : it.url ? 'url' : 'yt', url: it.url || null, ...(it.text ? { text: it.text } : {}), tries: 0, nextAt: 0, added: new Date(now).toISOString() };
   note({ queued: it.id, topic: t, ch: ch.key, title: String(it.title || '').slice(0, 80) });
 }
 // 27.11: 11/1 became two parts; the files that were in 11/1 move to 11/1/1
@@ -545,10 +545,10 @@ export async function pollOnce(deps, now = Date.now()) {
           st.chStarted[chMark] = row.lastOk;
           continue;
         }
-        if (ch.type === 'podcast') {
-          const got = await readPodcasts(ch, st, deps, now);
+        if (ch.type === 'mako') {
+          const got = await readMako(ch, st, deps, now);
           got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
-          row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = got.items[0]?.title || row.latest || null; row.feeds = got.feeds;
+          row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = got.items[0]?.title || row.latest || null;
           st.chStarted[chMark] = row.lastOk;
           continue;
         }
@@ -891,7 +891,7 @@ export async function workOnce(deps, now = Date.now()) {
     // 1.12: two long lanes, so one long broadcast never holds up the others.
     if (lane === 'long' && busy.long && !busy.long2 && !tooBusy) lane = 'long2';
     if (busy[lane]) continue;
-    if (botWait && q.src !== 'url') continue; // 29.11 (a video from the channel's own site does not knock on YouTube, so it never waits): while YouTube asks 'not a bot', nothing knocks again (every try makes the block longer)
+    if (botWait && q.src !== 'url' && q.src !== 'tts') continue; // 29.11 (a video from the channel's own site does not knock on YouTube, so it never waits): while YouTube asks 'not a bot', nothing knocks again (every try makes the block longer)
     busy[lane] = true; status.working[videoId] = { lane, topic: t, since: new Date().toISOString(), title: q.title?.slice(0, 80) };
     started.push(runOne(videoId, q, lane, deps).finally(() => { busy[lane] = false; delete status.working[videoId]; }));
   }
@@ -916,8 +916,9 @@ async function runOne(videoId, q, lane, deps) {
   const log = deps.log || console;
   const t = topicOf(q);
   const fromSite = q.src === 'url' && q.url;
+  const fromText = q.src === 'tts' && q.text;
   // 1. Is it a broadcast still on the air (or not started)? Then later.
-  const pr = fromSite ? { live: 'not_live', durationSec: null } : await deps.probe(videoId);
+  const pr = fromSite || fromText ? { live: 'not_live', durationSec: null } : await deps.probe(videoId);
   if (pr.durationSec) update(videoId, st => { if (st.queue[videoId]) st.queue[videoId].durationSec = pr.durationSec; });
   if (['is_live', 'is_upcoming', 'post_live'].includes(pr.live)) {
     const age = Date.now() - (Date.parse(q.published) || Date.now());
@@ -940,7 +941,7 @@ async function runOne(videoId, q, lane, deps) {
   const within = p => Promise.race([p, overtime]);
   try {
     const src = path.join(tmp, 'source');
-    if (fromSite) await within(deps.downloadUrl(q.url, src)); else await within(deps.download(videoId, src, ac.signal));
+    if (fromText) await within(deps.speak(q.text, src)); else if (fromSite) await within(deps.downloadUrl(q.url, src)); else await within(deps.download(videoId, src, ac.signal));
     let title = q.title, sound = src;
     // Owner, 27.11: an English channel is heard in spoken Hebrew (the
     // original sound stays low underneath). Already Hebrew: as it is.
