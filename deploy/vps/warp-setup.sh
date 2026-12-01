@@ -83,6 +83,20 @@ if [ -z "$how" ] && ! proxy_ok; then
   $W disconnect >/dev/null 2>&1; $W registration delete >/dev/null 2>&1; $W registration new >/dev/null 2>&1
   if proxy_mode; then connect_now; safe_or_stop; proxy_ok && how="new registration"; else $W disconnect >/dev/null 2>&1; fi
 fi
+# 5. 1.12: the small check above can pass while no YouTube DATA flows (every
+# download stalled for hours). So YouTube's own page must really arrive through
+# the proxy; if not (or the app asked for it: warp-heal-request), reconnect,
+# then restart the WARP service - never a new registration for this.
+yt_ok() { n=$(curl -sS -m 25 -o /dev/null -w '%{size_download}' -x socks5h://127.0.0.1:40000 https://www.youtube.com/ 2>/dev/null); [ "${n:-0}" -gt 100000 ] 2>/dev/null; }
+if proxy_ok && { [ -f /var/lib/yemot-data/warp-heal-request ] || ! yt_ok; }; then
+  rm -f /var/lib/yemot-data/warp-heal-request
+  $W disconnect >/dev/null 2>&1; sleep 3; connect_now; safe_or_stop
+  if proxy_ok && yt_ok; then how="reconnected (YouTube data was not flowing)"; else
+    $W disconnect >/dev/null 2>&1; systemctl restart warp-svc >/dev/null 2>&1; sleep 5
+    if proxy_mode; then connect_now; safe_or_stop; fi
+    if proxy_ok && yt_ok; then how="service restarted (YouTube data was not flowing)"; else how="YouTube data still not flowing through the proxy"; fi
+  fi
+fi
 if proxy_ok; then
   status ok "proxy socks5://127.0.0.1:40000 leaves through Cloudflare; server address unchanged${how:+ (healed: $how)}"
 else
