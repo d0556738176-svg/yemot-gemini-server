@@ -17,7 +17,7 @@ import { refreshMakoItem } from './mako-public-media.js';
 import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
-import { youtubeRoutes, noteResult, BOT_RE, restingError } from './yt-route.js';
+import { youtubeRoutes, noteResult, noteStall, BOT_RE, restingError } from './yt-route.js';
 
 const require = createRequire(import.meta.url);
 // /usr/local/bin/yt-dlp is the up-to-date standalone build the server
@@ -212,6 +212,7 @@ async function directDownloadPlain(videoId, output, { mode = 'audio', height, ff
   const routes = web ? [{ via: 'site', args: [] }] : youtubeRoutes();
   if (!routes.length) { log.warn?.('[DIRECT] YouTube is resting this server; not knocking now', { videoId }); throw restingError(); }
   for (const route of routes) {
+  let stalls = 0;
   const proxy = route.via === 'warp' ? route.args[1] : null;
   for (const [attempt, client] of clients.entries()) {
     if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
@@ -237,6 +238,9 @@ async function directDownloadPlain(videoId, output, { mode = 'audio', height, ff
       last = e;
       log.warn?.('[DIRECT] try failed', { videoId, mode, client: client || 'default', via: route.via, message: String(e?.message || e).slice(0, 200) });
       if (!web && BOT_RE.test(String(e?.message || ''))) { noteResult(route.via, false, e.message); break; }
+      // No data at all is about the way, not the player type: stop this way
+      // after the second stall instead of waiting out all four.
+      if (!web && e?.code === 'direct_stalled') { noteStall(route.via); if (++stalls >= 2) break; }
     }
   }
   }

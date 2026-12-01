@@ -25,8 +25,8 @@ const ROUTE_FILE = DATA + '/yt-route.json';
 const REST_MIN = [0, 30, 60, 120, 240];
 
 const st = {
-  direct: { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null },
-  warp: { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null }
+  direct: { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 },
+  warp: { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 }
 };
 
 let warpCache = { at: 0, url: null };
@@ -54,12 +54,27 @@ export function youtubeRoutes(now = Date.now(), env = process.env) {
 
 export function noteResult(via, ok, message = '', now = Date.now()) {
   const r = st[via]; if (!r) return;
-  if (ok) { r.ok++; r.step = 0; r.until = 0; r.lastOk = new Date(now).toISOString(); }
+  if (ok) { r.ok++; r.stalls = 0; r.step = 0; r.until = 0; r.lastOk = new Date(now).toISOString(); }
   else if (BOT_RE.test(String(message))) {
     r.bot++; r.step = Math.min(r.step + 1, REST_MIN.length - 1);
     r.until = now + REST_MIN[r.step] * 60e3; r.lastBot = new Date(now).toISOString();
   } else return;
   save(now);
+}
+
+// 1.12: a download that gets NO data at all (stalled) is a broken way, not a
+// bad video: WARP answered its small health check but carried no YouTube data
+// for hours while every video burned 4 x 60 s on it. After 3 stalls in a row
+// with no success in between the way rests 10 minutes and the WARP keeper is
+// asked (flag file) to heal the proxy at its next run.
+export const STALL_LIMIT = 3, STALL_REST_MIN = 10;
+export function noteStall(via, now = Date.now()) {
+  const r = st[via]; if (!r) return false;
+  r.stalls = (r.stalls || 0) + 1;
+  if (r.stalls < STALL_LIMIT) return false;
+  r.stalls = 0; r.until = Math.max(r.until, now + STALL_REST_MIN * 60e3);
+  if (via === 'warp') { try { mkdirSync(DATA, { recursive: true }); writeFileSync(DATA + '/warp-heal-request', new Date(now).toISOString()); } catch {} }
+  save(now); return true;
 }
 
 export function routeState(now = Date.now()) {
@@ -73,5 +88,5 @@ export function restingError() {
   return Object.assign(new Error('Sign in to confirm you’re not a bot (YouTube is resting this server; tried again later)'), { code: 'direct_failed', resting: true });
 }
 // tests
-export function _reset() { for (const k of ['direct', 'warp']) Object.assign(st[k], { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null }); warpCache = { at: 0, url: null }; }
+export function _reset() { for (const k of ['direct', 'warp']) Object.assign(st[k], { stalls: 0, until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 }); warpCache = { at: 0, url: null }; }
 export function _setWarp(url) { warpCache = { at: Date.now() + 1e12, url }; }
