@@ -1,78 +1,49 @@
+v22.23.5
+2026.11.23
 
-YT 13: feed-dated last24h=7 (25 min) | latest 30 per tab: videos 30 avg 7min, shorts 1, streams 19 avg 77min
-    12-01T20:31 videos     6m מבובליל ועד ורטהיימר: המשפיעניות המובילו
-    12-01T20:25 videos     7m "איפה שנדרש - שם נהיה": הצצה לאימוני יחי
-    12-01T20:21 videos     3m טרנטינו ללא מעצורים: "כבר לא בטוח שהגבול
-    12-01T20:18 videos     3m מנכ"ל אנבידיה ג'נסן הואנג: לא האמנתי שהי
-    12-01T20:13 videos     3m הוארך מעצר הגננת החשודה בהתעללות בחריש: 
-    12-01T20:10 videos     2m איזנקוט בדרך לממשלה: נחתמו הסכמים קואליצ
-    12-01T20:05 videos     2m "בקיום תורה אין ימין ושמאל": בעיתונים הח
+deno
 
-YT 14: feed-dated last24h=15 (67 min) | latest 30 per tab: videos 30 avg 6min, shorts 30, streams 30 avg 82min
-    12-02T14:42 videos     4m בועז גולן במתקפה: "במעצר אין לך מחבל שבא
-    12-02T14:38 shorts     0m מנדלבליט לא האמין למערכת בעניינו האישי -
-    12-02T14:23 videos    12m הפגנת הימין: "מדינה יהודית צריכה להסתמך 
-    12-02T14:23 videos     2m "איפה הסערה שהבטחתם?": החזאי בועז דיין ע
-    12-02T14:05 shorts     0m לשמאל מותר – לימין אסור | ליטל שמש בביקו
-    12-02T14:04 videos    10m השרה סטרוק: "ממשלה שתהיה תלויה במפלגות ה
-    12-02T14:02 videos     7m "זה שורף את הלב": אמם של הלל ויגל יניב ה
-    12-02T13:40 videos     4m דרמה פוליטית: האדמו"ר מגור מסרב לתמוך במ
-    12-02T13:15 shorts     0m ההבטחות נשכחו? ליברמן תועד מושיט את ידו 
-    12-02T13:14 shorts     0m טל מאיר תוקפת יו"ר הדמוקרטים שהאשים את נ
-    12-02T12:38 videos     4m האזהרה ליהדות התורה: "התקופה המסוכנת ביו
-    12-02T12:29 videos     6m מופתעים? אחמד טיבי עתר לבג"ץ: עצרו מיד א
-    12-02T12:24 videos     4m השיא עוד לפנינו: לוחמי כבאות וההצלה נערכ
-    12-02T12:19 videos     7m נתניהו וטראמפ לקראת תקיפה באיראן? "כל המ
-    12-02T11:48 videos     7m איזנקוט בצרות? "בלי בנט יש לו רק 41 מנדט
 
-YT kikar: feed-dated last24h=0 (0 min) | latest 30 per tab: videos 30 avg 35min, shorts 30, streams 0 avg 0min
+added 320 packages in 5s
+generate_once.js
+generate_once.js.map
+main.js
+main.js.map
+session_manager.js
+session_manager.js.map
+utils.js
+utils.js.map
 
-YT arutz7: feed-dated last24h=15 (55 min) | latest 30 per tab: videos 30 avg 5min, shorts 30, streams 30 avg 160min
-    12-02T15:06 shorts     0m The letters left after October 7th
-    12-02T12:19 videos     1m WhatsApp Video 12/02/2026 at 13:50:22
-    12-02T11:21 videos     4m Elisha Madan continues to believe in uni
-    12-02T11:09 videos     2m Likud Members: The People Cry Out
-    12-02T10:40 videos     1m Zvika Mor to the Change Bloc: Choose us 
-    12-02T10:30 videos     1m Itzik Bonzel: The Right is taking to the
-    12-02T10:27 videos    11m המסע מבסיס חיל האוויר לאומן
-    12-02T10:02 shorts     0m פריצת דרך בהגנה האווירית: ניסוי הטיסה הר
-    12-02T08:49 videos     1m פריצת דרך בהגנה האווירית: ניסוי הטיסה הר
-    12-02T07:39 videos     2m Counter-terrorism operation in Gush Etzi
-    12-02T07:33 videos    22m הגיס פגע בה, המילים של הרב הפתיעו אותה
-    12-02T07:19 shorts     0m During the filibuster: Michael Malkieli 
-    12-02T06:26 shorts     0m After 12 hours at the podium: Minister K
-    12-02T05:40 videos     5m Bereaved father Itzik Bonzel at the emer
-    12-02T05:27 videos     6m Amir Ohana at the emergency rally in fro
+HTTP/2 302 
+Archive:  /tmp/plug/bgutil-ytdlp-pot-provider.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-10-07 17:21   yt_dlp_plugins/
+        0  2026-10-07 17:21   yt_dlp_plugins/extractor/
+    12039  2026-10-07 17:21   yt_dlp_plugins/extractor/getpot_bgutil_script.py
+     4356  2026-10-07 17:21   yt_dlp_plugins/extractor/getpot_bgutil.py
+     6751  2026-10-07 17:21   yt_dlp_plugins/extractor/getpot_bgutil_http.py
+---------                     -------
+    23146                     5 files
 
-YT kan: feed-dated last24h=11 (57 min) | latest 30 per tab: videos 30 avg 5min, shorts 30, streams 30 avg 248min
-    12-02T13:27 videos    13m "התרסקות מדאיגה": איך הגיעה ישראל לשפל ה
-    12-01T19:45 videos     5m After the like storm: Yehudit Ravitz's c
-    12-01T19:39 videos     4m The Danish comedian thought he was direc
-    12-01T19:39 videos     4m After Too Many "Ugly Israeli" Incidents 
-    12-01T19:38 videos     4m The new dish that became a hit with line
-    12-01T19:30 videos     9m יצא לעשן סיגריה - ולא חזר כבר 12 שנים: ל
-    12-01T19:25 videos     3m 63 years after the Kennedy assassination
-    12-01T19:08 videos     5m Winter is Coming: Will Authorities Manag
-    12-01T19:07 videos     4m "I can't breathe": Police tased a theft 
-    12-01T18:26 videos     4m "On the same wavelength": First call bet
-    12-01T18:14 videos     3m Final days before the "mission accomplis
+server log: Started POT server (v2.0.2) on address [::1]:4416, 127.0.0.1:4416
 
-YT i24: feed-dated last24h=15 (1467 min) | latest 30 per tab: videos 30 avg 4min, shorts 30, streams 30 avg 691min
-    12-02T15:31 shorts     0m תיעוד: אישה יהודייה מתעמתת עם משפיען רשת
-    12-02T15:01 videos     7m מירב חג'אג': "לא נאפשר לתומכי טרור לשבת 
-    12-02T14:32 videos     9m Simcha Rothman: "I don't understand how 
-    12-02T14:17 videos    12m The Prime Minister accused MK Rozin of "
-    12-02T14:15 videos     6m Tandu App Presents: Combining Artificial
-    12-02T14:02 shorts     0m MK Rozin Responds to Netanyahu: "Why Lie
-    12-02T12:50 videos     2m Netanyahu sent the Right to protest - an
-    12-02T11:06 shorts     0m כעס שהפריעו לו לישון - ודקר את בן דודו
-    12-02T10:40 shorts     0m תיעוד מארה"ב: שוטר עוצר אישה בכוח לעיני 
-    12-02T10:25 streams  715m שידורי הבוקר של i24NEWS 01-12-26
-    12-02T10:19 shorts     0m מבחן הראמן: איזו רשת תנצח בטעימת השפים?
-    12-02T09:45 streams    0m שידורי הערב של i24NEWS 02-12-26
-    12-02T09:15 videos     2m First Report: The Shin Bet Chief's Sharp
-    12-01T23:19 shorts     0m המיליארדר ואחד המשקיעים הגדולים בהיסטורי
-    12-01T22:21 streams  715m שידורי הערב של i24NEWS 01-12-26
+{"contentBinding":"CgtkcGpMLWVYTWIwTSje_cDYBjIKCgJVUxIEGgAgLUgBYrICCq8CQ3VBQkNBVVNrZ0VCREI2UERFU0l0S2JCZjdvWG1iMUpZNzZVOGJka20tYkNVc1J1WmR4RWpuTHpOXzYwX0ZTV2k4WVVfemFIOFJUOFlUS1I4dVBWTi1MckxXX2dtdVNtV
+== u83gl1zfClw mweb 0s
+ERR /bin/bash: -c: line 1: syntax error near unexpected token `('
+/bin/bash: -c: line 1: `export PATH=$HOME/.deno/bin:$PATH; cd /tmp && timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=mweb" -f bestaudio -o /tmp/o_u83gl1zfClw_mweb.%(ext)s --no-part --socket-timeout 30 -- u83gl1zfClw 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12'
 
-YT ch16: feed-dated last24h=0 (0 min) | latest 30 per tab: videos 30 avg 6min, shorts 30, streams 2 avg 27min
+== skNEd04m2mE mweb 0s
+ERR /bin/bash: -c: line 1: syntax error near unexpected token `('
+/bin/bash: -c: line 1: `export PATH=$HOME/.deno/bin:$PATH; cd /tmp && timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=mweb" -f bestaudio -o /tmp/o_skNEd04m2mE_mweb.%(ext)s --no-part --socket-timeout 30 -- skNEd04m2mE 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12'
+
+== u83gl1zfClw default 0s
+ERR /bin/bash: -c: line 1: syntax error near unexpected token `('
+/bin/bash: -c: line 1: `export PATH=$HOME/.deno/bin:$PATH; cd /tmp && timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=default" -f bestaudio -o /tmp/o_u83gl1zfClw_default.%(ext)s --no-part --socket-timeout 30 -- u83gl1zfClw 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12'
+
+== skNEd04m2mE web_safari 0s
+ERR /bin/bash: -c: line 1: syntax error near unexpected token `('
+/bin/bash: -c: line 1: `export PATH=$HOME/.deno/bin:$PATH; cd /tmp && timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=web_safari" -f bestaudio -o /tmp/o_skNEd04m2mE_web_safari.%(ext)s --no-part --socket-timeout 30 -- skNEd04m2mE 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12'
+
+ERR 
 exit=0
