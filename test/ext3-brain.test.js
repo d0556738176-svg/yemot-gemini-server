@@ -71,7 +71,7 @@ test('findVideos returns only real, safe results with real lengths', async () =>
 const now = 'יום שלישי';
 const baseDeps = (llmAnswers, extra = {}) => {
   const prompts = [];
-  return { prompts, deps: { env, retryPauseMs: 0, log: { info() {}, warn() {} }, llm: async (p, o) => { prompts.push({ p, o }); const a = llmAnswers.shift(); if (a instanceof Error) throw a; return a; }, webSearch: async () => [], ...extra } };
+  return { prompts, deps: { env, retryPauseMs: 0, log: { info() {}, warn() {} }, llm: async (p, o) => { prompts.push({ p, o }); const a = llmAnswers.shift(); if (a instanceof Error) throw a; return a; }, webSearch: async () => [], rateAnswer: async () => '', ...extra } }; // 2.12: tests never reach the real Bank of Israel (the CI runner could, and failed)
 };
 
 test('video recommendation names only a video that really exists', async () => {
