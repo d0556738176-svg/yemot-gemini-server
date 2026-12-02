@@ -338,9 +338,9 @@ export async function ytdlpSearch(queries, { count = 15, order = 'relevance', ti
       language: '', durationSec: Number(e.duration) || 0, viewCount: Number(e.view_count) || 0, ageRestricted: Number(e.age_limit) >= 18, live: e.live_status === 'is_live' || e.is_live === true });
   }
   // A date was asked: the real upload date (and full description) of the first ones.
-  if (recentDays) await Promise.all(out.slice(0, 8).filter(v => !v.publishedAt).map(async v => {
+  if (recentDays) await Promise.race([new Promise(r => setTimeout(r, 12000).unref?.()), Promise.all(out.slice(0, 6).filter(v => !v.publishedAt).map(async v => {
     try {
-      const j = JSON.parse(await run(['-J', '--no-warnings', '--skip-download', 'https://www.youtube.com/watch?v=' + v.videoId]));
+      const j = JSON.parse(await run(['-J', '--no-warnings', '--skip-download', '--socket-timeout', '8', 'https://www.youtube.com/watch?v=' + v.videoId]));
       const ud = String(j.upload_date || '');
       if (/^\d{8}$/.test(ud)) v.publishedAt = ud.slice(0, 4) + '-' + ud.slice(4, 6) + '-' + ud.slice(6, 8) + 'T00:00:00Z';
       else if (j.timestamp) v.publishedAt = new Date(j.timestamp * 1000).toISOString();
@@ -348,7 +348,7 @@ export async function ytdlpSearch(queries, { count = 15, order = 'relevance', ti
       if (!v.durationSec && j.duration) v.durationSec = Number(j.duration) || 0;
       if (j.channel_id && !v.channelId) v.channelId = j.channel_id;
     } catch {}
-  }));
+  }))]);
   return out;
 }
 

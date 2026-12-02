@@ -6809,30 +6809,48 @@ app.get('/live-probe',rateLimit(4,60*1000,'live-probe'),async (req,res)=>{
   res.set('cache-control','no-store').json(out);
 });
 // 2.12: each YouTube search layer on its own (read-only), to see which one answers.
-app.get('/live-probe/yt',rateLimit(10,60*60*1000,'live-probe-yt'),async (req,res)=>{
+// Slow work runs in the background; reload the same address to see the result.
+const ytProbeJobs=new Map();
+app.get('/live-probe/yt',rateLimit(20,60*60*1000,'live-probe-yt'),async (req,res)=>{
   const q=String(req.query.q||'').replace(/\s+/g,' ').trim().slice(0,160); const days=Math.min(400,Number(req.query.days)||0);
   if(q.length<2) return res.status(400).json({ok:false});
-  const B=await import('./ext3-brain.js');
-  const row=v=>({title:v.title,channel:v.channelTitle,date:String(v.publishedAt||'').slice(0,10),min:Math.round((v.durationSec||0)/60),news:B.NEWS_CHANNEL.test(v.channelTitle||'')});
-  const t=async fn=>{const t0=Date.now(); try{const r=await fn(); return {ms:Date.now()-t0,count:r.length,top:r.slice(0,8).map(row)};}catch(e){return {ms:Date.now()-t0,error:String(e?.status||'')+' '+String(e?.message||e).slice(0,120)};}};
-  const [ytdlp,ytdlpDated]=await Promise.all([t(()=>B.ytdlpSearch([q],{count:12})),t(()=>days?B.ytdlpSearch([q],{count:12,recentDays:days}):Promise.resolve([]))]);
-  const top=(ytdlpDated.top||ytdlp.top||[])[0];
-  let captions=null; const first=days?(await B.ytdlpSearch([q],{count:3,recentDays:days}).catch(()=>[]))[0]:null;
-  if(first){ const t0=Date.now(); const tx=await B.videoTranscript(first.videoId).catch(()=>''); captions={ms:Date.now()-t0,title:first.title,chars:tx.length,start:tx.slice(0,300)}; }
-  res.set('cache-control','no-store').json({q,subject:B.ytSubject(q),days,ytdlp,ytdlpDated,captions,top:top||null});
+  const id=q+'|'+days; const have=ytProbeJobs.get(id);
+  if(have&&(have.running||Date.now()-have.at<10*60*1000)) return res.set('cache-control','no-store').json(have.out||{running:true,since:Math.round((Date.now()-have.at)/1000)+'s'});
+  const job={at:Date.now(),running:true}; ytProbeJobs.set(id,job); if(ytProbeJobs.size>30) ytProbeJobs.delete(ytProbeJobs.keys().next().value);
+  (async()=>{
+    const B=await import('./ext3-brain.js');
+    const row=v=>({id:v.videoId,title:v.title,channel:v.channelTitle,date:String(v.publishedAt||'').slice(0,10),min:Math.round((v.durationSec||0)/60),news:B.NEWS_CHANNEL.test(v.channelTitle||'')});
+    const t=async fn=>{const t0=Date.now(); try{const r=await fn(); return {ms:Date.now()-t0,count:r.length,top:r.slice(0,10).map(row),raw:r};}catch(e){return {ms:Date.now()-t0,error:String(e?.status||'')+' '+String(e?.message||e).slice(0,120)};}};
+    const [api,ytdlp]=await Promise.all([
+      t(()=>B.findVideos([q],{recentDays:days,env:process.env})),
+      t(()=>B.ytdlpSearch([q],{count:12,recentDays:days}))
+    ]);
+    const first=(ytdlp.raw||api.raw||[])[0];
+    let captions=null;
+    if(first){ const t0=Date.now(); const tx=await B.videoTranscript(first.videoId).catch(()=>''); captions={ms:Date.now()-t0,title:first.title,chars:tx.length,start:tx.slice(0,400)}; }
+    delete api.raw; delete ytdlp.raw;
+    job.out={q,subject:B.ytSubject(q),days,findVideos:api,ytdlp,captions}; job.running=false; job.at=Date.now();
+  })().catch(e=>{ job.out={error:String(e?.message||e)}; job.running=false; });
+  res.set('cache-control','no-store').json({running:true,started:true});
 });
 // 2.12: one real question through the same brain the phone uses (extension 1 or 3),
 // so a video/news answer can be checked live without a call. Few per hour.
-app.get('/live-probe/ask',rateLimit(8,60*60*1000,'live-probe-ask'),async (req,res)=>{
+const askProbeJobs=new Map();
+app.get('/live-probe/ask',rateLimit(30,60*60*1000,'live-probe-ask'),async (req,res)=>{
   const q=String(req.query.q||'').replace(/\s+/g,' ').trim().slice(0,220);
   const branch=String(req.query.ext||'3')==='1'?'1':'3';
   if(q.length<4) return res.status(400).json({ok:false,error:'q'});
+  const id=branch+'|'+q; const have=askProbeJobs.get(id);
+  if(have&&(have.running||Date.now()-have.at<10*60*1000)) return res.set('cache-control','no-store').json(have.out||{running:true,since:Math.round((Date.now()-have.at)/1000)+'s'});
+  if([...askProbeJobs.values()].filter(j=>j.running).length>=2) return res.status(429).json({ok:false,error:'busy'});
+  const job={at:Date.now(),running:true}; askProbeJobs.set(id,job); if(askProbeJobs.size>30) askProbeJobs.delete(askProbeJobs.keys().next().value);
   const t0=Date.now();
-  try {
+  (async()=>{
     const now=new Intl.DateTimeFormat('he-IL',{timeZone:'Asia/Jerusalem',dateStyle:'full',timeStyle:'short'}).format(new Date());
     const r=await callPersona.run({persona:branch==='1'?'male':'female',branch},()=>runExt3Brain(q,'',"probe-"+t0,[],now));
-    res.set('cache-control','no-store').json({ok:true,ms:Date.now()-t0,ext:branch,intent:r?.intent||'',reply:String(r?.reply||''),video:r?.ref?.type==='video'?{id:r.ref.videoId,title:r.ref.title,channel:r.ref.channelTitle,published:String(r.ref.publishedAt||'').slice(0,10)}:null,options:(r?.ref?.options||[]).map(v=>({title:v.title,channel:v.channelTitle,published:String(v.publishedAt||'').slice(0,10)}))});
-  } catch(e){ res.status(500).json({ok:false,ms:Date.now()-t0,error:String(e?.message||e).slice(0,160)}); }
+    job.out={ok:true,ms:Date.now()-t0,ext:branch,intent:r?.intent||'',reply:String(r?.reply||''),video:r?.ref?.type==='video'?{id:r.ref.videoId,title:r.ref.title,channel:r.ref.channelTitle,published:String(r.ref.publishedAt||'').slice(0,10)}:null,options:(r?.ref?.options||[]).map(v=>({title:v.title,channel:v.channelTitle,published:String(v.publishedAt||'').slice(0,10)}))};
+  })().catch(e=>{ job.out={ok:false,ms:Date.now()-t0,error:String(e?.message||e).slice(0,160)}; }).finally(()=>{ job.running=false; job.at=Date.now(); });
+  res.set('cache-control','no-store').json({running:true,started:true});
 });
 // 28.11: landmarks the open map does not know by name are placed by their
 // Google Maps listing (Serper maps, cached 6 hours).
