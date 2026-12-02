@@ -6049,6 +6049,29 @@ if (String(process.env.NEWS11 || 'on').toLowerCase() !== 'off') setTimeout(()=>{
   // 28.11: each folder's list checked against the folder itself (start, then every 30 minutes).
   const reconcile=async()=>{ try { const N=await import('./news-ext11.js'); const io=await newsIo(); for(const t of Object.keys(N.TOPICS).filter(t=>!N.topicOff(t))) await N.reconcileTopic(t, io).catch(e=>console.warn('[NEWS11] folder check skipped',{t,message:String(e?.message||e).slice(0,120)})); } catch {} };
   setTimeout(reconcile, 30*1000); setInterval(reconcile, 30*60*1000).unref?.(); setInterval(work, 20*1000).unref?.();
+  // 2.12 (owner): a watchdog. If no new main-news file came for 90 minutes
+  // in the day (7:00-24:00 Israel) while the channels did publish: the WARP
+  // keeper is asked to heal, and a request is left for the extension 12
+  // Claude run (at most once in 6 hours), so the line is fixed with no one
+  // waiting for a phone report.
+  let lastAlarm=0;
+  const watchdog=async()=>{ try {
+    const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',hour12:false}).format(new Date()));
+    if(hour<7) return;
+    const N=await import('./news-ext11.js'); const idx=await N.readIndex(await newsIo(),'1').catch(()=>null); if(!idx) return;
+    const newest=Math.max(0,...Object.values(idx.items||{}).map(e=>Date.parse(e.at)||0));
+    const waiting=(N.status?.queue||[]).filter(q=>q.topic==='1'&&!/^is_(?:live|upcoming)/.test(q.wait||'')).length;
+    if(!newest||Date.now()-newest<90*60e3||!waiting) return;
+    const fs=await import('node:fs/promises'); const D='/var/lib/yemot-data';
+    await fs.writeFile(D+'/warp-heal-request',new Date().toISOString()).catch(()=>{});
+    console.warn('[NEWS11 WATCHDOG] no main news for 90 minutes; WARP heal asked',{minutes:Math.round((Date.now()-newest)/60000),waiting});
+    if(Date.now()-lastAlarm<6*3600e3) return; lastAlarm=Date.now();
+    const f=D+'/owner12.json'; let raw={requests:[]}; try { raw=JSON.parse(await fs.readFile(f,'utf8')); } catch {}
+    const id=(raw.requests||[]).reduce((m,r)=>Math.max(m,r.id||0),0)+1;
+    raw.requests=[...(raw.requests||[]),{id,at:new Date().toISOString(),status:'pending',text:'התרעה אוטומטית משלוחה 11: כבר '+Math.round((Date.now()-newest)/60000)+' דקות לא נכנס קובץ חדש לחדשות המרכזיות (11/1/1), ו '+waiting+' ממתינים בתור. לבדוק את הסיבה בשרת (news-health, deploy-status, יומנים), לתקן מהשורש, לאמת ולדווח.'}].slice(-200);
+    await fs.writeFile(f,JSON.stringify(raw,null,1));
+  } catch(e) { console.warn('[NEWS11 WATCHDOG] check skipped',String(e?.message||e).slice(0,120)); } };
+  setInterval(watchdog, 10*60*1000).unref?.();
 }, 90*1000).unref?.();
 // 27.11 (owner): the channel lists of the LobbyTube topics, read in the
 // owner's own browser on lobbytube.co.il and sent from that page. Open for
