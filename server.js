@@ -261,6 +261,13 @@ function sanitizeForYemot(text) {
     .replace(/[.&"“”‘’']/g, ' ')
     .replace(/[-–—]/g, ' ')
     .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    // 2.12 (owner: "error in the reading" in extension 2's results): emoji,
+    // invisible joiners and signs the phone reader cannot say (an '=' also
+    // breaks Yemot's read command) are taken out; % and + said in words.
+    .replace(/[\p{Extended_Pictographic}\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFE00-\uFE0F\u{1F3FB}-\u{1F3FF}]/gu, ' ')
+    .replace(/%/g, ' אחוז ').replace(/\+/g, ' פלוס ')
+    .replace(/[=~^`$@©®™°•·…]/g, ' ')
+    .replace(/[^\p{L}\p{N}\p{M}\s,?!:;()\/]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -4215,7 +4222,8 @@ async function youtubeCallHandler(call) {
       return (resultOffset+i+1)+', '+sanitizeForYemot(spokenTitle(v))+(say?', ערוץ '+sanitizeForYemot(ch):'')+',';
     });
     resultOffset += page.length;
-    return lines.join(' ');
+    // 2.12: one line per result (the list is read as separate short pieces).
+    return lines.join('\n');
   }
   function resultsHint() {
     return 'לבחירה הקש את מספר התוצאה. לעוד '+PAGE+' תוצאות הקש 0. להורדת כל התוצאות הקש 0 0. לחיפוש חדש הקש 0 0 0. לתפריט הראשי הקש כוכבית.';
@@ -4780,8 +4788,12 @@ async function youtubeCallHandler(call) {
       if(keyState==='results'&&!keyTranscript) {
         const listText=prompt===basePrompt?'':String(prompt);
         const spoken=sanitizeForYemot((listText?listText+' ':'')+resultsHint());
+        // 2.12 (owner: "error in the reading" while the results are read):
+        // the 20 results were one long text; now each result is its own short
+        // piece, so one hard title or a long page cannot fail the whole list.
+        const pieces=[...String(listText).split('\n').map(x=>sanitizeForYemot(x)).filter(Boolean),sanitizeForYemot(resultsHint())].map(data=>({type:'text',data}));
         const askedAt=Date.now();
-        const raw=String(await call.read([{type:'text',data:spoken}],'tap',
+        const raw=String(await call.read(pieces,'tap',
           {max_digits:Math.max(3,String(Math.max(1,resultOffset)).length),min_digits:1,sec_wait:4,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'r'+(++tapNo),timeout:10*60*1000})||'None').trim();
         const waited=(Date.now()-askedAt)/1000, messageSec=spoken.length/13;
         console.info('[YouTube IVR] results key',{raw,heard:resultOffset,waitedSec:Math.round(waited),messageSec:Math.round(messageSec)});
@@ -5997,7 +6009,9 @@ async function newsDeps() {
     // 28.11: the YouTube Data API first (no visit to the YouTube site), yt-dlp only when no key answers.
     probe:async v=>(await N.probeViaApi(v, (await import('./youtube-ivr.js')).youtubeKeysFrom(process.env)).catch(()=>null)) || N.probeVideo(v, ytdlpPath()),
     // The free path only (our own server); never the paid engine.
-    download:(v,out,signal)=>p.downloadApifySource(v,out,signal,()=>{},false),
+    // 2.12 (owner): the news download in the background: its own YouTube rest
+    // state, and it waits while the owner downloads in extension 2.
+    download:async(v,out,signal)=>{ const R=await import('./yt-route.js'); await R.waitForUserDownloads(); return R.background.run(true,()=>p.downloadApifySource(v,out,signal,()=>{},false)); },
     // Speech (news, lessons, technology) or music (kind 'song': no low cut or
     // noise reduction, peak -3 dB), at the owner's phone spec.
     master:async(src,out,title,kind)=>p.preparePhoneAudio(src,out,{sampleRate:await p.phoneRate(),title,kind:kind==='song'?'song':'lesson'}),

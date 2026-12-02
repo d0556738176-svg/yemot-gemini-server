@@ -17,6 +17,20 @@
 //    engine to the caller, as before).
 // State for /deploy-status: /var/lib/yemot-data/yt-route.json
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+// 2.12 (owner: extension 2 must never suffer from extension 11): the
+// background news downloads keep their OWN rest state. A "not a bot" or a
+// stall met by the news rests the way only for the news; the owner's
+// downloads in extension 2 go on (and while one of his runs, the news wait).
+export const background = new AsyncLocalStorage();
+const isBg = () => !!background.getStore();
+let userActive = 0;
+export function userDownloadStarted() { userActive++; let done = false; return () => { if (!done) { done = true; userActive = Math.max(0, userActive - 1); } }; }
+export async function waitForUserDownloads(maxMs = 10 * 60e3, stepMs = 5000) {
+  const until = Date.now() + maxMs;
+  while (userActive > 0 && Date.now() < until) await new Promise(r => setTimeout(r, stepMs));
+}
 
 export const BOT_RE = /confirm you.?re not a bot|sign in to confirm/i;
 const DATA = process.env.YEMOT_DATA_DIR || (process.env.NODE_TEST_CONTEXT ? '/tmp/yt-route-test' : '/var/lib/yemot-data');
@@ -24,10 +38,12 @@ const WARP_STATUS = DATA + '/warp-status.json';
 const ROUTE_FILE = DATA + '/yt-route.json';
 const REST_MIN = [0, 30, 60, 120, 240];
 
-const st = {
+const fresh = () => ({
   direct: { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 },
   warp: { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 }
-};
+});
+const stUser = fresh(), stNews = fresh();
+const cur = () => (isBg() ? stNews : stUser);
 
 let warpCache = { at: 0, url: null };
 export function warpProxy(env = process.env, now = Date.now()) {
@@ -45,7 +61,7 @@ export function warpProxy(env = process.env, now = Date.now()) {
 
 // The ways to try, in order: [{ via, args }]. Empty = every way is resting.
 export function youtubeRoutes(now = Date.now(), env = process.env) {
-  const out = [];
+  const st = cur(), out = [];
   if (now >= st.direct.until) out.push({ via: 'direct', args: [] });
   const w = warpProxy(env, now);
   if (w && now >= st.warp.until) out.push({ via: 'warp', args: ['--proxy', w] });
@@ -53,7 +69,7 @@ export function youtubeRoutes(now = Date.now(), env = process.env) {
 }
 
 export function noteResult(via, ok, message = '', now = Date.now()) {
-  const r = st[via]; if (!r) return;
+  const r = cur()[via]; if (!r) return;
   if (ok) { r.ok++; r.stalls = 0; r.step = 0; r.until = 0; r.lastOk = new Date(now).toISOString(); }
   else if (BOT_RE.test(String(message))) {
     r.bot++; r.step = Math.min(r.step + 1, REST_MIN.length - 1);
@@ -69,7 +85,7 @@ export function noteResult(via, ok, message = '', now = Date.now()) {
 // asked (flag file) to heal the proxy at its next run.
 export const STALL_LIMIT = 3, STALL_REST_MIN = 10;
 export function noteStall(via, now = Date.now()) {
-  const r = st[via]; if (!r) return false;
+  const r = cur()[via]; if (!r) return false;
   r.stalls = (r.stalls || 0) + 1;
   if (r.stalls < STALL_LIMIT) return false;
   r.stalls = 0; r.until = Math.max(r.until, now + STALL_REST_MIN * 60e3);
@@ -79,7 +95,7 @@ export function noteStall(via, now = Date.now()) {
 
 export function routeState(now = Date.now()) {
   const v = r => ({ resting: now < r.until, restUntil: r.until ? new Date(r.until).toISOString() : null, ok: r.ok, bot: r.bot, lastOk: r.lastOk, lastBot: r.lastBot });
-  return { at: new Date(now).toISOString(), warpReady: !!warpProxy(), direct: v(st.direct), warp: v(st.warp) };
+  return { at: new Date(now).toISOString(), warpReady: !!warpProxy(), direct: v(stUser.direct), warp: v(stUser.warp), news: { direct: v(stNews.direct), warp: v(stNews.warp) }, userDownloads: userActive };
 }
 function save(now) {
   try { mkdirSync(DATA, { recursive: true }); writeFileSync(ROUTE_FILE, JSON.stringify(routeState(now))); } catch {}
@@ -88,5 +104,5 @@ export function restingError() {
   return Object.assign(new Error('Sign in to confirm you’re not a bot (YouTube is resting this server; tried again later)'), { code: 'direct_failed', resting: true });
 }
 // tests
-export function _reset() { for (const k of ['direct', 'warp']) Object.assign(st[k], { stalls: 0, until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 }); warpCache = { at: 0, url: null }; }
+export function _reset() { userActive = 0; for (const st of [stUser, stNews]) for (const k of ['direct', 'warp']) Object.assign(st[k], { stalls: 0, until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 }); warpCache = { at: 0, url: null }; }
 export function _setWarp(url) { warpCache = { at: Date.now() + 1e12, url }; }

@@ -17,7 +17,7 @@ import { refreshMakoItem } from './mako-public-media.js';
 import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
-import { youtubeRoutes, noteResult, noteStall, BOT_RE, restingError } from './yt-route.js';
+import { youtubeRoutes, noteResult, noteStall, BOT_RE, restingError, background, userDownloadStarted } from './yt-route.js';
 
 const require = createRequire(import.meta.url);
 // /usr/local/bin/yt-dlp is the up-to-date standalone build the server
@@ -207,7 +207,12 @@ export async function directDownload(videoId, output, opts = {}) {
 // is done with the server's own ffmpeg: the bundled one crashed on a mako
 // episode ("Postprocessing: libpostproc ...") and the video never came.
 const SERVER_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(b => existsSync(b)) || null;
-async function directDownloadPlain(videoId, output, { mode = 'audio', height, ffmpegPath: ffmpegGiven, signal, onProgress, log = console, maxBytes = Infinity, stallMs = 60000, clients = null, bin = ytdlpPath(), withCaptions = true, webOverride = null } = {}) {
+async function directDownloadPlain(videoId, output, opts = {}) {
+  // 2.12: the owner's own downloads are counted, so the news wait for them.
+  const release = background.getStore() ? () => {} : userDownloadStarted();
+  try { return await directDownloadInner(videoId, output, opts); } finally { release(); }
+}
+async function directDownloadInner(videoId, output, { mode = 'audio', height, ffmpegPath: ffmpegGiven, signal, onProgress, log = console, maxBytes = Infinity, stallMs = 60000, clients = null, bin = ytdlpPath(), withCaptions = true, webOverride = null } = {}) {
   clients ||= await clientsNow();
   const ffmpegPath = (process.env.DOWNLOAD_FFMPEG_PATH && existsSync(process.env.DOWNLOAD_FFMPEG_PATH) ? process.env.DOWNLOAD_FFMPEG_PATH : null) || SERVER_FFMPEG || ffmpegGiven;
   if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId || ''))) throw Object.assign(new Error('invalid video id'), { code: 'invalid_video' });

@@ -66,3 +66,15 @@ test('download: every way resting -> fails at once with a "not a bot" error, no 
   await assert.rejects(directDownload('abcdefghijk', path.join(dir, 'x.m4a'), { bin, withCaptions: false, log: { info() {}, warn() {} } }), /not a bot/);
   await assert.rejects(fs.stat(path.join(dir, 'knocked')));
 });
+
+test('2.12: a block met by the background news rests only the news, never the owner\'s downloads', async () => {
+  const R = await import('../yt-route.js');
+  R._reset(); const t = Date.now();
+  R.background.run(true, () => R.noteResult('direct', false, "Sign in to confirm you're not a bot", t));
+  assert.deepEqual(R.background.run(true, () => R.youtubeRoutes(t + 1000)).map(r => r.via), []);
+  assert.deepEqual(R.youtubeRoutes(t + 1000).map(r => r.via), ['direct']);
+  const done = R.userDownloadStarted(); let waited = false;
+  const w = R.waitForUserDownloads(2000, 20).then(() => { waited = true; });
+  await new Promise(r => setTimeout(r, 60)); assert.equal(waited, false);
+  done(); await w; assert.equal(waited, true);
+});
