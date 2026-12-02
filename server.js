@@ -1555,7 +1555,7 @@ async function analyzePublicYouTubeVideo(videoUrl, question, {verbatim=false,vis
   // model must not make video questions fail while another can answer.
   const keys=[...new Set((apiKeys||[]).filter(Boolean))];
   if (!keys.length) throw Object.assign(new Error('Gemini key unavailable for YouTube video analysis'), {status:503});
-  const models=[...new Set([(process.env.YOUTUBE_GEMINI_MODEL||'gemini-3.8-flash').trim(),'gemini-3.6-flash','gemini-3.5-flash'])];
+  const models=[...new Set([(process.env.YOUTUBE_GEMINI_MODEL||'gemini-3.8-flash').trim(),'gemini-3.6-flash','gemini-3.5-flash','gemini-3.5-flash-lite'])];
   // Watching a video takes Gemini 15-40 seconds, so the models run in parallel
   // (each on its own key where possible) and the first full answer wins. A busy
   // model (503) drops out at once instead of holding the caller.

@@ -80,3 +80,13 @@ import { ytSubject } from '../ext3-brain.js';
 test('time and news words are not searched for', () => {
   assert.equal(ytSubject('איזה סרטון עלה לפני יומיים ביוטיוב בערוצי החדשות על הפתרון לאיום רחפני הנפץ של הסיב האופטי'), 'הפתרון לאיום רחפני הנפץ הסיב האופטי');
 });
+
+import { aboutSubject, spokenPublished } from '../ext3-brain.js';
+test('a new lesson is not "about" fibre-optic drones', () => {
+  const s = 'הפתרון לאיום רחפני הנפץ הסיב האופטי';
+  assert.ok(aboutSubject({ title: 'התשובה של ישראל לרחפנים מבוססי סיבים אופטיים' }, s));
+  assert.ok(!aboutSubject({ title: 'סוד חנוכה', description: 'מה הסיבה לנס? באופן מרתק' }, s));
+});
+test('upload date said as in Israel with the relative day', () => {
+  assert.equal(spokenPublished('2026-12-01T00:30:00Z', new Date('2026-12-02T16:00:00Z')), 'יום שלישי, 1 בדצמבר 2026 (אתמול)');
+});

@@ -315,11 +315,15 @@ async function youtubeGetOwn(path, params, { env = process.env, fetchImpl = fetc
 // YouTube search with the server's own yt-dlp (no key, no daily quota).
 /** Is the video about the subject at all (a word of it, by its first letters, in the title or description)? */
 export function aboutSubject(v, subject) {
-  const stem = w => w.replace(/^[והבלמש](?=[\u0590-\u05FF]{3})/u, '').slice(0, 4);
+  const stem = w => { w = w.replace(/^[והבלמש](?=[\u0590-\u05FF]{3})/u, ''); return /[\u0590-\u05FF]/.test(w) ? w.slice(0, 3) : w.slice(0, 5); };
   const words = String(subject || '').replace(/[^\u0590-\u05FFa-zA-Z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(?:של|על|את|עם|לגבי|הפתרון|פתרון|איום|האיום)$/u.test(w)).map(stem);
   if (!words.length) return true;
-  const t = (String(v.title || '') + ' ' + String(v.description || '')).toLowerCase();
-  return words.some(w => t.includes(w.toLowerCase()));
+  const t = ' ' + (String(v.title || '') + ' ' + String(v.description || '')).toLowerCase().replace(/[^\u0590-\u05FFa-z0-9 ]/g, ' ');
+  // A word counts at a word start (with a one-letter prefix): "סיב" is not "סיבה" inside another word,
+  // and two of his words must be there when he said three or more.
+  const hit = w => new RegExp('[ ](?:[והבלמש])?' + w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(t) && !(w.length <= 3 && new RegExp('[ ](?:[והבלמש])?' + w + 'ה(?=[ ])').test(t) && !new RegExp('[ ](?:[והבלמש])?' + w + '(?:ים|י|ות)?(?=[ ])').test(t));
+  const n = words.filter(hit).length;
+  return n >= Math.min(2, words.length);
 }
 export function uploadDateFilter(days) {
   // YouTube's own "upload date" filter: today, this week, this month, this year.
