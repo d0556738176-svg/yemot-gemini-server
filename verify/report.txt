@@ -4,7 +4,7 @@ v22.23.5
 deno
 
 
-added 320 packages in 4s
+added 320 packages in 5s
 generate_once.js
 generate_once.js.map
 main.js
@@ -28,26 +28,28 @@ Archive:  /tmp/plug/bgutil-ytdlp-pot-provider.zip
 
 server log: Started POT server (v2.0.2) on address [::1]:4416, 127.0.0.1:4416
 
-{"contentBinding":"CgtvQWZTekJmSFZoRSir_sDYBjIKCgJVUxIEGgAgFEgBYq4CCqsCQ3QwQkNBVVNqd0VCREI2UERFRXpXX0hGdEdmN3h3ZGpGLVRTOVF4a2g5MEZqUzd5QVJrc00zYmdlSVBwT1A5RnF0TWtTX0hJeE9LT0JnM1dlOGdmTmpTeUtlUmU1akQ5M
-== u83gl1zfClw mweb plugin=1 2s
-[debug] [youtube] [pot] PO Token Providers: bgutil:http-2.0.2 (external), bgutil:script-node-2.0.2 (external, unavailable), bgutil:script-deno-2.0.2 (external, unavailable)
-ERROR: [youtube] u83gl1zfClw: The uploader has not made this video available in your country
+{"contentBinding":"Cgszd2QzSjdkWXZtcyj__sDYBjIKCgJVUxIEGgAgLUgBYqsCCqgCQ3RzQkNBVVNqUUVCREI2UERPQl9sQzc4cWRTNGdGZktaUEhTcFlrN1ZaSm44RUVHMjNvSWpwTG94dmZwVXNvalhJRi1OOU96S293RHJMOURSb0RXUktXamZzWDd2N1VNU
+ERR 
+== skNEd04m2mE mweb plugin=1 1s
+ERROR: [youtube] skNEd04m2mE: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by TransportError("SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
 
-== skNEd04m2mE mweb plugin=1 2s
-[debug] [youtube] [pot] PO Token Providers: bgutil:http-2.0.2 (external), bgutil:script-node-2.0.2 (external, unavailable), bgutil:script-deno-2.0.2 (external, unavailable)
-ERROR: [youtube] skNEd04m2mE: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+== wCKMxWznehQ mweb plugin=1 1s
+ERROR: [youtube] wCKMxWznehQ: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by TransportError("SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
 
-== wCKMxWznehQ mweb plugin=1 2s
-[debug] [youtube] [pot] PO Token Providers: bgutil:http-2.0.2 (external), bgutil:script-node-2.0.2 (external, unavailable), bgutil:script-deno-2.0.2 (external, unavailable)
-ERROR: [youtube] wCKMxWznehQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+== GcDg68KCrrQ mweb plugin=1 1s
+ERROR: [youtube] GcDg68KCrrQ: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by TransportError("SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
 
-== u83gl1zfClw mweb plugin=0 2s
-[debug] [youtube] [pot] PO Token Providers: none
-ERROR: [youtube] u83gl1zfClw: The uploader has not made this video available in your country
+== FVq189tvmsw mweb plugin=1 1s
+ERROR: [youtube] FVq189tvmsw: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by TransportError("SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
 
-== skNEd04m2mE default plugin=0 2s
-[debug] [youtube] [pot] PO Token Providers: none
-ERROR: [youtube] skNEd04m2mE: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+== skNEd04m2mE default plugin=0 1s
+ERROR: [youtube] skNEd04m2mE: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by TransportError("SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
+
+== wCKMxWznehQ web_safari plugin=0 1s
+ERROR: [youtube] wCKMxWznehQ: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by TransportError("SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
+
+== GcDg68KCrrQ mweb plugin=0 1s
+ERROR: [youtube] GcDg68KCrrQ: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by TransportError("SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
 
 ERR 
 exit=0
