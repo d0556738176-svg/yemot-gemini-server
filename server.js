@@ -6003,13 +6003,21 @@ async function newsDeps() {
     master:async(src,out,title,kind)=>p.preparePhoneAudio(src,out,{sampleRate:await p.phoneRate(),title,kind:kind==='song'?'song':'lesson'}),
     // A channel site's own video file (Yedid Nefesh), at most 2 GB.
     downloadUrl:async(url,out)=>{
-      // An HLS playlist or an mp4 (official sites): only the sound is taken, by
-      // ffmpeg (2.12: Kikar's mp4 has an odd picture shape that broke the
-      // phone conversion; the picture is not needed).
-      {
-        const { spawn }=await import('node:child_process'); const ff=(await import('ffmpeg-static')).default;
-        await new Promise((ok,bad)=>{ const c=spawn(ff,['-y','-loglevel','error','-user_agent','Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36','-i',url,'-vn','-map','0:a:0','-c:a','copy','-f','mp4',out],{stdio:['ignore','ignore','pipe']}); let e=''; c.stderr.on('data',d=>{e=(e+d).slice(-300);}); const t=setTimeout(()=>c.kill('SIGKILL'),30*60*1000); c.on('error',bad); c.on('close',code=>{clearTimeout(t); code===0?ok():bad(new Error('site file failed: '+e.trim()));}); });
-      }
+      // Official sites' videos (Yedid Nefesh, Kikar HaShabbat). Only the sound
+      // is kept (2.12: Kikar's picture shape broke the phone conversion).
+      const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36';
+      const { spawn }=await import('node:child_process'); const ff=(await import('ffmpeg-static')).default;
+      const audioOnly=(input,extra=[])=>new Promise((ok,bad)=>{ const c=spawn(ff,['-y','-hide_banner','-loglevel','warning',...extra,'-i',input,'-vn','-c:a','copy','-f','mp4',out],{stdio:['ignore','ignore','pipe']}); let e=''; c.stderr.on('data',d=>{e=(e+d).slice(-400);}); const t=setTimeout(()=>c.kill('SIGKILL'),30*60*1000); c.on('error',bad); c.on('close',(code,sig)=>{clearTimeout(t); code===0?ok():bad(new Error('site file failed ('+(code??sig)+'): '+e.trim()));}); });
+      const u=new URL(url);
+      if(/\.m3u8$/i.test(u.pathname)) return audioOnly(url,['-user_agent',UA]);
+      // A plain file: downloaded first (resumable by our own fetch), then the sound taken out.
+      const { createWriteStream }=await import('node:fs'); const { pipeline }=await import('node:stream/promises'); const { Readable }=await import('node:stream'); const fsp=await import('node:fs/promises');
+      const r=await fetch(url,{headers:{'user-agent':UA,referer:u.origin.replace('://stream.','://www.')+'/'},signal:AbortSignal.timeout(30*60*1000)});
+      if(!r.ok||!r.body) throw new Error('site file HTTP '+r.status);
+      if(Number(r.headers.get('content-length')||0)>2e9) throw new Error('site file too big');
+      const raw=out+'.video';
+      try { await pipeline(Readable.fromWeb(r.body),createWriteStream(raw)); await audioOnly(raw); }
+      finally { await fsp.rm(raw,{force:true}).catch(()=>{}); }
     },
     publish:(v,wav,meta)=>N.publishNews(v,wav,meta,io),
     // 1.12: Channel 12's site updates, read aloud (Microsoft's Hebrew voice).
