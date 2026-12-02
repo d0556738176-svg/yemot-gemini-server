@@ -1,44 +1,25 @@
-YT 12 status 200 uploads last 24h: 0 of 15 in feed; shorts in feed: 15 newest: 2026-05-05T13:40:10.000Z
-YT 13 status 200 uploads last 24h: 10 of 15 in feed; shorts in feed: 7 newest: 2026-12-02T10:09:42.000Z
-YT 14 status 200 uploads last 24h: 15 of 15 in feed; shorts in feed: 4 newest: 2026-12-02T14:42:36.000Z
-YT kikar status 200 uploads last 24h: 0 of 15 in feed; shorts in feed: 5 newest: 2026-12-01T12:29:18.000Z
-YT arutz7 status 200 uploads last 24h: 15 of 15 in feed; shorts in feed: 4 newest: 2026-12-02T15:06:51.000Z
-YT kan status 200 uploads last 24h: 15 of 15 in feed; shorts in feed: 3 newest: 2026-12-02T13:27:46.000Z
-YT i24 status 200 uploads last 24h: 15 of 15 in feed; shorts in feed: 5 newest: 2026-12-02T15:01:01.000Z
-YT ch16 status 200 uploads last 24h: 0 of 15 in feed; shorts in feed: 0 newest: 2026-11-30T15:43:12.000Z
-SITE 12 https://www.mako.co.il/news-videos -> 404 https://www.mako.co.il/news-videos len 16461 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-SITE 12 https://rcs.mako.co.il/rss/news-israel.xml -> 200 https://rcs.mako.co.il/rss/news-israel.xml len 29831 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 20 
-SITE 13 https://13tv.co.il/news/ -> 403 https://13tv.co.il/news/ len 373 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-SITE 13 https://13tv.co.il/ -> 403 https://13tv.co.il/ len 364 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-SITE 14 https://www.c14.co.il/ -> 403 https://www.c14.co.il/ len 5699 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-SITE 14 https://www.c14.co.il/feed -> 403 https://www.c14.co.il/feed len 5711 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-SITE 14 https://www.now14.co.il/ -> 403 https://www.now14.co.il/ len 5659 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-SITE 14 https://www.now14.co.il/feed/ -> 403 https://www.now14.co.il/feed/ len 5695 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-SITE kikar https://www.kikar.co.il/videos -> 200 https://www.kikar.co.il/videos len 517497 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":["https://www.kikar.co.il/feed"]} mediaHosts  rssItems 0 
-   ART https://www.kikar.co.il/videos 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0} 
-   ART https://www.kikar.co.il/videos/project-zero/project-zero-rescue-drones-season-finale 200 {"ytEmbed":0,"ytId":0,"mp4":5,"m3u8":4,"kaltura":0,"jw":0,"bright":0,"vimeo":0} stream.kikar.co.il
-   ART https://www.kikar.co.il/videos/davar-rishon/yeshiva-students-watch-movies-wedding-photographer 200 {"ytEmbed":0,"ytId":0,"mp4":5,"m3u8":4,"kaltura":0,"jw":0,"bright":0,"vimeo":0} stream.kikar.co.il
-SITE kikar https://www.kikar.co.il/videos/davar-rishon/israel-storm-rain-warning -> 200 https://www.kikar.co.il/videos/davar-rishon/israel-storm-rai len 398674 {"ytEmbed":0,"ytId":0,"mp4":5,"m3u8":4,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":["https://www.kikar.co.il/feed","https://www.kikar.co.il/category/davar-rishon/feed"]} mediaHosts stream.kikar.co.il rssItems 0 
-   ART https://www.kikar.co.il/videos/davar-rishon/israel-storm-rain-warning 200 {"ytEmbed":0,"ytId":0,"mp4":5,"m3u8":4,"kaltura":0,"jw":0,"bright":0,"vimeo":0} stream.kikar.co.il
-   ART https://www.kikar.co.il/videos/davar-rishon/yeshiva-students-watch-movies-wedding-photographer 200 {"ytEmbed":0,"ytId":0,"mp4":5,"m3u8":4,"kaltura":0,"jw":0,"bright":0,"vimeo":0} stream.kikar.co.il
-   ART https://www.kikar.co.il/videos/davar-rishon/welfare-benefits-abuse-discussion 200 {"ytEmbed":0,"ytId":0,"mp4":5,"m3u8":4,"kaltura":0,"jw":0,"bright":0,"vimeo":0} stream.kikar.co.il
-SITE arutz7 https://www.inn.co.il/ -> 403 https://www.inn.co.il/ len 1861 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-SITE arutz7 https://www.inn.co.il/Rss.aspx -> 200 https://www.inn.co.il/Rss.aspx len 6132 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 10 
-SITE arutz7 https://www.inn.co.il/video -> 403 https://www.inn.co.il/video len 1861 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-SITE kan https://www.kan.org.il/content/kan-news/ -> 200 https://www.kan.org.il/lobby/news/ len 363392 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":1,"kaltura":1,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts kancdn.medonecdn.net rssItems 0 
-   ART https://www.kan.org.il/lobby/news/ 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":1,"kaltura":1,"jw":0,"bright":0,"vimeo":0} kancdn.medonecdn.net
-   ART https://www.kan.org.il/content/kan-news/newstv/p-11894/ 200 {"ytEmbed":0,"ytId":1,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0} 
-   ART https://www.kan.org.il/hourly-news/ 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":40,"kaltura":0,"jw":0,"bright":0,"vimeo":0} r.il.cdn-redge.media
-SITE kan https://www.kan.org.il/lobby/kan-news/ -> 404 https://www.kan.org.il/lobby/kan-news/ len 105183 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":[]} mediaHosts  rssItems 0 
-   ART https://www.kan.org.il/lobby/news/ 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":1,"kaltura":1,"jw":0,"bright":0,"vimeo":0} kancdn.medonecdn.net
-   ART https://www.kan.org.il/content/kan-news/newstv/p-11894/ 200 {"ytEmbed":0,"ytId":1,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0} 
-   ART https://www.kan.org.il/hourly-news/ 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":40,"kaltura":0,"jw":0,"bright":0,"vimeo":0} r.il.cdn-redge.media
-SITE i24 https://www.i24news.co.il/ -> 200 https://www.i24news.co.il/ len 505805 {"ytEmbed":0,"ytId":0,"mp4":24,"m3u8":35,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":["https://www.i24news.co.il/feed"]} mediaHosts i24israel.vod.immergo.tv,i24newshebrew-cdn.encoders.immergo.tv rssItems 0 
-   ART https://www.i24news.co.il/news/israel-elections-2026 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0} 
-   ART https://www.i24news.co.il/news/israel-elections-2026/election-magazine 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0} 
-   ART https://www.i24news.co.il/news/israel-elections-2026/2026-election-analysis 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0} 
-SITE i24 https://www.i24news.co.il/videos -> 200 https://www.i24news.co.il/videos len 467686 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0,"rss":["https://www.i24news.co.il/feed"]} mediaHosts  rssItems 0 
-   ART https://www.i24news.co.il/videos 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0} 
-   ART https://www.i24news.co.il/videos/page/6a1576616b920109d9fa25c4 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":0,"kaltura":0,"jw":0,"bright":0,"vimeo":0} 
-   ART https://www.i24news.co.il/videos/69dd53d808729d93535c6f57 200 {"ytEmbed":0,"ytId":0,"mp4":0,"m3u8":2,"kaltura":0,"jw":0,"bright":0,"vimeo":0} i24israel.vod.immergo.tv
+https://www.kikar.co.il/feed 200 items 50 newest 2026-12-02T15:04:13.000Z oldest 2026-12-02T10:07:42.000Z video links 0 video last24h 0
+https://www.i24news.co.il/feed 200 items 50 newest 2026-12-02T15:10:22.000Z oldest 2026-12-01T17:18:52.000Z video links 0 video last24h 0
+https://www.inn.co.il/Rss.aspx 200 items 10 newest 2026-12-02T15:24:08.000Z oldest 2026-12-02T14:01:01.000Z video links 0 video last24h 0
+kikar /videos distinct links 10
+   undefined PT23M44S  /videos/project-zero/project-zero-rescue-drones-season-finale
+   undefined PT44M59S  /videos/davar-rishon/yeshiva-students-watch-movies-wedding-photographer
+   undefined PT53M41S  /videos/kipot-shchorot/kippot-skullcaps
+   undefined PT38M3S  /videos/davar-rishon/israel-storm-rain-warning
+   undefined PT3M48S  /videos/ayom-bakikar/eisenkot-coalition-government
+   undefined PT4M44S  /videos/ayom-bakikar/trump-netanyahu-iran-attack-delay
+   undefined PT41M24S  /videos/davar-rishon/welfare-benefits-abuse-discussion
+   undefined PT5M37S  /videos/ayom-bakikar/spanish-journalist-attack-jericho
+   undefined PT35M48S  /videos/davar-rishon/shas-deri-political-crisis-haredi-debate
+   undefined PT5M40S  /videos/news-interviews/criminal-justice-deterrence-crisis
+kikar site videos in last 24h among first 20: 0
+i24 /videos links 15
+   2026-12-01T21:44:03.863Z המהדורה המרכזית - פרקים מלאים - i24NEWS media
+   2026-11-27T20:46:34.334Z קבינט שישי - פרקים מלאים - i24NEWS media
+   2026-11-28T19:31:34.183Z מגזין השבת עם מיכל רבינוביץ - פרקים מלאים - i24NEWS media
+   2026-12-01T21:36:04.287Z 7 נדב אלימלך - פרקים מלאים - i24NEWS media
+   2026-11-26T20:24:03.936Z הערביסטים - פרקים מלאים - i24NEWS media
+   2026-12-01T21:32:33.708Z מדד גלבוע - פרקים מלאים - i24NEWS media
+   2026-11-28T18:06:33.714Z סופשבוע - פרקים מלאים - i24NEWS media
+   2026-12-01T21:53:33.783Z הישראלים - פרקים מלאים - i24NEWS media
 exit=0
