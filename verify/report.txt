@@ -4,7 +4,7 @@ v22.23.5
 deno
 
 
-added 320 packages in 5s
+added 320 packages in 4s
 generate_once.js
 generate_once.js.map
 main.js
@@ -28,22 +28,26 @@ Archive:  /tmp/plug/bgutil-ytdlp-pot-provider.zip
 
 server log: Started POT server (v2.0.2) on address [::1]:4416, 127.0.0.1:4416
 
-{"contentBinding":"CgtkcGpMLWVYTWIwTSje_cDYBjIKCgJVUxIEGgAgLUgBYrICCq8CQ3VBQkNBVVNrZ0VCREI2UERFU0l0S2JCZjdvWG1iMUpZNzZVOGJka20tYkNVc1J1WmR4RWpuTHpOXzYwX0ZTV2k4WVVfemFIOFJUOFlUS1I4dVBWTi1MckxXX2dtdVNtV
-== u83gl1zfClw mweb 0s
-ERR /bin/bash: -c: line 1: syntax error near unexpected token `('
-/bin/bash: -c: line 1: `export PATH=$HOME/.deno/bin:$PATH; cd /tmp && timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=mweb" -f bestaudio -o /tmp/o_u83gl1zfClw_mweb.%(ext)s --no-part --socket-timeout 30 -- u83gl1zfClw 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12'
+{"contentBinding":"CgtvQWZTekJmSFZoRSir_sDYBjIKCgJVUxIEGgAgFEgBYq4CCqsCQ3QwQkNBVVNqd0VCREI2UERFRXpXX0hGdEdmN3h3ZGpGLVRTOVF4a2g5MEZqUzd5QVJrc00zYmdlSVBwT1A5RnF0TWtTX0hJeE9LT0JnM1dlOGdmTmpTeUtlUmU1akQ5M
+== u83gl1zfClw mweb plugin=1 2s
+[debug] [youtube] [pot] PO Token Providers: bgutil:http-2.0.2 (external), bgutil:script-node-2.0.2 (external, unavailable), bgutil:script-deno-2.0.2 (external, unavailable)
+ERROR: [youtube] u83gl1zfClw: The uploader has not made this video available in your country
 
-== skNEd04m2mE mweb 0s
-ERR /bin/bash: -c: line 1: syntax error near unexpected token `('
-/bin/bash: -c: line 1: `export PATH=$HOME/.deno/bin:$PATH; cd /tmp && timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=mweb" -f bestaudio -o /tmp/o_skNEd04m2mE_mweb.%(ext)s --no-part --socket-timeout 30 -- skNEd04m2mE 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12'
+== skNEd04m2mE mweb plugin=1 2s
+[debug] [youtube] [pot] PO Token Providers: bgutil:http-2.0.2 (external), bgutil:script-node-2.0.2 (external, unavailable), bgutil:script-deno-2.0.2 (external, unavailable)
+ERROR: [youtube] skNEd04m2mE: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
 
-== u83gl1zfClw default 0s
-ERR /bin/bash: -c: line 1: syntax error near unexpected token `('
-/bin/bash: -c: line 1: `export PATH=$HOME/.deno/bin:$PATH; cd /tmp && timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=default" -f bestaudio -o /tmp/o_u83gl1zfClw_default.%(ext)s --no-part --socket-timeout 30 -- u83gl1zfClw 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12'
+== wCKMxWznehQ mweb plugin=1 2s
+[debug] [youtube] [pot] PO Token Providers: bgutil:http-2.0.2 (external), bgutil:script-node-2.0.2 (external, unavailable), bgutil:script-deno-2.0.2 (external, unavailable)
+ERROR: [youtube] wCKMxWznehQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
 
-== skNEd04m2mE web_safari 0s
-ERR /bin/bash: -c: line 1: syntax error near unexpected token `('
-/bin/bash: -c: line 1: `export PATH=$HOME/.deno/bin:$PATH; cd /tmp && timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=web_safari" -f bestaudio -o /tmp/o_skNEd04m2mE_web_safari.%(ext)s --no-part --socket-timeout 30 -- skNEd04m2mE 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12'
+== u83gl1zfClw mweb plugin=0 2s
+[debug] [youtube] [pot] PO Token Providers: none
+ERROR: [youtube] u83gl1zfClw: The uploader has not made this video available in your country
+
+== skNEd04m2mE default plugin=0 2s
+[debug] [youtube] [pot] PO Token Providers: none
+ERROR: [youtube] skNEd04m2mE: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
 
 ERR 
 exit=0
