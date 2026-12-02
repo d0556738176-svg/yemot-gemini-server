@@ -1,21 +1,17 @@
-import { execSync } from 'node:child_process';
-execSync('pip install -q -U yt-dlp 2>&1 | tail -1',{stdio:'inherit'});
-const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36';
-const yt={kikar:'UCKK1JzwJzAVVJToQ4ezjDtg','14':'UCKEImtWikw9usC1pl_9m1nQ',arutz7:'UCdURFUatW3GUF_0k1F0tcxA',kan:'UC_HwfTAcjBESKZRJq6BTCpg','13':'UCvQmPpU20hw1Trss_CVwaew',i24:'UCisowXt5wZkp2sR3rFh9lnQ',ch16:'UCUcFbtePM7kExCfzYhJVisg'};
-const mm=s=>Math.round((s||0)/60);
-for(const [k,id] of Object.entries(yt)){
-  const f=await (await fetch('https://www.youtube.com/feeds/videos.xml?channel_id='+id,{headers:{'user-agent':UA}})).text();
-  const pub=Object.fromEntries([...f.matchAll(/<yt:videoId>([^<]+)<\/yt:videoId>[\s\S]*?<published>([^<]+)/g)].map(m=>[m[1],m[2]]));
-  const rows=[];
-  for(const tab of ['videos','shorts','streams']){
-    let j; try { j=JSON.parse(execSync(`yt-dlp --flat-playlist -J --playlist-end 30 "https://www.youtube.com/channel/${id}/${tab}"`,{stdio:['ignore','pipe','ignore'],timeout:120000}).toString()); } catch { continue; }
-    for(const e of j.entries||[]) rows.push({tab,id:e.id,dur:e.duration||0,title:String(e.title||'').slice(0,40),pub:pub[e.id]||'',live:e.live_status});
-  }
-  const day=Date.now()-24*3600e3;
-  const known=rows.filter(r=>r.pub);
-  const last24=known.filter(r=>Date.parse(r.pub)>day);
-  const byTab=t=>rows.filter(r=>r.tab===t);
-  const sum=a=>a.reduce((x,r)=>x+r.dur,0);
-  console.log(`\nYT ${k}: feed-dated last24h=${last24.length} (${mm(sum(last24))} min) | latest 30 per tab: videos ${byTab('videos').length} avg ${mm(sum(byTab('videos'))/Math.max(1,byTab('videos').length))}min, shorts ${byTab('shorts').length}, streams ${byTab('streams').length} avg ${mm(sum(byTab('streams'))/Math.max(1,byTab('streams').length))}min`);
-  for(const r of last24.sort((a,b)=>b.pub.localeCompare(a.pub)).slice(0,25)) console.log('   ',r.pub.slice(5,16),r.tab.padEnd(7),String(mm(r.dur)).padStart(4)+'m',r.title);
+import { execSync, spawn } from 'node:child_process';
+const sh=(c,t=600000)=>{ try { return execSync(c,{timeout:t,stdio:['ignore','pipe','pipe'],shell:'/bin/bash'}).toString(); } catch(e){ return 'ERR '+(e.stdout||'')+(e.stderr||'').toString().slice(-1500); } };
+console.log(sh('node --version; cd /tmp && curl -fsSL -o yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux && chmod +x yt-dlp && ./yt-dlp --version'));
+console.log(sh('curl -fsSL https://deno.land/install.sh | sh -s -- -y >/dev/null 2>&1; ls ~/.deno/bin'));
+console.log(sh('cd /tmp && git clone -q --depth 1 --branch 2.0.2 https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git bg && cd bg/server && npm ci --no-audit --no-fund 2>&1 | tail -2 && npx tsc && ls build | head'));
+console.log(sh('curl -sI https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/download/2.0.2/bgutil-ytdlp-pot-provider.zip | head -1; mkdir -p /tmp/plug && curl -fsSL -o /tmp/plug/bgutil-ytdlp-pot-provider.zip https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/download/2.0.2/bgutil-ytdlp-pot-provider.zip && unzip -l /tmp/plug/bgutil-ytdlp-pot-provider.zip | head'));
+const srv=spawn('node',['build/main.js'],{cwd:'/tmp/bg/server',stdio:['ignore','pipe','pipe']}); let out=''; srv.stdout.on('data',d=>out+=d); srv.stderr.on('data',d=>out+=d);
+await new Promise(r=>setTimeout(r,8000)); console.log('server log:',out.slice(0,400));
+console.log(sh('curl -s -X POST http://127.0.0.1:4416/get_pot -H "content-type: application/json" -d "{}" | head -c 200'));
+const P='export PATH=$HOME/.deno/bin:$PATH; cd /tmp && ';
+for(const [id,client] of [['u83gl1zfClw','mweb'],['skNEd04m2mE','mweb'],['u83gl1zfClw','default'],['skNEd04m2mE','web_safari']]){
+  const t0=Date.now();
+  const r=sh(P+`timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=${client}" -f bestaudio -o /tmp/o_${id}_${client}.%(ext)s --no-part --socket-timeout 30 -- ${id} 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12`,300000);
+  console.log(`== ${id} ${client} ${Math.round((Date.now()-t0)/1000)}s\n${r}`);
 }
+console.log(sh('ls -la /tmp/o_* 2>/dev/null'));
+srv.kill();
