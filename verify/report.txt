@@ -1,13 +1,940 @@
-main version c60a8d073d9f
-started: 2 questions in extension 3. Read /owner-report/d152eacce837cff3d74a5f7e in a few minutes.
-live check, extension 3, 2026-12-01T18:12:38.811Z
-Q1: תסבירי לי איך עובד מנוע של מכונית
-  (3401ms, by Gemini) אני שמחה להסביר לך איך מנוע של מכונית עובד כי זה באמת אחד הדברים המרתקים שיש, תדמיין שבתוך המנוע יש בוכנות שעולות ויורדות בתוך צילינדרים ממש כמו רגליים שזורקות אופניים, כדי שהתנועה הזאת תתרחש ותזיז את הגלגלים המנוע צריך לייצר כוח בעירה פנימית, התהליך הזה מורכב מארבעה שלבים עיקריים שחוזרים על עצמם בקצב מטורף מאות פעמים בדקה, בשלב הראשון שנקרא יניקה הבוכנה יורדת למטה ושואבת פנימה תערובת של אוויר ודלק בדיוק כמו מזרק שמושך אליו נוזל, בשלב השני שנקרא דחיסה הבוכנה עולה בחזרה ומועכת את התערובת הזאת בתוך החלל הסגור כדי להכין אותה לפיצוץ, בשלב השלישי מגיע ניצוץ קטן מהמצת שמדליק את הדלק הדחוס ויוצר פיצוץ מבוקר שדוחף את הבוכנה בעוצמה רבה כלפי מטה, הבוכנה הזאת מחוברת לגל ארכובה שמתרגם את העלייה והירידה לתנועה סיבובית שמגיעה בסוף אל הגלגלים של הרכב, בשלב הרביעי והאחרון הבוכנה שוב עולה ודוחפת החוצה את גזי הפליטה שנוצרו בפיצוץ דרך צינור המפלט כדי לפנות מקום לתערובת חדשה, כל ארבעת השלבים האלה נקראים מחזור ארבע פעימות והם קורים במקביל במספר צילינדרים כדי שהנסיעה תהיה חלקה ורציפה, האם תרצה שארחיב על תפקידו של מצת הרכב או שנדבר על ההבדל בין מנוע בנזין למנוע דיזל?
-Q2: תסבירי לי בהרחבה מה ההבדל בין חשמל ישר לחשמל חילופין
-  (3906ms, by Gemini) אני שמחה להסביר לך בהרחבה את ההבדל העצום והמרתק שבין זרם ישר לזרם חילופין כי שני סוגי הזרמים האלה מנהלים את כל העולם המודרני שבו אנחנו חיים, זרם ישר, שנקרא לפעמים חשמל ישיר, הוא זרם שבו האלקטרונים זעים אך ורק בכיוון אחד קבוע ויציב מהקוטב השלילי אל הקוטב החיובי בלי שינויים ובלי הפסקות בדרך, סוג החשמל הזה בדיוק הוא מה שיוצא מכל סוללה פשוטה של שלט רחוק, ממצבר של מכונית, ומכל סוללת ליתיום קטנה שנמצאת בתוך הטלפון הנייד שאתה מחזיק עכשיו ביד, בגלל האופי היציב והחד כיווני שלו, זרם ישר מעולה למכשירים אלקטרוניים רגישים שצריכים מתח מדויק ולא יודעים להתמודד עם תנודות פתאומיות ברשת, לעומת זאת, זרם חילופין הוא סוג החשמל הדינמי שזורם דרך שקעי הקיר בבית שלך ושמיוצר בתחנות הכוח הגדולות שמעבירות אנרגיה למרחקים עצומים, בזרם חילופין, האלקטרונים לא זזים לכיוון אחד אלא מחליפים את כיוון התנועה שלהם הלוך ושוב בקצב מסחרר של חמישים או שישים פעימות בשנייה, הסיבה המרכזית שבגללה מששתמשים דווקא בזרם חילופין כדי להעביר חשמל בתוך כבלי מתח גבוה היא שקל מאוד לשנות את רמת המתח שלו בעזרת שנאים פשוטים, כך אפשר להקפיץ את המתח למאות אלפי וולטים כדי שהחשמל יעבור עשרות קילומטרים בלי לאבד אנרגיה בדרך, ואז להוריד אותו בחזרה למתח בטוח לפני שהוא נכנס לבתים, למרות שכל תחנות הכוח מייצרות זרם חילופין, המחשב והטלפון שלך חייבים זרם ישר כדי לעבוד, ולכן יש בתוך המטען שלך רכיב קטן שמתרגם את זרם החילופין מהקיר לזרם ישר שהמכשיר יודע לקלוט, טיפ קטן, כשאתה קונה מתאם חשמל או מטען חדש למכשיר יקר, תמיד תוודא שהמתח והזרם שלו תואמים בדיוק להוראות היצרן כדי לא לפגוע ברכיבים הרגישים שבפנים, האם תרuas שארחיב על האופן שבו ממירים זרם חילופין לזרם ישר, או שתרצה שנדבר על מי שהציג לראשונה את השיטה הזאת?
-live check, extension 3, 2026-12-01T18:12:38.811Z
-Q1: תסבירי לי איך עובד מנוע של מכונית
-  (3401ms, by Gemini) אני שמחה להסביר לך איך מנוע של מכונית עובד כי זה באמת אחד הדברים המרתקים שיש, תדמיין שבתוך המנוע יש בוכנות שעולות ויורדות בתוך צילינדרים ממש כמו רגליים שזורקות אופניים, כדי שהתנועה הזאת תתרחש ותזיז את הגלגלים המנוע צריך לייצר כוח בעירה פנימית, התהליך הזה מורכב מארבעה שלבים עיקריים שחוזרים על עצמם בקצב מטורף מאות פעמים בדקה, בשלב הראשון שנקרא יניקה הבוכנה יורדת למטה ושואבת פנימה תערובת של אוויר ודלק בדיוק כמו מזרק שמושך אליו נוזל, בשלב השני שנקרא דחיסה הבוכנה עולה בחזרה ומועכת את התערובת הזאת בתוך החלל הסגור כדי להכין אותה לפיצוץ, בשלב השלישי מגיע ניצוץ קטן מהמצת שמדליק את הדלק הדחוס ויוצר פיצוץ מבוקר שדוחף את הבוכנה בעוצמה רבה כלפי מטה, הבוכנה הזאת מחוברת לגל ארכובה שמתרגם את העלייה והירידה לתנועה סיבובית שמגיעה בסוף אל הגלגלים של הרכב, בשלב הרביעי והאחרון הבוכנה שוב עולה ודוחפת החוצה את גזי הפליטה שנוצרו בפיצוץ דרך צינור המפלט כדי לפנות מקום לתערובת חדשה, כל ארבעת השלבים האלה נקראים מחזור ארבע פעימות והם קורים במקביל במספר צילינדרים כדי שהנסיעה תהיה חלקה ורציפה, האם תרצה שארחיב על תפקידו של מצת הרכב או שנדבר על ההבדל בין מנוע בנזין למנוע דיזל?
-Q2: תסבירי לי בהרחבה מה ההבדל בין חשמל ישר לחשמל חילופין
-  (3906ms, by Gemini) אני שמחה להסביר לך בהרחבה את ההבדל העצום והמרתק שבין זרם ישר לזרם חילופין כי שני סוגי הזרמים האלה מנהלים את כל העולם המודרני שבו אנחנו חיים, זרם ישר, שנקרא לפעמים חשמל ישיר, הוא זרם שבו האלקטרונים זעים אך ורק בכיוון אחד קבוע ויציב מהקוטב השלילי אל הקוטב החיובי בלי שינויים ובלי הפסקות בדרך, סוג החשמל הזה בדיוק הוא מה שיוצא מכל סוללה פשוטה של שלט רחוק, ממצבר של מכונית, ומכל סוללת ליתיום קטנה שנמצאת בתוך הטלפון הנייד שאתה מחזיק עכשיו ביד, בגלל האופי היציב והחד כיווני שלו, זרם ישר מעולה למכשירים אלקטרוניים רגישים שצריכים מתח מדויק ולא יודעים להתמודד עם תנודות פתאומיות ברשת, לעומת זאת, זרם חילופין הוא סוג החשמל הדינמי שזורם דרך שקעי הקיר בבית שלך ושמיוצר בתחנות הכוח הגדולות שמעבירות אנרגיה למרחקים עצומים, בזרם חילופין, האלקטרונים לא זזים לכיוון אחד אלא מחליפים את כיוון התנועה שלהם הלוך ושוב בקצב מסחרר של חמישים או שישים פעימות בשנייה, הסיבה המרכזית שבגללה מששתמשים דווקא בזרם חילופין כדי להעביר חשמל בתוך כבלי מתח גבוה היא שקל מאוד לשנות את רמת המתח שלו בעזרת שנאים פשוטים, כך אפשר להקפיץ את המתח למאות אלפי וולטים כדי שהחשמל יעבור עשרות קילומטרים בלי לאבד אנרגיה בדרך, ואז להוריד אותו בחזרה למתח בטוח לפני שהוא נכנס לבתים, למרות שכל תחנות הכוח מייצרות זרם חילופין, המחשב והטלפון שלך חייבים זרם ישר כדי לעבוד, ולכן יש בתוך המטען שלך רכיב קטן שמתרגם את זרם החילופין מהקיר לזרם ישר שהמכשיר יודע לקלוט, טיפ קטן, כשאתה קונה מתאם חשמל או מטען חדש למכשיר יקר, תמיד תוודא שהמתח והזרם שלו תואמים בדיוק להוראות היצרן כדי לא לפגוע ברכיבים הרגישים שבפנים, האם תרuas שארחיב על האופן שבו ממירים זרם חילופין לזרם ישר, או שתרצה שנדבר על מי שהציג לראשונה את השיטה הזאת?
+log extract, last 48 h, units ext2, pattern NEWS11.*(failed|bot|pause|timeout|too slow)|yt-route|WARP|warp
+
+==== yemot-ext2: 935 entries ====
+2026-11-30T15:36:27+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'E22CH8WwwF8', mode: 'audio', client: 'default', via: 'warp', bytes: 2874879, seconds: 24 }
+2026-11-30T15:37:21+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'Ci7Y_ue4czU', mode: 'audio', client: 'default', via: 'warp', bytes: 758447, seconds: 18 }
+2026-11-30T15:38:10+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'oC8Y_G8-cmU', mode: 'audio', client: 'default', via: 'warp', bytes: 1482447, seconds: 27 }
+2026-11-30T15:44:23+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '29DMtqRu8EM', mode: 'audio', client: 'default', via: 'warp', bytes: 1357739, seconds: 21 }
+2026-11-30T15:52:46+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'VbKOe8E3vv8', mode: 'audio', client: 'default', via: 'warp', bytes: 5320688, seconds: 44 }
+2026-11-30T16:08:30+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'O-FeODe0fKw', mode: 'audio', client: 'default', via: 'warp', bytes: 960730, seconds: 27 }
+2026-11-30T16:48:24+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'nHdtn3TFLn4', mode: 'audio', client: 'default', via: 'warp', bytes: 1053386, seconds: 20 }
+2026-11-30T17:15:25+00:00 EM-208 node[53936]: [NEWS11] not published; tried again later { videoId: 'site:kikar:gene…', topic: '1', message: 'ffmpeg failed (234):  4095:4096 DAR 30303:16384], 616 kb/s, 30 fps, 30 tbr, 90k tbn (default)\n' + '      Metadata:\n' + '        handler_name    : VideoHandler\n' + '        vendor_id       : [0][0][0][0]\n' + 'Output #0, w' }
+2026-11-30T17:21:05+00:00 EM-208 node[53936]: [NEWS11] not published; tried again later { videoId: 'site:kikar:worl…', topic: '1', message: 'ffmpeg failed (234):  4095:4096 DAR 30303:16384], 616 kb/s, 30 fps, 30 tbr, 90k tbn (default)\n' + '      Metadata:\n' + '        handler_name    : VideoHandler\n' + '        vendor_id       : [0][0][0][0]\n' + 'Output #0, w' }
+2026-11-30T17:22:26+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '3qN83qNnGfA', mode: 'audio', client: 'default', via: 'warp', bytes: 52255720, seconds: 261 }
+2026-11-30T18:00:28+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'Y6cvsDRRTQw', mode: 'audio', client: 'default', via: 'warp', bytes: 515156, seconds: 18 }
+2026-11-30T18:01:26+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '2_uFlJw5IAY', mode: 'audio', client: 'default', via: 'warp', bytes: 535038, seconds: 20 }
+2026-11-30T18:02:30+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'wzmXVbq2B5I', mode: 'audio', client: 'default', via: 'warp', bytes: 333918, seconds: 24 }
+2026-11-30T18:18:47+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'Q8tcw4hXWPU', mode: 'audio', client: 'default', via: 'warp', bytes: 4566670, seconds: 41 }
+2026-11-30T18:20:28+00:00 EM-208 node[53936]: [DIRECT] try failed { videoId: 'dxSeQNv9SGo', mode: 'audio', client: 'default', via: 'warp', message: `ERROR: [youtube] dxSeQNv9SGo: Unable to download API page: ('[Errno 4] Host unreachable', Socks5Error(4, 'Host unreachable')) (caused by ProxyError("('[Errno 4] Host unreachable', Socks5Error(4, 'Host` }
+2026-11-30T18:21:05+00:00 EM-208 node[53936]: [DIRECT] try failed { videoId: 'dxSeQNv9SGo', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'ERROR: [youtube] dxSeQNv9SGo: The page needs to be reloaded.' }
+2026-11-30T18:21:14+00:00 EM-208 node[53936]: [DIRECT] try failed { videoId: 'dxSeQNv9SGo', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-11-30T18:23:48+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '05eTKpyJYXA', mode: 'audio', client: 'default', via: 'warp', bytes: 2363454, seconds: 102 }
+2026-11-30T18:36:58+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'Z6_kl0QmvVU', mode: 'audio', client: 'default', via: 'warp', bytes: 248401, seconds: 32 }
+2026-11-30T18:39:54+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '7QUqsf3vNBU', mode: 'audio', client: 'default', via: 'warp', bytes: 3038944, seconds: 108 }
+2026-11-30T18:42:58+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'p-cjh15yVO8', mode: 'audio', client: 'default', via: 'warp', bytes: 1072663, seconds: 52 }
+2026-11-30T18:45:06+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'i4gbVY8a7A8', mode: 'audio', client: 'default', via: 'warp', bytes: 1665832, seconds: 60 }
+2026-11-30T18:47:17+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'YWam1DvXnO4', mode: 'audio', client: 'default', via: 'warp', bytes: 2184570, seconds: 71 }
+2026-11-30T18:49:04+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'Njk9Ljaz6LY', mode: 'audio', client: 'default', via: 'warp', bytes: 1603920, seconds: 58 }
+2026-11-30T18:51:04+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'sbfCeRm1Kak', mode: 'audio', client: 'default', via: 'warp', bytes: 2543592, seconds: 78 }
+2026-11-30T18:52:46+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'i4gbVY8a7A8', mode: 'audio', client: 'default', via: 'warp', bytes: 1665832, seconds: 60 }
+2026-11-30T18:55:10+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'YWam1DvXnO4', mode: 'audio', client: 'default', via: 'warp', bytes: 2184570, seconds: 83 }
+2026-11-30T19:01:34+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '7AMS7NYwbMQ', mode: 'audio', client: 'default', via: 'warp', bytes: 3296694, seconds: 88 }
+2026-11-30T19:04:14+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '9ZVlyZDoIqQ', mode: 'audio', client: 'default', via: 'warp', bytes: 2606812, seconds: 88 }
+2026-11-30T19:05:54+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'F8iRhpCdaOc', mode: 'audio', client: 'default', via: 'warp', bytes: 2687125, seconds: 48 }
+2026-11-30T19:06:20+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'dxSeQNv9SGo', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', bytes: 573998181, seconds: 2706 }
+2026-11-30T19:07:48+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'rKHDDVp6wCw', mode: 'audio', client: 'default', via: 'warp', bytes: 2776563, seconds: 42 }
+2026-11-30T19:09:24+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'CP5-9veOlJs', mode: 'audio', client: 'default', via: 'warp', bytes: 3789582, seconds: 38 }
+2026-11-30T19:15:10+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'lcCXZdnugvc', mode: 'audio', client: 'default', via: 'warp', bytes: 8902920, seconds: 63 }
+2026-11-30T19:16:37+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'RO8h0WNkwMk', mode: 'audio', client: 'default', via: 'warp', bytes: 3099054, seconds: 30 }
+2026-11-30T19:18:30+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'lcCXZdnugvc', mode: 'audio', client: 'default', via: 'warp', bytes: 8902920, seconds: 63 }
+2026-11-30T19:18:43+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'XuukLZyjHqE', mode: 'audio', client: 'default', via: 'warp', bytes: 929466, seconds: 36 }
+2026-11-30T19:19:55+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'UldTLQGRY9w', mode: 'audio', client: 'default', via: 'warp', bytes: 1891225, seconds: 28 }
+2026-11-30T19:20:27+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'fbHrJ2ZIxhk', mode: 'audio', client: 'default', via: 'warp', bytes: 2904833, seconds: 40 }
+2026-11-30T19:21:45+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'hosRUW6Emvk', mode: 'audio', client: 'default', via: 'warp', bytes: 3933693, seconds: 38 }
+2026-11-30T19:22:47+00:00 EM-208 node[53936]: [NEWS11] not published; tried again later { videoId: 'site:kikar:worl…', topic: '1', message: 'ffmpeg failed (234):  4095:4096 DAR 30303:16384], 616 kb/s, 30 fps, 30 tbr, 90k tbn (default)\n' + '      Metadata:\n' + '        handler_name    : VideoHandler\n' + '        vendor_id       : [0][0][0][0]\n' + 'Output #0, w' }
+2026-11-30T19:23:06+00:00 EM-208 node[53936]: [NEWS11] not published; tried again later { videoId: 'site:kikar:gene…', topic: '1', message: 'ffmpeg failed (234):  4095:4096 DAR 30303:16384], 616 kb/s, 30 fps, 30 tbr, 90k tbn (default)\n' + '      Metadata:\n' + '        handler_name    : VideoHandler\n' + '        vendor_id       : [0][0][0][0]\n' + 'Output #0, w' }
+2026-11-30T19:30:31+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'ezWZ1ArrItw', mode: 'audio', client: 'default', via: 'warp', bytes: 83148580, seconds: 463 }
+2026-11-30T19:36:36+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '4Wl6q0aO6Vk', mode: 'audio', client: 'default', via: 'warp', bytes: 957650, seconds: 29 }
+2026-11-30T19:37:42+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'zb609kOmXbU', mode: 'audio', client: 'default', via: 'warp', bytes: 13055512, seconds: 95 }
+2026-11-30T19:39:47+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'CR3r_dBYTDQ', mode: 'audio', client: 'default', via: 'warp', bytes: 3378567, seconds: 40 }
+2026-11-30T19:46:47+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'meCz2Q35OCA', mode: 'audio', client: 'default', via: 'warp', bytes: 1683496, seconds: 41 }
+2026-11-30T19:49:32+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'X188--VDV3Y', mode: 'audio', client: 'default', via: 'warp', bytes: 3989004, seconds: 65 }
+2026-11-30T19:50:33+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'jWcupRkmhe0', mode: 'audio', client: 'default', via: 'warp', bytes: 540093, seconds: 26 }
+2026-11-30T19:52:50+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'sWtoTCkcQA4', mode: 'audio', client: 'default', via: 'warp', bytes: 9434683, seconds: 103 }
+2026-11-30T19:53:49+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '6XCxF-KlXKo', mode: 'audio', client: 'default', via: 'warp', bytes: 63318685, seconds: 483 }
+2026-11-30T19:57:40+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'K2xijrhTW8A', mode: 'audio', client: 'default', via: 'warp', bytes: 952564, seconds: 14 }
+2026-11-30T20:06:27+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'vtD9twYU7EE', mode: 'audio', client: 'default', via: 'warp', bytes: 1048412, seconds: 21 }
+2026-11-30T20:08:31+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'fHlx361uwr0', mode: 'audio', client: 'default', via: 'warp', bytes: 591587, seconds: 24 }
+2026-11-30T20:10:35+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'f7-1K6L0wuo', mode: 'audio', client: 'default', via: 'warp', bytes: 18207503, seconds: 128 }
+2026-11-30T20:19:06+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'jt-OoNp0Bug', mode: 'audio', client: 'default', via: 'warp', bytes: 7850996, seconds: 59 }
+2026-11-30T20:20:06+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'tsUvrwyqZu4', mode: 'audio', client: 'default', via: 'warp', bytes: 1797201, seconds: 20 }
+2026-11-30T20:40:24+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'ZbAGDFN-Y5k', mode: 'audio', client: 'default', via: 'warp', bytes: 1711245, seconds: 17 }
+2026-11-30T20:42:25+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'NqPSpaRHi5U', mode: 'audio', client: 'default', via: 'warp', bytes: 1666719, seconds: 17 }
+2026-11-30T20:43:14+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'DFoQFjSZ1xo', mode: 'audio', client: 'default', via: 'warp', bytes: 2384842, seconds: 27 }
+2026-11-30T20:44:10+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'QX9ghYgZa4Q', mode: 'audio', client: 'default', via: 'warp', bytes: 2515603, seconds: 23 }
+2026-11-30T20:48:36+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'DfgxfeX7oEU', mode: 'audio', client: 'default', via: 'warp', bytes: 2778282, seconds: 29 }
+2026-11-30T20:54:19+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'fcqOsdcQ_00', mode: 'audio', client: 'default', via: 'warp', bytes: 8029054, seconds: 111 }
+2026-11-30T20:56:31+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '00qZ3seBG-A', mode: 'audio', client: 'default', via: 'warp', bytes: 4171446, seconds: 63 }
+2026-11-30T20:57:38+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'A70401H75CY', mode: 'audio', client: 'default', via: 'warp', bytes: 718201, seconds: 30 }
+2026-11-30T20:59:41+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'f7h5u2b5nA8', mode: 'audio', client: 'default', via: 'warp', bytes: 66960457, seconds: 433 }
+2026-11-30T21:06:48+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'gtAqKjuyUAw', mode: 'audio', client: 'default', via: 'warp', bytes: 1336473, seconds: 40 }
+2026-11-30T21:07:35+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'WwE44auauF8', mode: 'audio', client: 'default', via: 'warp', bytes: 9621237, seconds: 88 }
+2026-11-30T21:08:04+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'LYstb9tms1A', mode: 'audio', client: 'default', via: 'warp', bytes: 1391160, seconds: 35 }
+2026-11-30T21:09:15+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'SpYhJBcjzHo', mode: 'audio', client: 'default', via: 'warp', bytes: 657847, seconds: 27 }
+2026-11-30T21:10:41+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'UoFqteJlBV8', mode: 'audio', client: 'default', via: 'warp', bytes: 1525184, seconds: 33 }
+2026-11-30T21:12:09+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'mH3MTUZfI8U', mode: 'audio', client: 'default', via: 'warp', bytes: 4425903, seconds: 101 }
+2026-11-30T21:12:23+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'PmXykFlZ_E0', mode: 'audio', client: 'default', via: 'warp', bytes: 1220073, seconds: 55 }
+2026-11-30T21:13:53+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'b99N-60rfxY', mode: 'audio', client: 'default', via: 'warp', bytes: 5135812, seconds: 104 }
+2026-11-30T21:15:49+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'TLMvCI1drMY', mode: 'audio', client: 'default', via: 'warp', bytes: 10568607, seconds: 201 }
+2026-11-30T21:16:27+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'Vi18sDB5oFY', mode: 'audio', client: 'default', via: 'warp', bytes: 8311456, seconds: 159 }
+2026-11-30T21:16:36+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'dsPXOdVE4oQ', mode: 'audio', client: 'default', via: 'warp', bytes: 25301367, seconds: 368 }
+2026-11-30T21:18:35+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'oey2amXt2UI', mode: 'audio', client: 'default', via: 'warp', bytes: 4402702, seconds: 47 }
+2026-11-30T21:21:43+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'NrcVrZZZNFY', mode: 'audio', client: 'default', via: 'warp', bytes: 9797322, seconds: 115 }
+2026-11-30T21:22:56+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'ymXMojHOrG8', mode: 'audio', client: 'default', via: 'warp', bytes: 22955886, seconds: 188 }
+2026-11-30T21:48:24+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'VhrPWsl6uKI', mode: 'audio', client: 'default', via: 'warp', bytes: 1270938, seconds: 16 }
+2026-11-30T21:49:22+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '_JVo_LM0drw', mode: 'audio', client: 'default', via: 'warp', bytes: 1237466, seconds: 14 }
+2026-11-30T21:50:03+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'WvX2OeCKbAk', mode: 'audio', client: 'default', via: 'warp', bytes: 1342760, seconds: 15 }
+2026-11-30T21:50:45+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'TJ7sacLfObg', mode: 'audio', client: 'default', via: 'warp', bytes: 1156286, seconds: 17 }
+2026-11-30T22:18:30+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '_4OAWr6zXns', mode: 'audio', client: 'default', via: 'warp', bytes: 942721, seconds: 18 }
+2026-11-30T22:48:41+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'abh3VLZcytQ', mode: 'audio', client: 'default', via: 'warp', bytes: 4638577, seconds: 32 }
+2026-11-30T23:34:34+00:00 EM-208 node[53936]: [DIRECT] try failed { videoId: 'PHlZ8V_MIU0', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: [youtube] PHlZ8V_MIU0: This live stream recording is not available.' }
+2026-11-30T23:34:39+00:00 EM-208 node[53936]: [DIRECT] try failed { videoId: 'PHlZ8V_MIU0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'ERROR: [youtube] PHlZ8V_MIU0: This live stream recording is not available.' }
+2026-11-30T23:34:47+00:00 EM-208 node[53936]: [DIRECT] try failed { videoId: 'PHlZ8V_MIU0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: [youtube] PHlZ8V_MIU0: This live stream recording is not available.' }
+2026-11-30T23:34:52+00:00 EM-208 node[53936]: [DIRECT] try failed { videoId: 'PHlZ8V_MIU0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'ERROR: [youtube] PHlZ8V_MIU0: This live stream recording is not available.' }
+2026-11-30T23:34:52+00:00 EM-208 node[53936]: [NEWS11] not published; tried again later { videoId: 'PHlZ8V_MIU0', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T05:12:38+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'B4U8qV-ZFrY', mode: 'audio', client: 'default', via: 'warp', bytes: 1525184, seconds: 22 }
+2026-12-01T05:18:50+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'DU0oETaDCJ0', mode: 'audio', client: 'default', via: 'warp', bytes: 5134917, seconds: 37 }
+2026-12-01T05:36:28+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'fGFW0v0dlsY', mode: 'audio', client: 'default', via: 'warp', bytes: 1287607, seconds: 14 }
+2026-12-01T05:59:26+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'DEK9LzXoj38', mode: 'audio', client: 'default', via: 'warp', bytes: 4046006, seconds: 33 }
+2026-12-01T06:06:35+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'jhUOifOpvUI', mode: 'audio', client: 'default', via: 'warp', bytes: 961605, seconds: 21 }
+2026-12-01T06:07:33+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '0itoLBZv_Mc', mode: 'audio', client: 'default', via: 'warp', bytes: 1019335, seconds: 19 }
+2026-12-01T06:18:28+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'M9MfvhNMHtU', mode: 'audio', client: 'default', via: 'warp', bytes: 1264069, seconds: 14 }
+2026-12-01T06:28:42+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'MwDb8htPEd8', mode: 'audio', client: 'default', via: 'warp', bytes: 3081210, seconds: 29 }
+2026-12-01T06:30:08+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'TE1i6IN6s6I', mode: 'audio', client: 'default', via: 'warp', bytes: 7716543, seconds: 54 }
+2026-12-01T06:44:36+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '5Lmg5jyEzk0', mode: 'audio', client: 'default', via: 'warp', bytes: 2644294, seconds: 22 }
+2026-12-01T06:46:07+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'HnGclJvz0vM', mode: 'audio', client: 'default', via: 'warp', bytes: 7202183, seconds: 53 }
+2026-12-01T07:00:47+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'EWAQ9Xc84bU', mode: 'audio', client: 'default', via: 'warp', bytes: 3749686, seconds: 33 }
+2026-12-01T07:08:52+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'GZ6Q84yRVcE', mode: 'audio', client: 'default', via: 'warp', bytes: 3364771, seconds: 38 }
+2026-12-01T07:12:30+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '0QGqy7tCXCw', mode: 'audio', client: 'default', via: 'warp', bytes: 1294204, seconds: 16 }
+2026-12-01T07:13:45+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'z_KtbCURq-A', mode: 'audio', client: 'default', via: 'warp', bytes: 2780045, seconds: 31 }
+2026-12-01T07:14:42+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'atg7KtH723o', mode: 'audio', client: 'default', via: 'warp', bytes: 1852178, seconds: 27 }
+2026-12-01T07:29:03+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'yVn5QCgA1DE', mode: 'audio', client: 'default', via: 'warp', bytes: 3713594, seconds: 29 }
+2026-12-01T07:44:41+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'qDb_xEn6nek', mode: 'audio', client: 'default', via: 'warp', bytes: 3718472, seconds: 26 }
+2026-12-01T07:45:26+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '-mAMj_iIz-8', mode: 'audio', client: 'default', via: 'warp', bytes: 757830, seconds: 12 }
+2026-12-01T07:46:37+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'ZyVkqycn4Z8', mode: 'audio', client: 'default', via: 'warp', bytes: 6345949, seconds: 43 }
+2026-12-01T08:12:40+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'g1uDTEZP5S0', mode: 'audio', client: 'default', via: 'warp', bytes: 1314451, seconds: 24 }
+2026-12-01T08:13:37+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '2QrfhQrIACU', mode: 'audio', client: 'default', via: 'warp', bytes: 1283313, seconds: 22 }
+2026-12-01T08:24:53+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'QbasKAWmCM0', mode: 'audio', client: 'default', via: 'warp', bytes: 1088243, seconds: 17 }
+2026-12-01T08:26:02+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'SnMAMjRmqvc', mode: 'audio', client: 'default', via: 'warp', bytes: 4016661, seconds: 27 }
+2026-12-01T08:32:33+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: '01ZrQO3cgtg', mode: 'audio', client: 'default', via: 'warp', bytes: 983291, seconds: 18 }
+2026-12-01T08:33:41+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'Vt6EQ6HXknc', mode: 'audio', client: 'default', via: 'warp', bytes: 6865532, seconds: 46 }
+2026-12-01T08:42:28+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'eP5cx0imRIA', mode: 'audio', client: 'default', via: 'warp', bytes: 1042438, seconds: 13 }
+2026-12-01T08:53:08+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'xMlIoXlef2c', mode: 'audio', client: 'default', via: 'warp', bytes: 7460106, seconds: 53 }
+2026-12-01T09:09:02+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'FvTwTwZXcJk', mode: 'audio', client: 'default', via: 'warp', bytes: 507923, seconds: 45 }
+2026-12-01T09:18:44+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'vj_HSwGEqWE', mode: 'audio', client: 'default', via: 'warp', bytes: 988754, seconds: 21 }
+2026-12-01T09:34:39+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'VqF2iV0ACC4', mode: 'audio', client: 'default', via: 'warp', bytes: 1921322, seconds: 23 }
+2026-12-01T09:51:01+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'MEV-g29MREU', mode: 'audio', client: 'default', via: 'warp', bytes: 6396104, seconds: 45 }
+2026-12-01T09:52:24+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'pArIoHAMwYw', mode: 'audio', client: 'default', via: 'warp', bytes: 7836351, seconds: 47 }
+2026-12-01T10:08:57+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'KCFn76PEHJo', mode: 'audio', client: 'default', via: 'warp', bytes: 1259760, seconds: 20 }
+2026-12-01T10:18:28+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'thO6YnSFn5s', mode: 'audio', client: 'default', via: 'warp', bytes: 561957, seconds: 11 }
+2026-12-01T10:20:33+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'uS9Y8GNd4aw', mode: 'audio', client: 'default', via: 'warp', bytes: 376077, seconds: 16 }
+2026-12-01T10:21:15+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'OIFwvyuyGKg', mode: 'audio', client: 'default', via: 'warp', bytes: 733158, seconds: 17 }
+2026-12-01T10:24:42+00:00 EM-208 node[53936]: [DIRECT] downloaded straight from YouTube { videoId: 'RcKZT66KTmk', mode: 'audio', client: 'default', via: 'warp', bytes: 1563740, seconds: 25 }
+2026-12-01T10:30:27+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'BjQJuN21Cas', mode: 'audio', client: 'default', via: 'warp', bytes: 2050777, seconds: 55 }
+2026-12-01T10:33:12+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '-YMUeEgYSho', mode: 'audio', client: 'default', via: 'warp', bytes: 1498912, seconds: 58 }
+2026-12-01T10:36:46+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'ajh6IeeGpoI', mode: 'audio', client: 'default', via: 'warp', bytes: 3495076, seconds: 93 }
+2026-12-01T10:39:54+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '_TBBN0mSIh8', mode: 'audio', client: 'default', via: 'warp', bytes: 6140394, seconds: 142 }
+2026-12-01T10:41:47+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'cY8iO99GpBA', mode: 'audio', client: 'default', via: 'warp', bytes: 2350717, seconds: 55 }
+2026-12-01T10:43:56+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'qadT__wq7bY', mode: 'audio', client: 'default', via: 'warp', bytes: 1117676, seconds: 64 }
+2026-12-01T10:46:27+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'qHXbDacMRFg', mode: 'audio', client: 'default', via: 'warp', bytes: 2120158, seconds: 54 }
+2026-12-01T10:48:08+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'Nnh8mwmX75A', mode: 'audio', client: 'default', via: 'warp', bytes: 2250594, seconds: 55 }
+2026-12-01T10:50:22+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'WlReOAsOeds', mode: 'audio', client: 'default', via: 'warp', bytes: 4665537, seconds: 89 }
+2026-12-01T10:53:08+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'LLWhYrSWl_c', mode: 'audio', client: 'default', via: 'warp', bytes: 6788918, seconds: 115 }
+2026-12-01T10:55:21+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'dY_z24bDsAQ', mode: 'audio', client: 'default', via: 'warp', bytes: 3270509, seconds: 68 }
+2026-12-01T10:58:30+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'euK2peibWBQ', mode: 'audio', client: 'default', via: 'warp', bytes: 2976500, seconds: 77 }
+2026-12-01T11:01:26+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'oRlFceacQrg', mode: 'audio', client: 'default', via: 'warp', bytes: 4323400, seconds: 106 }
+2026-12-01T11:04:16+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'hCYlVePtsk4', mode: 'audio', client: 'default', via: 'warp', bytes: 5486286, seconds: 102 }
+2026-12-01T11:06:13+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'cg_fW-Xtu9c', mode: 'audio', client: 'default', via: 'warp', bytes: 2082688, seconds: 60 }
+2026-12-01T11:08:52+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '2inBRabnL_8', mode: 'audio', client: 'default', via: 'warp', bytes: 2078981, seconds: 58 }
+2026-12-01T11:14:12+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'zW-aszVOi7A', mode: 'audio', client: 'default', via: 'warp', bytes: 3856312, seconds: 78 }
+2026-12-01T11:18:34+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'Svhvx15xO_I', mode: 'audio', client: 'default', via: 'warp', bytes: 6737534, seconds: 120 }
+2026-12-01T11:23:50+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'lylC7Ld5bEE', mode: 'audio', client: 'default', via: 'warp', bytes: 3806742, seconds: 76 }
+2026-12-01T11:25:11+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '9ufGFiBsJWA', mode: 'audio', client: 'default', via: 'warp', bytes: 1030679, seconds: 37 }
+2026-12-01T11:26:40+00:00 EM-208 node[368043]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T11:26:51+00:00 EM-208 node[368043]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'ERROR: [youtube] bMvhq4i_tps: The page needs to be reloaded.' }
+2026-12-01T11:27:00+00:00 EM-208 node[368043]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T11:31:35+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'cXw5VopDK7c', mode: 'audio', client: 'default', via: 'warp', bytes: 427900, seconds: 41 }
+2026-12-01T11:45:05+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'Z2qCVn6b-Ko', mode: 'audio', client: 'default', via: 'warp', bytes: 7042, seconds: 31 }
+2026-12-01T11:49:49+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '8KF6rqrQAYI', mode: 'audio', client: 'default', via: 'warp', bytes: 1152235, seconds: 54 }
+2026-12-01T12:01:26+00:00 EM-208 node[368043]: [NEWS11] menu failed { message: 'the call was hangup by the caller' }
+2026-12-01T12:08:23+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'MfUQdrLvFM8', mode: 'audio', client: 'default', via: 'warp', bytes: 2453722, seconds: 82 }
+2026-12-01T12:19:47+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '55f11kM1Tq4', mode: 'audio', client: 'default', via: 'warp', bytes: 1549458, seconds: 52 }
+2026-12-01T12:24:09+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '2JKow2VChJo', mode: 'audio', client: 'default', via: 'warp', bytes: 3794971, seconds: 94 }
+2026-12-01T12:25:05+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '-hlbejtv83o', mode: 'audio', client: 'default', via: 'warp', bytes: 146769, seconds: 30 }
+2026-12-01T12:27:32+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '0elS5cs7LyA', mode: 'audio', client: 'default', via: 'warp', bytes: 6870988, seconds: 157 }
+2026-12-01T12:30:23+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'JV6jW35TNlU', mode: 'audio', client: 'default', via: 'warp', bytes: 2223048, seconds: 88 }
+2026-12-01T12:31:48+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '0elS5cs7LyA', mode: 'audio', client: 'default', via: 'warp', bytes: 6870988, seconds: 173 }
+2026-12-01T12:34:50+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'xUjWq2KnUEs', mode: 'audio', client: 'default', via: 'warp', bytes: 5930576, seconds: 135 }
+2026-12-01T12:36:58+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'mNwGzsrdcQY', mode: 'audio', client: 'default', via: 'warp', bytes: 1915708, seconds: 63 }
+2026-12-01T12:41:31+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'm_0d4pWn69s', mode: 'audio', client: 'default', via: 'warp', bytes: 9900542, seconds: 196 }
+2026-12-01T12:43:45+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'MA2DBaV--Dg', mode: 'audio', client: 'default', via: 'warp', bytes: 346140, seconds: 50 }
+2026-12-01T12:43:58+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'DjGrjalgvlA', mode: 'audio', client: 'default', via: 'warp', bytes: 1172702, seconds: 63 }
+2026-12-01T12:47:24+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'XahqF-BjIxo', mode: 'audio', client: 'default', via: 'warp', bytes: 6951406, seconds: 149 }
+2026-12-01T12:50:10+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'K7rvu7JEaoI', mode: 'audio', client: 'default', via: 'warp', bytes: 2742040, seconds: 75 }
+2026-12-01T13:01:31+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'NsRRFLbdZfM', mode: 'audio', client: 'default', via: 'warp', bytes: 4089394, seconds: 116 }
+2026-12-01T13:01:57+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'hB0QE1o0zwY', mode: 'audio', client: 'default', via: 'warp', bytes: 3796269, seconds: 121 }
+2026-12-01T13:14:19+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'sjfQIALRY0U', mode: 'audio', client: 'default', via: 'warp', bytes: 2492524, seconds: 84 }
+2026-12-01T13:22:49+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'XZhiT3dxrrg', mode: 'audio', client: 'default', via: 'warp', bytes: 8616065, seconds: 214 }
+2026-12-01T13:29:05+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: '9R43NfG-s5g', mode: 'audio', client: 'default', via: 'warp', bytes: 31958674, seconds: 610 }
+2026-12-01T13:31:15+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'vt_w13PFIsg', mode: 'audio', client: 'default', via: 'warp', bytes: 777582, seconds: 40 }
+2026-12-01T13:42:48+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'cKUPKv3e-Jk', mode: 'audio', client: 'default', via: 'warp', bytes: 6424243, seconds: 132 }
+2026-12-01T13:45:15+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'teRK0wk3jk4', mode: 'audio', client: 'default', via: 'warp', bytes: 465823, seconds: 39 }
+2026-12-01T13:48:13+00:00 EM-208 node[368043]: [NEWS11] menu failed { message: 'the call was hangup by the caller' }
+2026-12-01T14:07:21+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'klPYG2hNUIk', mode: 'audio', client: 'default', via: 'warp', bytes: 788602, seconds: 45 }
+2026-12-01T14:09:03+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'eJONBym2a2I', mode: 'audio', client: 'default', via: 'warp', bytes: 761304, seconds: 40 }
+2026-12-01T14:19:39+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'ZDLxuo06wU0', mode: 'audio', client: 'default', via: 'warp', bytes: 1178053, seconds: 42 }
+2026-12-01T14:21:00+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'fYrmMyQpxyY', mode: 'audio', client: 'default', via: 'warp', bytes: 891487, seconds: 43 }
+2026-12-01T14:23:09+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'qPx0vPPL8sw', mode: 'audio', client: 'default', via: 'warp', bytes: 365569, seconds: 33 }
+2026-12-01T14:31:14+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'fCjGB6ysDl4', mode: 'audio', client: 'default', via: 'warp', bytes: 586214, seconds: 37 }
+2026-12-01T14:32:29+00:00 EM-208 node[368043]: [DIRECT] downloaded straight from YouTube { videoId: 'Sm5Qc_hBwlw', mode: 'audio', client: 'default', via: 'warp', bytes: 294050, seconds: 33 }
+2026-12-01T15:00:11+00:00 EM-208 node[423549]: [DIRECT] downloaded straight from YouTube { videoId: 'FnAYINRBvb4', mode: 'audio', client: 'default', via: 'warp', bytes: 28392128, seconds: 311 }
+2026-12-01T15:07:41+00:00 EM-208 node[423549]: [DIRECT] downloaded straight from YouTube { videoId: 'SsGOSZHEOfU', mode: 'audio', client: 'default', via: 'warp', bytes: 598731, seconds: 47 }
+2026-12-01T15:11:58+00:00 EM-208 node[423549]: [DIRECT] downloaded straight from YouTube { videoId: 'fvvw793sziY', mode: 'audio', client: 'default', via: 'warp', bytes: 111594938, seconds: 1019 }
+2026-12-01T15:17:15+00:00 EM-208 node[423549]: [DIRECT] downloaded straight from YouTube { videoId: 'Q50l6YqUMFo', mode: 'audio', client: 'default', via: 'warp', bytes: 1085349, seconds: 41 }
+2026-12-01T15:37:20+00:00 EM-208 node[431510]: [DIRECT] downloaded straight from YouTube { videoId: 'vhfgfc7w46o', mode: 'audio', client: 'default', via: 'warp', bytes: 2604181, seconds: 64 }
+2026-12-01T15:52:24+00:00 EM-208 node[436157]: [DIRECT] downloaded straight from YouTube { videoId: 'ew4VV9y05Vc', mode: 'audio', client: 'default', via: 'warp', bytes: 6260339, seconds: 134 }
+2026-12-01T15:54:33+00:00 EM-208 node[436157]: [DIRECT] downloaded straight from YouTube { videoId: 'QHxSdgxMWW4', mode: 'audio', client: 'default', via: 'warp', bytes: 344412, seconds: 31 }
+2026-12-01T15:55:38+00:00 EM-208 node[436157]: [DIRECT] downloaded straight from YouTube { videoId: '5VvU22Q4Jz0', mode: 'audio', client: 'default', via: 'warp', bytes: 496285, seconds: 36 }
+2026-12-01T15:56:58+00:00 EM-208 node[436157]: [DIRECT] downloaded straight from YouTube { videoId: '23Uv2HD1v4U', mode: 'audio', client: 'default', via: 'warp', bytes: 610459, seconds: 35 }
+2026-12-01T15:58:30+00:00 EM-208 node[436157]: [DIRECT] downloaded straight from YouTube { videoId: 'u83gl1zfClw', mode: 'audio', client: 'default', via: 'warp', bytes: 1173751, seconds: 47 }
+2026-12-01T16:06:43+00:00 EM-208 node[436157]: [DIRECT] downloaded straight from YouTube { videoId: 'e-7cdREXQEg', mode: 'audio', client: 'default', via: 'warp', bytes: 367627, seconds: 40 }
+2026-12-01T16:08:24+00:00 EM-208 node[436157]: [DIRECT] downloaded straight from YouTube { videoId: 'gBWgr2Fwtvg', mode: 'audio', client: 'default', via: 'warp', bytes: 1020329, seconds: 41 }
+2026-12-01T16:13:03+00:00 EM-208 node[436157]: [DIRECT] downloaded straight from YouTube { videoId: 'eEiB5Ln54aA', mode: 'audio', client: 'default', via: 'warp', bytes: 2504990, seconds: 60 }
+2026-12-01T16:39:02+00:00 EM-208 node[442803]: [DIRECT] downloaded straight from YouTube { videoId: 'goTdrqcl95k', mode: 'audio', client: 'default', via: 'warp', bytes: 174986, seconds: 31 }
+2026-12-01T16:41:11+00:00 EM-208 node[442803]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'default', via: 'warp', message: "ERROR: \r[download] Got error: ('[Errno 4] Host unreachable', Socks5Error(4, 'Host unreachable')). Giving up after 3 retries" }
+2026-12-01T16:41:54+00:00 EM-208 node[442803]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: `ERROR: [youtube] K_eKAfLuxk0: Unable to download API page: ('[Errno 4] Host unreachable', Socks5Error(4, 'Host unreachable')) (caused by ProxyError("('[Errno 4] Host unreachable', Socks5Error(4, 'Host` }
+2026-12-01T16:42:37+00:00 EM-208 node[442803]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'android_vr', via: 'warp', message: `ERROR: [youtube] K_eKAfLuxk0: Unable to download API page: ('[Errno 4] Host unreachable', Socks5Error(4, 'Host unreachable')) (caused by ProxyError("('[Errno 4] Host unreachable', Socks5Error(4, 'Host` }
+2026-12-01T16:43:19+00:00 EM-208 node[442803]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: `ERROR: [youtube] K_eKAfLuxk0: Unable to download API page: ('[Errno 4] Host unreachable', Socks5Error(4, 'Host unreachable')) (caused by ProxyError("('[Errno 4] Host unreachable', Socks5Error(4, 'Host` }
+2026-12-01T16:43:19+00:00 EM-208 node[442803]: [NEWS11] not published; tried again later { videoId: 'K_eKAfLuxk0', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T16:46:52+00:00 EM-208 node[449005]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'bMvhq4i_tps', topic: '1' }
+2026-12-01T16:57:09+00:00 EM-208 node[449005]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'K_eKAfLuxk0', topic: '1' }
+2026-12-01T16:57:09+00:00 EM-208 node[449005]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'bMvhq4i_tps', topic: '1' }
+2026-12-01T17:38:19+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'Lg54_CSujTg', mode: 'audio', client: 'default', via: 'warp', bytes: 1150387, seconds: 39 }
+2026-12-01T17:38:36+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'skNEd04m2mE', mode: 'audio', client: 'default', via: 'warp', bytes: 419454, seconds: 55 }
+2026-12-01T17:40:22+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'wCKMxWznehQ', mode: 'audio', client: 'default', via: 'warp', bytes: 937142, seconds: 52 }
+2026-12-01T17:42:31+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'j1mf_RbunII', mode: 'audio', client: 'default', via: 'warp', bytes: 10185507, seconds: 202 }
+2026-12-01T17:42:37+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'GcDg68KCrrQ', mode: 'audio', client: 'default', via: 'warp', bytes: 2362705, seconds: 67 }
+2026-12-01T17:44:12+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'FVq189tvmsw', mode: 'audio', client: 'default', via: 'warp', bytes: 1000129, seconds: 42 }
+2026-12-01T17:47:24+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'wWtKtCynnD4', mode: 'audio', client: 'default', via: 'warp', bytes: 610586, seconds: 35 }
+2026-12-01T18:07:38+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'MrjmZEwU_tI', mode: 'audio', client: 'default', via: 'warp', bytes: 1596760, seconds: 48 }
+2026-12-01T18:10:03+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: '50zyzMsan94', mode: 'audio', client: 'default', via: 'warp', bytes: 4351652, seconds: 74 }
+2026-12-01T18:11:21+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'default', via: 'warp', message: "ERROR: \r[download] Got error: SocksHTTPSConnection(host='rr2---sn-u125g5-5i.googlevideo.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused. Giving up after 3 retries" }
+2026-12-01T18:11:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'default', via: 'warp', message: "ERROR: \r[download] Got error: SocksHTTPSConnection(host='rr2---sn-u125g5-5q.googlevideo.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused. Giving up after 3 retries" }
+2026-12-01T18:11:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: "ERROR: [youtube] bMvhq4i_tps: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T18:11:39+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'ERROR: [youtube] K_eKAfLuxk0: The page needs to be reloaded.' }
+2026-12-01T18:11:39+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:11:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:17:50+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QuTLQi01JrA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:18:50+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QuTLQi01JrA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:19:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QuTLQi01JrA', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:20:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QuTLQi01JrA', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:20:16+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'QuTLQi01JrA', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:21:30+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_AGqOqxptR4', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:22:30+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_AGqOqxptR4', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:23:02+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_AGqOqxptR4', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:24:02+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_AGqOqxptR4', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:24:02+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '_AGqOqxptR4', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:25:50+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2KqBKidHLa4', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:25:50+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'SZy01ggOcP8', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:26:50+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2KqBKidHLa4', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:26:50+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'SZy01ggOcP8', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:27:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2KqBKidHLa4', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:28:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2KqBKidHLa4', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:28:22+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '2KqBKidHLa4', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:29:30+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QuTLQi01JrA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:30:30+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QuTLQi01JrA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:31:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QuTLQi01JrA', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:32:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QuTLQi01JrA', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:32:08+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'QuTLQi01JrA', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:33:10+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'B3IqryFgz1M', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:34:10+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'B3IqryFgz1M', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:34:41+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'B3IqryFgz1M', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:35:41+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'B3IqryFgz1M', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:35:41+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'B3IqryFgz1M', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:36:50+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2KqBKidHLa4', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:37:22+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'SZy01ggOcP8', mode: 'audio', client: 'android_vr', via: 'warp', bytes: 5409930, seconds: 631 }
+2026-12-01T18:37:50+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2KqBKidHLa4', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:38:20+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2KqBKidHLa4', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:39:20+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2KqBKidHLa4', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:39:20+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '2KqBKidHLa4', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:40:30+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_AGqOqxptR4', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:41:30+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_AGqOqxptR4', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:42:05+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_AGqOqxptR4', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:43:05+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_AGqOqxptR4', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:43:05+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '_AGqOqxptR4', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:44:10+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '6djdm2ACeXA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:45:10+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '6djdm2ACeXA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:45:58+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: '6djdm2ACeXA', mode: 'audio', client: 'android_vr', via: 'warp', bytes: 68293, seconds: 48 }
+2026-12-01T18:47:51+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4Bt8bogKkWo', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:48:51+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4Bt8bogKkWo', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:49:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4Bt8bogKkWo', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:50:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4Bt8bogKkWo', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:50:32+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '4Bt8bogKkWo', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:51:51+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'nP8PbRssrhk', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:52:51+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'nP8PbRssrhk', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:53:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'nP8PbRssrhk', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:54:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'nP8PbRssrhk', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:54:32+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'nP8PbRssrhk', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:55:51+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'dN25jEpdv6g', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:56:51+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'dN25jEpdv6g', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:57:25+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'dN25jEpdv6g', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T18:58:25+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'dN25jEpdv6g', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T18:58:25+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'dN25jEpdv6g', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T18:59:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'E7cYMMjD-Ls', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:00:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'E7cYMMjD-Ls', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:05:43+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'E7cYMMjD-Ls', mode: 'audio', client: 'android_vr', via: 'warp', bytes: 2902163, seconds: 312 }
+2026-12-01T19:07:51+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '3GgToDEy_OY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:08:51+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '3GgToDEy_OY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:09:30+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '3GgToDEy_OY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:10:30+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '3GgToDEy_OY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:10:30+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '3GgToDEy_OY', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:11:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '7y0tuCV4keM', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:12:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '7y0tuCV4keM', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:13:00+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '7y0tuCV4keM', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:14:00+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '7y0tuCV4keM', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:14:00+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '7y0tuCV4keM', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:15:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Dgi-JVNFcTA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:16:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Dgi-JVNFcTA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:16:59+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Dgi-JVNFcTA', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:17:59+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Dgi-JVNFcTA', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:17:59+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'Dgi-JVNFcTA', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:19:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_zW3xa4_h_M', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:20:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_zW3xa4_h_M', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:20:30+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_zW3xa4_h_M', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: [youtube] _zW3xa4_h_M: Video unavailable. This video has been removed by the uploader' }
+2026-12-01T19:20:44+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '_zW3xa4_h_M', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: "ERROR: [youtube] _zW3xa4_h_M: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T19:20:45+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '_zW3xa4_h_M', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:21:51+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Qtaun_90Aoc', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:22:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Qtaun_90Aoc', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'ERROR: [youtube] Qtaun_90Aoc: The page needs to be reloaded.' }
+2026-12-01T19:23:10+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Qtaun_90Aoc', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:24:10+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Qtaun_90Aoc', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:24:10+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'Qtaun_90Aoc', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:24:16+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: "ERROR: Unable to download video: [Errno 2] No such file or directory: '/tmp/news11-UXcMik/source-Frag107'" }
+2026-12-01T19:24:16+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'K_eKAfLuxk0', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:25:54+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'JWeN5xAlU2U', mode: 'audio', client: 'default', via: 'warp', bytes: 900201, seconds: 82 }
+2026-12-01T19:26:51+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'IYFHqAdo0wA', mode: 'audio', client: 'default', via: 'warp', bytes: 3373699, seconds: 160 }
+2026-12-01T19:28:09+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: 'xz-5esyBUx8', mode: 'audio', client: 'default', via: 'warp', bytes: 1310633, seconds: 78 }
+2026-12-01T19:29:46+00:00 EM-208 node[449005]: [DIRECT] downloaded straight from YouTube { videoId: '7H--kw4SFTw', mode: 'audio', client: 'default', via: 'warp', bytes: 2971259, seconds: 115 }
+2026-12-01T19:32:12+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'EuA0up9XjHk', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:32:58+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'EuA0up9XjHk', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'ERROR: [youtube] EuA0up9XjHk: The page needs to be reloaded.' }
+2026-12-01T19:33:16+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'EuA0up9XjHk', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:34:16+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'EuA0up9XjHk', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:34:16+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'EuA0up9XjHk', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:35:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'PbLYc9Nwdec', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:35:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:36:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'PbLYc9Nwdec', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:36:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:36:57+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'PbLYc9Nwdec', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:37:01+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:37:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:37:57+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'PbLYc9Nwdec', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:37:57+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'PbLYc9Nwdec', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:38:01+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:38:02+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'K_eKAfLuxk0', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:38:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:38:57+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:39:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:39:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'oOSI047vZEI', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:39:57+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:39:58+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'y3kE5YmO_g0', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:40:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:40:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'oOSI047vZEI', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:41:09+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:41:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'oOSI047vZEI', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:42:09+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:42:09+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'C7MAolcM58w', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:42:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'oOSI047vZEI', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:42:11+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'oOSI047vZEI', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:43:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:43:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Dq402tDdbR8', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:44:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:44:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Dq402tDdbR8', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:45:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:45:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Dq402tDdbR8', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:46:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:46:22+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'FSh7RGAhnjY', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:46:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Dq402tDdbR8', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:46:22+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'Dq402tDdbR8', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:47:33+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:47:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yfBsJTeUOD8', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:48:33+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:48:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yfBsJTeUOD8', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:49:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yfBsJTeUOD8', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:49:25+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:49:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:50:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yfBsJTeUOD8', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:50:22+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'yfBsJTeUOD8', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:50:25+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:50:25+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'y3kE5YmO_g0', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:50:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:51:25+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:51:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qMY-hGKLl5E', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:52:26+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:52:26+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'C7MAolcM58w', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:52:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:52:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qMY-hGKLl5E', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:53:03+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qMY-hGKLl5E', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:53:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:54:03+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qMY-hGKLl5E', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:54:03+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'qMY-hGKLl5E', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:54:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T19:55:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'TnDBP4i12NI', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:55:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:55:22+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'FSh7RGAhnjY', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:56:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'TnDBP4i12NI', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:56:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:57:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'TnDBP4i12NI', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:57:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:58:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'TnDBP4i12NI', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:58:12+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'TnDBP4i12NI', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T19:58:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:59:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:59:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qvZlM6GSMBQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:59:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T19:59:31+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'g5wB6LJ8bsU', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:00:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:00:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qvZlM6GSMBQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:01:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:01:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:01:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qvZlM6GSMBQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:02:11+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:02:11+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'K_eKAfLuxk0', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:02:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:02:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qvZlM6GSMBQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:02:32+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'qvZlM6GSMBQ', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:03:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T20:03:52+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:04:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:04:31+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'y3kE5YmO_g0', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:05:33+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:06:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'default', via: 'warp', message: "ERROR: [youtube] g5wB6LJ8bsU: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T20:06:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'android_vr', via: 'warp', message: "ERROR: [youtube] yhfohCgHFNY: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T20:07:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:07:23+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:07:23+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'yhfohCgHFNY', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:08:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:08:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qvZlM6GSMBQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:09:22+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:09:22+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'g5wB6LJ8bsU', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:09:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qvZlM6GSMBQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:10:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:10:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qvZlM6GSMBQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:10:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:11:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:11:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'qvZlM6GSMBQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:11:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:11:35+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'qvZlM6GSMBQ', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:12:23+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-01T20:12:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:12:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'TnDBP4i12NI', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:13:23+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:13:23+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'FSh7RGAhnjY', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:13:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:13:34+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'C7MAolcM58w', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:13:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'TnDBP4i12NI', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:14:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:14:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'TnDBP4i12NI', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:15:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:15:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'TnDBP4i12NI', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:15:54+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'TnDBP4i12NI', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:16:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:17:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:17:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:17:35+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'DFQEx0VX7SE', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:18:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:18:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:19:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:19:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:20:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:20:15+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'yhfohCgHFNY', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:20:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:21:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'O6kMXOYoWIA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:21:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:21:55+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'F_gSUn1snhQ', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:22:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'O6kMXOYoWIA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:23:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:23:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'O6kMXOYoWIA', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:24:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:24:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'O6kMXOYoWIA', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:24:34+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'O6kMXOYoWIA', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:25:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:25:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'ghzMZ6hiAGQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:26:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:26:14+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'g5wB6LJ8bsU', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:26:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'ghzMZ6hiAGQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:27:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:27:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'ghzMZ6hiAGQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:28:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:28:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'ghzMZ6hiAGQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:28:55+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'ghzMZ6hiAGQ', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:29:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:30:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2k-paUu6mY8', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:30:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:30:34+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'DFQEx0VX7SE', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:31:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2k-paUu6mY8', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:31:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:32:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2k-paUu6mY8', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:32:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:33:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '2k-paUu6mY8', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:33:15+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '2k-paUu6mY8', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:33:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:34:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:34:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:34:54+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'F_gSUn1snhQ', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:34:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:35:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:35:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:36:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:36:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:36:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:37:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:37:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:37:34+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '9yr1OufijQU', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:37:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:37:55+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'C7MAolcM58w', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:38:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:38:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:39:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:39:14+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'y3kE5YmO_g0', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:39:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:40:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:40:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:41:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:41:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:41:54+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '4hEVzTUGFVY', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:42:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:43:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:43:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:43:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:43:34+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'FSh7RGAhnjY', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:44:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:44:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:45:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:45:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:45:34+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:46:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:46:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:46:14+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '-SYM4ImweTA', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:46:15+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'K_eKAfLuxk0', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:46:35+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:47:36+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:47:41+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:48:36+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:48:36+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'DFQEx0VX7SE', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:48:41+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:49:41+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:49:54+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:50:41+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:50:41+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'BTqCIewlC9Q', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:50:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:51:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:51:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:51:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:52:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:52:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:52:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:52:55+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'F_gSUn1snhQ', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:52:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:53:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:53:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:53:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:54:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:54:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:54:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:54:55+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'QViesTHu8ls', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:54:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:54:55+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '9yr1OufijQU', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:55:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:55:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:55:15+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'Aj9-AWYgn0E', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:56:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:56:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:56:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:57:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:57:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:57:15+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'g5wB6LJ8bsU', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:57:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:58:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:58:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:58:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'uVnqIE_hNqg', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:59:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:59:15+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '4hEVzTUGFVY', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:59:16+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T20:59:16+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'XjWSHTu9xxE', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T20:59:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'uVnqIE_hNqg', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:00:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'uVnqIE_hNqg', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:00:35+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:01:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:01:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'uVnqIE_hNqg', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:01:35+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:01:36+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:02:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:02:35+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:02:36+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:03:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:03:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:04:15+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'android_vr', via: 'warp', message: "ERROR: [youtube] Aj9-AWYgn0E: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T21:04:21+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: "ERROR: [youtube] QViesTHu8ls: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T21:04:22+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'BTqCIewlC9Q', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:04:24+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'QViesTHu8ls', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:05:21+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:05:21+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'Aj9-AWYgn0E', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:05:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:06:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:07:33+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:08:33+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:08:33+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '-SYM4ImweTA', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:09:07+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:09:27+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:09:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:09:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:10:07+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:10:27+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:10:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:10:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:11:07+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:11:27+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:11:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:11:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:12:07+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:12:08+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'iCdaMorS3gQ', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:12:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:12:28+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'XjWSHTu9xxE', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:12:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:12:47+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'DFQEx0VX7SE', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:12:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:12:48+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '9yr1OufijQU', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:14:07+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:14:27+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:14:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:14:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:15:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:15:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:15:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:15:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:15:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:16:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:16:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:16:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:16:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:16:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:16:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:17:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:17:08+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'F_gSUn1snhQ', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:17:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:17:28+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'mvAH_GXmuio', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:17:29+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:17:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:17:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:17:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:17:48+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'mXtUp6rbujE', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:17:49+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '4hEVzTUGFVY', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:18:29+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:18:53+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'default', via: 'warp', message: "ERROR: [youtube] C7MAolcM58w: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T21:18:53+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'default', via: 'warp', message: "ERROR: [youtube] BTqCIewlC9Q: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T21:18:55+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: "ERROR: [youtube] QViesTHu8ls: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T21:18:55+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'QViesTHu8ls', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:19:29+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:19:30+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'Aj9-AWYgn0E', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:19:53+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:19:53+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:20:27+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:20:53+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:20:53+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:21:27+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:21:53+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'C7MAolcM58w', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:21:53+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'C7MAolcM58w', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:21:53+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:21:53+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'BTqCIewlC9Q', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:22:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:23:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'KsKbufLwkWg', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:23:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:23:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:23:28+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'y3kE5YmO_g0', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:23:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:23:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:24:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:24:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'KsKbufLwkWg', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:24:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:24:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:24:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:24:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:25:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:25:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'KsKbufLwkWg', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:25:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:25:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:25:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:25:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:26:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:26:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'KsKbufLwkWg', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:26:08+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'KsKbufLwkWg', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:26:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:26:28+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'iCdaMorS3gQ', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:26:47+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:26:47+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'XjWSHTu9xxE', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:26:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:26:48+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'mvAH_GXmuio', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:26:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:27:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:27:08+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'mXtUp6rbujE', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:27:27+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:27:49+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:27:49+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'FSh7RGAhnjY', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:28:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:29:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:30:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '-SYM4ImweTA', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:30:28+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '-SYM4ImweTA', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:31:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'O6kMXOYoWIA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:32:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'O6kMXOYoWIA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:33:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'O6kMXOYoWIA', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:34:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'O6kMXOYoWIA', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:34:48+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'O6kMXOYoWIA', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:36:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'KsKbufLwkWg', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:37:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'KsKbufLwkWg', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:37:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:38:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'KsKbufLwkWg', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:38:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:38:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:38:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:38:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:39:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'KsKbufLwkWg', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:39:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:39:08+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'KsKbufLwkWg', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:39:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:39:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:39:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:40:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:40:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:40:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:40:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:40:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:40:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:40:48+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'iCdaMorS3gQ', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:41:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:41:08+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'mvAH_GXmuio', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:41:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:41:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:41:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:41:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:41:28+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'g5wB6LJ8bsU', topic: '2', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:41:29+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'mXtUp6rbujE', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:42:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:42:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:42:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:42:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:43:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:43:14+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'QViesTHu8ls', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:43:14+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'QViesTHu8ls', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:43:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: '9yr1OufijQU', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:43:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:43:28+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: '9yr1OufijQU', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:44:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:44:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:44:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'w3dGm_2wklc', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:45:08+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:45:08+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'Aj9-AWYgn0E', topic: '3', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:45:28+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:45:28+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'bMvhq4i_tps', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:45:48+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'w3dGm_2wklc', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:46:49+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'w3dGm_2wklc', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:47:50+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'w3dGm_2wklc', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:47:50+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'w3dGm_2wklc', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:49:10+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'wiobgDbi_Do', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:49:31+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'wiobgDbi_Do', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: "ERROR: [youtube] wiobgDbi_Do: Unable to download API page: SocksHTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused (caused by Trans" }
+2026-12-01T21:50:32+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'wiobgDbi_Do', mode: 'audio', client: 'android_vr', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:51:33+00:00 EM-208 node[449005]: [DIRECT] try failed { videoId: 'wiobgDbi_Do', mode: 'audio', client: 'web_embedded,mweb', via: 'warp', message: 'direct download stalled' }
+2026-12-01T21:51:34+00:00 EM-208 node[449005]: [NEWS11] not published; tried again later { videoId: 'wiobgDbi_Do', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T21:51:49+00:00 EM-208 node[449005]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'KsKbufLwkWg', topic: '1' }
+2026-12-01T22:02:09+00:00 EM-208 node[449005]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'mvAH_GXmuio', topic: '1' }
+2026-12-01T22:02:09+00:00 EM-208 node[449005]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'hq1fN6nLprg', topic: '2' }
+2026-12-01T22:02:09+00:00 EM-208 node[449005]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'AQV4BzQwOes', topic: '1' }
+2026-12-01T22:53:57+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: '-4OIIVZg4Fg', mode: 'audio', client: 'default', via: 'warp', bytes: 339909, seconds: 56 }
+2026-12-01T22:54:04+00:00 EM-208 node[625773]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T22:54:13+00:00 EM-208 node[625773]: [DIRECT] try failed { videoId: 'dfvQBBBWbiY', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-01T22:55:04+00:00 EM-208 node[625773]: [DIRECT] try failed { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T22:55:05+00:00 EM-208 node[625773]: [NEWS11] not published; tried again later { videoId: 'mvAH_GXmuio', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T22:55:14+00:00 EM-208 node[625773]: [DIRECT] try failed { videoId: 'dfvQBBBWbiY', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'direct download stalled' }
+2026-12-01T22:55:15+00:00 EM-208 node[625773]: [NEWS11] not published; tried again later { videoId: 'dfvQBBBWbiY', topic: '1', message: "free direct download failed; the paid engine needs the caller's consent" }
+2026-12-01T22:55:18+00:00 EM-208 node[625773]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'C7MAolcM58w', topic: '1' }
+2026-12-01T22:55:19+00:00 EM-208 node[625773]: [NEWS11] not published; tried again later { videoId: '-4OIIVZg4Fg', topic: '2', message: 'fetch failed' }
+2026-12-01T22:56:39+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'QViesTHu8ls', mode: 'audio', client: 'default', via: 'warp', bytes: 5069791, seconds: 207 }
+2026-12-01T22:57:40+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'iCdaMorS3gQ', mode: 'audio', client: 'default', via: 'warp', bytes: 9247199, seconds: 280 }
+2026-12-01T23:03:34+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'mXtUp6rbujE', mode: 'audio', client: 'default', via: 'warp', bytes: 67692744, seconds: 634 }
+2026-12-01T23:06:38+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: '-4OIIVZg4Fg', mode: 'audio', client: 'default', via: 'warp', bytes: 339909, seconds: 64 }
+2026-12-01T23:08:35+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'AQV4BzQwOes', mode: 'audio', client: 'default', via: 'warp', bytes: 6609173, seconds: 162 }
+2026-12-01T23:09:06+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'hq1fN6nLprg', mode: 'audio', client: 'default', via: 'warp', bytes: 1155643, seconds: 72 }
+2026-12-01T23:10:28+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'Aj9-AWYgn0E', mode: 'audio', client: 'default', via: 'warp', bytes: 15890207, seconds: 294 }
+2026-12-01T23:10:42+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'C7MAolcM58w', mode: 'audio', client: 'default', via: 'warp', bytes: 18880136, seconds: 309 }
+2026-12-01T23:11:20+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'DFQEx0VX7SE', mode: 'audio', client: 'default', via: 'warp', bytes: 395436, seconds: 46 }
+2026-12-01T23:11:35+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'dfvQBBBWbiY', mode: 'audio', client: 'default', via: 'warp', bytes: 3209851, seconds: 61 }
+2026-12-01T23:12:47+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'F_gSUn1snhQ', mode: 'audio', client: 'default', via: 'warp', bytes: 747800, seconds: 34 }
+2026-12-01T23:13:38+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: '47CIbocK6qM', mode: 'audio', client: 'default', via: 'warp', bytes: 4471264, seconds: 44 }
+2026-12-01T23:14:17+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'g5wB6LJ8bsU', mode: 'audio', client: 'default', via: 'warp', bytes: 2705577, seconds: 43 }
+2026-12-01T23:15:34+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'wiobgDbi_Do', mode: 'audio', client: 'default', via: 'warp', bytes: 1921544, seconds: 60 }
+2026-12-01T23:15:56+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'y3kE5YmO_g0', mode: 'audio', client: 'default', via: 'warp', bytes: 851469, seconds: 43 }
+2026-12-01T23:17:45+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'default', via: 'warp', bytes: 1536247, seconds: 51 }
+2026-12-01T23:18:08+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'w3dGm_2wklc', mode: 'audio', client: 'default', via: 'warp', bytes: 945428, seconds: 54 }
+2026-12-01T23:19:55+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'default', via: 'warp', bytes: 1065634, seconds: 61 }
+2026-12-01T23:20:08+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'KsKbufLwkWg', mode: 'audio', client: 'default', via: 'warp', bytes: 1506744, seconds: 74 }
+2026-12-01T23:21:55+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'XjWSHTu9xxE', mode: 'audio', client: 'default', via: 'warp', bytes: 1065634, seconds: 62 }
+2026-12-01T23:23:36+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'BTqCIewlC9Q', mode: 'audio', client: 'default', via: 'warp', bytes: 5935696, seconds: 142 }
+2026-12-01T23:27:08+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: '9yr1OufijQU', mode: 'audio', client: 'default', via: 'warp', bytes: 6103040, seconds: 134 }
+2026-12-01T23:29:40+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: '4hEVzTUGFVY', mode: 'audio', client: 'default', via: 'warp', bytes: 2107502, seconds: 67 }
+2026-12-01T23:31:32+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: '-SYM4ImweTA', mode: 'audio', client: 'default', via: 'warp', bytes: 2030823, seconds: 59 }
+2026-12-01T23:33:12+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'O6kMXOYoWIA', mode: 'audio', client: 'default', via: 'warp', bytes: 2236413, seconds: 59 }
+2026-12-01T23:35:07+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'ghzMZ6hiAGQ', mode: 'audio', client: 'default', via: 'warp', bytes: 1677029, seconds: 53 }
+2026-12-01T23:36:28+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'mX1-0q-qA7Y', mode: 'audio', client: 'default', via: 'warp', bytes: 2598, seconds: 35 }
+2026-12-01T23:38:20+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: '2k-paUu6mY8', mode: 'audio', client: 'default', via: 'warp', bytes: 1851523, seconds: 65 }
+2026-12-01T23:40:57+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'qvZlM6GSMBQ', mode: 'audio', client: 'default', via: 'warp', bytes: 3751910, seconds: 83 }
+2026-12-01T23:43:10+00:00 EM-208 node[625773]: [DIRECT] downloaded straight from YouTube { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'default', via: 'warp', bytes: 3583800, seconds: 76 }
+2026-12-01T23:45:39+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'yhfohCgHFNY', mode: 'audio', client: 'default', via: 'warp', bytes: 3583800, seconds: 31 }
+2026-12-01T23:48:16+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'TnDBP4i12NI', mode: 'audio', client: 'default', via: 'warp', bytes: 630645, seconds: 30 }
+2026-12-01T23:49:01+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'oBKPG9l6_VY', mode: 'audio', client: 'default', via: 'warp', bytes: 582348, seconds: 16 }
+2026-12-01T23:50:36+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'Dq402tDdbR8', mode: 'audio', client: 'default', via: 'warp', bytes: 3363202, seconds: 31 }
+2026-12-01T23:51:37+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'yfBsJTeUOD8', mode: 'audio', client: 'default', via: 'warp', bytes: 3392974, seconds: 31 }
+2026-12-01T23:52:58+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'qMY-hGKLl5E', mode: 'audio', client: 'default', via: 'warp', bytes: 4072093, seconds: 33 }
+2026-12-01T23:54:13+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'oOSI047vZEI', mode: 'audio', client: 'default', via: 'warp', bytes: 2512337, seconds: 27 }
+2026-12-01T23:55:19+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'YtPV2-TCh30', mode: 'audio', client: 'default', via: 'warp', bytes: 3972749, seconds: 33 }
+2026-12-01T23:56:03+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'nm2mfjha1wU', mode: 'audio', client: 'default', via: 'warp', bytes: 860932, seconds: 17 }
+2026-12-01T23:57:16+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'XVvaS343X38', mode: 'audio', client: 'default', via: 'warp', bytes: 3032584, seconds: 30 }
+2026-12-01T23:58:46+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'hIPEI2u68LY', mode: 'audio', client: 'default', via: 'warp', bytes: 8717307, seconds: 60 }
+2026-12-02T00:00:44+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'NwAHZFNgXRY', mode: 'audio', client: 'default', via: 'warp', bytes: 398456, seconds: 18 }
+2026-12-02T00:01:32+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'PbLYc9Nwdec', mode: 'audio', client: 'default', via: 'warp', bytes: 1892953, seconds: 27 }
+2026-12-02T00:03:18+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'N8pjxn7FTqk', mode: 'audio', client: 'default', via: 'warp', bytes: 11708633, seconds: 72 }
+2026-12-02T00:05:24+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'EuA0up9XjHk', mode: 'audio', client: 'default', via: 'warp', bytes: 7090408, seconds: 58 }
+2026-12-02T00:07:00+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'qQbKlzWU9EE', mode: 'audio', client: 'default', via: 'warp', bytes: 2471002, seconds: 34 }
+2026-12-02T00:08:19+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'WLe0NTjAZmo', mode: 'audio', client: 'default', via: 'warp', bytes: 2967653, seconds: 33 }
+2026-12-02T00:09:36+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'ygqvWJgZVDA', mode: 'audio', client: 'default', via: 'warp', bytes: 1956423, seconds: 30 }
+2026-12-02T00:11:17+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'Dgi-JVNFcTA', mode: 'audio', client: 'default', via: 'warp', bytes: 3585010, seconds: 31 }
+2026-12-02T00:12:47+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'Qtaun_90Aoc', mode: 'audio', client: 'default', via: 'warp', bytes: 3942128, seconds: 41 }
+2026-12-02T00:14:18+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'hN-QlQHrVy4', mode: 'audio', client: 'default', via: 'warp', bytes: 5267144, seconds: 52 }
+2026-12-02T00:16:30+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'unH10BAzanc', mode: 'audio', client: 'default', via: 'warp', bytes: 4405330, seconds: 48 }
+2026-12-02T00:18:00+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'bSzWiDBOdK8', mode: 'audio', client: 'default', via: 'warp', bytes: 2701359, seconds: 34 }
+2026-12-02T00:19:07+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'gt3WpyR7MkQ', mode: 'audio', client: 'default', via: 'warp', bytes: 595490, seconds: 21 }
+2026-12-02T00:20:20+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'IxkapxyUlwE', mode: 'audio', client: 'default', via: 'warp', bytes: 3376755, seconds: 34 }
+2026-12-02T00:21:59+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: '3GgToDEy_OY', mode: 'audio', client: 'default', via: 'warp', bytes: 2094746, seconds: 33 }
+2026-12-02T00:23:14+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: '7y0tuCV4keM', mode: 'audio', client: 'default', via: 'warp', bytes: 2348485, seconds: 28 }
+2026-12-02T00:24:11+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'dN25jEpdv6g', mode: 'audio', client: 'default', via: 'warp', bytes: 2814754, seconds: 25 }
+2026-12-02T00:25:06+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: '1RqyLzZavaQ', mode: 'audio', client: 'default', via: 'warp', bytes: 1483765, seconds: 20 }
+2026-12-02T00:26:10+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'ereAE1l-S2o', mode: 'audio', client: 'default', via: 'warp', bytes: 2158847, seconds: 24 }
+2026-12-02T00:27:10+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'nP8PbRssrhk', mode: 'audio', client: 'default', via: 'warp', bytes: 1756495, seconds: 24 }
+2026-12-02T00:28:07+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'Nc_32MrGXT8', mode: 'audio', client: 'default', via: 'warp', bytes: 1645714, seconds: 21 }
+2026-12-02T00:29:15+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: '4Bt8bogKkWo', mode: 'audio', client: 'default', via: 'warp', bytes: 2828021, seconds: 30 }
+2026-12-02T00:30:47+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'pb2FJWb8avw', mode: 'audio', client: 'default', via: 'warp', bytes: 608854, seconds: 21 }
+2026-12-02T00:32:06+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: '2KqBKidHLa4', mode: 'audio', client: 'default', via: 'warp', bytes: 2346744, seconds: 20 }
+2026-12-02T00:33:05+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'B3IqryFgz1M', mode: 'audio', client: 'default', via: 'warp', bytes: 955337, seconds: 19 }
+2026-12-02T00:34:10+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'QuTLQi01JrA', mode: 'audio', client: 'default', via: 'warp', bytes: 3139505, seconds: 24 }
+2026-12-02T00:35:00+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: '_AGqOqxptR4', mode: 'audio', client: 'default', via: 'warp', bytes: 913987, seconds: 14 }
+2026-12-02T00:38:41+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'mvAH_GXmuio', mode: 'audio', client: 'default', via: 'warp', bytes: 22521359, seconds: 135 }
+2026-12-02T00:46:21+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: '2WV1aJpJ6FA', mode: 'audio', client: 'default', via: 'warp', bytes: 75810139, seconds: 395 }
+2026-12-02T00:51:23+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'FSh7RGAhnjY', mode: 'audio', client: 'default', via: 'warp', bytes: 1536247, seconds: 39 }
+2026-12-02T01:44:22+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'default', via: 'warp', bytes: 632805886, seconds: 3256 }
+2026-12-02T02:26:35+00:00 EM-208 node[638538]: [NEWS11] not published; tried again later { videoId: 'bMvhq4i_tps', topic: '1', message: 'Yemot multi-part finish failed: urlencoded: <html>\r\n' + '<head><title>502 Bad Gateway</title></head>\r\n' + '<body>\r\n' + '<center><h1>502 Bad Gateway</ | query: {"success":false,"preventRetry":true,"error":"Invalid fi' }
+2026-12-02T03:11:58+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'SVIbitVP9jA', mode: 'audio', client: 'default', via: 'warp', bytes: 667154323, seconds: 2663 }
+2026-12-02T03:51:57+00:00 EM-208 node[638538]: [NEWS11] not published; tried again later { videoId: 'SVIbitVP9jA', topic: '1', message: 'Yemot multi-part finish failed: urlencoded: <html>\r\n' + '<head><title>502 Bad Gateway</title></head>\r\n' + '<body>\r\n' + '<center><h1>502 Bad Gateway</ | query: {"success":false,"preventRetry":true,"error":"Invalid fi' }
+2026-12-02T03:52:14+00:00 EM-208 node[638538]: [DIRECT] try failed { videoId: 'YbAihNHI25Y', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: [youtube] YbAihNHI25Y: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-d' }
+2026-12-02T03:52:14+00:00 EM-208 node[638538]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'YbAihNHI25Y', topic: '1' }
+2026-12-02T04:02:29+00:00 EM-208 node[638538]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'YbAihNHI25Y', topic: '1' }
+2026-12-02T04:22:54+00:00 EM-208 node[638538]: [DIRECT] try failed { videoId: 'mewi0QLMPDI', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: [youtube] mewi0QLMPDI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-d' }
+2026-12-02T04:22:54+00:00 EM-208 node[638538]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'mewi0QLMPDI', topic: '1' }
+2026-12-02T05:03:14+00:00 EM-208 node[638538]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'mewi0QLMPDI', topic: '1' }
+2026-12-02T06:04:11+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'N5x_rySGqVM', mode: 'audio', client: 'default', via: 'warp', bytes: 4890110, seconds: 40 }
+2026-12-02T06:05:45+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'RMFl8epN-5s', mode: 'audio', client: 'default', via: 'warp', bytes: 2744649, seconds: 34 }
+2026-12-02T06:07:06+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: '1Dsrsl2jGoA', mode: 'audio', client: 'default', via: 'warp', bytes: 3240746, seconds: 35 }
+2026-12-02T06:08:13+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'pnNhL03nIwA', mode: 'audio', client: 'default', via: 'warp', bytes: 1073597, seconds: 22 }
+2026-12-02T06:09:35+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'niLPi7zfLEA', mode: 'audio', client: 'default', via: 'warp', bytes: 6003971, seconds: 44 }
+2026-12-02T06:11:22+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'rMmxChp92Xc', mode: 'audio', client: 'default', via: 'warp', bytes: 5886531, seconds: 51 }
+2026-12-02T06:13:08+00:00 EM-208 node[638538]: [DIRECT] downloaded straight from YouTube { videoId: 'zuKeN2L-n5c', mode: 'audio', client: 'default', via: 'warp', bytes: 6663828, seconds: 57 }
+2026-12-02T06:15:19+00:00 EM-208 node[638538]: [DIRECT] try failed { videoId: 'mewi0QLMPDI', mode: 'audio', client: 'default', via: 'warp', message: 'yt-dlp exit null' }
+2026-12-02T06:15:35+00:00 EM-208 node[638538]: [DIRECT] try failed { videoId: 'mewi0QLMPDI', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: 'ERROR: [youtube] mewi0QLMPDI: The page needs to be reloaded.' }
+2026-12-02T06:16:09+00:00 EM-208 node[638538]: [DIRECT] try failed { videoId: 'mewi0QLMPDI', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-02T06:19:49+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'JU2JJNlZ2eE', mode: 'audio', client: 'default', via: 'warp', bytes: 8799766, seconds: 62 }
+2026-12-02T06:23:38+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'mewi0QLMPDI', mode: 'audio', client: 'default', via: 'warp', bytes: 5392513, seconds: 55 }
+2026-12-02T06:25:17+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'YbAihNHI25Y', mode: 'audio', client: 'default', via: 'warp', bytes: 2537326, seconds: 34 }
+2026-12-02T06:26:40+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'qjhGDA1ikPk', mode: 'audio', client: 'default', via: 'warp', bytes: 3924547, seconds: 37 }
+2026-12-02T06:28:16+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'sOdV0_n41Mw', mode: 'audio', client: 'default', via: 'warp', bytes: 5816707, seconds: 53 }
+2026-12-02T06:29:35+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'J7EEaLPwpjw', mode: 'audio', client: 'default', via: 'warp', bytes: 2588762, seconds: 32 }
+2026-12-02T06:31:19+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'x9jTR8_m7Qs', mode: 'audio', client: 'default', via: 'warp', bytes: 6128623, seconds: 55 }
+2026-12-02T06:33:42+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: '_vTPqxH4qwU', mode: 'audio', client: 'default', via: 'warp', bytes: 9028858, seconds: 79 }
+2026-12-02T07:20:14+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'default', via: 'warp', bytes: 632805886, seconds: 2650 }
+2026-12-02T07:57:59+00:00 EM-208 node[719802]: [NEWS11] not published; tried again later { videoId: 'bMvhq4i_tps', topic: '1', message: 'Yemot multi-part finish failed: urlencoded: <html>\r\n' + '<head><title>502 Bad Gateway</title></head>\r\n' + '<body>\r\n' + '<center><h1>502 Bad Gateway</ | query: {"success":false,"preventRetry":true,"error":"Invalid fi' }
+2026-12-02T07:58:24+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'Kaj_jdeW2fk', mode: 'audio', client: 'default', via: 'warp', bytes: 1119512, seconds: 16 }
+2026-12-02T07:59:39+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'iKxsOHjXi1o', mode: 'audio', client: 'default', via: 'warp', bytes: 612766, seconds: 14 }
+2026-12-02T08:00:35+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'Ev4GUeJEwwI', mode: 'audio', client: 'default', via: 'warp', bytes: 2988971, seconds: 31 }
+2026-12-02T08:01:59+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: '9-DDz5ZHJBU', mode: 'audio', client: 'default', via: 'warp', bytes: 7696510, seconds: 54 }
+2026-12-02T08:03:47+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'fgdTksLgdNw', mode: 'audio', client: 'default', via: 'warp', bytes: 2360764, seconds: 42 }
+2026-12-02T08:05:20+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'IEvopZfKQlY', mode: 'audio', client: 'default', via: 'warp', bytes: 3435703, seconds: 36 }
+2026-12-02T08:06:27+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: '5DGsze0s2Is', mode: 'audio', client: 'default', via: 'warp', bytes: 596097, seconds: 23 }
+2026-12-02T08:07:39+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'sSr3blKGgi0', mode: 'audio', client: 'default', via: 'warp', bytes: 2768990, seconds: 34 }
+2026-12-02T08:09:39+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'B7h13ti5UVg', mode: 'audio', client: 'default', via: 'warp', bytes: 5480047, seconds: 54 }
+2026-12-02T08:11:03+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'l30B32NcGM0', mode: 'audio', client: 'default', via: 'warp', bytes: 299841, seconds: 18 }
+2026-12-02T08:11:58+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'lYzT2DI-fW8', mode: 'audio', client: 'default', via: 'warp', bytes: 2091999, seconds: 33 }
+2026-12-02T08:15:15+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: '-ashui50-zY', mode: 'audio', client: 'default', via: 'warp', bytes: 19989863, seconds: 129 }
+2026-12-02T09:00:41+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'K_eKAfLuxk0', mode: 'audio', client: 'default', via: 'warp', bytes: 641817239, seconds: 2615 }
+2026-12-02T09:55:15+00:00 EM-208 node[719802]: [NEWS11] not published; tried again later { videoId: 'K_eKAfLuxk0', topic: '1', message: 'Yemot multi-part finish failed: urlencoded: <html>\r\n' + '<head><title>502 Bad Gateway</title></head>\r\n' + '<body>\r\n' + '<center><h1>502 Bad Gateway</ | query: {"success":false,"preventRetry":true,"error":"Invalid fi' }
+2026-12-02T09:55:47+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'S8Rs-2GVkYM', mode: 'audio', client: 'default', via: 'warp', bytes: 618295, seconds: 17 }
+2026-12-02T09:56:24+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'Iayn6WcNopE', mode: 'audio', client: 'default', via: 'warp', bytes: 1108438, seconds: 18 }
+2026-12-02T09:57:53+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'JmTVf-5Mju8', mode: 'audio', client: 'default', via: 'warp', bytes: 7382153, seconds: 47 }
+2026-12-02T09:59:42+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'JmTVf-5Mju8', mode: 'audio', client: 'default', via: 'warp', bytes: 7382153, seconds: 56 }
+2026-12-02T10:00:49+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'fYkUzDXiD4c', mode: 'audio', client: 'default', via: 'warp', bytes: 1711772, seconds: 23 }
+2026-12-02T10:02:32+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'Wni8xTwqjA0', mode: 'audio', client: 'default', via: 'warp', bytes: 5211239, seconds: 46 }
+2026-12-02T10:04:03+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'qCVV2DSZVZw', mode: 'audio', client: 'default', via: 'warp', bytes: 734825, seconds: 35 }
+2026-12-02T10:05:18+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'yqXsuHBWyto', mode: 'audio', client: 'default', via: 'warp', bytes: 1303012, seconds: 31 }
+2026-12-02T10:06:33+00:00 EM-208 node[719802]: [DIRECT] downloaded straight from YouTube { videoId: 'PeAACMUmw1Y', mode: 'audio', client: 'default', via: 'warp', bytes: 928178, seconds: 26 }
+2026-12-02T10:48:24+00:00 EM-208 node[719802]: [NEWS11] folder check skipped { t: '1', message: 'fetch failed' }
+2026-12-02T10:48:24+00:00 EM-208 node[719802]: [NEWS11] folder check skipped { t: '2', message: 'fetch failed' }
+2026-12-02T11:06:06+00:00 EM-208 node[719802]: [DIRECT] try failed { videoId: 'ljZTRBqg1LA', mode: 'audio', client: 'default', via: 'warp', message: 'direct download stalled' }
+2026-12-02T11:06:20+00:00 EM-208 node[719802]: [DIRECT] try failed { videoId: 'ljZTRBqg1LA', mode: 'audio', client: 'tv,web_safari', via: 'warp', message: "ERROR: [youtube] ljZTRBqg1LA: Sign in to confirm you're human. This helps protect our community from bots. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dl" }
+2026-12-02T11:06:20+00:00 EM-208 node[719802]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'ljZTRBqg1LA', topic: '1' }
+2026-12-02T11:16:27+00:00 EM-208 node[719802]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'qxgSThkXi7o', topic: '1' }
+2026-12-02T11:33:34+00:00 EM-208 node[794825]: [DIRECT] try failed { videoId: 'rS-9K1fDz-M', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: [youtube] rS-9K1fDz-M: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-d' }
+2026-12-02T11:33:34+00:00 EM-208 node[794825]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'rS-9K1fDz-M', topic: '1' }
+2026-12-02T11:33:35+00:00 EM-208 node[794825]: [DIRECT] try failed { videoId: 'ljZTRBqg1LA', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: [youtube] ljZTRBqg1LA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-d' }
+2026-12-02T11:33:35+00:00 EM-208 node[794825]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'ljZTRBqg1LA', topic: '1' }
+2026-12-02T11:53:43+00:00 EM-208 node[794825]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'DgHZlkzYdXM', topic: '1' }
+2026-12-02T11:53:43+00:00 EM-208 node[794825]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'ljZTRBqg1LA', topic: '1' }
+2026-12-02T12:54:49+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'Ddaj0lFB5IA', mode: 'audio', client: 'default', via: 'warp', bytes: 3340980, seconds: 57 }
+2026-12-02T12:56:55+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'd6Rq2iDbgIg', mode: 'audio', client: 'default', via: 'warp', bytes: 4609447, seconds: 72 }
+2026-12-02T12:58:37+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'DrLMWeMmCw0', mode: 'audio', client: 'default', via: 'warp', bytes: 3534571, seconds: 54 }
+2026-12-02T12:59:53+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'Tqj-wUnF9jk', mode: 'audio', client: 'default', via: 'warp', bytes: 1637865, seconds: 30 }
+2026-12-02T13:01:23+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'CPONTSKWnaM', mode: 'audio', client: 'default', via: 'warp', bytes: 5068571, seconds: 60 }
+2026-12-02T13:02:56+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: '8mCWX5ZIa0o', mode: 'audio', client: 'default', via: 'warp', bytes: 591746, seconds: 32 }
+2026-12-02T13:05:00+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'sGcY4G_6TGE', mode: 'audio', client: 'default', via: 'warp', bytes: 6320311, seconds: 76 }
+2026-12-02T13:07:19+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'DgHZlkzYdXM', mode: 'audio', client: 'default', via: 'warp', bytes: 5676946, seconds: 75 }
+2026-12-02T13:10:45+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'rS-9K1fDz-M', mode: 'audio', client: 'default', via: 'warp', bytes: 14268031, seconds: 141 }
+2026-12-02T13:13:12+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: '6AKiJFbLhVQ', mode: 'audio', client: 'default', via: 'warp', bytes: 3224500, seconds: 49 }
+2026-12-02T13:15:37+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'qxgSThkXi7o', mode: 'audio', client: 'default', via: 'warp', bytes: 5117279, seconds: 74 }
+2026-12-02T13:17:33+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'n0q_KPotr68', mode: 'audio', client: 'default', via: 'warp', bytes: 1856489, seconds: 50 }
+2026-12-02T13:19:24+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'hQ6BdwlAUg8', mode: 'audio', client: 'default', via: 'warp', bytes: 2598, seconds: 40 }
+2026-12-02T13:20:38+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'McM-jnS1880', mode: 'audio', client: 'default', via: 'warp', bytes: 584281, seconds: 35 }
+2026-12-02T13:22:02+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'ykHNssST2ic', mode: 'audio', client: 'default', via: 'warp', bytes: 1656524, seconds: 39 }
+2026-12-02T13:24:05+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: '16lg9Nk4ftY', mode: 'audio', client: 'default', via: 'warp', bytes: 4973677, seconds: 62 }
+2026-12-02T13:25:54+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'lnaylby36vg', mode: 'audio', client: 'default', via: 'warp', bytes: 565125, seconds: 31 }
+2026-12-02T13:26:57+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'YRe-kdJV0as', mode: 'audio', client: 'default', via: 'warp', bytes: 404661, seconds: 33 }
+2026-12-02T13:28:18+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'UCNOUuNXxcA', mode: 'audio', client: 'default', via: 'warp', bytes: 778747, seconds: 35 }
+2026-12-02T13:30:04+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'PB6XCF97yrI', mode: 'audio', client: 'default', via: 'warp', bytes: 5365718, seconds: 60 }
+2026-12-02T13:32:24+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'cacZemDcJhQ', mode: 'audio', client: 'default', via: 'warp', bytes: 10652590, seconds: 101 }
+2026-12-02T13:34:42+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'BrWmSFwY4Jc', mode: 'audio', client: 'default', via: 'warp', bytes: 1253479, seconds: 38 }
+2026-12-02T13:35:44+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'p83DAiGv4ak', mode: 'audio', client: 'default', via: 'warp', bytes: 156810, seconds: 20 }
+2026-12-02T13:36:30+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'P3mWiZMc6Tk', mode: 'audio', client: 'default', via: 'warp', bytes: 925143, seconds: 26 }
+2026-12-02T13:37:26+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: '_pBCsr8EyUo', mode: 'audio', client: 'default', via: 'warp', bytes: 286373, seconds: 22 }
+2026-12-02T13:38:30+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'FPlLXOWnewY', mode: 'audio', client: 'default', via: 'warp', bytes: 916033, seconds: 26 }
+2026-12-02T13:41:15+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'sqxdVYrHIZ8', mode: 'audio', client: 'default', via: 'warp', bytes: 11644879, seconds: 111 }
+2026-12-02T13:47:44+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'ljZTRBqg1LA', mode: 'audio', client: 'default', via: 'warp', bytes: 659244520, seconds: 3232 }
+2026-12-02T13:50:12+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'L4acwpxAcrc', mode: 'audio', client: 'default', via: 'warp', bytes: 4261424, seconds: 47 }
+2026-12-02T14:20:20+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'EVlDBXDx_Qw', mode: 'audio', client: 'default', via: 'warp', bytes: 4905645, seconds: 55 }
+2026-12-02T14:34:55+00:00 EM-208 node[794825]: [NEWS11] not published; tried again later { videoId: 'ljZTRBqg1LA', topic: '1', message: 'Yemot multi-part finish failed: urlencoded: <html>\r\n' + '<head><title>502 Bad Gateway</title></head>\r\n' + '<body>\r\n' + '<center><h1>502 Bad Gateway</ | query: {"success":false,"preventRetry":true,"error":"Invalid fi' }
+2026-12-02T14:37:26+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'Nzc4bq3qPKs', mode: 'audio', client: 'default', via: 'warp', bytes: 10071070, seconds: 141 }
+2026-12-02T14:39:01+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: '8-QhGeg5TqQ', mode: 'audio', client: 'default', via: 'warp', bytes: 899055, seconds: 36 }
+2026-12-02T14:41:31+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'E4p6E7nWraY', mode: 'audio', client: 'default', via: 'warp', bytes: 8469682, seconds: 106 }
+2026-12-02T14:44:38+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'TOgsyhDhQrk', mode: 'audio', client: 'default', via: 'warp', bytes: 10563554, seconds: 133 }
+2026-12-02T14:46:20+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'CAU851KRUHk', mode: 'audio', client: 'default', via: 'warp', bytes: 1683750, seconds: 35 }
+2026-12-02T14:48:33+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: '66HGOdtfqs8', mode: 'audio', client: 'default', via: 'warp', bytes: 5894398, seconds: 88 }
+2026-12-02T14:50:21+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'avmG-che-1w', mode: 'audio', client: 'default', via: 'warp', bytes: 1228635, seconds: 36 }
+2026-12-02T14:52:50+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'PDzJsnReceM', mode: 'audio', client: 'default', via: 'warp', bytes: 8188439, seconds: 105 }
+2026-12-02T14:54:45+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: '-T6EubgFmjc', mode: 'audio', client: 'default', via: 'warp', bytes: 3093620, seconds: 60 }
+2026-12-02T14:55:54+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'owGBpTJTSus', mode: 'audio', client: 'default', via: 'warp', bytes: 1405660, seconds: 29 }
+2026-12-02T15:23:57+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'OWqBJXt6lz4', mode: 'audio', client: 'default', via: 'warp', bytes: 495843, seconds: 32 }
+2026-12-02T15:26:13+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'sLmNz1P41Wc', mode: 'audio', client: 'default', via: 'warp', bytes: 7082156, seconds: 87 }
+2026-12-02T15:26:57+00:00 EM-208 node[794825]: [DIRECT] downloaded straight from YouTube { videoId: 'bMvhq4i_tps', mode: 'audio', client: 'default', via: 'warp', bytes: 632805886, seconds: 3112 }
+
 exit=0
