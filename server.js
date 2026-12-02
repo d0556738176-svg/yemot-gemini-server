@@ -5195,9 +5195,9 @@ async function callHandler(call) {
       const withHistory=typeof brainBranch==='function'&&!!brainBranch()&&callerPhone!=='לא מזוהה';
       // 28.11 (owner): in extension 12, 4 = hear the answers to his requests.
       const isOwner12=!!callPersona.getStore()?.owner;
-      const choice=String(await call.read([{type:'text',data:'לשיחה בדיבור הקש 1. להקלדה במקשי הטלפון הקש 2.'+(withHistory?' להיסטוריית השיחות הקש 3.':'')+(isOwner12?' לשמיעת התשובות על הבקשות שלך הקש 4. לתשובות מהצ\'אט של קלוד הקש 5.':'')}],'tap',
+      const choice=String(await call.read([{type:'text',data:'לשיחה בדיבור הקש 1. להקלדה במקשי הטלפון הקש 2.'+(withHistory?' להיסטוריית השיחות הקש 3.':'')+(isOwner12?' לשמיעת התשובות על הבקשות שלך הקש 4. לתשובות מהצ\'אט של קלוד הקש 5. להשארת הודעה לצ\'אט, על תקלה, תיקון או שאלה, הקש 7. לבקשות שכבר טופלו ונפתרו הקש 8.':'')}],'tap',
         {max_digits:1,min_digits:1,sec_wait:5,typing_playback_mode:'No',allow_empty:true,empty_val:'None',
-         digits_allowed:[...(withHistory?['1','2','3']:['1','2']),...(isOwner12?['4','5']:[]),'*'],timeout:10*60*1000})||'').trim();
+         digits_allowed:[...(withHistory?['1','2','3']:['1','2']),...(isOwner12?['4','5','7','8']:[]),'*'],timeout:10*60*1000})||'').trim();
       if(choice==='4'&&isOwner12) {
         const r=await owner12AnswersMenu(call);
         if(r?.hangup) { activeCalls.delete(activeKey); return; }
@@ -5206,6 +5206,14 @@ async function callHandler(call) {
         const r=await owner12ChatMenu(call);
         if(r?.hangup) { activeCalls.delete(activeKey); return; }
         if(r?.reply) { ownerChatReply=r.reply; openingPrompt='אמור עכשיו את התגובה שלך לתשובה הזאת, ואני ארשום אותה ואטפל בה.'; }
+      }
+      // 2.12 (owner): 7 = a message to the chat itself (a fault, a fix, a
+      // question - handled like in the chat); 8 = the requests already solved.
+      if(choice==='7'&&isOwner12) { ownerChatReply={chat:true}; openingPrompt='אמור עכשיו את ההודעה שלך לצ\'אט: תקלה, בקשה לתיקון או שאלה. אחרי ששמרתי אותה, אפשר להוסיף עוד הודעה.'; }
+      if(choice==='8'&&isOwner12) {
+        const r=await owner12SolvedMenu(call);
+        if(r?.hangup) { activeCalls.delete(activeKey); return; }
+        if(r?.reply) { ownerChatReply=r.reply; openingPrompt='אמור עכשיו את התגובה שלך על הבקשה הזאת, ואני ארשום אותה ואטפל בה.'; }
       }
       console.info('[CALL_FLOW] input mode chosen',{callId:activeKey,choice});
       if(choice.includes('*')) { activeCalls.delete(activeKey); return call.go_to_folder('/'); }
@@ -5394,8 +5402,10 @@ async function callHandler(call) {
         // earlier conversation of this extension.
         if(callPersona.getStore()?.owner&&ownerChatReply&&String(userTranscript||'').trim()) {
           const a=ownerChatReply; ownerChatReply=null;
-          const id=await owner12AddRequest('תגובה לתשובה מהצ\'אט'+(a.when?' ('+a.when+')':'')+'. התשובה: "'+String(a.text).replace(/\s+/g,' ').slice(0,700)+'". התגובה שלי: '+String(userTranscript).trim()).catch(()=>0);
-          replyText=id?'רשמתי את התגובה שלך, בקשה מספר '+id+'. אני מטפלת בה עכשיו, והתשובה תחכה לך במקש 4. אפשר להמשיך לדבר.':'לא הצלחתי לרשום את התגובה. נסה שוב דרך מקש 5.';
+          const said=String(userTranscript).trim();
+          const id=await owner12AddRequest(a.chat?'הודעה לצ\'אט (מקש 7, דוד מבקש טיפול מלא כמו בצ\'אט: לבדוק, לתקן במערכת, לאמת בשרת החי ולדווח): '+said
+            :(a.request?'תגובה לבקשה מספר '+a.request+' שכבר טופלה':'תגובה לתשובה מהצ\'אט'+(a.when?' ('+a.when+')':''))+'. התשובה: "'+String(a.text).replace(/\s+/g,' ').slice(0,700)+'". התגובה שלי: '+said).catch(()=>0);
+          replyText=id?(a.chat?'שמרתי את ההודעה שלך לצ\'אט, מספר '+id+'. מתחילים לטפל בה עכשיו. כשהיא תיפתר, התשובה תחכה לך במקש 8, ועד אז אפשר לשמוע מה המצב במקש 4. רוצה להוסיף עוד הודעה? הקש 7 בשיחה הבאה, או המשך לדבר.':'רשמתי את התגובה שלך, בקשה מספר '+id+'. אני מטפלת בה עכשיו, והתשובה תחכה לך במקש 4. אפשר להמשיך לדבר.'):'לא הצלחתי לרשום. נסה שוב.';
           ext3Done=true; turnContext.noThreadSave=true;
         }
         if(!ext3Done&&callPersona.getStore()?.owner) {
@@ -6584,6 +6594,32 @@ async function owner12ChatMenu(call){
   } catch(e) { if(isCallerHangupError(e)) return {hangup:true}; if(e instanceof ExitError) throw e; }
   return {};
 }
+// 2.12 (owner): extension 12, key 8 - only the requests already solved,
+// newest first: the request, when, and the full answer. 1 next, 2 again,
+// 3 back to the conversation, 4 reply to it (saved as a new request).
+async function owner12SolvedMenu(call){
+  const d=await owner12Requests();
+  const done=(d.requests||[]).filter(r=>r.answer&&(!r.status||r.status==='done')).slice().reverse();
+  const say=async(text,allowed,wait=10)=>String(await call.read(branch1SpeechItems(text),'tap',{max_digits:1,min_digits:1,sec_wait:wait,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:allowed,timeout:10*60*1000})||'').trim();
+  try {
+    if(!done.length) { await say('עדיין אין בקשות שנפתרו. חוזרים לשיחה.',['1'],1); return {}; }
+    const fresh=done.filter(r=>!r.heard).length;
+    let i=0, intro='יש '+done.length+' בקשות שנפתרו'+(fresh?', מהן '+fresh+' חדשות שעוד לא שמעת':'')+'. מהחדשה לישנה. ';
+    while(i<done.length){
+      const r=done[i];
+      const when=(()=>{ try { return new Date(r.at).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}); } catch { return ''; } })();
+      if(!r.heard) { try { const raw=await owner12Read(OWNER12_FILE,{requests:[]}); for(const x of raw.requests||[]) if(x.id===r.id) x.heard=true; await owner12Write(raw); } catch {} }
+      const k=await say(intro+'בקשה מספר '+r.id+(when?', מ '+when:'')+'. ביקשת: '+String(r.text||'').replace(/^הודעה לצ'אט \([^)]*\): /,'').slice(0,240)+'. מה נעשה: '+r.answer+' לבקשה הבאה הקש 1. לשמיעה חוזרת הקש 2. לחזרה לשיחה הקש 3. להגיב על הבקשה הזאת הקש 4.',['1','2','3','4','*']);
+      intro='';
+      if(k==='4') return {reply:{text:String(r.answer||''),request:r.id}};
+      if(k==='3'||k==='*') return {};
+      if(k==='2') continue;
+      i++;
+    }
+    await say('אלה כל הבקשות שנפתרו. חוזרים לשיחה.',['1'],1);
+  } catch(e) { if(isCallerHangupError(e)) return {hangup:true}; if(e instanceof ExitError) throw e; }
+  return {};
+}
 async function ownerStatus(){
   const parts=[];
   const base=(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'');
@@ -6777,6 +6813,9 @@ app.get('/deploy-status',rateLimit(30,60*1000,'deploy-status'),async(req,res)=>{
   // 29.11: the YouTube route - WARP proxy state and the direct-address block.
   try { out.warp=JSON.parse(await rd('/var/lib/yemot-data/warp-status.json')); } catch { out.warp=null; }
   try { out.youtubeRoute=JSON.parse(await rd('/var/lib/yemot-data/yt-route.json')); } catch { out.youtubeRoute=null; }
+  // 2.12: the YouTube proof-of-origin token maker (localhost only).
+  try { out.poToken=JSON.parse(await rd('/var/lib/yemot-data/potoken-status.json')); } catch { out.poToken=null; }
+  try { const r=await fetch('http://127.0.0.1:4416/ping',{signal:AbortSignal.timeout(3000)}); out.poTokenLive=r.ok; } catch { out.poTokenLive=false; }
   res.set('cache-control','no-store').json(out);
 });
 app.get('/owner12/requests',rateLimit(20,60*1000,'owner12'),async(req,res)=>{ const d=await owner12Requests(); res.set('cache-control','no-store').json({requests:(d.requests||[]).map(r=>({id:r.id,at:r.at,text:r.text,answered:!!r.answer}))}); });

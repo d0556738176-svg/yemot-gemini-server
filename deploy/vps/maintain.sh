@@ -173,4 +173,7 @@ systemctl start yemot-warp.timer >/dev/null 2>&1
 # 1.12: a run stuck from before (no time limit then) is stopped first; WARP itself is not touched.
 [ "$(systemctl show -p ActiveState --value yemot-warp.service 2>/dev/null)" = activating ] && systemctl stop yemot-warp.service >/dev/null 2>&1
 systemctl start --no-block yemot-warp.service >/dev/null 2>&1 || true
+# 2.12 (owner approved): YouTube proof-of-origin token maker (localhost only),
+# its own short job like SearXNG; a failure changes nothing.
+systemctl is-active -q yemot-potoken-setup 2>/dev/null || systemd-run --quiet --no-block --collect --unit=yemot-potoken-setup --property=Nice=10 /bin/bash /opt/yemot/main/deploy/vps/potoken-setup.sh >/dev/null 2>&1 || true
 echo MAINTAIN-OK
