@@ -354,7 +354,10 @@ function isCallerHangupError(err) {
   const message=String(err?.message || err || '').toLowerCase();
   return /(?:the )?call (?:was )?(?:hang.?up|disconnected|ended) by (?:the )?caller/.test(message) ||
     /(?:caller|client) (?:has )?(?:hang.?up|disconnected)/.test(message) ||
-    /socket hang up|client disconnected|connection closed by peer/.test(message);
+    /socket hang up|client disconnected|connection closed by peer/.test(message) ||
+    // The caller stayed silent past the read timeout: Yemot's call is over, a new read would only
+    // throw 'Cannot set headers after they are sent' (uncaught error, 2.12).
+    /timeout for receiving a response from the caller/.test(message);
 }
 
 const genAIClients = apiKeys.map(key => new GoogleGenerativeAI(key));
