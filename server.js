@@ -6808,6 +6808,19 @@ app.get('/live-probe',rateLimit(4,60*1000,'live-probe'),async (req,res)=>{
   liveProbe={ at:Date.now(), out };
   res.set('cache-control','no-store').json(out);
 });
+// 2.12: each YouTube search layer on its own (read-only), to see which one answers.
+app.get('/live-probe/yt',rateLimit(10,60*60*1000,'live-probe-yt'),async (req,res)=>{
+  const q=String(req.query.q||'').replace(/\s+/g,' ').trim().slice(0,160); const days=Math.min(400,Number(req.query.days)||0);
+  if(q.length<2) return res.status(400).json({ok:false});
+  const B=await import('./ext3-brain.js');
+  const row=v=>({title:v.title,channel:v.channelTitle,date:String(v.publishedAt||'').slice(0,10),min:Math.round((v.durationSec||0)/60),news:B.NEWS_CHANNEL.test(v.channelTitle||'')});
+  const t=async fn=>{const t0=Date.now(); try{const r=await fn(); return {ms:Date.now()-t0,count:r.length,top:r.slice(0,8).map(row)};}catch(e){return {ms:Date.now()-t0,error:String(e?.status||'')+' '+String(e?.message||e).slice(0,120)};}};
+  const [ytdlp,ytdlpDated]=await Promise.all([t(()=>B.ytdlpSearch([q],{count:12})),t(()=>days?B.ytdlpSearch([q],{count:12,recentDays:days}):Promise.resolve([]))]);
+  const top=(ytdlpDated.top||ytdlp.top||[])[0];
+  let captions=null; const first=days?(await B.ytdlpSearch([q],{count:3,recentDays:days}).catch(()=>[]))[0]:null;
+  if(first){ const t0=Date.now(); const tx=await B.videoTranscript(first.videoId).catch(()=>''); captions={ms:Date.now()-t0,title:first.title,chars:tx.length,start:tx.slice(0,300)}; }
+  res.set('cache-control','no-store').json({q,subject:B.ytSubject(q),days,ytdlp,ytdlpDated,captions,top:top||null});
+});
 // 2.12: one real question through the same brain the phone uses (extension 1 or 3),
 // so a video/news answer can be checked live without a call. Few per hour.
 app.get('/live-probe/ask',rateLimit(8,60*60*1000,'live-probe-ask'),async (req,res)=>{

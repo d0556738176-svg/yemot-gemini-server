@@ -75,3 +75,8 @@ test('no news channel found: said honestly', async () => {
   await ext3Turn({ utterance: 'איזה סרטון עלה השבוע בערוצי החדשות על רחפן סיב אופטי', now: 'x' }, deps);
   assert.match(prompts[1], /לא נמצא סרטון כזה מערוץ חדשות/);
 });
+
+import { ytSubject } from '../ext3-brain.js';
+test('time and news words are not searched for', () => {
+  assert.equal(ytSubject('איזה סרטון עלה לפני יומיים ביוטיוב בערוצי החדשות על הפתרון לאיום רחפני הנפץ של הסיב האופטי'), 'הפתרון לאיום רחפני הנפץ הסיב האופטי');
+});

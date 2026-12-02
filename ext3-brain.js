@@ -370,11 +370,13 @@ export function cleanDescription(text) {
 // words that must appear in the title: "ארץ נהדרת פרק מלא הכי חדש" searches
 // "ארץ נהדרת", long, newest first.
 const YT_FILLER = /(?:^|\s)(?:תמצאי|תמצא|תמצאו|מצאי|תחפשי|תחפש|חפשי|תביאי|תביא|לי|בבקשה|אני|רוצה|מחפש|ביוטיוב|ביויוטב|יוטיוב|יויוטב|ביוטוב|youtube|באורך|מלא|המלא|מלאה|המלאה|ארוך|הארוך|ארוכה|הכי|חדש|החדש|חדשה|החדשה|חדשים|האחרון|אחרון|האחרונה|אחרונה|ביותר|שיצא|שיצאה|עכשיו|לאחרונה|את|של|גם|רק|תשמיעי|תשמיע|להשמיע|לשמוע|תורידי|תוריד|להוריד|סרטון|הסרטון|ה?ו?וידי?או|קליפ|הקליפ)(?=$|\s)/gu;
+// 2.12: the time and the "news channels" are filters, not words to search for.
+const VIDEO_ASK = /(?:לפני\s+(?:\d+|[א-ת]+)\s+(?:ימים|יום|שבועות|חודשים)|לפני\s+(?:יומיים|שבועיים|שבוע|חודש|כמה ימים|מספר ימים|שעה|כמה שעות)|ב?(?:ימים|יומיים|שבועיים|שבוע|חודש|שנה)\s+(?:ה)?אחרו(?:ן|נה|נים)|(?:^|\s)(?:היום|הבוקר|הערב|אתמול|אמש|השבוע|החודש|השנה)(?=$|\s)|ב?ערוצי\s+ה?חדשות|ב?אתרי\s+ה?חדשות|ב?ערוץ\s+חדשות|(?:^|\s)בחדשות(?=$|\s)|(?:^|\s)(?:איזה|אילו|איזו|מה|על מה)\s+(?:סרטון|סרטונים|וידאו|כתבה|כתבות)?\s*(?:עלה|עלו|הועלה|הועלו|יצא|יצאו|פורסם|פורסמו|העלו)(?=$|\s)|(?:^|\s)(?:שעלה|שעלו|שהועלה|שפורסם|שפורסמו|שיצאו|עלה|עלו|הועלה|פורסם|פורסמו)(?=$|\s))/gu;
 export function ytSubject(q) {
-  const t = ' ' + String(q || '').replace(/[,.!?:;"'״׳()\-–]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const t = ' ' + String(q || '').replace(VIDEO_ASK, ' ').replace(/[,.!?:;"'״׳()\-–]/g, ' ').replace(/\s+/g, ' ') + ' ';
   let out = t, prev;
   do { prev = out; out = out.replace(YT_FILLER, ' '); } while (out !== prev);
-  out = out.replace(/\s+/g, ' ').trim();
+  out = out.replace(/\s+/g, ' ').trim().replace(/^(?:על|בנושא|לגבי)\s+/u, '');
   return out.length >= 2 ? out : String(q || '').trim();
 }
 // Owner, 2.12: "which video went up on YouTube two days ago, on the news
@@ -461,8 +463,7 @@ export async function findVideos(queries, { minMinutes = 0, maxMinutes = 0, rece
     }
     if (!ids.length) {
       const failed = lists.find(l => l.status === 'rejected');
-      if (failed) throw failed.reason;
-      return [];
+      throw failed ? failed.reason : Object.assign(new Error('no API results'), { status: 404 });
     }
     const details = await youtubeGet('videos', { part: 'snippet,contentDetails,statistics', id: ids.slice(0, 45).join(',') }, { env, fetchImpl, proxy });
     videos = (details.items || []).map(v => ({
@@ -483,7 +484,7 @@ export async function findVideos(queries, { minMinutes = 0, maxMinutes = 0, rece
     // units, ~100 per search) runs out; then the server's own yt-dlp searches
     // YouTube directly, with no key and no quota.
     const found = await (searchImpl || ytdlpSearch)(plan.map(([q]) => q), { count: order === 'date' ? 25 : 15, order, recentDays }).catch(() => null);
-    if (!found?.length) throw apiError;
+    if (!found?.length) { if (apiError?.status === 404) return []; throw apiError; }
     for (const v of found) if (!seen.has(v.videoId)) { seen.add(v.videoId); ids.push(v.videoId); videos.push(v); }
     videos = videos.filter(v => v.durationSec > 0 && !v.live && isSafeVideo(v));
     if (recentDays) {
