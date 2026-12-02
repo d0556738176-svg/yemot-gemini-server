@@ -8,10 +8,10 @@ const srv=spawn('node',['build/main.js'],{cwd:'/tmp/bg/server',stdio:['ignore','
 await new Promise(r=>setTimeout(r,8000)); console.log('server log:',out.slice(0,400));
 console.log(sh('curl -s -X POST http://127.0.0.1:4416/get_pot -H "content-type: application/json" -d "{}" | head -c 200'));
 const P='export PATH=$HOME/.deno/bin:$PATH; cd /tmp && ';
-for(const [id,client] of [['u83gl1zfClw','mweb'],['skNEd04m2mE','mweb'],['u83gl1zfClw','default'],['skNEd04m2mE','web_safari']]){
+for(const [id,client,plug] of [['u83gl1zfClw','mweb',1],['skNEd04m2mE','mweb',1],['wCKMxWznehQ','mweb',1],['u83gl1zfClw','mweb',0],['skNEd04m2mE','default',0]]){
   const t0=Date.now();
-  const r=sh(P+`timeout 240 ./yt-dlp -v --plugin-dirs /tmp/plug --extractor-args "youtube:player_client=${client}" -f bestaudio -o /tmp/o_${id}_${client}.%(ext)s --no-part --socket-timeout 30 -- ${id} 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12`,300000);
-  console.log(`== ${id} ${client} ${Math.round((Date.now()-t0)/1000)}s\n${r}`);
+  const r=sh(P+`timeout 240 ./yt-dlp -v ${plug?'--plugin-dirs /tmp/plug':'--no-plugin-dirs'} --extractor-args "youtube:player_client=${client}" -f bestaudio -o '/tmp/o_${id}_${client}.%(ext)s' --no-part --socket-timeout 30 -- ${id} 2>&1 | grep -E "PO Token Providers|Generating|Retrieved a gvs|ERROR|Sign in|100%|Destination|SABR|403" | head -12`,300000);
+  console.log(`== ${id} ${client} plugin=${plug} ${Math.round((Date.now()-t0)/1000)}s\n${r}`);
 }
 console.log(sh('ls -la /tmp/o_* 2>/dev/null'));
 srv.kill();
