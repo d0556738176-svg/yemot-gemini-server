@@ -5625,9 +5625,10 @@ mountOwnerVideo(app, rateLimit, {
   startJob: v => startYouTubeVideoJob(v),
   jobOf: id => youtubeVideoJobs.get(id) || null,
   readReceipt: async id => { const pb = await import('./youtube-authorized-playback.js'); const { videoReceiptPath } = await import('./youtube-video-download.js'); return pb._pipeline.readCacheJson(videoReceiptPath(id)); },
+  get ffmpegPath() { return _ownerFfmpeg; },
   yemotDownloadUrl: remote => { const u = new URL(_ownerPipe.YEMOT_API_BASE + '/DownloadFile'); u.searchParams.set('token', _ownerPipe.yemotApiKey()); u.searchParams.set('path', remote); return u; },
 });
-let _ownerPipe = null; import('./youtube-authorized-playback.js').then(m => { _ownerPipe = m._pipeline; }).catch(() => {});
+let _ownerPipe = null; var _ownerFfmpeg = 'ffmpeg'; import('ffmpeg-static').then(m => { _ownerFfmpeg = m.default || 'ffmpeg'; }).catch(() => {}); import('./youtube-authorized-playback.js').then(m => { _ownerPipe = m._pipeline; }).catch(() => {});
 app.get('/yemot-media', async (req, res) => {
   try {
     const { handleMediaKey } = await import('./branch2-media-keys.js');
