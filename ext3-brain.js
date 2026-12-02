@@ -656,8 +656,18 @@ export function videoRef(v) {
   return { type: 'video', videoId: v.videoId, title: v.title, channelTitle: v.channelTitle, durationSec: v.durationSec, viewCount: v.viewCount, publishedAt: v.publishedAt, language: v.language };
 }
 
+/** The upload date as said in Israel: "יום שלישי, 1 בדצמבר 2026 (אתמול)". */
+export function spokenPublished(iso, now = new Date()) {
+  const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return '';
+  const tz = 'Asia/Jerusalem';
+  const day = d => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d);
+  const words = new Intl.DateTimeFormat('he-IL', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(t));
+  const diff = Math.round((Date.parse(day(now)) - Date.parse(day(new Date(t)))) / 86400000);
+  const rel = diff === 0 ? 'היום' : diff === 1 ? 'אתמול' : diff === 2 ? 'שלשום' : diff > 2 && diff < 31 ? 'לפני ' + diff + ' ימים' : '';
+  return words + (rel ? ' (' + rel + ')' : '');
+}
 function candidatesText(videos) {
-  return videos.map((v, i) => JSON.stringify({ i, title: v.title, channel: v.channelTitle, minutes: Math.round(v.durationSec / 60), views: v.viewCount, published: String(v.publishedAt || '').slice(0, 10), language: v.language || 'לא ידוע', description: clip(v.description, 260) })).join('\n');
+  return videos.map((v, i) => JSON.stringify({ i, title: v.title, channel: v.channelTitle, minutes: Math.round(v.durationSec / 60), views: v.viewCount, published: spokenPublished(v.publishedAt) || 'לא ידוע', language: v.language || 'לא ידוע', description: clip(v.description, 260) })).join('\n');
 }
 
 // ---------- answers ----------
@@ -1229,7 +1239,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       'בחרי את הסרטון המתאים ביותר לבקשה: קודם שיתאים בדיוק לנושא, לסוג (שיר בודד, סט, הרצאה), לשפה, לאורך ולמידת החדשות שביקש, ובין המתאימים עדיף סרטון איכותי ופופולרי. אסור להמליץ על סרטון שאינו ברשימה, ואסור לשנות את הכותרת, הערוץ, האורך או התאריך. ' +
       'דברי במשפטים טבעיים וזורמים, כמו שמספרים לחבר ("מצאתי לך את..., זה מהערוץ של..., אורכו..."), ולא כטופס עם מילים כמו "כותרת:" או "ערוץ:". בתשובה אמרי את הכותרת המדויקת כפי שהיא (ואם היא בשפה זרה גם תרגום לעברית), את שם הערוץ, את האורך, מתי פורסם ואת מספר הצפיות, ותארי בעברית במילים שלך על מה הסרטון רק לפי התיאור שלו, בלי להמציא. ' +
       (relaxed === 'length' ? 'חשוב: לא נמצא ביוטיוב סרטון באורך מלא כפי שביקש. אמרי לו זאת בכנות במשפט אחד (ייתכן שהפרקים המלאים לא עולים ליוטיוב), והציעי את הקרוב ביותר מהרשימה. ' : '') +
-      'כשהרשימה לא מראה תאריך פרסום לסרטון, אל תאמרי מתי פורסם (אסור לנחש תאריך). תאריך אמרי במילים, למשל "ביום שני, שלושים בנובמבר", ולא בספרות עם מקפים. ' +
+      'כשהרשימה לא מראה תאריך פרסום לסרטון, אל תאמרי מתי פורסם (אסור לנחש תאריך). את התאריך אמרי בדיוק כפי שהוא כתוב ברשימה (יום בשבוע, תאריך, ומתי ביחס להיום), במילים ולא בספרות עם מקפים, ואל תחשבי אותו מחדש. ' +
       'רק אם ביקש תוכנית, סדרה או שיר מסוים, ו' + 'הסרטונים שנמצאו אינם התוכנית או השיר עצמו אלא פודקאסט, ראיון, כתבה או קטע על הנושא, אמרי זאת בכנות במשפט אחד ("פרק מלא של התוכנית עצמה לא מצאתי ביוטיוב, אבל יש..."). ' +
       (channelLatest ? 'זו רשימת ההעלאות האחרונות של הערוץ ' + channelLatest.title + ' עצמו, מהחדש לישן. אם שאל על הסרטון או השיעור האחרון, בחרי את הראשון (pick 0) ואמרי מתי פורסם; אם שאל מה יצא לאחרונה, ספרי בקצרה על שלושת האחרונים. ' : '') +
       (plan.order === 'date' ? 'הוא ביקש את החדש ביותר: הרשימה ממוינת מהחדש לישן, אז עדיף את הראשון שמתאים לנושא, ואמרי מתי פורסם. ' : '') +
@@ -1253,7 +1263,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     let inside = '', infoRule = '';
     if (VIDEO_INFO.test(utterance) || plan.recentDays || newsNote) {
       const top = found.slice(0, 2);
-      const budget = Number(deps.videoInfoBudgetMs || 30000);
+      const budget = Number(deps.videoInfoBudgetMs || (brief ? 22000 : 30000));
       const texts = await Promise.all(top.map((x, i) => within(budget, (deps.videoTranscript || videoTranscript)(x.videoId, { maxChars: brief ? 3500 : 7000, deep: i === 0, question: utterance })).catch(() => '')));
       (texts || []).forEach((t, i) => { if (t && t.length > 80) inside += '\nמה שנאמר בסרטון ' + i + ' (כתוביות, ייתכנו שגיאות זיהוי): ' + t; });
       log.info?.('[EXT3_BRAIN] video captions for the answer', { videos: top.length, chars: inside.length });
