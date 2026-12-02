@@ -18,7 +18,7 @@ import { promises as fs, readFileSync, writeFileSync, mkdirSync, renameSync } fr
 import os from 'node:os';
 import path from 'node:path';
 import { PLAY_KEYS } from './branch2-ext7.js';
-import { readSite } from './news-site-source.js';
+import { readSite, titleKey } from './news-site-source.js';
 import { readMako } from './mako-source.js';
 import { readDrive, readHamenagen } from './music-sources.js';
 
@@ -31,7 +31,9 @@ import { readDrive, readHamenagen } from './music-sources.js';
 // dub: the channel speaks English; each video is turned into spoken Hebrew.
 const q = (key, title, query, names, extra = {}) => ({ key, title, query, names, ...extra });
 export const NEWS_CHANNELS = [
-  { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat' },
+  // 2.12 (owner): Kikar HaShabbat puts its shows on its own site (none on YouTube for a day):
+  // the site first, YouTube too; the same story twice is taken once.
+  { key: 'kikar', title: 'כיכר השבת', handle: 'kikarhashabat', alsoYoutube: true, site: { list: 'https://www.kikar.co.il/videos', linkRe: '/videos/[^"/#?]+/[^"/#?]+' } },
   { key: '14', title: 'עכשיו 14', id: 'UCKEImtWikw9usC1pl_9m1nQ', handle: 'c14news' },
   q('arutz7', 'ערוץ 7', 'ערוץ 7 חדשות', ['ערוץ 7', 'Arutz Sheva', 'Arutz 7']),
   // Owner, 1.12 (18:38): 11/1 keeps only the YouTube channels, Channel 12's included; its site updates are in 11/4.
@@ -391,7 +393,7 @@ function consider(st, t, topic, ch, it, now, firstRun, rank) {
   if (firstRun && perChannel != null && rank >= perChannel) { st.seen[it.id] = 'before-start'; return; }
   const maxAgeDays = ch.maxAgeDays || topic.maxAgeDays || 7;
   if (age > maxAgeDays * 86400e3) { st.seen[it.id] = 'old'; return; }
-  st.queue[it.id] = { topic: t, ch: ch.key, chTitle: ch.title, ...(ch.dub ? { dub: true } : {}), ...(ch.lobby ? { lobby: true, maxAgeDays } : {}), ytChannel: it.channel || null, title: it.title, published: it.published, short: !!it.short, src: it.text ? 'tts' : it.url ? 'url' : 'yt', url: it.url || null, ...(it.text ? { text: it.text } : {}), tries: 0, nextAt: 0, added: new Date(now).toISOString() };
+  st.queue[it.id] = { topic: t, ch: ch.key, chTitle: ch.title, ...(ch.dub ? { dub: true } : {}), ...(ch.lobby ? { lobby: true, maxAgeDays } : {}), ytChannel: it.channel || null, title: it.title, published: it.published, short: !!it.short, src: it.text ? 'tts' : it.url ? 'url' : 'yt', url: it.url || null, ...(it.durationSec ? { durationSec: it.durationSec } : {}), ...(it.text ? { text: it.text } : {}), tries: 0, nextAt: 0, added: new Date(now).toISOString() };
   note({ queued: it.id, topic: t, ch: ch.key, title: String(it.title || '').slice(0, 80) });
 }
 // 27.11: 11/1 became two parts; the files that were in 11/1 move to 11/1/1
@@ -599,6 +601,7 @@ export async function pollOnce(deps, now = Date.now()) {
           try {
             const got = await readSite(ch, st, deps, now);
             got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
+            { const keys = (st.siteTitles ||= {})[ch.key] ||= []; for (const it of got.items) { const k = titleKey(it.title); if (k && !keys.includes(k)) keys.unshift(k); } keys.splice(200); }
             row.site = { ok: true, at: new Date(now).toISOString(), posts: got.posts, videos: got.items.length };
             row.lastOk = row.site.at; row.error = null;
             if (got.items.length) row.latest = got.items[0].title;
@@ -617,7 +620,8 @@ export async function pollOnce(deps, now = Date.now()) {
           (row.feedTitles ||= {})[id] = feed.channelTitle;
           row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = feed.items[0]?.title || null;
           const items = [...feed.items].sort((x, y) => (Date.parse(y.published) || 0) - (Date.parse(x.published) || 0));
-          items.forEach((it, rank) => consider(st, t, topic, ch, { id: it.videoId, title: it.title, published: it.published, short: it.short, channel: feed.channelTitle }, now, chFirst, rank));
+          const siteKeys = ch.site ? (st.siteTitles?.[ch.key] || []) : [];
+          items.forEach((it, rank) => { if (siteKeys.length && siteKeys.includes(titleKey(it.title)) && !st.seen[it.videoId] && !st.queue[it.videoId]) { st.seen[it.videoId] = 'on-site'; return; } consider(st, t, topic, ch, { id: it.videoId, title: it.title, published: it.published, short: it.short, channel: feed.channelTitle }, now, chFirst, rank); });
         }
         if (ids.length) st.chStarted[chMark] = new Date(now).toISOString();
       } catch (e) { row.error = String(e?.message || e).slice(0, 120); }
@@ -852,6 +856,7 @@ export function probeVideo(videoId, bin, timeoutMs = 60000) {
 // session never holds up a one-minute news item); the other topics share one
 // more lane, and wait while the server is busy, so news and calls come first.
 const LONG_SEC = 20 * 60;
+export const MAX_NEWS_SEC = Number(process.env.NEWS11_MAX_NEWS_SEC || 2 * 3600);
 const busy = { short: false, long: false, long2: false, other: false, other2: false };
 // (lanes of the owner's chosen channels are added to it as they start)
 // Owner, 1.12 (Kikar HaShabbat waited 4 hours behind one stuck broadcast): a
@@ -952,6 +957,14 @@ async function runOne(videoId, q, lane, deps) {
   // 1. Is it a broadcast still on the air (or not started)? Then later.
   const pr = fromSite || fromText ? { live: 'not_live', durationSec: null } : await deps.probe(videoId);
   if (pr.durationSec) update(videoId, st => { if (st.queue[videoId]) st.queue[videoId].durationSec = pr.durationSec; });
+  // 2.12 (owner): no whole-broadcast recordings in the news (i24 puts up two
+  // 12-hour recordings a day; each held a download lane for hours and they
+  // were already heard live). Live news broadcasts are not waited for either.
+  if (TOPICS[t]?.news && !fromSite && !fromText && (pr.live === 'is_live' || (pr.durationSec && pr.durationSec > MAX_NEWS_SEC))) {
+    update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = pr.live === 'is_live' ? 'live-broadcast' : 'broadcast-too-long'; });
+    note({ skipped: videoId, topic: t, ch: q.ch, why: pr.live === 'is_live' ? 'live broadcast' : 'longer than 2 hours', title: String(q.title || '').slice(0, 60) });
+    return;
+  }
   if (['is_live', 'is_upcoming', 'post_live'].includes(pr.live)) {
     const age = Date.now() - (Date.parse(q.published) || Date.now());
     if (age > 3 * 86400e3) { update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'live-too-long'; }); return; }

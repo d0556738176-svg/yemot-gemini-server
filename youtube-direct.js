@@ -32,6 +32,26 @@ export function ytdlpPath(env = process.env) {
 // Player types tried in order ('' = yt-dlp's own default choice).
 export const CLIENTS = ['', 'tv,web_safari', 'android_vr', 'web_embedded,mweb'];
 
+// 2.12 (owner): YouTube asks a "proof of origin" (PO token) from the web
+// player types; without it the media stream stalls or answers 403 - the
+// stalls of 1.12 evening. A local token maker (bgutil, installed by
+// deploy/vps/potoken-setup.sh, listening on 127.0.0.1:4416 only) gives yt-dlp
+// the token through its plugin. While the maker answers, the first try is
+// the mweb player WITH a token (yt-dlp's own recommended setup); the old
+// player types stay after it, so nothing is lost when it is down.
+export const POT_PLUGIN_DIR = process.env.YTDLP_PLUGIN_DIR || '/opt/yemot/ytdlp-plugins';
+const POT_URL = process.env.POT_PROVIDER_URL || 'http://127.0.0.1:4416';
+let potCache = { at: 0, ok: false };
+export async function potReady(now = Date.now(), fetchImpl = globalThis.fetch) {
+  if (String(process.env.YT_POT || 'on').toLowerCase() === 'off' || !existsSync(POT_PLUGIN_DIR)) return false;
+  if (now - potCache.at < 60000) return potCache.ok;
+  let ok = false;
+  try { const r = await fetchImpl(POT_URL + '/ping', { signal: AbortSignal.timeout(3000) }); ok = r.ok; } catch {}
+  potCache = { at: now, ok };
+  return ok;
+}
+export async function clientsNow(base = CLIENTS) { return (await potReady()) ? ['mweb', ...base] : base; }
+
 export function directEnabled(env = process.env) {
   return String(env.YOUTUBE_DIRECT || 'on').toLowerCase() !== 'off';
 }
@@ -45,12 +65,14 @@ export function formatFor(mode, height) {
 
 export function argsFor(videoId, output, { mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null } = {}) {
   const a = ['--no-warnings', '--no-playlist', '--newline', '--no-part', '--force-overwrites', '--no-cache-dir',
-    '--retries', '3', '--fragment-retries', '5', '--socket-timeout', '30', '--concurrent-fragments', '4',
+    // 2.12: YouTube one piece at a time (4 parallel pieces looked like a bot); other sites as before.
+    '--retries', '3', '--fragment-retries', '5', '--socket-timeout', '30', '--concurrent-fragments', target ? '4' : '1',
     '-f', target && mode !== 'video' ? 'bestaudio/best/best*' : formatFor(mode, height), '-o', output,
     '--print', 'after_move:TITLE:%(title)s', '--no-simulate', '--progress'];
   if (mode === 'video') a.push('--merge-output-format', 'mp4');
   if (ffmpegPath) a.push('--ffmpeg-location', ffmpegPath);
   if (client) a.push('--extractor-args', 'youtube:player_client=' + client);
+  if (!target && existsSync(POT_PLUGIN_DIR)) a.push('--plugin-dirs', POT_PLUGIN_DIR);
   if (impersonate) a.push('--impersonate', 'chrome');
   if (target) a.push('--abort-on-unavailable-fragments');
   // Phone audio is decoded/remuxed by our shared conversion stage. A second
@@ -185,7 +207,8 @@ export async function directDownload(videoId, output, opts = {}) {
 // is done with the server's own ffmpeg: the bundled one crashed on a mako
 // episode ("Postprocessing: libpostproc ...") and the video never came.
 const SERVER_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(b => existsSync(b)) || null;
-async function directDownloadPlain(videoId, output, { mode = 'audio', height, ffmpegPath: ffmpegGiven, signal, onProgress, log = console, maxBytes = Infinity, stallMs = 60000, clients = CLIENTS, bin = ytdlpPath(), withCaptions = true, webOverride = null } = {}) {
+async function directDownloadPlain(videoId, output, { mode = 'audio', height, ffmpegPath: ffmpegGiven, signal, onProgress, log = console, maxBytes = Infinity, stallMs = 60000, clients = null, bin = ytdlpPath(), withCaptions = true, webOverride = null } = {}) {
+  clients ||= await clientsNow();
   const ffmpegPath = (process.env.DOWNLOAD_FFMPEG_PATH && existsSync(process.env.DOWNLOAD_FFMPEG_PATH) ? process.env.DOWNLOAD_FFMPEG_PATH : null) || SERVER_FFMPEG || ffmpegGiven;
   if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId || ''))) throw Object.assign(new Error('invalid video id'), { code: 'invalid_video' });
   // A video from another website (web-items.js): its own link, no YouTube player types.
@@ -253,7 +276,8 @@ async function directDownloadPlain(videoId, output, { mode = 'audio', height, ff
 // Quick check (no download) that YouTube gives this server the file: used
 // before a video job, so the caller is asked about the paid engine at once
 // when the free way cannot work (15.11). Same player types as the download.
-export async function directProbe(videoId, { mode = 'audio', height, timeoutMs = 45000, clients = CLIENTS, bin = ytdlpPath(), log = console } = {}) {
+export async function directProbe(videoId, { mode = 'audio', height, timeoutMs = 45000, clients = null, bin = ytdlpPath(), log = console } = {}) {
+  clients ||= await clientsNow();
   if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId || ''))) return false;
   let web;
   try { web = await refreshMakoItem(await webItem(videoId), { timeoutMs: Math.min(15000, timeoutMs) }); } catch { return false; }
@@ -266,7 +290,7 @@ export async function directProbe(videoId, { mode = 'audio', height, timeoutMs =
   for (const [attempt, client] of clients.entries()) {
     const left = until - Date.now();
     if (left < 3000) break;
-    const args = ['--no-warnings', '--no-playlist', '--simulate', '-f', web && mode !== 'video' ? 'bestaudio/best/best*' : formatFor(mode, height), ...(client ? ['--extractor-args', 'youtube:player_client=' + client] : []), ...(web?.impersonate ? ['--impersonate', 'chrome'] : []), ...mediaHeaderArgs(web?.httpHeaders), ...(web?.referer ? ['--referer', web.referer] : []), ...route.args, '--', targets[attempt] || videoId];
+    const args = ['--no-warnings', '--no-playlist', '--simulate', '-f', web && mode !== 'video' ? 'bestaudio/best/best*' : formatFor(mode, height), ...(client ? ['--extractor-args', 'youtube:player_client=' + client] : []), ...(!web && existsSync(POT_PLUGIN_DIR) ? ['--plugin-dirs', POT_PLUGIN_DIR] : []), ...(web?.impersonate ? ['--impersonate', 'chrome'] : []), ...mediaHeaderArgs(web?.httpHeaders), ...(web?.referer ? ['--referer', web.referer] : []), ...route.args, '--', targets[attempt] || videoId];
     let errText = '';
     const ok = await new Promise(resolve => {
       const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PATH: (process.env.PATH || '') + ':/usr/local/bin:/usr/bin' } });

@@ -23,3 +23,12 @@ test('a round reads the list, then only pages it has not seen', async () => {
 test('an unreadable list throws, so YouTube is the fallback', async () => {
   await assert.rejects(readSite({ key: 'k', site: { rss: 'https://s/feed' } }, { seen: {}, queue: {} }, { fetch: async () => new Response('', { status: 403 }) }, 0), /403/);
 });
+
+test('2.12: a list page (Kikar /videos): links, date, title, length; same story once', async () => {
+  const { parseListPage, pageMeta, titleKey } = await import('./news-site-source.js');
+  const links = parseListPage('<a href="/videos/davar-rishon/a-b">x</a><a href="/videos/davar-rishon/a-b">y</a><a href="/videos/shows">z</a>', 'https://www.kikar.co.il/videos', '/videos/[^"/#?]+/[^"/#?]+');
+  assert.deepEqual(links, ['https://www.kikar.co.il/videos/davar-rishon/a-b']);
+  const m = pageMeta('<meta property="og:title" content="סער מזהיר: &quot;זהירות&quot;">{"uploadDate":"2026-12-02T11:19:52.000Z","duration":"PT1H2M3S"}');
+  assert.equal(m.published, '2026-12-02T11:19:52.000Z'); assert.equal(m.title, 'סער מזהיר: "זהירות"'); assert.equal(m.durationSec, 3723);
+  assert.equal(titleKey('סער מזהיר: "זהירות" | כיכר'), titleKey('סער מזהיר - זהירות כיכר'));
+});
