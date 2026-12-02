@@ -402,8 +402,10 @@ test('downloads run one after the other by default (owner, 1.12)', async () => {
     let now = 0, peak = 0;
     const deps = { busy: () => false, log: { info() {}, warn() {} }, probe: async () => { now++; peak = Math.max(peak, now); await new Promise(r => setTimeout(r, 10)); now--; return { live: 'is_upcoming' }; } };
     const r = await N.workOnce(deps); await r.done;
-    assert.equal(r.count, 1, 'one video started, not several');
-    assert.equal(peak, 1);
+    // 2.12: one short news item (its own lane, never kept waiting behind a long
+    // lesson) plus at most ONE other download - never two or three others together.
+    assert.equal(r.count, 2, 'one short news + one other');
+    assert.equal(peak, 2);
   } finally { process.env.NEWS11_MAX_PARALLEL = '9'; }
 });
 

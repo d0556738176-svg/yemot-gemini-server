@@ -887,7 +887,9 @@ export function trimQueue(st) {
 // Owner, 1.12 (extension 11 fell under load): downloads run one after the
 // other, never two or three together. NEWS11_MAX_PARALLEL raises it (default 1).
 export const maxParallel = () => Math.max(1, Number(process.env.NEWS11_MAX_PARALLEL) || 1);
-const running = () => Object.keys(busy).filter(k => busy[k]).length;
+// 2.12: the short news lane is not counted: a one-hour lesson holding the single
+// slot kept every fresh news item waiting for an hour (Kikar HaShabbat, Kan, 13 went stale).
+const running = () => Object.keys(busy).filter(k => busy[k] && k !== 'short').length;
 export function serverBusy(load = os.loadavg()[0], freeMB = os.freemem() / 1048576) { return load > Number(process.env.NEWS11_MAX_LOAD || 3) || freeMB < Number(process.env.NEWS11_MIN_FREE_MB || 450); }
 export async function workOnce(deps, now = Date.now()) {
   const st = loadState(); st.queue ||= {}; st.seen ||= {};
@@ -920,7 +922,7 @@ export async function workOnce(deps, now = Date.now()) {
     // 1.12: two long lanes, so one long broadcast never holds up the others.
     if (lane === 'long' && busy.long && !busy.long2 && !tooBusy) lane = 'long2';
     if (busy[lane]) continue;
-    if (running() >= maxParallel()) continue;
+    if (lane !== 'short' && running() >= maxParallel()) continue;
     if (botWait && q.src !== 'url' && q.src !== 'tts') continue; // 29.11 (a video from the channel's own site does not knock on YouTube, so it never waits): while YouTube asks 'not a bot', nothing knocks again (every try makes the block longer)
     busy[lane] = true; status.working[videoId] = { lane, topic: t, since: new Date().toISOString(), title: q.title?.slice(0, 80) };
     started.push(runOne(videoId, q, lane, deps).finally(() => { busy[lane] = false; delete status.working[videoId]; }));
