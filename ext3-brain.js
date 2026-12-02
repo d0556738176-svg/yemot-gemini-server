@@ -313,11 +313,19 @@ async function youtubeGetOwn(path, params, { env = process.env, fetchImpl = fetc
 }
 
 // YouTube search with the server's own yt-dlp (no key, no daily quota).
+/** Is the video about the subject at all (a word of it, by its first letters, in the title or description)? */
+export function aboutSubject(v, subject) {
+  const stem = w => w.replace(/^[והבלמש](?=[\u0590-\u05FF]{3})/u, '').slice(0, 4);
+  const words = String(subject || '').replace(/[^\u0590-\u05FFa-zA-Z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(?:של|על|את|עם|לגבי|הפתרון|פתרון|איום|האיום)$/u.test(w)).map(stem);
+  if (!words.length) return true;
+  const t = (String(v.title || '') + ' ' + String(v.description || '')).toLowerCase();
+  return words.some(w => t.includes(w.toLowerCase()));
+}
 export function uploadDateFilter(days) {
   // YouTube's own "upload date" filter: today, this week, this month, this year.
   return !days ? '' : days <= 1 ? 'EgIIAg%3D%3D' : days <= 7 ? 'EgIIAw%3D%3D' : days <= 31 ? 'EgIIBA%3D%3D' : 'EgIIBQ%3D%3D';
 }
-export async function ytdlpSearch(queries, { count = 15, order = 'relevance', timeoutMs = 15000, recentDays = 0, execImpl = null } = {}) {
+export async function ytdlpSearch(queries, { count = 15, order = 'relevance', timeoutMs = 15000, recentDays = 0, execImpl = null, enrich = true } = {}) {
   const { execFile } = await import('node:child_process');
   const bin = process.env.YTDLP_BIN || '/usr/local/bin/yt-dlp';
   const run = execImpl || (args => new Promise(resolve => execFile(bin, args, { timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024 }, (err, stdout) => resolve(String(stdout || '')))));
@@ -338,7 +346,7 @@ export async function ytdlpSearch(queries, { count = 15, order = 'relevance', ti
       language: '', durationSec: Number(e.duration) || 0, viewCount: Number(e.view_count) || 0, ageRestricted: Number(e.age_limit) >= 18, live: e.live_status === 'is_live' || e.is_live === true });
   }
   // A date was asked: the real upload date (and full description) of the first ones.
-  if (recentDays) await Promise.race([new Promise(r => setTimeout(r, 12000).unref?.()), Promise.all(out.slice(0, 6).filter(v => !v.publishedAt).map(async v => {
+  if (recentDays && enrich) await Promise.race([new Promise(r => setTimeout(r, 12000).unref?.()), Promise.all(out.slice(0, 6).filter(v => !v.publishedAt).map(async v => {
     try {
       const j = JSON.parse(await run(['-J', '--no-warnings', '--skip-download', '--socket-timeout', '8', 'https://www.youtube.com/watch?v=' + v.videoId]));
       const ud = String(j.upload_date || '');
@@ -479,12 +487,30 @@ export async function findVideos(queries, { minMinutes = 0, maxMinutes = 0, rece
       ageRestricted: v.contentDetails?.contentRating?.ytRating === 'ytAgeRestricted',
       live: v.snippet?.liveBroadcastContent && v.snippet.liveBroadcastContent !== 'none'
     })).filter(v => v.videoId && v.durationSec > 0 && !v.live && isSafeVideo(v));
+    // 2.12: with a date the API sometimes answers with anything new (a lesson
+    // for "fibre-optic drones"): none about the subject -> YouTube's own search.
+    if (recentDays && videos.length && !videos.some(v => aboutSubject(v, qs[0]))) throw Object.assign(new Error('API results not about the subject'), { status: 404 });
   } catch (apiError) {
     // Owner, 19.11: free with no limit. Google's daily YouTube quota (10,000
     // units, ~100 per search) runs out; then the server's own yt-dlp searches
     // YouTube directly, with no key and no quota.
-    const found = await (searchImpl || ytdlpSearch)(plan.map(([q]) => q), { count: order === 'date' ? 25 : 15, order, recentDays }).catch(() => null);
+    const found = await (searchImpl || ytdlpSearch)(plan.map(([q]) => q), { count: order === 'date' ? 25 : 15, order, recentDays, enrich: false }).catch(() => null);
     if (!found?.length) { if (apiError?.status === 404) return []; throw apiError; }
+    // Real dates, original titles and descriptions: one cheap "videos" read (1 unit for up to 50).
+    const need = found.filter(v => !v.publishedAt).map(v => v.videoId).slice(0, 40);
+    if (need.length) {
+      const d = await youtubeGet('videos', { part: 'snippet,contentDetails,statistics', id: need.join(',') }, { env, fetchImpl, proxy }).catch(() => null);
+      for (const it of d?.items || []) {
+        const v = found.find(x => x.videoId === it.id); if (!v) continue;
+        v.publishedAt = it.snippet?.publishedAt || v.publishedAt;
+        if (it.snippet?.title) v.title = decode(it.snippet.title);
+        if (it.snippet?.channelTitle) v.channelTitle = decode(it.snippet.channelTitle);
+        if (it.snippet?.description) v.description = cleanDescription(decode(it.snippet.description)).slice(0, 1500);
+        if (it.contentDetails?.duration) v.durationSec = parseIsoDuration(it.contentDetails.duration) || v.durationSec;
+        if (it.statistics?.viewCount) v.viewCount = Number(it.statistics.viewCount) || v.viewCount;
+        v.language = it.snippet?.defaultAudioLanguage || v.language;
+      }
+    }
     for (const v of found) if (!seen.has(v.videoId)) { seen.add(v.videoId); ids.push(v.videoId); videos.push(v); }
     videos = videos.filter(v => v.durationSec > 0 && !v.live && isSafeVideo(v));
     if (recentDays) {
@@ -1226,7 +1252,8 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     let inside = '', infoRule = '';
     if (VIDEO_INFO.test(utterance) || plan.recentDays || newsNote) {
       const top = found.slice(0, 2);
-      const texts = await within(18000, Promise.all(top.map(x => (deps.videoTranscript || videoTranscript)(x.videoId, { maxChars: brief ? 3500 : 7000 }).catch(() => '')))).catch(() => []);
+      const budget = Number(deps.videoInfoBudgetMs || 30000);
+      const texts = await Promise.all(top.map((x, i) => within(budget, (deps.videoTranscript || videoTranscript)(x.videoId, { maxChars: brief ? 3500 : 7000, deep: i === 0, question: utterance })).catch(() => '')));
       (texts || []).forEach((t, i) => { if (t && t.length > 80) inside += '\nמה שנאמר בסרטון ' + i + ' (כתוביות, ייתכנו שגיאות זיהוי): ' + t; });
       log.info?.('[EXT3_BRAIN] video captions for the answer', { videos: top.length, chars: inside.length });
       infoRule = 'הוא רוצה לדעת מה יש בסרטון עצמו. ספרי מה נאמר בו בפועל: מה הבעיה, מה הפתרון או הטענה המרכזית, מי מדבר ומה הפרטים החשובים, רק לפי הכתוביות והתיאור שלמטה. אל תוסיפי שום פרט שאינו מופיע שם; אם אין כתוביות, אמרי שאת מתארת לפי התיאור בלבד. ' +

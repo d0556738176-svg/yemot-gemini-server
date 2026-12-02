@@ -4795,6 +4795,14 @@ async function runExt3Brain(utterance, phone, callId, turnHistory, now, media=''
       countSearch('serper-maps');
       return mapsBusinessHours({name,place,town},{keys:keysFor('SERPER_API_KEY'),geo,log:console});
     },
+    // 2.12: what a video says - its captions, and for the first one also Gemini
+    // watching it (in parallel); the first full text wins.
+    videoTranscript:async(id,{maxChars=6000,deep=false,question=''}={})=>{
+      const t=withTimeout(getYouTubeTranscript(id),20000,'captions').then(d=>{ const x=String(d?.text||'').trim(); if(x.length<80) throw new Error('no captions'); return x; });
+      const g=deep?analyzePublicYouTubeVideo('https://www.youtube.com/watch?v='+id,(question?question+'. ':'')+'ספר בפירוט מלא מה נאמר ומה מוצג בסרטון: הנושא, הבעיה, הפתרון או הטענה המרכזית, מי מדבר, ומספרים ופרטים חשובים.',{}).then(x=>{ x=String(x||'').trim(); if(!x) throw new Error('empty'); return '(סיכום מצפייה בסרטון עצמו) '+x; }):Promise.reject(new Error('no deep'));
+      t.catch(()=>{}); g.catch(()=>{});
+      return String(await Promise.any([t,g]).catch(()=>'')).slice(0,maxChars);
+    },
     youtubeProxy:async(kind,params)=>{
       const secret=String(process.env.EXT3_MEDIA_SECRET||'').trim(); if(!secret) throw Object.assign(new Error('no proxy'),{status:503});
       const u=new URL(String(process.env.EXT2_MEDIA_URL||'https://yemot-branch2-confirm-yes-staging.onrender.com').replace(/\/+$/,'')+'/api/ext3/youtube/'+kind);
@@ -6827,7 +6835,13 @@ app.get('/live-probe/yt',rateLimit(20,60*60*1000,'live-probe-yt'),async (req,res
     ]);
     const first=(ytdlp.raw||api.raw||[])[0];
     let captions=null;
-    if(first){ const t0=Date.now(); const tx=await B.videoTranscript(first.videoId).catch(()=>''); captions={ms:Date.now()-t0,title:first.title,chars:tx.length,start:tx.slice(0,400)}; }
+    if(first){
+      const t0=Date.now();
+      const cap=await withTimeout(getYouTubeTranscript(first.videoId),25000,'captions').then(d=>String(d?.text||'')).catch(e=>'ERR '+String(e?.message||e).slice(0,160));
+      const t1=Date.now();
+      const watch=await withTimeout(analyzePublicYouTubeVideo('https://www.youtube.com/watch?v='+first.videoId,'מה נאמר בסרטון? פרט.',{}),50000,'watch').then(x=>String(x||'')).catch(e=>'ERR '+String(e?.message||e).slice(0,160));
+      captions={title:first.title,captionsMs:t1-t0,captionsChars:cap.startsWith('ERR')?0:cap.length,captions:cap.slice(0,400),watchMs:Date.now()-t1,watch:watch.slice(0,900)};
+    }
     delete api.raw; delete ytdlp.raw;
     job.out={q,subject:B.ytSubject(q),days,findVideos:api,ytdlp,captions}; job.running=false; job.at=Date.now();
   })().catch(e=>{ job.out={error:String(e?.message||e)}; job.running=false; });
