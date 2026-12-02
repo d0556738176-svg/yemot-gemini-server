@@ -6808,6 +6808,19 @@ app.get('/live-probe',rateLimit(4,60*1000,'live-probe'),async (req,res)=>{
   liveProbe={ at:Date.now(), out };
   res.set('cache-control','no-store').json(out);
 });
+// 2.12: one real question through the same brain the phone uses (extension 1 or 3),
+// so a video/news answer can be checked live without a call. Few per hour.
+app.get('/live-probe/ask',rateLimit(8,60*60*1000,'live-probe-ask'),async (req,res)=>{
+  const q=String(req.query.q||'').replace(/\s+/g,' ').trim().slice(0,220);
+  const branch=String(req.query.ext||'3')==='1'?'1':'3';
+  if(q.length<4) return res.status(400).json({ok:false,error:'q'});
+  const t0=Date.now();
+  try {
+    const now=new Intl.DateTimeFormat('he-IL',{timeZone:'Asia/Jerusalem',dateStyle:'full',timeStyle:'short'}).format(new Date());
+    const r=await callPersona.run({persona:branch==='1'?'male':'female',branch},()=>runExt3Brain(q,'',"probe-"+t0,[],now));
+    res.set('cache-control','no-store').json({ok:true,ms:Date.now()-t0,ext:branch,intent:r?.intent||'',reply:String(r?.reply||''),video:r?.ref?.type==='video'?{id:r.ref.videoId,title:r.ref.title,channel:r.ref.channelTitle,published:String(r.ref.publishedAt||'').slice(0,10)}:null,options:(r?.ref?.options||[]).map(v=>({title:v.title,channel:v.channelTitle,published:String(v.publishedAt||'').slice(0,10)}))});
+  } catch(e){ res.status(500).json({ok:false,ms:Date.now()-t0,error:String(e?.message||e).slice(0,160)}); }
+});
 // 28.11: landmarks the open map does not know by name are placed by their
 // Google Maps listing (Serper maps, cached 6 hours).
 import('./place-tools.js').then(async P=>{

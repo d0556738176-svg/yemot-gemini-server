@@ -246,7 +246,7 @@ export function heuristicPlan(utterance, { video = null } = {}) {
   // The video named in the request, not the whole sentence, is what gets searched.
   if (PLAY_WORD.test(u) && !/^(?:לא|אל)(?=$|[\s,.!?])/u.test(u)) return { ...base, intent: 'video_play', ytHe: video && POINT_WORD.test(u) ? '' : u.replace(PLAY_WORD_G, ' ').replace(/(?:הלו|נו|כן|בבקשה|אני רוצה|ש?תשמיעי|לי|את|השיר|הסרטון|הפרק|ה?ו?וידי?או|קובץ שמע|ביוטיוב|יוטיוב)/gu, ' ').replace(/\s+/g, ' ').trim() };
   if (video && /(?:השם|איך קוראים|איך נקרא|כמה זמן|אורך|ארוך|הערוץ|באנגלית|בעברית|תתרגם|תתרגמי|על מה הוא|מה יש ב)/u.test(u) && (VIDEO_WORD.test(u) || /(?:אותו|שלו|זה)/u.test(u))) return { ...base, intent: 'video_about' };
-  if ((YT_WORD.test(u) || VIDEO_WORD.test(u) || SONG_WORD.test(u) || (NEWEST.test(u) && /(?:שיעור|הרצאה|קליפ|פרק)/u.test(u))) && (NEWEST.test(u) || /(?:תמליצ|ממליצ|מומלץ|תמצא|תמצאי|תחפש|תחפשי|אני מחפש|יש סרטון|איזה סרטון|איזה שיר|מה השיר|תביא|תביאי|הכי חדש|חדש של|שיצא|שיצאו|יצא|יצאו|העלה|העלו|לאחרונה)/u.test(u))) return { ...base, intent: 'video_find', ...(NEWEST.test(u) || /לאחרונה/u.test(u) ? { order: 'date' } : {}) };
+  if ((YT_WORD.test(u) || VIDEO_WORD.test(u) || SONG_WORD.test(u) || (NEWEST.test(u) && /(?:שיעור|הרצאה|קליפ|פרק)/u.test(u))) && (NEWEST.test(u) || /(?:תמליצ|ממליצ|מומלץ|תמצא|תמצאי|תחפש|תחפשי|אני מחפש|יש סרטון|איזה סרטון|איזה שיר|מה השיר|תביא|תביאי|הכי חדש|חדש של|שיצא|שיצאו|יצא|יצאו|העלה|העלו|עלה|עלו|הועלה|הועלו|פורסם|פורסמו|לאחרונה|על מה|מה אמרו)/u.test(u))) return { ...base, intent: 'video_find', ...(NEWEST.test(u) || /לאחרונה/u.test(u) ? { order: 'date' } : {}), ...(videoTimeWindow(u) ? { recentDays: videoTimeWindow(u) } : {}) };
   if (/(?:תחפש|תחפשי|חפש|חפשי|באינטרנט|ברשת|בגוגל|עדכני|היום|עכשיו|חדשות|מחיר|כמה עולה|שער|מזג האוויר|מי ראש|מי שר|מי נשיא|מי ה(?:נשיא|ראש|שר|מנכ"ל|יו"ר|רמטכ"ל|נגיד)|מי מכהן|מתי פתוח|שעות פתיחה|טלפון של|המספר של|מספר של|איפה מוכרים|איפה קונים|איפה אפשר לקנות|איפה משיגים|פתוח|פתוחה)/u.test(u)) return { ...base, intent: 'web' };
   return { ...base, intent: 'chat' };
 }
@@ -313,14 +313,19 @@ async function youtubeGetOwn(path, params, { env = process.env, fetchImpl = fetc
 }
 
 // YouTube search with the server's own yt-dlp (no key, no daily quota).
-export async function ytdlpSearch(queries, { count = 15, order = 'relevance', timeoutMs = 15000 } = {}) {
+export function uploadDateFilter(days) {
+  // YouTube's own "upload date" filter: today, this week, this month, this year.
+  return !days ? '' : days <= 1 ? 'EgIIAg%3D%3D' : days <= 7 ? 'EgIIAw%3D%3D' : days <= 31 ? 'EgIIBA%3D%3D' : 'EgIIBQ%3D%3D';
+}
+export async function ytdlpSearch(queries, { count = 15, order = 'relevance', timeoutMs = 15000, recentDays = 0, execImpl = null } = {}) {
   const { execFile } = await import('node:child_process');
   const bin = process.env.YTDLP_BIN || '/usr/local/bin/yt-dlp';
-  const one = q => new Promise(resolve => {
-    execFile(bin, ['--flat-playlist', '-J', '--no-warnings', '--ignore-errors', (order === 'date' ? 'ytsearchdate' : 'ytsearch') + count + ':' + q], { timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024 }, (err, stdout) => {
-      try { resolve(JSON.parse(stdout).entries || []); } catch { resolve([]); }
-    });
-  });
+  const run = execImpl || (args => new Promise(resolve => execFile(bin, args, { timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024 }, (err, stdout) => resolve(String(stdout || '')))));
+  const sp = uploadDateFilter(recentDays);
+  const one = async q => {
+    const target = sp ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&sp=' + sp : (order === 'date' ? 'ytsearchdate' : 'ytsearch') + count + ':' + q;
+    try { return JSON.parse(await run(['--flat-playlist', '-J', '--no-warnings', '--ignore-errors', ...(sp ? ['--playlist-end', String(count)] : []), target])).entries || []; } catch { return []; }
+  };
   const lists = await Promise.all([...new Set(queries)].slice(0, 3).map(one));
   const out = [], seen = new Set();
   for (const list of lists) for (const e of list) {
@@ -332,6 +337,18 @@ export async function ytdlpSearch(queries, { count = 15, order = 'relevance', ti
       publishedAt: /^\d{8}$/.test(ud) ? ud.slice(0, 4) + '-' + ud.slice(4, 6) + '-' + ud.slice(6, 8) + 'T00:00:00Z' : (e.timestamp ? new Date(e.timestamp * 1000).toISOString() : null),
       language: '', durationSec: Number(e.duration) || 0, viewCount: Number(e.view_count) || 0, ageRestricted: Number(e.age_limit) >= 18, live: e.live_status === 'is_live' || e.is_live === true });
   }
+  // A date was asked: the real upload date (and full description) of the first ones.
+  if (recentDays) await Promise.all(out.slice(0, 8).filter(v => !v.publishedAt).map(async v => {
+    try {
+      const j = JSON.parse(await run(['-J', '--no-warnings', '--skip-download', 'https://www.youtube.com/watch?v=' + v.videoId]));
+      const ud = String(j.upload_date || '');
+      if (/^\d{8}$/.test(ud)) v.publishedAt = ud.slice(0, 4) + '-' + ud.slice(4, 6) + '-' + ud.slice(6, 8) + 'T00:00:00Z';
+      else if (j.timestamp) v.publishedAt = new Date(j.timestamp * 1000).toISOString();
+      if (j.description) v.description = cleanDescription(String(j.description)).slice(0, 1500);
+      if (!v.durationSec && j.duration) v.durationSec = Number(j.duration) || 0;
+      if (j.channel_id && !v.channelId) v.channelId = j.channel_id;
+    } catch {}
+  }));
   return out;
 }
 
@@ -360,6 +377,60 @@ export function ytSubject(q) {
   out = out.replace(/\s+/g, ' ').trim();
   return out.length >= 2 ? out : String(q || '').trim();
 }
+// Owner, 2.12: "which video went up on YouTube two days ago, on the news
+// channels, about the solution to fibre-optic explosive drones": the time
+// he said, the channels he said, and what the video itself says.
+const HE_NUM = { 'אחד': 1, 'שניים': 2, 'שני': 2, 'שתיים': 2, 'שלושה': 3, 'שלוש': 3, 'ארבעה': 4, 'ארבע': 4, 'חמישה': 5, 'חמש': 5, 'שישה': 6, 'שש': 6, 'שבעה': 7, 'שבע': 7, 'עשרה': 10, 'עשר': 10 };
+/** Days back to search, from what he said (with a day's margin), or 0. */
+export function videoTimeWindow(text) {
+  const u = String(text || '');
+  const n = w => /^\d+$/.test(w) ? Number(w) : HE_NUM[w] || 0;
+  let m;
+  if (/(?:^|\s)(?:היום|הבוקר|הערב|בשעות האחרונות|לפני שעה|לפני כמה שעות)(?=$|[\s,.?])/u.test(u)) return 2;
+  if (/(?:^|\s)(?:אתמול|אמש)(?=$|[\s,.?])/u.test(u)) return 2;
+  if (/לפני\s+יומיים|בי?ומיים האחרונים/u.test(u)) return 3;
+  if ((m = u.match(/לפני\s+(\d+|[א-ת]+)\s+(?:ימים|יום)/u)) && n(m[1])) return n(m[1]) + 1;
+  if ((m = u.match(/ב[-\s]?(\d+|[א-ת]+)\s+הימים\s+האחרונים/u)) && n(m[1])) return n(m[1]) + 1;
+  if (/לפני\s+(?:כמה|מספר)\s+ימים|בימים האחרונים/u.test(u)) return 6;
+  if (/לפני\s+שבועיים|בשבועיים האחרונים/u.test(u)) return 16;
+  if (/השבוע|לפני\s+שבוע|בשבוע האחרון/u.test(u)) return 8;
+  if (/החודש|לפני\s+חודש|בחודש האחרון/u.test(u)) return 32;
+  if (/השנה|בשנה האחרונה/u.test(u)) return 366;
+  return 0;
+}
+// Israeli news broadcasters and sites on YouTube (channel names as they appear there).
+export const NEWS_CHANNEL = /(?:כאן\s*(?:11|חדשות|news)?|kan\s*(?:11|news)|חדשות\s*(?:12|13|14|i24)|\bn12\b|mako|keshet|קשת|רשת\s*13|reshet|ערוץ\s*(?:11|12|13|14|7|i24|הכנסת)|עכשיו\s*14|now\s*14|\bc14\b|i24|ynet|ידיעות|וואלה|walla|מעריב|maariv|ישראל היום|israel hayom|הארץ|haaretz|גלובס|globes|כיכר השבת|בחדרי חרדים|behadrey|הידברות|hidabroot|ערוץ 7|arutz sheva|inn|times of israel|jerusalem post|jpost|גל"?צ|גלי צה"?ל|glz|103fm|כאן רשת ב|רשת ב|חדשות|news)/iu;
+const NEWS_ASKED = /(?:ערוצי\s*ה?חדשות|ב?ערוץ\s*חדשות|בחדשות|ה?כתבה|מהדורת|מהדורה|תוכנית\s*חדשות|אתרי\s*ה?חדשות)/u;
+const CHANNEL_ASKED = /(?:ב?ערוץ\s*(?:11|12|13|14|7|i24|הכנסת)|כאן\s*11|עכשיו\s*14|חדשות\s*(?:12|13)|i24|ynet|כיכר השבת|בחדרי חרדים|הידברות|ערוץ 7)/iu;
+// He wants to know what the video says, not only its name.
+export const VIDEO_INFO = /(?:על מה|מה (?:אמרו|נאמר|אומרים|הוא אומר|הם אומרים|הפתרון|יש ב|מסבירים|הסבירו|הראו|מראים|הציגו)|תספר(?:י)? (?:לי )?(?:מה|על)|תסביר(?:י)?|פרטים|מידע|מה התוכן|תוכן ה|תסכם|תסכמי|סיכום|איזה סרטון (?:עלה|יצא|פורסם|הועלה)|אילו סרטונים (?:עלו|יצאו|פורסמו)|הפתרון|הסבר)/u;
+
+/** What a YouTube video says: its captions (auto or written), plain text, best effort. */
+export async function videoTranscript(videoId, { timeoutMs = 12000, execImpl = null, maxChars = 6000 } = {}) {
+  if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId || ''))) return '';
+  const { mkdtemp, readdir, readFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const dir = await mkdtemp(tmpdir() + '/ytsub-');
+  try {
+    const run = execImpl || (async args => { const { execFile } = await import('node:child_process'); return new Promise(res => execFile(process.env.YTDLP_BIN || '/usr/local/bin/yt-dlp', args, { timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 }, () => res())); });
+    await run(['--skip-download', '--write-subs', '--write-auto-subs', '--sub-langs', 'he,iw,he-orig,iw-orig,en', '--sub-format', 'vtt', '--no-warnings', '-o', dir + '/s.%(ext)s', 'https://www.youtube.com/watch?v=' + videoId]);
+    const files = (await readdir(dir)).filter(f => f.endsWith('.vtt')).sort((a, b) => (/\.(?:he|iw)/.test(b) ? 1 : 0) - (/\.(?:he|iw)/.test(a) ? 1 : 0));
+    if (!files.length) return '';
+    return vttText(await readFile(dir + '/' + files[0], 'utf8')).slice(0, maxChars);
+  } catch { return ''; }
+  finally { rm(dir, { recursive: true, force: true }).catch(() => {}); }
+}
+export function vttText(vtt) {
+  const out = [];
+  for (let line of String(vtt || '').split(/\r?\n/)) {
+    if (!line.trim() || /^(?:WEBVTT|Kind:|Language:|NOTE)/.test(line) || /-->/.test(line) || /^\d+$/.test(line.trim())) continue;
+    line = line.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    if (line && line !== out[out.length - 1]) out.push(line);
+  }
+  // Auto captions repeat the previous line's tail: keep each new word run once.
+  return out.join(' ').replace(/\s+/g, ' ').trim();
+}
+
 export const NEWEST = /(?:הכי חדש|הכי חדשה|האחרון|האחרונה|האחרונים|האחרונות|לאחרונה|החדש ביותר|החדשה ביותר|הכי עדכני|שיצא עכשיו|שיצא השבוע|שיצא לאחרונה|newest|latest)/iu;
 /** A title fit to read aloud and to put before a key: no "(Prod. by ...)", pipes or commas. */
 export function cleanTitle(t) {
@@ -411,11 +482,14 @@ export async function findVideos(queries, { minMinutes = 0, maxMinutes = 0, rece
     // Owner, 19.11: free with no limit. Google's daily YouTube quota (10,000
     // units, ~100 per search) runs out; then the server's own yt-dlp searches
     // YouTube directly, with no key and no quota.
-    const found = await (searchImpl || ytdlpSearch)(plan.map(([q]) => q), { count: order === 'date' ? 25 : 15, order }).catch(() => null);
+    const found = await (searchImpl || ytdlpSearch)(plan.map(([q]) => q), { count: order === 'date' ? 25 : 15, order, recentDays }).catch(() => null);
     if (!found?.length) throw apiError;
     for (const v of found) if (!seen.has(v.videoId)) { seen.add(v.videoId); ids.push(v.videoId); videos.push(v); }
     videos = videos.filter(v => v.durationSec > 0 && !v.live && isSafeVideo(v));
-    if (recentDays) videos = videos.filter(v => !v.publishedAt || Date.now() - Date.parse(v.publishedAt) <= recentDays * 86400000);
+    if (recentDays) {
+      const inside = videos.filter(v => v.publishedAt && Date.now() - Date.parse(v.publishedAt) <= recentDays * 86400000);
+      videos = inside.length ? inside : videos.filter(v => !v.publishedAt);
+    }
   }
   const rank = new Map(ids.map((id, i) => [id, i]));
   if (minMinutes) videos = videos.filter(v => v.durationSec >= minMinutes * 60 * 0.75);
@@ -936,6 +1010,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
   // "The newest / the latest episode": newest first among the real matches, with
   // no date cut-off (a show's last full episode can be months old).
   if ((plan.intent === 'video_find' || plan.intent === 'video_play') && NEWEST.test(utterance)) { plan.order = 'date'; plan.recentDays = 0; }
+  if (plan.intent === 'video_find' && videoTimeWindow(utterance)) { plan.recentDays = videoTimeWindow(utterance); if (plan.order === 'views') plan.order = 'relevance'; }
   if (!video && plan.intent === 'video_about') plan.intent = 'recall';
   // "The episode you said you found" is the one found before, not a new search
   // (12.11 22:11: he asked for it three times and got "not found").
@@ -1084,6 +1159,24 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       const heb = found.filter(v => /[\u0590-\u05FF]/.test(v.title + ' ' + v.channelTitle));
       if (heb.length) found = heb.concat(found.filter(v => !heb.includes(v) && /(?:israel|hebrew|jewish|mizrahi|ישראל)/i.test(v.title + ' ' + v.description))).slice(0, 10);
     }
+    // "on the news channels": only broadcasters and news sites; a named channel: that one.
+    let newsNote = '';
+    if (found.length && (NEWS_ASKED.test(utterance) || CHANNEL_ASKED.test(utterance))) {
+      const named = utterance.match(CHANNEL_ASKED);
+      const key = named ? named[0].replace(/^ב/u, '').replace(/\s+/g, ' ').trim() : '';
+      const wordsOf = t => String(t || '').toLowerCase().replace(/\s+/g, ' ');
+      const byNamed = key ? found.filter(v => wordsOf(v.channelTitle + ' ' + v.title).includes(key.toLowerCase().replace(/^ערוץ\s*/u, '')) ) : [];
+      const news = found.filter(v => NEWS_CHANNEL.test(v.channelTitle));
+      let more = [];
+      if (!byNamed.length && !news.length) {
+        // One more search with the word "חדשות", then the same filter.
+        more = (await search([(own || queries[0]) + ' חדשות', ...(key ? [(own || queries[0]) + ' ' + key] : [])], { recentDays: plan.recentDays || 0 })).filter(v => NEWS_CHANNEL.test(v.channelTitle) || (key && wordsOf(v.channelTitle).includes(key.toLowerCase())));
+      }
+      const pickNews = byNamed.length ? byNamed : news.length ? news : more;
+      if (pickNews.length) found = pickNews;
+      else newsNote = 'חשוב: ביקש סרטון מערוצי החדשות' + (key ? ' (' + key + ')' : '') + ', ולא נמצא סרטון כזה מערוץ חדשות בזמן שביקש. אמרי לו זאת בכנות במשפט הראשון, ורק אחר כך ספרי מה כן נמצא ומאיזה ערוץ. ';
+      log.info?.('[EXT3_BRAIN] news-channel filter', { asked: key || 'news', kept: pickNews.length });
+    }
     // "סט" means a long mix, not a 1-minute short.
     if (found.length && /(?:^|\s)(?:סט|מחרוזת|מיקס|ברצף|רצף)(?=$|\s)/u.test(utterance) && !plan.maxMinutes) { const long = found.filter(v => v.durationSec >= 15 * 60); if (long.length) found = long; }
     let channelLatest = null;
@@ -1128,8 +1221,19 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
         list.map((x, i) => 'ל' + clip(cleanTitle(x.title), 60) + (x.durationSec ? ', ' + spokenDuration(x.durationSec) : '') + ' הקש ' + (i + 1)).join(', ') + '. אפשר גם להוריד כמה יחד: אמור תוריד את כולם, או למשל את אחת ושלוש.' });
     }
     let pick = 0, reply = '';
+    // What is said in the video itself: he asked what it is about / what the solution is.
+    let inside = '', infoRule = '';
+    if (VIDEO_INFO.test(utterance) || plan.recentDays || newsNote) {
+      const top = found.slice(0, 2);
+      const texts = await within(18000, Promise.all(top.map(x => (deps.videoTranscript || videoTranscript)(x.videoId, { maxChars: brief ? 3500 : 7000 }).catch(() => '')))).catch(() => []);
+      (texts || []).forEach((t, i) => { if (t && t.length > 80) inside += '\nמה שנאמר בסרטון ' + i + ' (כתוביות, ייתכנו שגיאות זיהוי): ' + t; });
+      log.info?.('[EXT3_BRAIN] video captions for the answer', { videos: top.length, chars: inside.length });
+      infoRule = 'הוא רוצה לדעת מה יש בסרטון עצמו. ספרי מה נאמר בו בפועל: מה הבעיה, מה הפתרון או הטענה המרכזית, מי מדבר ומה הפרטים החשובים, רק לפי הכתוביות והתיאור שלמטה. אל תוסיפי שום פרט שאינו מופיע שם; אם אין כתוביות, אמרי שאת מתארת לפי התיאור בלבד. ' +
+        (brief ? '' : 'בשלוחה זו ענה בהרחבה ובפירוט מלא, 15 עד 30 משפטים, מסודר: קודם איזה סרטון, מאיזה ערוץ ומתי עלה, ואחר כך תוכנו לפרטיו. ');
+    }
+    const dateRule = plan.recentDays ? (relaxed === 'date' ? 'חשוב: לא נמצא סרטון שעלה בזמן שביקש (' + plan.recentDays + ' הימים האחרונים). אמרי זאת בכנות במשפט הראשון ואמרי את התאריך האמיתי של מה שכן נמצא. ' : 'ביקש סרטון מזמן מסוים: אמרי את תאריך הפרסום המדויק של הסרטון כפי שהוא ברשימה (היום ' + new Date().toISOString().slice(0, 10) + '). ') : '';
     try {
-      const raw = await deps.llm(answerPrompt({ context: smallContext, utterance, plan, now, instruction, prefs, voice, brief, extra: 'סרטונים שנמצאו:\n' + candidatesText(found.slice(0, plan.order === 'date' ? 3 : 8)) }), { budgetMs: 12000, maxTokens: 1400 });
+      const raw = await deps.llm(answerPrompt({ context: smallContext, utterance, plan, now, instruction: newsNote + dateRule + infoRule + instruction, prefs, voice, brief, extra: 'סרטונים שנמצאו:\n' + candidatesText(found.slice(0, plan.order === 'date' ? 3 : 8)) + inside }), { budgetMs: inside ? 18000 : 12000, maxTokens: inside && !brief ? 3000 : 1400 });
       const m = noThinking(raw).match(/\{[\s\S]*\}/);
       const j = m ? JSON.parse(m[0]) : null;
       if (Number.isInteger(j?.pick) && found[j.pick]) pick = j.pick;
