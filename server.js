@@ -1,4 +1,5 @@
 import { mountOwnerBrowser } from './owner-browser.js';
+import { mountOwnerVideo } from './owner-video.js';
 import { createVoiceRecorder } from './branch2-voice-recording.js';
 import { geminiKeysFrom } from './gemini-keys.js';
 import { progressAnnouncement } from './youtube-playback-progress.js';
@@ -5619,6 +5620,14 @@ app.get('/api/ext3/media', rateLimit(240, 60 * 1000, 'ext3-media'), async (req, 
   }
 });
 
+// Owner, 2.12: a video downloaded by the paid engine, handed to the owner as a file.
+mountOwnerVideo(app, rateLimit, {
+  startJob: v => startYouTubeVideoJob(v),
+  jobOf: id => youtubeVideoJobs.get(id) || null,
+  readReceipt: async id => { const pb = await import('./youtube-authorized-playback.js'); const { videoReceiptPath } = await import('./youtube-video-download.js'); return pb._pipeline.readCacheJson(videoReceiptPath(id)); },
+  yemotDownloadUrl: remote => { const u = new URL(_ownerPipe.YEMOT_API_BASE + '/DownloadFile'); u.searchParams.set('token', _ownerPipe.yemotApiKey()); u.searchParams.set('path', remote); return u; },
+});
+let _ownerPipe = null; import('./youtube-authorized-playback.js').then(m => { _ownerPipe = m._pipeline; }).catch(() => {});
 app.get('/yemot-media', async (req, res) => {
   try {
     const { handleMediaKey } = await import('./branch2-media-keys.js');
