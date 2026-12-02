@@ -1,37 +1,5 @@
-links 10 [
-  '/videos/project-zero/project-zero-rescue-drones-season-finale',
-  '/videos/interviews/saar-eisenkot-unity-remarks',
-  '/videos/davar-rishon/yeshiva-students-watch-movies-wedding-photographer'
-]
-cats /videos/shows /videos/project-zero /videos/sukot-world /videos/davar-rishon /videos/mayriv /videos/ayom-bakikar /videos/milchama-iran /videos/the-issue /videos/the-music-critic /videos/atalent /videos/the-economy /videos/kesef-mesukan /videos/bodcast /videos/omanot /videos/interviews /videos/achbar-kikar /videos/halayl-haze /videos/eich-chazarti /videos/chaim-beizy /videos/ashem-echad /videos/medabrim-shiduchim /videos/friday-night-studio /videos/weekly-light-news /videos/meafila-leora /videos/super-data /videos/news-interviews /videos/maginey /videos/itgadal /videos/bari-ladat /videos/nakodet-mifgash /videos/unity-war-room /videos/5-things-you-didnt-know /videos/globalization /videos/and-about-wars /videos/walking-tours /videos/media-excellence /videos/the-hanukkah-games /videos/wonders-of-tanya /videos/mea-shearim-com /videos/the-ambassador /videos/finding-answers /videos/service-of-the-heart /videos/staying-at-home /videos/conversations-with-rabbi-panger /videos/the-power-of-the-market /videos/toker-in-kikar /videos/hamavdil /videos/you-wont-succeed /videos/magic-kas-star /videos/575 /videos/589 /videos/627 /videos/potchim-shulchan /videos/kikar-breweries /videos/624 /videos/617 /videos/626 /videos/612 /videos/628 /videos/622 /videos/576 /videos/620 /videos/572 /videos/619 /videos/618 /videos/610 /videos/582 /videos/608 /videos/607 /videos/606 /videos/605 /videos/594 /videos/583 /videos/584 /videos/585 /videos/niflaot /videos/bardak /videos/616 /videos/the-team /videos/kolel-maam /videos/elisheva-in-kikar /videos/ma /videos/570 /videos/studio-kikar /videos/577 /videos/586 /videos/587 /videos/588 /videos/shmey /videos/593 /videos/591 /videos/592 /videos/568 /videos/565 /videos/chanuka /videos/shomrim /videos/563 /videos/kikarglobal /videos/talk-about-it /videos/high-tech-kikar /videos/asimpozion /videos/yishai-and-rabina-in-kikar /videos/ravina /videos/hassidic-week /videos/akikaramercazit /videos/self-ish /videos/bible-corner /videos/zug /videos/hidden-and-revealed /videos/kikar-show
+log extract, last 48 h, units ext2, pattern (BRANCH2|EXT2|SEARCH|READ|TTS|yemot)[^ ]*\].*(error|fail|invalid|timeout|empty|לא תקין)|unhandled|Unhandled|TypeError|ReferenceError
 
-PAGE /videos/project-zero/project-zero-rescue-drones-season-finale
-   https://stream.kikar.co.il/d0a3a5fe-e4f9-4930-9665-fbfa720e9080/play_480p.mp4
-   https://stream.kikar.co.il/d0a3a5fe-e4f9-4930-9665-fbfa720e9080/playlist.m3u8
-   uploadDate 2026-08-13T07:35:29.000Z
-  title מפלצת הרחפנים של 'איחוד הצלה' נחשפת | והסיכום הדרמטי של עונת הקיץ • פרק הסיום של 'פרוייקט 0'
-   probe 4f9-4930-9665-fbfa720e9080/play_480p.mp4 /bin/sh: 1: ffprobe: not found
-
-   probe 4f9-4930-9665-fbfa720e9080/playlist.m3u8 /bin/sh: 1: ffprobe: not found
-
-
-PAGE /videos/interviews/saar-eisenkot-unity-remarks
-   https://stream.kikar.co.il/5605c69a-4ded-46f9-91df-5707296a2f4f/play_480p.mp4
-   https://stream.kikar.co.il/5605c69a-4ded-46f9-91df-5707296a2f4f/playlist.m3u8
-   uploadDate 2026-12-02T11:19:52.000Z
-  title שר החוץ סער מזהיר: &quot;משתמשים ביהדות התורה בשביל למנות אנשים שאחר כך ירדפו את עולם התורה&quot;
-   probe ded-46f9-91df-5707296a2f4f/play_480p.mp4 /bin/sh: 1: ffprobe: not found
-
-   probe ded-46f9-91df-5707296a2f4f/playlist.m3u8 /bin/sh: 1: ffprobe: not found
-
-
-PAGE /videos/davar-rishon/yeshiva-students-watch-movies-wedding-photographer
-   https://stream.kikar.co.il/78953cbe-e430-4e08-bf7c-d15c63edbdad/play_480p.mp4
-   https://stream.kikar.co.il/78953cbe-e430-4e08-bf7c-d15c63edbdad/playlist.m3u8
-   uploadDate 2026-12-02T13:48:53.000Z
-  title סרטים וסדרות בישיבות? זו המציאות הכואבת - והצלם הוותיק על עולם החתונות
-   probe 430-4e08-bf7c-d15c63edbdad/play_480p.mp4 /bin/sh: 1: ffprobe: not found
-
-   probe 430-4e08-bf7c-d15c63edbdad/playlist.m3u8 /bin/sh: 1: ffprobe: not found
+==== yemot-ext2: 0 entries ====
 
 exit=0
