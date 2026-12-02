@@ -364,6 +364,15 @@ async function uploadToYemotInParts(filePath, remotePath, signal, {convertAudio,
     body=await r.text();result=null;try{result=JSON.parse(body);}catch{}
     if(r.ok&&result&&result.success!==false&&(!result.responseStatus||result.responseStatus==='OK')){doneVariant=label;break;}
     seen.push(label+': '+body.slice(0,90));result=null;
+    // 2.12: Yemot's gateway answers 502/504 when joining a big file takes
+    // long, but Yemot goes on joining (the next variant then got "Invalid
+    // file": the parts were already used). 31 uploads failed so in 3 days.
+    // So after a gateway error: wait for the joined file in the temporary
+    // folder instead of asking again.
+    if([502,503,504].includes(Number(r.status))||/Bad Gateway|Gateway Time-?out/i.test(body)){
+      const found=await waitJoined(remotePath,name,Math.max(120000,finishMs*3)).catch(()=>null);
+      if(found){ console.info('[YouTube IVR] joined file found after a gateway error',{remotePath,found}); result={path:found}; break; }
+    }
   }
   if(!result)console.warn('[YouTube IVR] multi-part join answers',seen);
   // Every variant's answer (23.11: only the last one - 'WS name is not
@@ -393,6 +402,23 @@ async function uploadToYemotInParts(filePath, remotePath, signal, {convertAudio,
   return result;
 }
 
+// The joined file in the temporary upload folder (it lands as <folder>/<name>
+// or <folder>/<name>/000.<ext>): its path once it is there, else null.
+async function waitJoined(folder,name,ms){
+  const until=Date.now()+ms;
+  const list=async p=>{ const u=new URL(YEMOT_API_BASE+'/GetIVR2Dir'); u.searchParams.set('token',yemotApiKey()); u.searchParams.set('path',p);
+    const r=await fetch(u,{signal:AbortSignal.timeout(20000)}); return r.ok?r.json().catch(()=>null):null; };
+  const strip=p=>String(p||'').replace(/^ivr2?:?\/?/,'').replace(/^\/+/,'');
+  while(Date.now()<until){
+    await new Promise(r=>setTimeout(r,15000));
+    const d=await list(folder).catch(()=>null);
+    const f=(d?.files||[]).find(x=>x.exists!==false&&Number(x.size??1)>0);
+    if(f) return strip(folder)+'/'+f.name;
+    const sub=(d?.dirs||[]).find(x=>x.name===name||String(x.name).startsWith(String(name).replace(/\.[^.]+$/,'')));
+    if(sub){ const d2=await list(folder+'/'+sub.name).catch(()=>null); const g=(d2?.files||[]).find(x=>Number(x.size??1)>0); if(g) return strip(folder)+'/'+sub.name+'/'+g.name; }
+  }
+  return null;
+}
 async function getYemotFile(remotePath) {
   const url = new URL(YEMOT_API_BASE + '/GetFile');
   url.searchParams.set('token', yemotApiKey());
