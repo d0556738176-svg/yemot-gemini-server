@@ -76,3 +76,24 @@ test('a headline read aloud says it has no video behind it', async () => {
   assert.match(r, /עדכון כתוב שהוקרא בקול/);
   assert.doesNotMatch(r, /vid_sub/);
 });
+
+test('8, 8 and 3: the sound to the audio folder, for a YouTube file and a site file', async () => {
+  const asked = [];
+  const yt = { videoId: 'abcdefghijk', title: 'שיר', channel: 'ערוץ' };
+  const d = it => ({ lookup: async () => it, canVideo: () => true, startVideo: () => ({}), startSiteVideo: async () => ({}), startAudioCopy: async x => { asked.push(x); return { status: 'running' }; }, details: async () => ['שם הקובץ: שיר'], dubStatus: async () => null });
+  const w = { what: 'ivr2:/11/1/1/900.wav', PlayStop: '2000', PressKey: '8' };
+  const r8 = await handleMediaKey(w, d(yt), {});
+  assert.match(r8, /להורדת הקובץ כסרטון או כקובץ שמע הקש 8/);
+  const q = await handleMediaKey({ ...w, skip8: '8' }, d(yt), {});
+  assert.match(q, /להורדה כקובץ שמע לתיקיית אודיו הקש 3/);
+  assert.match(q, /=vid_sub,no,1,1,10,No,yes,no,,1\.2\.3,1,Ok,0,$/);
+  const r3 = await handleMediaKey({ ...w, skip8: '8', vid_sub: '3' }, d(yt), {});
+  assert.equal(asked[0].videoId, 'abcdefghijk');
+  assert.match(r3, /ההורדה לתיקיית אודיו התחילה/);
+  assert.match(r3, /go_to_folder_and_play=\/11\/1\/1,900,2000$/);
+  const site = { videoId: null, url: 'https://cdn.example/v.mp4', page: 'https://www.kikar.co.il/videos/x', site: true, title: 'כתבה', channel: 'כיכר השבת' };
+  await handleMediaKey({ ...w, skip8: '8', vid_sub: '3' }, d(site), {});
+  assert.equal(asked[1].page, site.page);
+  const ready = await handleMediaKey({ ...w, skip8: '8', vid_sub: '3' }, { ...d(yt), startAudioCopy: async () => ({ status: 'ready' }) }, {});
+  assert.match(ready, /כבר שמור בתיקיית אודיו/);
+});

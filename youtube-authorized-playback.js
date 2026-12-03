@@ -795,6 +795,39 @@ export async function ensureDownloadCopy(videoId,{ waitMs=120000 }={}){
   }catch(e){ console.warn('[DOWNLOADS] back-fill copy not made',{videoId:id,message:String(e?.message||e).slice(0,160)}); }
   finally{ await fs.rm(temp,{recursive:true,force:true}).catch(()=>{}); }
 }
+// Owner, 3.12 (extension 11, key 8 then 3): the sound saved NOW in the אודיו
+// folder - the best sound free straight from the source, with the picture and
+// all the details, exactly as extension 2 saves its copies. Already saved =
+// nothing done again. A YouTube video the free way cannot take goes through
+// extension 2's own download (its backup engine), which saves the copy itself.
+export async function saveAudioCopyNow(videoId,{ log=console }={}){
+  const id=String(videoId||'').trim();
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id))throw new Error('invalid id');
+  const owners=await readCacheJson(DOWNLOAD_OWNERS).catch(()=>null)||{};
+  const have=Object.entries(owners).filter(([,v])=>v===id).map(([k])=>k);
+  if(have.length)return {already:true,saved:have};
+  if(copyInFlight.has(id))return {running:true};
+  const policy=await downloadCopyPolicy();
+  if(!policy)throw new Error('no copy policy');
+  const temp=await fs.mkdtemp(path.join(os.tmpdir(),'copy-now-'));
+  try{
+    const { directDownload } = await import('./youtube-direct.js');
+    const src=path.join(temp,'source');
+    let r=null;
+    try{ r=await directDownload(id,src,{mode:'audio',ffmpegPath,maxBytes:4096*1024*1024}); }
+    catch(e){
+      log.warn?.('[DOWNLOADS] free download for the audio copy failed',{videoId:id,message:String(e?.message||e).slice(0,160)});
+      if(await webItem(id))throw e; // another website: no other way
+      await downloadAuthorizedAudioToYemot(id,{consentToFallback:true});
+      // A song extension 2 had already: its copy is made from a fresh free download.
+      const again=await readCacheJson(DOWNLOAD_OWNERS).catch(()=>null)||{};
+      if(!Object.values(again).includes(id))void ensureDownloadCopy(id,{waitMs:5000}).catch(()=>{});
+      return {viaExtension2:true};
+    }
+    log.info?.('[DOWNLOADS] audio copy asked from extension 11',{videoId:id,bytes:r.bytes});
+    return await saveDownloadCopy(id,src,r.title||null,temp,policy,null);
+  } finally { await fs.rm(temp,{recursive:true,force:true}).catch(()=>{}); }
+}
 async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=null,titleSuffix=''){
   const t=Date.now();
   const { fetchVideoFacts } = await import('./youtube-video-facts.js');

@@ -56,6 +56,13 @@ export async function handleMediaKey(q, deps, log = console) {
   // The subtitles answer: 1 = with, 2 = without. The free download first;
   // a second download (redo) or the paid engine only after another 1.
   if (q.vid_sub !== undefined && q.vid_sub !== '' && q.vid_ok === undefined) {
+    if (String(q.vid_sub) === '3' && (videoOk || siteOk) && deps.startAudioCopy) {
+      const st = await deps.startAudioCopy(item).catch(e => { log.warn?.('[AUDIO88] audio copy not started', { what, message: String(e?.message || e).slice(0, 120) }); return null; });
+      if (!st) return say('לא הצלחתי להתחיל את ההורדה לתיקיית אודיו. ממשיכים בהשמעה') + '&' + back;
+      log.info?.('[AUDIO88] audio copy requested', { what, videoId: item.videoId || null, page: item.page || null, status: st.status || null });
+      if (st.status === 'ready') return say('הקובץ הזה כבר שמור בתיקיית אודיו', 'ממשיכים בהשמעה') + '&' + back;
+      return say('ההורדה לתיקיית אודיו התחילה', 'הקובץ יישמר באיכות השמע הטובה ביותר, עם התמונה וכל הפרטים, כמו בשלוחה 2', 'אין צורך להמתין', 'ממשיכים בהשמעה') + '&' + back;
+    }
     if (['1', '2'].includes(String(q.vid_sub)) && siteOk) {
       const st = await deps.startSiteVideo({ ...item, subtitles: String(q.vid_sub) === '1' }).catch(e => { log.warn?.('[VIDEO88] site video not started', { what, message: String(e?.message || e).slice(0, 120) }); return null; });
       if (!st) return say('לא הצלחתי להתחיל את הורדת הסרטון מהאתר. ממשיכים בהשמעה') + '&' + back;
@@ -77,9 +84,10 @@ export async function handleMediaKey(q, deps, log = console) {
   if (q.skip8 !== undefined) {
     if (String(q.skip8) === '8' && p && deps.canVideo?.(p.dir)) {
       if (!item?.videoId && !(item?.url && deps.startSiteVideo)) return say(item?.text ? 'הקובץ הזה הוא עדכון כתוב שהוקרא בקול, ואין מאחוריו סרטון' : 'לקובץ הזה אין סרטון שאפשר להוריד') + '&' + back;
-      const question = ['להורדת הקובץ כסרטון לתיקיית וידאו', 'עם כתובית בעברית הקש 1', 'בלי כתובית הקש 2'].map(t => 't-' + clean(t)).join('.');
-      // one key, 1 or 2, 10 seconds; no answer = cancel (0).
-      return 'read=' + question + '=vid_sub,no,1,1,10,No,yes,no,,1.2,1,Ok,0,';
+      const audio = !!deps.startAudioCopy;
+      const question = ['להורדת הקובץ כסרטון לתיקיית וידאו', 'עם כתובית בעברית הקש 1', 'בלי כתובית הקש 2', audio ? 'להורדה כקובץ שמע לתיקיית אודיו הקש 3' : ''].filter(Boolean).map(t => 't-' + clean(t)).join('.');
+      // one key, 1 / 2 (/ 3), 10 seconds; no answer = cancel (0).
+      return 'read=' + question + '=vid_sub,no,1,1,10,No,yes,no,,' + (audio ? '1.2.3' : '1.2') + ',1,Ok,0,';
     }
     return back;
   }
@@ -115,11 +123,11 @@ export async function handleMediaKey(q, deps, log = console) {
     // 28.11: a file saved before its details were kept says so (and how to remove it).
     if (!item?.videoId && item?.url && deps.canVideo?.(p.dir) && deps.startSiteVideo) {
       const lines = deps.siteDetails ? await deps.siteDetails(item).catch(() => null) : null;
-      return skippable([...(lines?.length ? lines : ['שם הקובץ: ' + item.title, item.channel ? 'מהאתר של ' + item.channel : '']), 'להורדת הקובץ כסרטון לתיקיית וידאו הקש 8']);
+      return skippable([...(lines?.length ? lines : ['שם הקובץ: ' + item.title, item.channel ? 'מהאתר של ' + item.channel : '']), deps.startAudioCopy ? 'להורדת הקובץ כסרטון או כקובץ שמע הקש 8' : 'להורדת הקובץ כסרטון לתיקיית וידאו הקש 8']);
     }
     if (!item?.videoId) return say(...(item?.title ? ['זה ' + item.title + (item.channel ? ', מהערוץ ' + item.channel : '') + (item.text ? '. זה עדכון כתוב שהוקרא בקול, ואין מאחוריו סרטון' : '')] : p && deps.canDelete?.(p.dir) ? ['הקובץ הזה נשמר לפני שהמערכת התחילה לשמור את הפרטים של הקבצים, ולכן אין לי פרטים עליו', 'למחיקת הקובץ הקש 2'] : ['אין לי פרטים על הקובץ הזה'])) + '&' + back;
     const lines = await deps.details(item.videoId, item.title, item.dub, { channel: item.channel || '' }).catch(() => null);
-    const more = deps.canVideo?.(p.dir) ? ['להורדת הקובץ כסרטון לתיקיית וידאו הקש 8'] : [];
+    const more = deps.canVideo?.(p.dir) ? [deps.startAudioCopy ? 'להורדת הקובץ כסרטון או כקובץ שמע הקש 8' : 'להורדת הקובץ כסרטון לתיקיית וידאו הקש 8'] : [];
     return skippable([...(lines?.length ? lines : ['אין לי פרטים נוספים על הקובץ הזה']), ...more]);
   }
 

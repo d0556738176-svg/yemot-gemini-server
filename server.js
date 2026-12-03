@@ -5644,7 +5644,7 @@ function siteFileDetails(item) {
   if (Number(item.minutes) > 0) lines.push('אורך: ' + item.minutes + ' דקות');
   return lines;
 }
-async function startSiteVideoJob(item) {
+async function siteWebId(item) {
   const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
   let best = { urls: [] };
   if (/^https:\/\//.test(String(item.page || ''))) {
@@ -5666,8 +5666,29 @@ async function startSiteVideoJob(item) {
     uploadDate: pub ? pub.slice(0, 10).replace(/-/g, '') : null, hasVideo: true, hasAudio: true,
   });
   if (!id) throw new Error('site item not registered');
-  console.info('[VIDEO88] site video', { id, page: item.page || null, choices: urls.length, subtitles: !!item.subtitles });
+  console.info('[VIDEO88] site item', { id, page: item.page || null, choices: urls.length });
+  return id;
+}
+async function startSiteVideoJob(item) {
+  const id = await siteWebId(item);
   return startYouTubeVideoJob({ videoId: id, title: item.title, channelTitle: item.channel || '', subtitles: !!item.subtitles, redoConsent: true });
+}
+// Owner, 3.12: key 8, 8 and 3 - the sound to the אודיו folder (YouTube or a site).
+const audioCopyJobs = new Map();
+async function startAudioCopyJob(item) {
+  const id = item.videoId || await siteWebId(item);
+  const have = audioCopyJobs.get(id);
+  if (have?.status === 'running') return have;
+  const st = { status: 'running', startedAt: Date.now() };
+  audioCopyJobs.set(id, st);
+  const { saveAudioCopyNow } = await import('./youtube-authorized-playback.js');
+  const first = saveAudioCopyNow(id, { log: console });
+  // An answer within a few seconds tells "already saved"; otherwise it runs on.
+  const quick = await Promise.race([first.then(r => r, () => null), new Promise(r => setTimeout(() => r(undefined), 3000))]);
+  if (quick?.already) { st.status = 'ready'; return st; }
+  first.then(r => { st.status = 'ready'; console.info('[AUDIO88] saved in the audio folder', { id, saved: (r?.saved || []).map(x => x.remote || x).join(' | ').slice(0, 200), via2: !!r?.viaExtension2 }); })
+    .catch(e => { st.status = 'failed'; console.warn('[AUDIO88] audio copy failed', { id, message: String(e?.message || e).slice(0, 200) }); });
+  return st;
 }
 
 // Owner, 2.12: a video downloaded by the paid engine, handed to the owner as a file.
@@ -5706,6 +5727,7 @@ app.get('/yemot-media', async (req, res) => {
       // Owner, 3.12: files from a channel's own site - details, and the video saved like extension 2.
       siteDetails: item => siteFileDetails(item),
       startSiteVideo: item => startSiteVideoJob(item),
+      startAudioCopy: item => startAudioCopyJob(item),
     });
     console.info('[MEDIA KEYS]', { key: req.query?.PressKey, what: req.query?.what, answer: req.query?.dub_ok ?? req.query?.del_ok, reply: out.slice(0, 140) });
     // 28.11: the last key presses (which file, what was answered) for /news-status.
