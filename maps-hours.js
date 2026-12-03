@@ -153,7 +153,9 @@ export async function mapsBusinessHours({ name = '', place = '', town = '' } = {
     // A fund's ordinary clinic, not its pharmacy / complementary medicine / dental branch.
     // He asked for the fund's PHARMACY (03.12 live: it answered the complementary-medicine clinic): only a pharmacy listing fits.
     if (fund && wantPharm && !/מרקחת|פארם|pharm/iu.test(p.title + ' ' + p.type)) return { p, ok: false, score: 0 };
-    const fundScore = fund ? (/רפואה משלימה|בית מרקחת|שיניים|אופטיק|תינוק|טיפת חלב|מכון|פיזיו/u.test(p.title) && !/רפואה משלימה|מרקחת|שיניים/u.test(name) ? -3 : /מרפאת|שירותי בריאות|סניף/u.test(p.title) ? 1 : 0) : 0;
+    const fundScore = fund ? (/רפואה משלימה|בית מרקחת|שיניים|סמייל|smile|אופטיק|תינוק|טיפת חלב|מכון|פיזיו/iu.test(p.title + ' ' + p.type) && !/רפואה משלימה|מרקחת|שיניים|סמייל/u.test(name) ? -3 : /מרפאת|שירותי בריאות|סניף/u.test(p.title) ? 1 : 0) : 0;
+    // A fund's dental / complementary-medicine / optics listing is not its clinic (03.12 live: "Clalit Smile", a dental clinic, answered for the clinic in Ramot David).
+    if (fund && fundScore < 0) return { p, ok: false, score: 0 };
     return { p, ok: nameOk && townOk, score: placeHits * 2 + (p.openingHours ? 1 : 0) + fundScore };
   }).filter(x => x.ok).sort((a, b) => b.score - a.score);
   // Clalit's clinic in a neighbourhood is titled just "מרפאת רמות דוד" (03.12): when no listing

@@ -21,3 +21,17 @@ test('a health fund PHARMACY is not answered with the fund\'s complementary-medi
   assert.equal(ok.found, true);
   assert.match(ok.place.title, /בית מרקחת/);
 });
+
+test('a fund\'s dental (Smile) listing is not taken for its clinic; the neighbourhood clinic is', async () => {
+  const smile = { title: 'כללית סמייל קרית גת', address: 'שדרות מלכי ישראל 178, קרית גת', type: 'מרפאת שיניים', openingHours: hrs };
+  const clinic = { title: 'מרפאת רמות דוד - קרית גת', address: 'נתיבות שלום 16, קרית גת, ישראל', openingHours: hrs };
+  const r = await mapsBusinessHours({ name: 'מרפאה כללית', place: 'רמות דוד', town: 'קרית גת' }, { keys: ['k5'], fetchImpl: mk([smile, clinic]), log: {}, now: new Date('2026-12-06T09:00:00Z') });
+  assert.equal(r.found, true); assert.match(r.place.title, /רמות דוד/);
+  const only = await mapsBusinessHours({ name: 'מרפאה כללית', place: 'רמות אחרות', town: 'קרית גת' }, { keys: ['k6'], fetchImpl: mk([smile]), log: {} });
+  assert.equal(only.found, false);
+});
+test('speech "בקעת גת" is Kiryat Gat', async () => {
+  const { fixHeardTown } = await import('../ext3-brain.js');
+  assert.equal(fixHeardTown('מרפאת כללית ברמות דוד בקעת גת'), 'מרפאת כללית ברמות דוד קרית גת');
+  assert.equal(fixHeardTown('מרפאה בבקעת גת'), 'מרפאה בקרית גת');
+});

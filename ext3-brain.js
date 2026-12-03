@@ -121,6 +121,7 @@ export function fundOfficialQuery(bizName, place, town, text = '') {
   if (!fund || /בית מרקחת|רפואה משלימה/u.test(text)) return '';
   return ['site:' + FUND_DOMAIN[fund], 'מרפאה', place, town, 'שעות פעילות'].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 }
+export const fixHeardTown = u => String(u || '').replace(/(?<![א-ת])(ב?)(?:בקעת|בקיעת|בקעט|בקעית|בקעה)\s+גת(?![א-ת])/gu, (_, p) => p + 'קרית גת');
 export const INTENTS = ['library', 'chat', 'web', 'zmanim', 'nearby', 'route', 'song_make', 'video_find', 'video_about', 'video_play', 'media_status', 'cancel', 'read_page', 'recall'];
 
 export function plannerPrompt({ context, utterance, now, video, older = null, media = '', prefs = [] }) {
@@ -984,6 +985,8 @@ export async function ext3Turn(input, deps) {
 }
 async function ext3TurnInner({ utterance, summary = '', prior = [], current = [], now = '', prefs = [], media = '', voice = 'female', brief = false }, deps) {
   const log = deps.log || console;
+  // 03.12 (owner): speech heard Kiryat Gat as "בקעת גת"; the town is what he means.
+  utterance = fixHeardTown(utterance);
   const lastVideo = activeVideo(current, prior);
   // "It / this one" is what was just talked about: the video of the last two
   // turns, or an earlier one only when he points back at it ("שמצאת", "לפני כן").
@@ -1025,6 +1028,12 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
   if (plan.intent === 'nearby' && asksHoursOfNamed(utterance + ' ' + plan.standalone) && hoursBusinessName(plan, utterance)) {
     plan = { ...plan, intent: 'web', business: hoursBusinessName(plan, utterance), search: plan.search || plan.standalone || utterance };
     log.info?.('[EXT3_BRAIN] hours of a named place: answered as hours, not as nearest places');
+  }
+  // 03.12 (owner): the hours of a named business are never answered from a model's memory (it
+  // invented clinic hours when the planner called the question 'chat'): they come from the map and the web.
+  if (['chat', 'recall'].includes(plan.intent) && !plan.about && !plan.continueOffer && !lessonRef && (asksHoursOfNamed(utterance + ' ' + plan.standalone) || /(?:פתוח|פתוחה|עד מתי)/u.test(utterance)) && hoursBusinessName(plan, utterance)) {
+    plan = { ...plan, intent: 'web', business: hoursBusinessName(plan, utterance), search: plan.search || plan.standalone || utterance };
+    log.info?.('[EXT3_BRAIN] hours of a named business sent to the map and the web, not to memory');
   }
   // 19.11 (owner): a question about what the system can do is answered from
   // the system's real facts; no search, no download, whatever words it holds.
@@ -1554,7 +1563,9 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
           return out({ reply: p.title + ', ' + dn + ': ' + (rng == null ? 'אין שעות רשומות בגוגל.' : rng.length ? 'פתוח ' + rangesText(rng).replace(/^מ/, 'מ') + '.' : 'סגור.') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + ' זה לפי השעות שרשומות בגוגל מפות; בחגים הן יכולות להשתנות.' });
         }
         const fundNote = p.fundUnconfirmed ? ' הרישום בגוגל נקרא ' + p.title + ' ולא כתוב בו במפורש של איזו קופה הוא, אז כדאי לוודא בטלפון.' : '';
-        const reply = head + fundNote + (motzash ? ' כך רשום בגוגל, אבל במוצאי שבת חלק מהסניפים נפתחים כשעה אחרי צאת השבת ולא תמיד זה מעודכן שם, אז כדאי לוודא בטלפון.' : '') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + (st.tomorrow && st.tomorrow !== 'לא ידוע' ? ' מחר הוא ' + (st.tomorrow === 'סגור' ? 'סגור.' : 'פתוח ' + st.tomorrow + '.') : '') +
+        // He asked the time as well ("what time is it and until when is it open").
+        const timeNow = /(?:כמה השעה|מה השעה|איזו שעה|השעה עכשיו)/u.test(utterance) ? 'השעה עכשיו ' + spokenClock(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(deps.nowDate || new Date()).reduce((m, x) => x.type === 'hour' ? m + Number(x.value) % 24 * 60 : x.type === 'minute' ? m + Number(x.value) : m, 0)) + '. ' : '';
+        const reply = timeNow + head + fundNote + (motzash ? ' כך רשום בגוגל, אבל במוצאי שבת חלק מהסניפים נפתחים כשעה אחרי צאת השבת ולא תמיד זה מעודכן שם, אז כדאי לוודא בטלפון.' : '') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + (st.tomorrow && st.tomorrow !== 'לא ידוע' ? ' מחר הוא ' + (st.tomorrow === 'סגור' ? 'סגור.' : 'פתוח ' + st.tomorrow + '.') : '') +
           ((!brief || motzash) && p.phone ? ' הטלפון שלהם ' + p.phone + '.' : '') + ' זה לפי השעות שרשומות בגוגל מפות; בחגים הן יכולות להשתנות.';
         return out({ reply });
       }

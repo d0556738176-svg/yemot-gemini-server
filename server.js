@@ -898,6 +898,8 @@ function audioContents(audioBase64, text) {
 function answerIsraelTimeQuestion(transcript) {
   const q=String(transcript||'').toLowerCase().replace(/[״"'׳]/g,' ').replace(/\s+/g,' ').trim();
   if(!/(מה השעה|איזו שעה|מה תהיה השעה|השעה עכשיו)/.test(q)) return null;
+  // 03.12 (owner): "what time is it and until when is the clinic open" is a question about the place too; the time alone must not swallow it.
+  if(/(פתוח|פתוחה|סגור|סגורה|עד מתי|מתי נפתח|מתי נסגר|שעות פעילות|שעות פתיחה|מרפאה|סניף|בית מרקחת)/.test(q)) return null;
   const now=new Date();
   let minutes=0;
   const amount=(q.match(/\b(\d{1,3})\b/)||[])[1];
