@@ -122,6 +122,22 @@ export function fundOfficialQuery(bizName, place, town, text = '') {
   return ['site:' + FUND_DOMAIN[fund], 'מרפאה', place, town, 'שעות פעילות'].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 }
 export const fixHeardTown = u => String(u || '').replace(/(?<![א-ת])(ב?)(?:בקעת|בקיעת|בקעט|בקעית|בקעה)\s+גת(?![א-ת])/gu, (_, p) => p + 'קרית גת');
+/** Place and town of a hours question when the planner gave none (it timed out): "…ברמות דוד קרית גת פתוחה עכשיו". */
+export function hoursPlaceFromText(text) {
+  const t = String(text || '').replace(/[?!.,]/g, ' ').replace(/(?:^|\s)(?:פתוחה|פתוח|סגורה|סגור|עכשיו|כעת|היום|מחר|בבקשה)(?=\s|$)/gu, ' ').replace(/\s+/g, ' ').trim();
+  const w = t.split(' ');
+  for (let i = Math.max(0, w.length - 5); i < w.length; i++) {
+    if (!/^ב[\u0590-\u05FF]{2,}/u.test(w[i])) continue;
+    const rest = [w[i].slice(1), ...w.slice(i + 1)].join(' ').replace(/^ה(?=[א-ת])/u, '');
+    const two = rest.split(' ').slice(0, 2).join(' ');
+    const nb = townOfNeighbourhood(two);
+    if (nb) return { place: two, town: nb };
+    const one = townOfNeighbourhood(rest.split(' ')[0]);
+    if (one) return { place: rest.split(' ')[0], town: one };
+    return { place: '', town: rest };
+  }
+  return { place: '', town: '' };
+}
 export const INTENTS = ['library', 'chat', 'web', 'zmanim', 'nearby', 'route', 'song_make', 'video_find', 'video_about', 'video_play', 'media_status', 'cancel', 'read_page', 'recall'];
 
 export function plannerPrompt({ context, utterance, now, video, older = null, media = '', prefs = [] }) {
@@ -1034,6 +1050,11 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
   if (['chat', 'recall'].includes(plan.intent) && !plan.about && !plan.continueOffer && !lessonRef && (asksHoursOfNamed(utterance + ' ' + plan.standalone) || /(?:פתוח|פתוחה|עד מתי)/u.test(utterance)) && hoursBusinessName(plan, utterance)) {
     plan = { ...plan, intent: 'web', business: hoursBusinessName(plan, utterance), search: plan.search || plan.standalone || utterance };
     log.info?.('[EXT3_BRAIN] hours of a named business sent to the map and the web, not to memory');
+  }
+  // The planner timed out (408 in the live log) and the rules left no town: the place words are read from the sentence.
+  if (plan.intent === 'web' && !plan.town && !plan.place && asksHoursOfNamed(utterance + ' ') || (plan.intent === 'web' && !plan.town && !plan.place && /(?:פתוח|פתוחה|עד מתי)/u.test(utterance))) {
+    const hp = hoursPlaceFromText(utterance);
+    if (hp.town || hp.place) plan = { ...plan, ...hp, business: plan.business || hoursBusinessName(plan, utterance) };
   }
   // 19.11 (owner): a question about what the system can do is answered from
   // the system's real facts; no search, no download, whatever words it holds.

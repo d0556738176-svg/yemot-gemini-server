@@ -35,3 +35,9 @@ test('speech "בקעת גת" is Kiryat Gat', async () => {
   assert.equal(fixHeardTown('מרפאת כללית ברמות דוד בקעת גת'), 'מרפאת כללית ברמות דוד קרית גת');
   assert.equal(fixHeardTown('מרפאה בבקעת גת'), 'מרפאה בקרית גת');
 });
+
+test('place words are read from a hours question when the planner gave none', async () => {
+  const { hoursPlaceFromText } = await import('../ext3-brain.js');
+  assert.deepEqual(hoursPlaceFromText('האם מרפאת כללית ברמות דוד קרית גת פתוחה עכשיו'), { place: 'רמות דוד', town: 'קרית גת' });
+  assert.deepEqual(hoursPlaceFromText('מה שעות הפעילות של מכבי בבית שמש'), { place: '', town: 'בית שמש' });
+});
