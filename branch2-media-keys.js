@@ -122,7 +122,7 @@ export async function handleMediaKey(q, deps, log = console) {
     // 25.11: a file from a channel site (not YouTube) has its title and channel.
     // 28.11: a file saved before its details were kept says so (and how to remove it).
     if (!item?.videoId && item?.url && deps.canVideo?.(p.dir) && deps.startSiteVideo) {
-      const lines = deps.siteDetails ? await deps.siteDetails(item).catch(() => null) : null;
+      const lines = deps.siteDetails ? await Promise.resolve().then(() => deps.siteDetails(item)).catch(() => null) : null;
       return skippable([...(lines?.length ? lines : ['שם הקובץ: ' + item.title, item.channel ? 'מהאתר של ' + item.channel : '']), deps.startAudioCopy ? 'להורדת הקובץ כסרטון או כקובץ שמע הקש 8' : 'להורדת הקובץ כסרטון לתיקיית וידאו הקש 8']);
     }
     if (!item?.videoId) return say(...(item?.title ? ['זה ' + item.title + (item.channel ? ', מהערוץ ' + item.channel : '') + (item.text ? '. זה עדכון כתוב שהוקרא בקול, ואין מאחוריו סרטון' : '')] : p && deps.canDelete?.(p.dir) ? ['הקובץ הזה נשמר לפני שהמערכת התחילה לשמור את הפרטים של הקבצים, ולכן אין לי פרטים עליו', 'למחיקת הקובץ הקש 2'] : ['אין לי פרטים על הקובץ הזה'])) + '&' + back;

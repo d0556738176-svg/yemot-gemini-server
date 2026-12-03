@@ -5725,7 +5725,7 @@ app.get('/yemot-media', async (req, res) => {
       startVideo: v => startYouTubeVideoJob(v),
       language: async (vid, title) => (await import('./youtube-video-facts.js')).videoLanguage(await fetchVideoFacts(vid, process.env).catch(() => null), title),
       // Owner, 3.12: files from a channel's own site - details, and the video saved like extension 2.
-      siteDetails: item => siteFileDetails(item),
+      siteDetails: async item => siteFileDetails(item),
       startSiteVideo: item => startSiteVideoJob(item),
       startAudioCopy: item => startAudioCopyJob(item),
     });
