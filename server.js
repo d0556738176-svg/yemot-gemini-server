@@ -4790,7 +4790,8 @@ async function runExt3Brain(utterance, phone, callId, turnHistory, now, media=''
     placesSearch:(q,o)=>serperPlaces(q,{timeoutMs:Math.min(o?.timeoutMs||4500,4500)}),
     // 28.11: a named business's hours from its Google Maps listing (Serper maps).
     mapsHours:async({name,place,town})=>{
-      const [{ mapsBusinessHours },{ geocode }]=await Promise.all([import('./maps-hours.js'),import('./place-tools.js')]);
+      const [{ mapsBusinessHours },{ geocode, townOfNeighbourhood }]=await Promise.all([import('./maps-hours.js'),import('./place-tools.js')]);
+      { const nb=townOfNeighbourhood(place)||townOfNeighbourhood(town); if(nb){ if(!place) place=town; town=nb; } }
       const geo=town?await geocode({town},{log:{info(){},warn(){}}}).catch(()=>null):null;
       countSearch('serper-maps');
       return mapsBusinessHours({name,place,town},{keys:keysFor('SERPER_API_KEY'),geo,log:console});

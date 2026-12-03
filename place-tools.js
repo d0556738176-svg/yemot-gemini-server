@@ -185,8 +185,16 @@ const NEIGHBOURHOODS = [
   [/^(?:ב)?רמב["״']?ש\s*([אבגד])['׳]?$/u, 'רמת בית שמש $1', 'בית שמש'],
   [/^(?:ב)?רמת בית שמש\s*([אבגד])['׳]?$/u, 'רמת בית שמש $1', 'בית שמש'],
   [/^(?:ב)?(?:שכונת\s+)?נופי? השמש$/u, 'נופי השמש', 'בית שמש'],
-  [/^(?:ב)?(?:שכונת\s+)?רמות$/u, 'רמות', 'ירושלים']
+  [/^(?:ב)?(?:שכונת\s+)?רמות$/u, 'רמות', 'ירושלים'],
+  // 03.12: "רמות דוד" is a neighbourhood of Kiryat Gat (the planner guessed Jerusalem's Ramot).
+  [/^(?:ב)?(?:שכונת\s+)?רמות דוד$/u, 'רמות דוד', 'קרית גת', true]
 ];
+/** A neighbourhood that belongs to one town only: the town it is in, whatever town a model guessed. */
+export function townOfNeighbourhood(place) {
+  const p = String(place || '').replace(/^(?:ב|ל)?(?:ה)?(?:שכונת|ליד|באזור)\s+/u, '').trim();
+  for (const [rx, , city, force] of NEIGHBOURHOODS) if (force && rx.test(p)) return city;
+  return '';
+}
 const GENERIC = new Set(['חוף', 'החוף', 'רחוב', 'שכונת', 'שכונה', 'אזור', 'ליד', 'של', 'את', 'בית', 'מרכז', 'כיכר', 'גן', 'פארק', 'הים', 'ים']);
 // The place he named, on the map: { lat, lon, label, approx }.
 // town: the town he said (results elsewhere are rejected).
@@ -199,9 +207,9 @@ export async function geocode({ place = '', town = '' } = {}, { fetchImpl = fetc
   place = strip(place); town = strip(town);
   let alias = false;
   // Neighbourhoods said the way people say them ("רמה א" = רמת בית שמש א').
-  for (const [rx, to, city] of NEIGHBOURHOODS) {
+  for (const [rx, to, city, force] of NEIGHBOURHOODS) {
     const m = place.match(rx);
-    if (m && (!town || sameTown(town, city))) { place = to.replace('$1', m[1] || ''); town = city; alias = true; break; }
+    if (m && (force || !town || sameTown(town, city))) { place = to.replace('$1', m[1] || ''); town = city; alias = true; break; }
   }
   if (place && town && !alias && sameTown(place, town)) place = '';
   if (!place && !town) return null;

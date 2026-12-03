@@ -148,3 +148,10 @@ test('the local map on the server answers when every public map server is busy',
   assert.equal(f.items[0].name, 'בית כנסת אוהל משה');
   assert.match(f.items[0].address, /הרב קוק 3/);
 });
+
+test('Ramot David is a neighbourhood of Kiryat Gat, whatever town a model guessed (03.12)', async () => {
+  const { townOfNeighbourhood } = await import('../place-tools.js');
+  assert.equal(townOfNeighbourhood('ברמות דוד'), 'קרית גת');
+  assert.equal(townOfNeighbourhood('שכונת רמות דוד'), 'קרית גת');
+  assert.equal(townOfNeighbourhood('רמות'), '');
+});
