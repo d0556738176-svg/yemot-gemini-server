@@ -44,3 +44,14 @@ test('a mall he named that no listing mentions: not another branch', async () =>
   const r = await mapsBusinessHours({ name: 'סופר פארם', place: 'קניון הזהב', town: 'ראשון לציון' }, { keys: ['k'], fetchImpl, log: {} });
   assert.equal(r.found, false); assert.equal(r.otherBranch, true);
 });
+
+test('a health fund clinic: "מרפאה כללית" finds the Clalit listing, never the Meuhedet one', async () => {
+  const mk = places => async () => ({ ok: true, json: async () => ({ places }) });
+  const clalit = { title: 'שירותי בריאות כללית - מרפאת רמות דוד', address: 'נתיבות שלום, קרית גת', openingHours: { Thursday: '8 AM–7 PM' } };
+  const meuhedet = { title: 'מאוחדת - מרפאת רמות דוד', address: 'נתיבות שלום 16, קרית גת', openingHours: { Thursday: '8 AM–7 PM' } };
+  const now = new Date('2026-12-03T13:40:00Z'); // Thursday 15:40
+  const r = await mapsBusinessHours({ name: 'מרפאה כללית', place: 'רמות דוד', town: 'קרית גת' }, { keys: ['k'], fetchImpl: mk([meuhedet, clalit]), log: {}, now });
+  assert.equal(r.found, true); assert.match(r.place.title, /כללית/); assert.equal(r.state.state, 'open');
+  const none = await mapsBusinessHours({ name: 'מרפאה כללית', place: 'רמות דוד נתיבות שלום', town: 'קרית גת' }, { keys: ['k'], fetchImpl: mk([meuhedet]), log: {}, now });
+  assert.equal(none.found, false); assert.match(none.candidates[0], /מאוחדת/);
+});

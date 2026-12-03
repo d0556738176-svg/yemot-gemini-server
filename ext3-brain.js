@@ -1525,7 +1525,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     let gmaps = null;
     if (bizName && (plan.town || plan.place) && deps.mapsHours) {
       gmaps = await within(6500, deps.mapsHours({ name: bizName, place: plan.place && !sameTown(plan.place, bizName) && !sameTown(plan.place, plan.town || '') ? plan.place : '', town: plan.town || plan.place })).catch(() => null);
-      log.info?.('[EXT3_BRAIN] business hours from Google Maps', { found: !!gmaps?.found, state: gmaps?.state?.state || '', candidates: gmaps?.candidates?.length || 0 });
+      log.info?.('[EXT3_BRAIN] business hours from Google Maps', { found: !!gmaps?.found, state: gmaps?.state?.state || '', candidates: gmaps?.candidates?.length || 0, titles: (gmaps?.candidates || []).join(' ; ').slice(0, 200) });
       if (gmaps?.found && gmaps.state.state !== 'unknown' && !/(?:כל ה?שבוע|כל יום|לפי ימים|בכל הימים)/u.test(utterance)) {
         const p = gmaps.place, st = gmaps.state;
         const head = st.state === 'open' ? 'כן, ' + p.title + ' פתוח עכשיו, עד ' + spokenClock(st.until) + '.'
@@ -1550,7 +1550,10 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     const BUY = /(?:איפה מוכרים|איפה קונים|איפה אפשר לקנות|איפה משיגים|איפה להשיג|איפה יש לקנות|מי מוכר)/u;
     const shopKind = BUY.test(utterance + ' ' + plan.standalone) && (plan.town || plan.place) ? (nearbyKind(utterance + ' ' + plan.standalone + ' ' + (plan.kind || '')) || (/(?:^|\s)ה?ספר(?=\s|$)/u.test(utterance + ' ' + plan.standalone) ? nearbyKind('ספרים') : null)) : null;
     const shops = shopKind ? await within(9000, (deps.nearbyFacts || realNearby)({ kindText: shopKind.label, place: plan.place, town: plan.town }, { fetchImpl: deps.fetchImpl || fetch, log, now: deps.nowDate || new Date() })).catch(() => null) : null;
-    const mapText = [gmaps?.found ? gmaps.text : '', mapHours?.items?.length ? mapHours.text : '', shops?.items?.length ? shops.text : ''].filter(Boolean).join('\n\n');
+    // 03.12: the map has no listing of the business he named, only other ones: say so, so the
+    // hours of another fund's clinic are never read out as his.
+    const notFoundNote = gmaps && !gmaps.found && gmaps.candidates?.length ? 'בגוגל מפות אין רישום של ' + bizName + ' במקום שנאמר; נמצאו רק מקומות אחרים (לא להקריא את שעותיהם כאילו הם של ' + bizName + '): ' + gmaps.candidates.join('; ') + '.' : '';
+    const mapText = [notFoundNote, gmaps?.found ? gmaps.text : '', mapHours?.items?.length ? mapHours.text : '', shops?.items?.length ? shops.text : ''].filter(Boolean).join('\n\n');
     if (shops?.items?.length) log.info?.('[EXT3_BRAIN] shops of that kind from the map', { kind: shopKind.label, found: shops.items.length });
     if (mapHours?.items?.length) log.info?.('[EXT3_BRAIN] business hours from the map', { found: mapHours.items.length, withHours: mapHours.items.filter(x => x.hours).length });
     const seen = new Set(), results = [];

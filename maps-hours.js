@@ -27,6 +27,8 @@ const plain = s => String(s || '').toLowerCase().replace(/[״"׳'`\-–־.,()]/g
 export const localPhone = p => { const d = String(p || '').replace(/[^\d+]/g, ''); const m = d.match(/^\+?972(\d{1,2})(\d{3})(\d{4})$/); return m ? '0' + m[1] + '-' + m[2] + '-' + m[3] : String(p || ''); };
 export const cleanAddress = a => String(a || '').replace(/,?\s*(?:ישראל|Israel)\s*$/u, '').replace(/,\s*\d{5,7}(?=,|$)/g, '').trim();
 const STOP = new Set(['סניף', 'חנות', 'הסניף', 'החנות', 'של', 'את', 'ב', 'ה', 'פתוח', 'פתוחה', 'עכשיו', 'היום', 'קניון', 'הקניון', 'מרכז', 'שעות', 'פתיחה']);
+const FUNDS = new Set(['כללית', 'מכבי', 'מאוחדת', 'לאומית']);
+const FUND_FULL = { כללית: 'שירותי בריאות כללית', מכבי: 'מכבי שירותי בריאות', מאוחדת: 'מאוחדת שירותי בריאות', לאומית: 'לאומית שירותי בריאות' };
 const wordsOf = s => plain(s).split(' ').filter(w => w.length >= 2 && !STOP.has(w));
 // "ברמי" / "הרמי" / "לרמי" still match "רמי".
 const has = (hay, w) => hay.includes(w) || (w.length > 3 && /^[בהלו]/u.test(w) && hay.includes(w.slice(1)));
@@ -125,12 +127,22 @@ export async function serperMaps(q, { keys = [], fetchImpl = fetch, timeoutMs = 
  * listing with this minute's open state. Returns null when nothing fits for sure.
  */
 export async function mapsBusinessHours({ name = '', place = '', town = '' } = {}, { keys = [], fetchImpl = fetch, log = console, now = new Date(), geo = null } = {}) {
-  const bw = wordsOf(name);
+  let bw = wordsOf(name);
   if (!bw.length || !keys.length) return null;
+  // A health fund is named on the map "שירותי בריאות כללית - מרפאת ..." (03.12: "מרפאה כללית"
+  // never matched it, so a Meuhedet clinic's hours were read out as Clalit's): the fund is the name.
+  const fund = bw.find(w => FUNDS.has(w));
+  if (fund) bw = [fund];
   const ll = geo && Number.isFinite(geo.lat) ? '@' + geo.lat.toFixed(4) + ',' + geo.lon.toFixed(4) + ',14z' : '';
   const q = [name, place, town].filter(Boolean).join(' ');
   let places = await serperMaps(q, { keys, fetchImpl, ll, log }).catch(() => []);
   if (!places.length && place) places = await serperMaps([name, town].filter(Boolean).join(' '), { keys, fetchImpl, ll, log }).catch(() => []);
+  if (fund) {
+    // Another way the same listing is titled; the lists are merged (same title+address once).
+    const seenP = new Set(places.map(p => p.title + '|' + p.address));
+    const alt = [FUND_FULL[fund] + ' ' + [place, town].filter(Boolean).join(' '), 'מרפאת ' + fund + ' ' + [place, town].filter(Boolean).join(' ')];
+    for (const aq of alt) for (const p of await serperMaps(aq, { keys, fetchImpl, ll, log }).catch(() => [])) if (!seenP.has(p.title + '|' + p.address)) { seenP.add(p.title + '|' + p.address); places.push(p); }
+  }
   const tw = wordsOf(town), pw = wordsOf(place);
   const scored = places.map(p => {
     const hay = plain(p.title + ' ' + p.address);
