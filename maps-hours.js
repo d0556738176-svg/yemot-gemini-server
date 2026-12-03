@@ -157,7 +157,13 @@ export async function mapsBusinessHours({ name = '', place = '', town = '' } = {
     // A fund's dental / complementary-medicine / optics listing is not its clinic (03.12 live: "Clalit Smile", a dental clinic, answered for the clinic in Ramot David).
     if (fund && fundScore < 0) return { p, ok: false, score: 0 };
     return { p, ok: nameOk && townOk, score: placeHits * 2 + (p.openingHours ? 1 : 0) + fundScore };
-  }).filter(x => x.ok).sort((a, b) => b.score - a.score);
+  }).filter(x => x.ok)
+    // 03.12 live: a bare "כללית" listing with no hours was picked over the clinic: a fund listing without hours is used only when no other has them,
+    // and a title that carries the neighbourhood he named is the clinic itself.
+    .filter((x, _, arr) => !fund || x.p.openingHours || !arr.some(y => y.p.openingHours))
+    .map(x => ({ ...x, score: x.score + (fund && pw.length && pw.every(w => has(plain(x.p.title), w)) ? 3 : 0) }))
+    .sort((a, b) => b.score - a.score);
+  log.info?.('[MAPS_HOURS] picked', { q, top: scored.slice(0, 3).map(x => x.p.title + ' | ' + cleanAddress(x.p.address) + ' | ' + x.score + (x.p.openingHours ? '' : ' nohours')).join(' ; ').slice(0, 400) });
   // Clalit's clinic in a neighbourhood is titled just "מרפאת רמות דוד" (03.12): when no listing
   // names the fund, a clinic whose title carries the neighbourhood he named is taken, and said as unconfirmed.
   if (fund && !wantPharm && !scored.length && pw.length) {
