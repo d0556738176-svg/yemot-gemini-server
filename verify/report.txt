@@ -1,13 +1,21 @@
-main version babe3bb2ae41
-started: 2 questions in extension 3. Read /owner-report/305590ed361c7130e293e06a in a few minutes.
-live check, extension 3, 2026-12-03T18:03:12.144Z
-Q1: מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת
-  (4019ms, by Groq4 openai/gpt-oss-120b) מרפאת רמות דוד קרית גת סגור עכשיו, הוא נפתח מחר בשמונה בבוקר, הרישום בגוגל נקרא מרפאת רמות דוד קרית גת ולא כתוב בו במפורש של איזו קופה הוא, אז כדאי לוודא בטלפון, הכתובת היא נתיבות שלום 16, קרית גת, מחר הוא פתוח משמונה בבוקר עד שתים עשרה בצהריים, הטלפון שלהם 08 958 3330, זה לפי השעות שרשומות בגוגל מפות, בחגים הן יכולות להשתנות
-Q2: מה שעות בית המרקחת של כללית ברמות דוד קרית גת
-  (14894ms, by Groq openai/gpt-oss-120b, Gemini) בית המרקחת של כללית ברמות דוד בקרית גת סגור עכשיו לפי שעות הפעילות שראיתי, לפי האתר הרשמי של כללית, שעות הקבלה ביום ראשון הן משמונה בבוקר עד אחת בצהריים ומשאר עד שבע בערב, וביום שני משמונה בבוקר עד שתיים בצהריים, המקום נמצא בכתובת נתיבות שלום 16 במרכז מסחרי דונה בקרית גת, ומספר הטלפון שלהם ליצירת קשר הוא 08 958 3330, כדאי לך לשים לב שזמני הפעילות עשויים להשתנות, ולפעמים יש מתכונת מצומצמת עקב המצב הביטחוני, טיפ קטן, מומלץ תמיד להתקשר לוודא שהם פתוחים ושנשאר מלאי תרופות לפני שאתה יוצא לשם
-live check, extension 3, 2026-12-03T18:03:12.144Z
-Q1: מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת
-  (4019ms, by Groq4 openai/gpt-oss-120b) מרפאת רמות דוד קרית גת סגור עכשיו, הוא נפתח מחר בשמונה בבוקר, הרישום בגוגל נקרא מרפאת רמות דוד קרית גת ולא כתוב בו במפורש של איזו קופה הוא, אז כדאי לוודא בטלפון, הכתובת היא נתיבות שלום 16, קרית גת, מחר הוא פתוח משמונה בבוקר עד שתים עשרה בצהריים, הטלפון שלהם 08 958 3330, זה לפי השעות שרשומות בגוגל מפות, בחגים הן יכולות להשתנות
-Q2: מה שעות בית המרקחת של כללית ברמות דוד קרית גת
-  (14894ms, by Groq openai/gpt-oss-120b, Gemini) בית המרקחת של כללית ברמות דוד בקרית גת סגור עכשיו לפי שעות הפעילות שראיתי, לפי האתר הרשמי של כללית, שעות הקבלה ביום ראשון הן משמונה בבוקר עד אחת בצהריים ומשאר עד שבע בערב, וביום שני משמונה בבוקר עד שתיים בצהריים, המקום נמצא בכתובת נתיבות שלום 16 במרכז מסחרי דונה בקרית גת, ומספר הטלפון שלהם ליצירת קשר הוא 08 958 3330, כדאי לך לשים לב שזמני הפעילות עשויים להשתנות, ולפעמים יש מתכונת מצומצמת עקב המצב הביטחוני, טיפ קטן, מומלץ תמיד להתקשר לוודא שהם פתוחים ושנשאר מלאי תרופות לפני שאתה יוצא לשם
+log extract, last 1 h, units main, pattern web research|map listing|business hours|fund|reader|clalit
+
+==== yemot-main: 16 entries ====
+2026-12-03T17:58:36+00:00 EM-208 node[1187974]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T17:58:40+00:00 EM-208 node[1187974]: [MAPS_HOURS] Google map listings { found: 1, withHours: 1 }
+2026-12-03T17:58:40+00:00 EM-208 node[1187974]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T18:03:16+00:00 EM-208 node[1187974]: [MAPS_HOURS] Google map listings { found: 2, withHours: 2 }
+2026-12-03T18:03:16+00:00 EM-208 node[1187974]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T18:03:23+00:00 EM-208 node[1187974]: [EXT3_BRAIN] Google map listings for a business { found: 2 }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [WEB_PROVIDERS] page reader failed { provider: 'crawl4ai', status: 401, message: 'Crawl4AI v1 HTTP 401: HTTP 401' }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [WEB_PROVIDERS] page reader failed { provider: 'crawl4ai', status: 401, message: 'Crawl4AI v1 HTTP 401: HTTP 401' }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [WEB_PROVIDERS] page reader failed { provider: 'firecrawl', status: 408, message: 'Firecrawl timed out after 2800ms' }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [WEB_PROVIDERS] page reader failed { provider: 'crawl4ai', status: 401, message: 'Crawl4AI v1 HTTP 401: HTTP 401' }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [WEB_PROVIDERS] page reader failed { provider: 'jina', status: 408, message: 'Jina reader timed out after 4000ms' }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [WEB_PROVIDERS] page reader failed { provider: 'jina', status: 408, message: 'Jina reader timed out after 4000ms' }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [WEB_PROVIDERS] page reader failed { provider: 'firecrawl', status: 408, message: 'Firecrawl timed out after 2800ms' }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [WEB_PROVIDERS] page reader failed { provider: 'firecrawl', status: 408, message: 'Firecrawl timed out after 2800ms' }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [EXT3_BRAIN] web research { queries: [ 'שעות פתיחה בית מרקחת כללית רמות דוד קרית גת', 'מה שעות פתיחה של בית המרקחת של כללית ברמות דוד בקרית גת?', 'site:clalit.co.il מרפאה שעות פעילות' ], results: 22, pagesRead: 0, official: 4, sourceChars: 1894 }
+2026-12-03T18:03:28+00:00 EM-208 node[1187974]: [WEB_PROVIDERS] page reader failed { provider: 'jina', status: 408, message: 'Jina reader timed out after 4000ms' }
+
 exit=0
