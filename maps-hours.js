@@ -145,7 +145,7 @@ export async function mapsBusinessHours({ name = '', place = '', town = '' } = {
   }
   const tw = wordsOf(town), pw = wordsOf(place);
   const wantPharm = /מרקחת|פארם|pharm/iu.test(name);
-  const scored = places.map(p => {
+  let scored = places.map(p => {
     const hay = plain(p.title + ' ' + p.address);
     const nameOk = bw.every(w => has(plain(p.title), w) || has(hay, w));
     const townOk = !tw.length || tw.every(w => has(hay, w)) || (geo && Number.isFinite(p.lat) && Math.hypot(p.lat - geo.lat, (p.lon - geo.lon) * 0.85) < 0.06);
@@ -164,18 +164,30 @@ export async function mapsBusinessHours({ name = '', place = '', town = '' } = {
     .map(x => ({ ...x, score: x.score + (fund && pw.length && pw.every(w => has(plain(x.p.title), w)) ? 3 : 0) }))
     .sort((a, b) => b.score - a.score);
   log.info?.('[MAPS_HOURS] picked', { q, top: scored.slice(0, 3).map(x => x.p.title + ' | ' + cleanAddress(x.p.address) + ' | ' + x.score + (x.p.openingHours ? '' : ' nohours')).join(' ; ').slice(0, 400) });
-  // Clalit's clinic in a neighbourhood is titled just "מרפאת רמות דוד" (03.12): when no listing
-  // names the fund, a clinic whose title carries the neighbourhood he named is taken, and said as unconfirmed.
-  if (fund && !wantPharm && !scored.length && pw.length) {
-    const alt = places.filter(p => /^מרפאת/u.test(p.title.trim()) && pw.every(w => has(plain(p.title), w)) && ![...FUNDS].some(o => o !== fund && plain(p.title + ' ' + p.address).includes(o)) && !/רפואה משלימה|מרקחת|שיניים/u.test(p.title) && (!tw.length || tw.every(w => has(plain(p.title + ' ' + p.address), w)) || (geo && Number.isFinite(p.lat) && Math.hypot(p.lat - geo.lat, (p.lon - geo.lon) * 0.85) < 0.06)));
-    if (alt.length) scored.push({ p: { ...alt.sort((a, b) => (b.openingHours ? 1 : 0) - (a.openingHours ? 1 : 0))[0], fundUnconfirmed: true }, ok: true, score: 2 });
+  // Clalit's clinic in a neighbourhood is titled just "מרפאת רמות דוד" (03.12): a clinic whose
+  // title carries the neighbourhood he named (and no other fund) is a candidate too.
+  // 03.12 live: with a neighbourhood named, a fund listing elsewhere in town ("כללית, העצמאות 38",
+  // "כללית, קיבוץ גת") is never taken as the clinic there; the neighbourhood's own listings are.
+  if (fund && pw.length) {
+    const inPlace = x => pw.every(w => has(plain(x.title + ' ' + x.address), w));
+    const placed = scored.filter(x => inPlace(x.p));
+    const alt = wantPharm ? [] : places.filter(p => /^מרפאת/u.test(p.title.trim()) && pw.every(w => has(plain(p.title), w)) && ![...FUNDS].some(o => o !== fund && plain(p.title + ' ' + p.address).includes(o)) && !/רפואה משלימה|מרקחת|שיניים|ערב|מוקד/u.test(p.title) && !placed.some(x => x.p.title === p.title && x.p.address === p.address) && (!tw.length || tw.every(w => has(plain(p.title + ' ' + p.address), w)) || (geo && Number.isFinite(p.lat) && Math.hypot(p.lat - geo.lat, (p.lon - geo.lon) * 0.85) < 0.06)))
+      .sort((a, b) => (b.openingHours ? 1 : 0) - (a.openingHours ? 1 : 0)).map(p => ({ p: { ...p, fundUnconfirmed: !plain(p.title + ' ' + p.address).includes(fund) }, ok: true, score: 4 + (p.openingHours ? 1 : 0) }));
+    scored = [...placed.map(x => ({ ...x, score: x.score + 2 })), ...alt].sort((a, b) => b.score - a.score);
+    if (!scored.length) {
+      // No clinic listing at that place: its other units (evening clinic, pharmacy) still answer.
+      const units = await fundUnits({ fund, place, town, main: null }, { keys, fetchImpl, ll, log, now, geo, firstPlaces: places }).catch(() => []);
+      const u = wantPharm ? units.find(x => x.kind === 'pharmacy') : (units.find(x => x.kind === 'clinic') || units[0]);
+      if (u) scored = [{ p: { title: u.title, address: u.address, phone: u.phone, openingHours: null, _unit: u }, ok: true, score: 3 }];
+    }
+    log.info?.('[MAPS_HOURS] fund place pick', { place, top: scored.slice(0, 2).map(x => x.p.title + ' | ' + cleanAddress(x.p.address)).join(' ; ') });
   }
   // He named a mall or street: a listing that does not mention it is another
   // branch (live check: "Super-Pharm in the Zahav mall" got the Gallery branch).
   // One branch only in that town: that is the one he means.
   if (pw.length && scored.length > 1 && !(scored[0].score >= 2)) return { found: false, otherBranch: true, candidates: scored.slice(0, 3).map(x => x.p.title + ', ' + x.p.address) };
   if (!scored.length) return { found: false, candidates: places.slice(0, 3).map(p => p.title + ', ' + p.address) };
-  const pick = { ...scored[0].p, address: cleanAddress(scored[0].p.address), phone: localPhone(scored[0].p.phone) }, week = parseWeek(pick.openingHours), st = openStateNow(week, now);
+  const pick = { ...scored[0].p, address: cleanAddress(scored[0].p.address), phone: localPhone(scored[0].p.phone) }, week = pick._unit ? pick._unit.week : parseWeek(pick.openingHours), st = pick._unit ? pick._unit.state : openStateNow(week, now);
   const others = scored.slice(1, 3).map(x => x.p);
   const nowText = spokenClock(israelClock(now).min);
   const line = st.state === 'open' ? 'פתוח עכשיו (השעה ' + nowText + '), עד ' + spokenClock(st.until) + '.'

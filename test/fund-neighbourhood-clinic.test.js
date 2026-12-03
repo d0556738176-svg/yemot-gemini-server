@@ -57,3 +57,15 @@ test('map hours: "קריית גת" (double yod) matches a listing written "קר�
   const r = await mapsBusinessHours({ name: 'מרפאה כללית', place: 'רמות דוד', town: 'קריית גת' }, { keys: ['k'], fetchImpl, log: {} });
   assert.equal(r.found, true);
 });
+
+test('3.12 live: a fund listing elsewhere in town is not the neighbourhood clinic; the neighbourhood clinic and its evening clinic are', async () => {
+  const other = { title: 'כללית', address: 'שדרות העצמאות 38, אשקלון', openingHours: null };
+  const clinic = { title: 'מרפאת גני טל', address: 'הנרקיס 16, אשקלון, ישראל', openingHours: hrs };
+  const evening = { title: 'מרפאת ערב גני טל - מוקד רפואה דחופה', address: 'הנרקיס 16, אשקלון, ישראל', type: 'מרפאה', openingHours: { Thursday: '6–9 PM' } };
+  const r = await mapsBusinessHours({ name: 'כללית', place: 'גני טל', town: 'אשקלון' }, { keys: ['k9'], fetchImpl: mk([other, clinic, evening]), log: {}, now: new Date('2026-12-03T17:30:00Z') });
+  assert.equal(r.found, true); assert.equal(r.place.title, 'מרפאת גני טל');
+  const ev = r.units.find(u => u.kind === 'evening');
+  assert.ok(ev); assert.equal(ev.state.state, 'open');
+  const none = await mapsBusinessHours({ name: 'כללית', place: 'נווה ים', town: 'אשקלון' }, { keys: ['k10'], fetchImpl: mk([other]), log: {} });
+  assert.equal(none.found, false);
+});

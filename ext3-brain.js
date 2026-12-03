@@ -1563,7 +1563,9 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       !/\b20\d\d\b/.test(q1) && /(?:מי ה?(?:נשיא|ראש|שר|שרה|מנכ|יו"ר|רמטכ|מפכ|נגיד)|מי מכהן|מי עומד בראש|מחיר|שער|כמה עולה)/u.test(utterance + ' ' + plan.standalone) ? q1.replace(/\s*(?:עכשיו|כרגע|היום|החודש)\s*/g, ' ').trim() + ' ' + new Date().getFullYear() : ''].filter(Boolean))].filter(sameWords()).slice(0, 3);
     // Owner, 19.11: a named business's hours come first from the map's own
     // entry, worked out for this minute, then from the web sources.
-    const bizName = hours ? hoursBusinessName(plan, utterance) : '';
+    let bizName = hours ? hoursBusinessName(plan, utterance) : '';
+    // 03.12 live: the planner named only "כללית" for "מתי בית המרקחת כללית": the pharmacy he asked for is kept.
+    if (bizName && /(?:כללית|מכבי|מאוחדת|לאומית)/u.test(bizName) && !/מרקחת/u.test(bizName) && /בית(?:י)?\s+ה?מרקחת/u.test(utterance + ' ' + plan.standalone)) bizName = 'בית מרקחת ' + bizName;
     // 03.12 (owner): besides Google Maps, a health fund's own site is searched and read
     // (its clinic pages list hours), so a missing map listing never ends in "not found".
     const nbTown = townOfNeighbourhood(plan.place) || townOfNeighbourhood(plan.town); // Ramot David is Kiryat Gat's, not Jerusalem's
