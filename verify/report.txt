@@ -1,17 +1,125 @@
-main version a1658ea0263f
-started: 3 questions in extension 1. Read /owner-report/111fe490670433783ede6d30 in a few minutes.
-live check, extension 1, 2026-12-03T18:33:53.948Z
-Q1: מתי כללית ברמות דוד בקרית גת פתוחה
-  (19474ms, by Groq3 openai/gpt-oss-120b, Groq4 openai/gpt-oss-120b) המרפאה ברמות דוד בקריית גת פתוחה עכשיו , היום חמישי, 3 בדצמבר 2026, שעה 20:33 , והמשך הפעילות עד השעה 08:00 בבוקר של מחר, לפי אתר מרפאת רמות דוד , שעות פעילות ביום חמישי הן 19:00 עד 08:00, טלפון ליצירת קשר, 08 685 9222
-Q2: מתי בית המרקחת כללית ברמות דוד בקרית גת
-  (18024ms, by Gemini, Groq openai/gpt-oss-120b, Groq2 openai/gpt-oss-120b) כן, בית מרקחת כללית ברמות דוד בקריית גת פתוחה עכשיו , יום חמישי 20:34 , והפעילות נמשכת עד השעה 08:00 של מחר, שעות פתיחה ביום חמישי הן 13:00 עד 08:00, טלפון ליצירת קשר, 08 958 3330
-Q3: מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת
-  (16893ms, by Groq3 openai/gpt-oss-120b, Gemini) מרפאת הערב של כללית ברמות דוד בקרית גת, שנמצאת בכתובת נתיבות שלום 16, סגורה עכשיו ביום חמישי בשעה 20:34, שעות הפעילות שלה בימי חמישי הן משמונה עשרה בערב ועד עשרים ואחת בלילה, טלפון ליצירת קשר הוא 08 9583330
-live check, extension 1, 2026-12-03T18:33:53.948Z
-Q1: מתי כללית ברמות דוד בקרית גת פתוחה
-  (19474ms, by Groq3 openai/gpt-oss-120b, Groq4 openai/gpt-oss-120b) המרפאה ברמות דוד בקריית גת פתוחה עכשיו , היום חמישי, 3 בדצמבר 2026, שעה 20:33 , והמשך הפעילות עד השעה 08:00 בבוקר של מחר, לפי אתר מרפאת רמות דוד , שעות פעילות ביום חמישי הן 19:00 עד 08:00, טלפון ליצירת קשר, 08 685 9222
-Q2: מתי בית המרקחת כללית ברמות דוד בקרית גת
-  (18024ms, by Gemini, Groq openai/gpt-oss-120b, Groq2 openai/gpt-oss-120b) כן, בית מרקחת כללית ברמות דוד בקריית גת פתוחה עכשיו , יום חמישי 20:34 , והפעילות נמשכת עד השעה 08:00 של מחר, שעות פתיחה ביום חמישי הן 13:00 עד 08:00, טלפון ליצירת קשר, 08 958 3330
-Q3: מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת
-  (16893ms, by Groq3 openai/gpt-oss-120b, Gemini) מרפאת הערב של כללית ברמות דוד בקרית גת, שנמצאת בכתובת נתיבות שלום 16, סגורה עכשיו ביום חמישי בשעה 20:34, שעות הפעילות שלה בימי חמישי הן משמונה עשרה בערב ועד עשרים ואחת בלילה, טלפון ליצירת קשר הוא 08 9583330
+log extract, last 1 h, units main, pattern MAPS_HOURS\] (fund|picked)|EXT3_BRAIN\] (business|plan |planner|web research)|EXT1|BRANCH1|branch1
+
+==== yemot-main: 120 entries ====
+2026-12-03T17:58:36+00:00 EM-208 node[1187974]: [EXT3_BRAIN] planner unavailable; using rules { status: 408 }
+2026-12-03T17:58:36+00:00 EM-208 node[1187974]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי בית המרקחת כללית ברמות דוד בקרית גת פתוח', search: 'מתי בית המרקחת כללית ברמות דוד בקרית גת פתוח', yt: 'מתי בית המרקחת כללית ברמות דוד בקרית גת פתוח', stuck: false, instruction: false, ms: 3204 }
+2026-12-03T17:58:36+00:00 EM-208 node[1187974]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T17:58:36+00:00 EM-208 node[1187974]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq2', model: 'openai/gpt-oss-120b', chars: 512 }
+2026-12-03T17:58:39+00:00 EM-208 node[1187974]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq3', model: 'openai/gpt-oss-120b', chars: 523 }
+2026-12-03T17:58:39+00:00 EM-208 node[1187974]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי בית המרקחת כללית ברמות דוד בקרית גת פתוח?', search: 'שעות פתיחה של מרפאת רמות דוד קרית גת', yt: '', stuck: false, instruction: false, ms: 3104 }
+2026-12-03T17:58:40+00:00 EM-208 node[1187974]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T18:03:15+00:00 EM-208 node[1187974]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq4', model: 'openai/gpt-oss-120b', chars: 532 }
+2026-12-03T18:03:15+00:00 EM-208 node[1187974]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת?', search: 'שעות פתיחה מרפאת הערב של כללית ברמות דוד קרית גת', yt: '', stuck: false, instruction: false, ms: 3032 }
+2026-12-03T18:03:16+00:00 EM-208 node[1187974]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T18:03:19+00:00 EM-208 node[1187974]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq', model: 'openai/gpt-oss-120b', chars: 513 }
+2026-12-03T18:03:19+00:00 EM-208 node[1187974]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מה שעות פתיחה של בית המרקחת של כללית ברמות דוד בקרית גת?', search: 'שעות פתיחה בית מרקחת כללית רמות דוד קרית גת', yt: '', stuck: false, instruction: false, ms: 2979 }
+2026-12-03T18:03:27+00:00 EM-208 node[1187974]: [EXT3_BRAIN] web research { queries: [ 'שעות פתיחה בית מרקחת כללית רמות דוד קרית גת', 'מה שעות פתיחה של בית המרקחת של כללית ברמות דוד בקרית גת?', 'site:clalit.co.il מרפאה שעות פעילות' ], results: 22, pagesRead: 0, official: 4, sourceChars: 1894 }
+2026-12-03T18:03:31+00:00 EM-208 node[1187974]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 522 }
+2026-12-03T18:07:12+00:00 EM-208 node[1187974]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq3', model: 'openai/gpt-oss-120b', chars: 623 }
+2026-12-03T18:07:12+00:00 EM-208 node[1187974]: [EXT3_BRAIN] plan { intent: 'read_page', standalone: 'קראי לי את הדף https://www.clalit.co.il/he/sefersherut/pages/clinicdetails.aspx?ddeptcode=94354 ותגידי לי מה שעות הפעילות של המרפאה.', search: 'https://www.clalit.co.il/he/sefersherut/pages/clinicdetails.aspx?ddeptcode=94354', yt: '', stuck: false, instruction: false, ms: 3021 }
+2026-12-03T18:12:49+00:00 EM-208 node[1215042]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: true, openRouterModel: 'openrouter/free' }
+2026-12-03T18:12:49+00:00 EM-208 node[1215042]: [BRANCH1 FALLBACK] extra providers configured { names: [ 'SambaNova', 'Cohere', 'Groq2', 'Groq3', 'Groq4', 'OpenRouter2', 'OpenRouter3' ] }
+2026-12-03T18:12:49+00:00 EM-208 node[1215042]: [BRANCH1 MEMORY] configuration { persistentStoreConfigured: false, openingEnabled: false, loadedEntries: 0 }
+2026-12-03T18:12:50+00:00 EM-208 node[1215042]: [BRANCH1 FALLBACK] conversation provider answered { provider: 'Groq', model: 'openai/gpt-oss-20b' }
+2026-12-03T18:16:13+00:00 EM-208 node[1217340]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: true, openRouterModel: 'openrouter/free' }
+2026-12-03T18:16:13+00:00 EM-208 node[1217340]: [BRANCH1 FALLBACK] extra providers configured { names: [ 'SambaNova', 'Cohere', 'Groq2', 'Groq3', 'Groq4', 'OpenRouter2', 'OpenRouter3' ] }
+2026-12-03T18:16:13+00:00 EM-208 node[1217340]: [BRANCH1 MEMORY] configuration { persistentStoreConfigured: false, openingEnabled: false, loadedEntries: 0 }
+2026-12-03T18:16:14+00:00 EM-208 node[1217340]: [BRANCH1 FALLBACK] conversation provider answered { provider: 'Groq', model: 'openai/gpt-oss-20b' }
+2026-12-03T18:16:38+00:00 EM-208 node[1217340]: [EXT3_BRAIN] planner unavailable; using rules { status: 408 }
+2026-12-03T18:16:38+00:00 EM-208 node[1217340]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי כללית ברמות דוד בקרית גת פתוחה', search: 'מתי כללית ברמות דוד בקרית גת פתוחה', yt: 'מתי כללית ברמות דוד בקרית גת פתוחה', stuck: false, instruction: false, ms: 3274 }
+2026-12-03T18:16:39+00:00 EM-208 node[1217340]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq', model: 'openai/gpt-oss-120b', chars: 493 }
+2026-12-03T18:16:44+00:00 EM-208 node[1217340]: [MAPS_HOURS] fund units { fund: 'כללית', found: 2, kinds: 'evening,pharmacy' }
+2026-12-03T18:16:44+00:00 EM-208 node[1217340]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T18:16:47+00:00 EM-208 node[1217340]: [EXT3_BRAIN] business hours from the map { found: 1, withHours: 0 }
+2026-12-03T18:16:56+00:00 EM-208 node[1217340]: [EXT3_BRAIN] web research { queries: [ 'מתי כללית ברמות דוד בקרית גת פתוחה', 'מתי כללית ברמות דוד בקרית גת פתוחה שעות פתיחה', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 33, pagesRead: 0, official: 3, sourceChars: 1749 }
+2026-12-03T18:16:59+00:00 EM-208 node[1217340]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 1003 }
+2026-12-03T18:17:02+00:00 EM-208 node[1217340]: [EXT3_BRAIN] planner unavailable; using rules { status: 408 }
+2026-12-03T18:17:02+00:00 EM-208 node[1217340]: [EXT3_BRAIN] plan { intent: 'chat', standalone: 'מתי בית המרקחת כללית ברמות דוד בקרית גת', search: 'מתי בית המרקחת כללית ברמות דוד בקרית גת', yt: 'מתי בית המרקחת כללית ברמות דוד בקרית גת', stuck: false, instruction: false, ms: 3265 }
+2026-12-03T18:17:02+00:00 EM-208 node[1217340]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq3', model: 'openai/gpt-oss-120b', chars: 510 }
+2026-12-03T18:17:11+00:00 EM-208 node[1217340]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 847 }
+2026-12-03T18:17:12+00:00 EM-208 node[1217340]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq4', model: 'openai/gpt-oss-120b', chars: 514 }
+2026-12-03T18:17:13+00:00 EM-208 node[1217340]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 462 }
+2026-12-03T18:17:13+00:00 EM-208 node[1217340]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת', search: 'מרפאת הערב כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: true, instruction: false, ms: 1982 }
+2026-12-03T18:17:19+00:00 EM-208 node[1217340]: [MAPS_HOURS] fund units { fund: 'כללית', found: 3, kinds: 'clinic,pharmacy,clinic' }
+2026-12-03T18:17:19+00:00 EM-208 node[1217340]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'unknown', candidates: 0, titles: '' }
+2026-12-03T18:17:29+00:00 EM-208 node[1217340]: [EXT3_BRAIN] web research { queries: [ 'מרפאת הערב כללית רמות דוד קרית גת שעות פתיחה', 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 34, pagesRead: 3, official: 6, sourceChars: 4500 }
+2026-12-03T18:17:33+00:00 EM-208 node[1217340]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 658 }
+2026-12-03T18:24:17+00:00 EM-208 node[1220712]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: true, openRouterModel: 'openrouter/free' }
+2026-12-03T18:24:17+00:00 EM-208 node[1220712]: [BRANCH1 FALLBACK] extra providers configured { names: [ 'SambaNova', 'Cohere', 'Groq2', 'Groq3', 'Groq4', 'OpenRouter2', 'OpenRouter3' ] }
+2026-12-03T18:24:17+00:00 EM-208 node[1220712]: [BRANCH1 MEMORY] configuration { persistentStoreConfigured: false, openingEnabled: false, loadedEntries: 0 }
+2026-12-03T18:24:18+00:00 EM-208 node[1220712]: [BRANCH1 FALLBACK] conversation provider answered { provider: 'Groq', model: 'openai/gpt-oss-20b' }
+2026-12-03T18:24:59+00:00 EM-208 node[1220712]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq', model: 'openai/gpt-oss-120b', chars: 530 }
+2026-12-03T18:24:59+00:00 EM-208 node[1220712]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת כללית ברמות דוד בקריית גת?', search: 'שעות פתיחה כללית רמות דוד קריית גת', yt: '', stuck: false, instruction: false, ms: 3106 }
+2026-12-03T18:25:02+00:00 EM-208 node[1220712]: [MAPS_HOURS] picked { q: 'כללית רמות דוד קריית גת', top: 'כללית | שדרות העצמאות 38, קרית גת | 0 nohours' }
+2026-12-03T18:25:03+00:00 EM-208 node[1220712]: [MAPS_HOURS] fund units { fund: 'כללית', found: 3, kinds: 'clinic,pharmacy,clinic' }
+2026-12-03T18:25:03+00:00 EM-208 node[1220712]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'unknown', candidates: 0, titles: '' }
+2026-12-03T18:25:12+00:00 EM-208 node[1220712]: [EXT3_BRAIN] web research { queries: [ 'שעות פתיחה כללית רמות דוד קריית גת', 'מתי פתוחה מרפאת כללית ברמות דוד בקריית גת?', 'site:clalit.co.il מרפאה קריית גת קריית גת שעות פעילות' ], results: 21, pagesRead: 4, official: 2, sourceChars: 4500 }
+2026-12-03T18:25:15+00:00 EM-208 node[1220712]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 917 }
+2026-12-03T18:25:16+00:00 EM-208 node[1220712]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 475 }
+2026-12-03T18:25:16+00:00 EM-208 node[1220712]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי בית המרקחת של כללית ברמות דוד בקרית גת פתוח', search: 'כללית מרכז לרפואה יועצת רמות דוד קרית גת בית מרקחת שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 1497 }
+2026-12-03T18:25:18+00:00 EM-208 node[1220712]: [MAPS_HOURS] picked { q: 'כללית רמות דוד קרית גת קריית גת', top: 'כללית | שדרות העצמאות 38, קרית גת | 0 nohours' }
+2026-12-03T18:25:18+00:00 EM-208 node[1220712]: [MAPS_HOURS] fund units { fund: 'כללית', found: 3, kinds: 'clinic,pharmacy,clinic' }
+2026-12-03T18:25:18+00:00 EM-208 node[1220712]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'unknown', candidates: 0, titles: '' }
+2026-12-03T18:25:31+00:00 EM-208 node[1220712]: [EXT3_BRAIN] web research { queries: [ 'כללית מרכז לרפואה יועצת רמות דוד קרית גת בית מרקחת שעות פתיחה', 'מתי בית המרקחת של כללית ברמות דוד בקרית גת פתוח', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 15, pagesRead: 2, official: 13, sourceChars: 4500 }
+2026-12-03T18:25:37+00:00 EM-208 node[1220712]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 775 }
+2026-12-03T18:25:40+00:00 EM-208 node[1220712]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq', model: 'openai/gpt-oss-120b', chars: 455 }
+2026-12-03T18:25:40+00:00 EM-208 node[1220712]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת?', search: 'מרפאת הערב כללית ברמות דוד קרית גת שעות פתיחה', yt: '', stuck: true, instruction: false, ms: 2885 }
+2026-12-03T18:25:45+00:00 EM-208 node[1220712]: [MAPS_HOURS] picked { q: 'מרפאת הערב כללית ברמות דוד קרית גת', top: 'כללית | קיבוץ גת, קיבוץ גת, ישראל | 1' }
+2026-12-03T18:25:46+00:00 EM-208 node[1220712]: [MAPS_HOURS] fund units { fund: 'כללית', found: 1, kinds: 'clinic' }
+2026-12-03T18:25:46+00:00 EM-208 node[1220712]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T18:25:51+00:00 EM-208 node[1220712]: [EXT3_BRAIN] web research { queries: [ 'מרפאת הערב כללית ברמות דוד קרית גת שעות פתיחה', 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת?', 'site:clalit.co.il מרפאה קרית גת קרית גת שעות פעילות' ], results: 26, pagesRead: 1, official: 5, sourceChars: 3125 }
+2026-12-03T18:26:00+00:00 EM-208 node[1220712]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 749 }
+2026-12-03T18:26:01+00:00 EM-208 node[1220712]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq2', model: 'openai/gpt-oss-120b', chars: 915 }
+2026-12-03T18:30:22+00:00 EM-208 node[1223532]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: true, openRouterModel: 'openrouter/free' }
+2026-12-03T18:30:22+00:00 EM-208 node[1223532]: [BRANCH1 FALLBACK] extra providers configured { names: [ 'SambaNova', 'Cohere', 'Groq2', 'Groq3', 'Groq4', 'OpenRouter2', 'OpenRouter3' ] }
+2026-12-03T18:30:23+00:00 EM-208 node[1223532]: [BRANCH1 MEMORY] configuration { persistentStoreConfigured: false, openingEnabled: false, loadedEntries: 0 }
+2026-12-03T18:30:23+00:00 EM-208 node[1223532]: [BRANCH1 FALLBACK] conversation provider answered { provider: 'Groq', model: 'openai/gpt-oss-20b' }
+2026-12-03T18:31:13+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq', model: 'openai/gpt-oss-120b', chars: 489 }
+2026-12-03T18:31:13+00:00 EM-208 node[1223532]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת כללית ברמות דוד בקרית גת?', search: 'כללית ברמות דוד קרית גת שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 2958 }
+2026-12-03T18:31:17+00:00 EM-208 node[1223532]: [MAPS_HOURS] picked { q: 'כללית רמות דוד קרית גת', top: '' }
+2026-12-03T18:31:17+00:00 EM-208 node[1223532]: [MAPS_HOURS] fund place pick { place: 'רמות דוד', top: 'מרפאת רמות דוד - קרית גת | נתיבות שלום 16, קרית גת' }
+2026-12-03T18:31:18+00:00 EM-208 node[1223532]: [MAPS_HOURS] fund units { fund: 'כללית', found: 2, kinds: 'evening,pharmacy' }
+2026-12-03T18:31:18+00:00 EM-208 node[1223532]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T18:31:21+00:00 EM-208 node[1223532]: [EXT3_BRAIN] business hours from the map { found: 1, withHours: 0 }
+2026-12-03T18:31:29+00:00 EM-208 node[1223532]: [EXT3_BRAIN] web research { queries: [ 'כללית ברמות דוד קרית גת שעות פתיחה', 'מתי פתוחה מרפאת כללית ברמות דוד בקרית גת?', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 24, pagesRead: 2, official: 4, sourceChars: 3476 }
+2026-12-03T18:31:31+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 975 }
+2026-12-03T18:31:32+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 451 }
+2026-12-03T18:31:32+00:00 EM-208 node[1223532]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי בית המרקחת של כללית ברמות דוד בקרית גת פתוח?', search: 'בית מרקחת כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 1282 }
+2026-12-03T18:31:33+00:00 EM-208 node[1223532]: [MAPS_HOURS] picked { q: 'בית מרקחת כללית רמות דוד קרית גת', top: '' }
+2026-12-03T18:31:33+00:00 EM-208 node[1223532]: [MAPS_HOURS] fund units { fund: 'כללית', found: 3, kinds: 'pharmacy,clinic,evening' }
+2026-12-03T18:31:33+00:00 EM-208 node[1223532]: [MAPS_HOURS] fund place pick { place: 'רמות דוד', top: 'רמות דוד - בית מרקחת - קרית גת | מרכז מסחרי דונה, נתיבות שלום 16, קרית גת' }
+2026-12-03T18:31:33+00:00 EM-208 node[1223532]: [MAPS_HOURS] fund units { fund: 'כללית', found: 2, kinds: 'clinic,evening' }
+2026-12-03T18:31:33+00:00 EM-208 node[1223532]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
+2026-12-03T18:31:35+00:00 EM-208 node[1223532]: [EXT3_BRAIN] business hours from the map { found: 1, withHours: 0 }
+2026-12-03T18:31:37+00:00 EM-208 node[1223532]: [EXT3_BRAIN] web research { queries: [ 'בית מרקחת כללית רמות דוד קרית גת שעות פתיחה', 'מתי בית המרקחת של כללית ברמות דוד בקרית גת פתוח?', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 30, pagesRead: 1, official: 6, sourceChars: 2274 }
+2026-12-03T18:31:43+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 909 }
+2026-12-03T18:31:44+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 470 }
+2026-12-03T18:31:44+00:00 EM-208 node[1223532]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת', search: 'שעות פתיחה מרפאת ערב כללית רמות דוד קרית גת', yt: '', stuck: true, instruction: false, ms: 941 }
+2026-12-03T18:31:48+00:00 EM-208 node[1223532]: [MAPS_HOURS] picked { q: 'כללית רמות דוד קרית גת קריית גת', top: 'כללית | שדרות העצמאות 38, קרית גת | 0 nohours' }
+2026-12-03T18:31:49+00:00 EM-208 node[1223532]: [MAPS_HOURS] fund units { fund: 'כללית', found: 3, kinds: 'clinic,pharmacy,clinic' }
+2026-12-03T18:31:49+00:00 EM-208 node[1223532]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'unknown', candidates: 0, titles: '' }
+2026-12-03T18:31:52+00:00 EM-208 node[1223532]: [EXT3_BRAIN] web research { queries: [ 'שעות פתיחה מרפאת ערב כללית רמות דוד קרית גת', 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 25, pagesRead: 2, official: 4, sourceChars: 3668 }
+2026-12-03T18:31:58+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 1015 }
+2026-12-03T18:33:57+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq3', model: 'openai/gpt-oss-120b', chars: 500 }
+2026-12-03T18:33:57+00:00 EM-208 node[1223532]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת כללית ברמות דוד בקריית גת?', search: 'שעות פתיחה של מרפאת כללית ברמות דוד קריית גת', yt: '', stuck: false, instruction: false, ms: 3131 }
+2026-12-03T18:33:58+00:00 EM-208 node[1223532]: [MAPS_HOURS] picked { q: 'כללית ברמות דוד קריית גת', top: 'כללית | שדרות העצמאות 38, קרית גת | 0 nohours' }
+2026-12-03T18:33:58+00:00 EM-208 node[1223532]: [MAPS_HOURS] fund units { fund: 'כללית', found: 3, kinds: 'clinic,pharmacy,clinic' }
+2026-12-03T18:33:58+00:00 EM-208 node[1223532]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'unknown', candidates: 0, titles: '' }
+2026-12-03T18:34:05+00:00 EM-208 node[1223532]: [EXT3_BRAIN] web research { queries: [ 'שעות פתיחה של מרפאת כללית ברמות דוד קריית גת', 'מתי פתוחה מרפאת כללית ברמות דוד בקריית גת?', 'site:clalit.co.il מרפאה קריית גת שעות פעילות' ], results: 26, pagesRead: 3, official: 4, sourceChars: 4500 }
+2026-12-03T18:34:13+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq4', model: 'openai/gpt-oss-120b', chars: 240 }
+2026-12-03T18:34:14+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 465 }
+2026-12-03T18:34:16+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq', model: 'openai/gpt-oss-120b', chars: 550 }
+2026-12-03T18:34:16+00:00 EM-208 node[1223532]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה בית מרקחת כללית ברמות דוד בקריית גת?', search: 'שעות פתיחה של בית מרקחת כללית ברמות דוד בקריית גת', yt: '', stuck: false, instruction: false, ms: 3019 }
+2026-12-03T18:34:18+00:00 EM-208 node[1223532]: [MAPS_HOURS] picked { q: 'בית מרקחת כללית ברמות דוד קריית גת', top: '' }
+2026-12-03T18:34:18+00:00 EM-208 node[1223532]: [EXT3_BRAIN] business hours from Google Maps { found: false, state: '', candidates: 3, titles: "מרפאת רמות דוד - קרית גת, נתיבות שלום 16, קרית גת, ישראל ; רמות דוד - בית מרקחת - קרית גת, מרכז מסחרי דונה, נתיבות שלום 16, קרית גת, ישראל ; קרית גת ב', שדרות גת 48, קרית גת, ישראל" }
+2026-12-03T18:34:23+00:00 EM-208 node[1223532]: [EXT3_BRAIN] web research { queries: [ 'שעות פתיחה של בית מרקחת כללית ברמות דוד בקריית גת', 'מתי פתוחה בית מרקחת כללית ברמות דוד בקריית גת?' ], results: 7, pagesRead: 2, official: 4, sourceChars: 4473 }
+2026-12-03T18:34:31+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq2', model: 'openai/gpt-oss-120b', chars: 188 }
+2026-12-03T18:34:34+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Groq3', model: 'openai/gpt-oss-120b', chars: 549 }
+2026-12-03T18:34:34+00:00 EM-208 node[1223532]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקריית גת?', search: 'שעות פתיחה מרפאת הערב של כללית ברמות דוד קריית גת', yt: '', stuck: true, instruction: false, ms: 3137 }
+2026-12-03T18:34:35+00:00 EM-208 node[1223532]: [MAPS_HOURS] picked { q: 'מרפאת הערב של כללית ברמות דוד קריית גת', top: 'כללית | שדרות העצמאות 38, קרית גת | 0 nohours' }
+2026-12-03T18:34:35+00:00 EM-208 node[1223532]: [MAPS_HOURS] fund units { fund: 'כללית', found: 3, kinds: 'clinic,pharmacy,clinic' }
+2026-12-03T18:34:35+00:00 EM-208 node[1223532]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'unknown', candidates: 0, titles: '' }
+2026-12-03T18:34:42+00:00 EM-208 node[1223532]: [EXT3_BRAIN] web research { queries: [ 'שעות פתיחה מרפאת הערב של כללית ברמות דוד קריית גת', 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקריית גת?', 'site:clalit.co.il מרפאה קריית גת קריית גת שעות פעילות' ], results: 34, pagesRead: 2, official: 3, sourceChars: 3735 }
+2026-12-03T18:34:48+00:00 EM-208 node[1223532]: [BRANCH1_WEB_SYNTH] answered by { provider: 'Gemini', chars: 237 }
+
 exit=0
