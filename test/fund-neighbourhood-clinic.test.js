@@ -49,3 +49,11 @@ test('hours place read from a sentence with no "ב" prefix', async () => {
   assert.equal(r.place, 'רמות דוד');
   assert.match(r.town, /גת/);
 });
+
+test('map hours: "קריית גת" (double yod) matches a listing written "קרית גת"', async () => {
+  const { mapsBusinessHours } = await import('../maps-hours.js');
+  const fetchImpl = async () => ({ ok: true, json: async () => ({ places: [
+    { title: 'מרפאת רמות דוד', address: 'נתיבות שלום 16, קרית גת', openingHours: { Thursday: '8 AM–7 PM', Friday: '8 AM–12 PM' } }] }) });
+  const r = await mapsBusinessHours({ name: 'מרפאה כללית', place: 'רמות דוד', town: 'קריית גת' }, { keys: ['k'], fetchImpl, log: {} });
+  assert.equal(r.found, true);
+});

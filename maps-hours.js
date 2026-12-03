@@ -22,7 +22,7 @@ function cached(key, ms, fn) {
   return value;
 }
 
-const plain = s => String(s || '').toLowerCase().replace(/[״"׳'`\-–־.,()]/g, ' ').replace(/\s+/g, ' ').trim();
+const plain = s => String(s || '').toLowerCase().replace(/[״"׳'`\-–־.,()]/g, ' ').replace(/קריית/gu, 'קרית').replace(/\s+/g, ' ').trim();
 // "+972 2 561 3580" -> "02-561-3580"; "..., בית שמש, 9903024, ישראל" -> "..., בית שמש".
 export const localPhone = p => { const d = String(p || '').replace(/[^\d+]/g, ''); const m = d.match(/^\+?972(\d{1,2})(\d{3})(\d{4})$/); return m ? '0' + m[1] + '-' + m[2] + '-' + m[3] : String(p || ''); };
 export const cleanAddress = a => String(a || '').replace(/,?\s*(?:ישראל|Israel)\s*$/u, '').replace(/,\s*\d{5,7}(?=,|$)/g, '').trim();
