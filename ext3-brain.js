@@ -1547,6 +1547,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     if (bizName && (plan.town || plan.place) && deps.mapsHours) {
       gmaps = await within(6500, deps.mapsHours({ name: bizName, place: plan.place && !sameTown(plan.place, bizName) && !sameTown(plan.place, plan.town || '') ? plan.place : '', town: plan.town || plan.place })).catch(() => null);
       log.info?.('[EXT3_BRAIN] business hours from Google Maps', { found: !!gmaps?.found, state: gmaps?.state?.state || '', candidates: gmaps?.candidates?.length || 0, titles: (gmaps?.candidates || []).join(' ; ').slice(0, 200) });
+      if (gmaps?.found && gmaps.state.state === 'unknown') log.warn?.('[EXT3_BRAIN] map listing hours not understood', { title: gmaps.place?.title, hours: JSON.stringify(gmaps.place?.openingHours || null).slice(0, 400) });
       if (gmaps?.found && gmaps.state.state !== 'unknown' && !/(?:כל ה?שבוע|כל יום|לפי ימים|בכל הימים)/u.test(utterance)) {
         const p = gmaps.place, st = gmaps.state;
         const head = st.state === 'open' ? 'כן, ' + p.title + ' פתוח עכשיו, עד ' + spokenClock(st.until) + '.'

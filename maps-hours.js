@@ -41,7 +41,7 @@ export function parseDayHours(text) {
   if (/24\s*(?:hours|שעות)|open 24|פתוח 24|מסביב לשעון/i.test(t)) return [[0, 1440]];
   const out = [];
   for (const part of t.split(/[,;،]|\s+ו(?=\d)/u)) {
-    const m = part.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|לפנה"?צ|אחה"?צ|בבוקר|בערב)?\s*[–—\-עד]+\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|לפנה"?צ|אחה"?צ|בבוקר|בערב)?/iu);
+    const m = part.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|לפנה"?צ|אחה"?צ|בבוקר|בערב)?\s*(?:[–—\-עד]+|\bto\b)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|לפנה"?צ|אחה"?צ|בבוקר|בערב)?/iu);
     if (!m) continue;
     const pm = x => /pm|אחה|בערב/i.test(x || ''), am = x => /am|לפנה|בבוקר/i.test(x || '');
     let h1 = Number(m[1]), h2 = Number(m[4]);
