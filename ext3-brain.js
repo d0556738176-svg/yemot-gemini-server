@@ -121,7 +121,7 @@ export function fundOfficialQuery(bizName, place, town, text = '') {
   if (!fund || /בית מרקחת|רפואה משלימה/u.test(text)) return '';
   return ['site:' + FUND_DOMAIN[fund], 'מרפאה', place, town, 'שעות פעילות'].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 }
-export const fixHeardTown = u => String(u || '').replace(/(?<![א-ת])(ב?)(?:בקעת|בקיעת|בקעט|בקעית|בקעה)\s+גת(?![א-ת])/gu, (_, p) => p + 'קרית גת');
+export const fixHeardTown = u => String(u || '').replace(/(?<![א-ת])(ב?)(?:בקעת|בקיעת|בקעט|בקעית|בקעה|כה*ד|כאד|קה*ד|קירית|קיריית|כרית|כירית|קריאת|קרית?ה)\s+גת(?![א-ת])/gu, (_, p) => p + 'קרית גת');
 /** Place and town of a hours question when the planner gave none (it timed out): "…ברמות דוד קרית גת פתוחה עכשיו". */
 export function hoursPlaceFromText(text) {
   const t = String(text || '').replace(/[?!.,]/g, ' ').replace(/(?:^|\s)(?:פתוחה|פתוח|סגורה|סגור|עכשיו|כעת|היום|מחר|בבקשה)(?=\s|$)/gu, ' ').replace(/\s+/g, ' ').trim();

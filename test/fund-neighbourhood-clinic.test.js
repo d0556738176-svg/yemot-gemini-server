@@ -33,6 +33,7 @@ test('a fund\'s dental (Smile) listing is not taken for its clinic; the neighbou
 test('speech "בקעת גת" is Kiryat Gat', async () => {
   const { fixHeardTown } = await import('../ext3-brain.js');
   assert.equal(fixHeardTown('מרפאת כללית ברמות דוד בקעת גת'), 'מרפאת כללית ברמות דוד קרית גת');
+  assert.equal(fixHeardTown('מרפאת כללית רמות דוד כההד גת'), 'מרפאת כללית רמות דוד קרית גת');
   assert.equal(fixHeardTown('מרפאה בבקעת גת'), 'מרפאה בקרית גת');
 });
 
