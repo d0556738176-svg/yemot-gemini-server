@@ -82,7 +82,7 @@ export const spokenClock = min => {
   if (min === 0) return 'חצות';
   return spokenTime(String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0')).replace(' בדיוק', '');
 };
-const rangesText = r => r == null ? 'לא ידוע' : !r.length ? 'סגור' : r.map(([a, b]) => b - a >= 1440 ? '24 שעות' : 'מ' + spokenClock(a) + ' עד ' + spokenClock(b)).join(' ו');
+export const rangesText = r => r == null ? 'לא ידוע' : !r.length ? 'סגור' : r.map(([a, b]) => b - a >= 1440 ? '24 שעות' : 'מ' + spokenClock(a) + ' עד ' + spokenClock(b)).join(' ו');
 
 /** Open now? { state: 'open'|'closed'|'unknown', until, opensDay, opensAt, today, tomorrow } */
 export function openStateNow(week, now = new Date()) {
@@ -149,7 +149,9 @@ export async function mapsBusinessHours({ name = '', place = '', town = '' } = {
     const nameOk = bw.every(w => has(plain(p.title), w) || has(hay, w));
     const townOk = !tw.length || tw.every(w => has(hay, w)) || (geo && Number.isFinite(p.lat) && Math.hypot(p.lat - geo.lat, (p.lon - geo.lon) * 0.85) < 0.06);
     const placeHits = pw.filter(w => has(hay, w)).length;
-    return { p, ok: nameOk && townOk, score: placeHits * 2 + (p.openingHours ? 1 : 0) };
+    // A fund's ordinary clinic, not its pharmacy / complementary medicine / dental branch.
+    const fundScore = fund ? (/רפואה משלימה|בית מרקחת|שיניים|אופטיק|תינוק|טיפת חלב|מכון|פיזיו/u.test(p.title) && !/רפואה משלימה|מרקחת|שיניים/u.test(name) ? -3 : /מרפאת|שירותי בריאות|סניף/u.test(p.title) ? 1 : 0) : 0;
+    return { p, ok: nameOk && townOk, score: placeHits * 2 + (p.openingHours ? 1 : 0) + fundScore };
   }).filter(x => x.ok).sort((a, b) => b.score - a.score);
   // He named a mall or street: a listing that does not mention it is another
   // branch (live check: "Super-Pharm in the Zahav mall" got the Gallery branch).

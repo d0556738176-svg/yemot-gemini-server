@@ -584,3 +584,13 @@ test('hours of a named place are an hours question, not "nearest places" (03.12)
   assert.equal(hoursBusinessName({ business: '' }, 'מה שעות הפתיחה של בית מרקחת כללית ברמות דוד'), 'בית מרקחת כללית');
   assert.equal(hoursBusinessName({ business: 'רמי לוי' }, 'x'), 'רמי לוי');
 });
+
+test('03.12: "and on Friday?" is answered with Friday\'s own hours from the listing', async () => {
+  const { deps } = baseDeps(['{"intent":"web","search":"כללית רמות דוד שעות פתיחה","business":"כללית","town":"קרית גת","place":"רמות דוד"}'], {
+    webSearch: async () => [],
+    mapsHours: async () => ({ found: true, place: { title: 'כללית - רמות דוד', address: 'נתיבות שלום 16, קרית גת', phone: '' }, state: { state: 'closed', opensAt: 480, opensDay: 'מחר', tomorrow: 'x' }, week: [[[480, 1140]], [[480, 1140]], [[480, 960]], [[480, 1140]], [[480, 1140]], [[480, 720]], []], text: 'x' })
+  });
+  const r = await ext3Turn({ utterance: 'ומה שעות הפתיחה שלו ביום שישי', now }, deps);
+  assert.match(r.reply, /ביום שישי: פתוח משמונה בבוקר עד/);
+  assert.match(r.reply, /נתיבות שלום/);
+});

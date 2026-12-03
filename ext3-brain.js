@@ -27,7 +27,7 @@
 import { isCapabilityQuestion, SYSTEM_FACTS } from './caller-intent.js';
 import { travelFacts as realTravel } from './travel-tools.js';
 import { isTorahQuestion, torahSources } from './torah-sources.js';
-import { spokenClock } from './maps-hours.js';
+import { spokenClock, rangesText } from './maps-hours.js';
 import { isZmanimQuestion, isNearbyQuestion, nearbyKind, spokenTime, sameTown, zmanimFacts as realZmanim, nearbyFacts as realNearby, spokenDistance, businessHours as realBusinessHours, OPEN_NOW } from './place-tools.js';
 
 const HE_NUMBER_WORDS = { 'אחת': 1, 'אחד': 1, 'שתיים': 2, 'שניים': 2, 'שלוש': 3, 'שלושה': 3 };
@@ -1533,6 +1533,14 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
         // Saturday before midnight with nothing listed for tonight: many shops open
         // about an hour after Shabbat and Google often lists Saturday as closed.
         const motzash = st.state === 'closed' && st.opensDay === 'מחר' && new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short' }).format(deps.nowDate || new Date()) === 'Sat';
+        // 03.12: "and on Friday?" is answered with that day's own hours from the listing.
+        const dayAsked = (utterance + ' ' + plan.standalone).match(/(?:ביום|יום|ב)?\s*(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?![א-ת])/u);
+        if (dayAsked && gmaps.week) {
+          const di = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'].indexOf(dayAsked[1]);
+          const rng = gmaps.week[di];
+          const dn = di === 6 ? 'בשבת' : 'ביום ' + dayAsked[1];
+          return out({ reply: p.title + ', ' + dn + ': ' + (rng == null ? 'אין שעות רשומות בגוגל.' : rng.length ? 'פתוח ' + rangesText(rng).replace(/^מ/, 'מ') + '.' : 'סגור.') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + ' זה לפי השעות שרשומות בגוגל מפות; בחגים הן יכולות להשתנות.' });
+        }
         const reply = head + (motzash ? ' כך רשום בגוגל, אבל במוצאי שבת חלק מהסניפים נפתחים כשעה אחרי צאת השבת ולא תמיד זה מעודכן שם, אז כדאי לוודא בטלפון.' : '') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + (st.tomorrow && st.tomorrow !== 'לא ידוע' ? ' מחר הוא ' + (st.tomorrow === 'סגור' ? 'סגור.' : 'פתוח ' + st.tomorrow + '.') : '') +
           ((!brief || motzash) && p.phone ? ' הטלפון שלהם ' + p.phone + '.' : '') + ' זה לפי השעות שרשומות בגוגל מפות; בחגים הן יכולות להשתנות.';
         return out({ reply });
