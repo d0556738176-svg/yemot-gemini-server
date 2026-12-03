@@ -42,3 +42,10 @@ test('place words are read from a hours question when the planner gave none', as
   assert.deepEqual(hoursPlaceFromText('האם מרפאת כללית ברמות דוד קרית גת פתוחה עכשיו'), { place: 'רמות דוד', town: 'קרית גת' });
   assert.deepEqual(hoursPlaceFromText('מה שעות הפעילות של מכבי בבית שמש'), { place: '', town: 'בית שמש' });
 });
+
+test('hours place read from a sentence with no "ב" prefix', async () => {
+  const { hoursPlaceFromText } = await import('../ext3-brain.js');
+  const r = hoursPlaceFromText('מרפאת כללית רמות דוד קרית גת האם היא פתוחה עכשיו');
+  assert.equal(r.place, 'רמות דוד');
+  assert.match(r.town, /גת/);
+});

@@ -136,6 +136,14 @@ export function hoursPlaceFromText(text) {
     if (one) return { place: rest.split(' ')[0], town: one };
     return { place: '', town: rest };
   }
+  // No "ב" before the place ("מרפאת כללית רמות דוד קרית גת"): a known neighbourhood, or a "קרית X" town, is read as it stands.
+  for (let i = 0; i < w.length; i++) {
+    const two = w.slice(i, i + 2).join(' ');
+    const nb = townOfNeighbourhood(two) ? two : townOfNeighbourhood(w[i]) ? w[i] : '';
+    if (nb) { const town = townOfNeighbourhood(nb); const kt = w.join(' ').match(/קרי?ית?\s+[א-ת]+/u)?.[0]; return { place: nb, town: kt || town }; }
+  }
+  const kt = w.join(' ').match(/קרי?ית?\s+[א-ת]+/u)?.[0];
+  if (kt) return { place: '', town: kt };
   return { place: '', town: '' };
 }
 export const INTENTS = ['library', 'chat', 'web', 'zmanim', 'nearby', 'route', 'song_make', 'video_find', 'video_about', 'video_play', 'media_status', 'cancel', 'read_page', 'recall'];
