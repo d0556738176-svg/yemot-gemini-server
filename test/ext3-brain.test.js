@@ -575,3 +575,12 @@ test('a named business: open now from its Google Maps listing, no web search', a
   assert.match(r.reply, /פתוח עכשיו, עד אחת עשרה בלילה/);
   assert.equal(searched, false);
 });
+
+test('hours of a named place are an hours question, not "nearest places" (03.12)', async () => {
+  const { asksHoursOfNamed, hoursBusinessName } = await import('../ext3-brain.js');
+  assert.equal(asksHoursOfNamed('מה שעות הפתיחה של כללית ברמות דוד'), true);
+  assert.equal(asksHoursOfNamed('איפה יש בית מרקחת פתוח עכשיו ליד הבית'), false);
+  assert.equal(asksHoursOfNamed('מה שעות הפתיחה של בית המרקחת הכי קרוב'), false);
+  assert.equal(hoursBusinessName({ business: '' }, 'מה שעות הפתיחה של בית מרקחת כללית ברמות דוד'), 'בית מרקחת כללית');
+  assert.equal(hoursBusinessName({ business: 'רמי לוי' }, 'x'), 'רמי לוי');
+});

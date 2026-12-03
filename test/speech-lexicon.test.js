@@ -17,3 +17,8 @@ test('correct text and ordinary sentences are left unchanged',()=>{
   for(const t of ['מה המספר של סופר פארם ברעננה','מה החדשות היום בישראל','מה מזג האוויר מחר','סוף השבוע בירושלים','מה זה אנרגיה סולרית','תמשיך לדבר בבקשה'])
     assert.equal(fuzzyCorrectEntities(t),t);
 });
+
+test('everyday words like hours-of-opening are never turned into a name (03.12)', () => {
+  assert.equal(fuzzyCorrectEntities('בית מרקחת כללית ברמות דוד מה שעות פתיחה שלו להיום'), 'בית מרקחת כללית ברמות דוד מה שעות פתיחה שלו להיום');
+  assert.equal(fuzzyCorrectEntities('מה שעות הפתיחה שלו'), 'מה שעות הפתיחה שלו');
+});

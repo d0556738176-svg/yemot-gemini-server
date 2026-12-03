@@ -100,6 +100,20 @@ export function activeLesson(current = []) {
 
 // ---------- planner ----------
 
+// 03.12 (owner: "what are Clalit's hours in Ramot David" got "where is the nearest pharmacy"
+// and "no hours found"): a question about the HOURS of a named place is a hours question
+// (Google Maps listing + web), not a request to list the nearest places.
+export const asksHoursOfNamed = u => /(?:שעות\s*ה?(?:פתיחה|פעילות|עבודה)|מתי\s+(?:נפתח|נסגר|פותח|סוגר|פתוח)|עד מתי\s+פתוח)/u.test(String(u || '')) && !/(?:הכי קרוב|הקרוב ביותר|הקרובה ביותר|הכי קרובה|הקרובים|הקרובות|פתוח עכשיו|פתוחה עכשיו)/u.test(String(u || ''));
+const HOURS_BRAND = /(כללית|מכבי|מאוחדת|לאומית|סופר\s*[-־]?\s*פארם|שופרסל|רמי לוי|ויקטורי|יוחננוף|מגה|איקאה|דואר ישראל|הדואר|בנק (?:הפועלים|לאומי|דיסקונט|מזרחי|פאגי|איגוד|יהב)|הפועלים|דיסקונט|מזרחי טפחות|קניון [א-ת ]{2,20})/u;
+/** The business a hours question is about, when the planner left "business" empty. */
+export function hoursBusinessName(plan, utterance) {
+  if (plan?.business) return plan.business;
+  const text = [utterance, plan?.standalone, plan?.search].join(' ');
+  const brand = text.match(HOURS_BRAND)?.[1];
+  if (!brand) return '';
+  const kind = /בית(?:י)? מרקחת/u.test(text) ? 'בית מרקחת ' : /(?:מרפאה|קופת חולים|סניף)/u.test(text) && /^(?:כללית|מכבי|מאוחדת|לאומית)$/u.test(brand) ? 'מרפאה ' : '';
+  return (kind + brand).trim().slice(0, 60);
+}
 export const INTENTS = ['library', 'chat', 'web', 'zmanim', 'nearby', 'route', 'song_make', 'video_find', 'video_about', 'video_play', 'media_status', 'cancel', 'read_page', 'recall'];
 
 export function plannerPrompt({ context, utterance, now, video, older = null, media = '', prefs = [] }) {
@@ -242,7 +256,7 @@ export function heuristicPlan(utterance, { video = null } = {}) {
   // searched (18.11: both got poor web answers).
   if (isZmanimQuestion(u)) return { ...base, intent: 'zmanim', ...placeFromText(u) };
   if (SONG_MAKE.test(u)) return { ...base, intent: 'song_make' };
-  if (isNearbyQuestion(u)) return { ...base, intent: 'nearby', kind: nearbyKind(u).label, ...placeFromText(u) };
+  if (isNearbyQuestion(u) && !asksHoursOfNamed(u)) return { ...base, intent: 'nearby', kind: nearbyKind(u).label, ...placeFromText(u) };
   // The video named in the request, not the whole sentence, is what gets searched.
   if (PLAY_WORD.test(u) && !/^(?:לא|אל)(?=$|[\s,.!?])/u.test(u)) return { ...base, intent: 'video_play', ytHe: video && POINT_WORD.test(u) ? '' : u.replace(PLAY_WORD_G, ' ').replace(/(?:הלו|נו|כן|בבקשה|אני רוצה|ש?תשמיעי|לי|את|השיר|הסרטון|הפרק|ה?ו?וידי?או|קובץ שמע|ביוטיוב|יוטיוב)/gu, ' ').replace(/\s+/g, ' ').trim() };
   if (video && /(?:השם|איך קוראים|איך נקרא|כמה זמן|אורך|ארוך|הערוץ|באנגלית|בעברית|תתרגם|תתרגמי|על מה הוא|מה יש ב)/u.test(u) && (VIDEO_WORD.test(u) || /(?:אותו|שלו|זה)/u.test(u))) return { ...base, intent: 'video_about' };
@@ -1001,6 +1015,10 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
   // A halachic time or "the nearest X" is computed from the map even when the
   // planner called it a web question; his own place words fill what it left out.
   if (['zmanim', 'nearby'].includes(rules.intent) && ['web', 'chat', 'recall'].includes(plan.intent)) plan = { ...plan, intent: rules.intent };
+  if (plan.intent === 'nearby' && asksHoursOfNamed(utterance + ' ' + plan.standalone) && hoursBusinessName(plan, utterance)) {
+    plan = { ...plan, intent: 'web', business: hoursBusinessName(plan, utterance), search: plan.search || plan.standalone || utterance };
+    log.info?.('[EXT3_BRAIN] hours of a named place: answered as hours, not as nearest places');
+  }
   // 19.11 (owner): a question about what the system can do is answered from
   // the system's real facts; no search, no download, whatever words it holds.
   if (isCapabilityQuestion(utterance)) { plan = { ...plan, intent: 'chat', about: true }; log.info?.('[EXT3_BRAIN] question about the system'); }
@@ -1499,7 +1517,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       !/\b20\d\d\b/.test(q1) && /(?:מי ה?(?:נשיא|ראש|שר|שרה|מנכ|יו"ר|רמטכ|מפכ|נגיד)|מי מכהן|מי עומד בראש|מחיר|שער|כמה עולה)/u.test(utterance + ' ' + plan.standalone) ? q1.replace(/\s*(?:עכשיו|כרגע|היום|החודש)\s*/g, ' ').trim() + ' ' + new Date().getFullYear() : ''].filter(Boolean))].filter(sameWords()).slice(0, 3);
     // Owner, 19.11: a named business's hours come first from the map's own
     // entry, worked out for this minute, then from the web sources.
-    const bizName = hours ? (plan.business || '') : '';
+    const bizName = hours ? hoursBusinessName(plan, utterance) : '';
     // Owner, 28.11 (Rami Levy in the Hasdera mall got no answer): the branch's
     // own Google Maps listing has its hours; "open now / until when / opens at"
     // is worked out from them for this minute, and said without a model or a

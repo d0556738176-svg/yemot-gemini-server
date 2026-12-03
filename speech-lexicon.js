@@ -49,6 +49,9 @@ const ENTRIES=ENTITY_LEXICON.map(name=>({name,words:name.split(' ').length,skel:
 
 const PREFIXES='בלהמושכ';
 const STOP=new Set(['של','את','עם','על','מה','איך','אני','זה','לי','לך','גם','או','אם','כל','לא','כן','יש','אין','הוא','היא']);
+// Everyday words are never part of a name being repaired (03.12, owner: "שעות פתיחה שלו" became
+// "ביטוח ישיר" and then "טיב טעם ישיר", so a hours question was lost).
+const COMMON=new Set(['שעות','שעה','פתיחה','פתיחת','פעילות','סגירה','פתוח','פתוחה','סגור','סגורה','שלו','שלה','שלהם','היום','עכשיו','מחר','כתובת','טלפון','מספר','איפה','מתי','כמה','האם','תחפש','תבדוק','תגיד','אתר','רשמי','הרשמי','באתר','באינטרנט','בבקשה','להיום','מהן','מהם','ומה','יום','ימים']);
 function firstOk(a,b){ return !!a&&!!b&&(a[0]===b[0]||CONFUSE.has(a[0]+b[0])); }
 
 export function fuzzyCorrectEntities(text,{threshold=0.28}={}){
@@ -63,6 +66,7 @@ export function fuzzyCorrectEntities(text,{threshold=0.28}={}){
         if(len<1||i+len>words.length) continue;
         const parts=words.slice(i,i+len);
         if(STOP.has(parts[0])||STOP.has(parts[parts.length-1])) continue;
+        if(parts.some(w=>COMMON.has(w.replace(/[,.?!]/g,'')))) continue;
         const phrase=parts.join(' ');
         if(phrase===e.name){ best={e,len,score:0,prefix:'',exact:true}; break; }
         const variants=[{sk:skeleton(phrase),prefix:''}];
