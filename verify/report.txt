@@ -1,13 +1,15 @@
-main version babe3bb2ae41
-started: 2 questions in extension 3. Read /owner-report/44897bd8da8c8cd05104790c in a few minutes.
-live check, extension 3, 2026-12-03T17:58:33.416Z
-Q1: מתי בית המרקחת כללית ברמות דוד בקרית גת פתוח
-  (3217ms) מרפאת רמות דוד קרית גת סגור עכשיו, הוא נפתח מחר בשמונה בבוקר, הרישום בגוגל נקרא מרפאת רמות דוד קרית גת ולא כתוב בו במפורש של איזו קופה הוא, אז כדאי לוודא בטלפון, הכתובת היא נתיבות שלום 16, קרית גת, מחר הוא פתוח משמונה בבוקר עד שתים עשרה בצהריים, הטלפון שלהם 08 958 3330, זה לפי השעות שרשומות בגוגל מפות, בחגים הן יכולות להשתנות
-Q2: מתי כללית ברמות דוד בקרית גת פתוחה
-  (4262ms, by Groq2 openai/gpt-oss-120b, Groq3 openai/gpt-oss-120b) מרפאת רמות דוד קרית גת סגור עכשיו, הוא נפתח מחר בשמונה בבוקר, הכתובת היא נתיבות שלום 16, קרית גת, מחר הוא פתוח משמונה בבוקר עד שתים עשרה בצהריים, הטלפון שלהם 08 958 3330, זה לפי השעות שרשומות בגוגל מפות, בחגים הן יכולות להשתנות
-live check, extension 3, 2026-12-03T17:58:33.416Z
-Q1: מתי בית המרקחת כללית ברמות דוד בקרית גת פתוח
-  (3217ms) מרפאת רמות דוד קרית גת סגור עכשיו, הוא נפתח מחר בשמונה בבוקר, הרישום בגוגל נקרא מרפאת רמות דוד קרית גת ולא כתוב בו במפורש של איזו קופה הוא, אז כדאי לוודא בטלפון, הכתובת היא נתיבות שלום 16, קרית גת, מחר הוא פתוח משמונה בבוקר עד שתים עשרה בצהריים, הטלפון שלהם 08 958 3330, זה לפי השעות שרשומות בגוגל מפות, בחגים הן יכולות להשתנות
-Q2: מתי כללית ברמות דוד בקרית גת פתוחה
-  (4262ms, by Groq2 openai/gpt-oss-120b, Groq3 openai/gpt-oss-120b) מרפאת רמות דוד קרית גת סגור עכשיו, הוא נפתח מחר בשמונה בבוקר, הכתובת היא נתיבות שלום 16, קרית גת, מחר הוא פתוח משמונה בבוקר עד שתים עשרה בצהריים, הטלפון שלהם 08 958 3330, זה לפי השעות שרשומות בגוגל מפות, בחגים הן יכולות להשתנות
+
+== 94350 403 859 
+>
+RAWHOURS >
+
+== 94354 403 859 
+>
+
+== 94351 403 859 
+>
+
+NEARME 200 3174
+/assets/index-Cu5wg8xL.js
+https://nearme.clalit.co.il/assets/index-Cu5wg8xL.js https://fonts.googleapis.com/css?family=Roboto | https://fonts.googleapis.com/css?family=Google+Sans+Text | https://maps.googleapis.com/maps/api/js? | https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Google+Sans | https://maps.googleapis.com/maps/api/js | https://bookmark.hatenaapis.com/count/entry | https://api.pinterest.com/v1/urls/count.json | https://www.reddit.com/api/info.json?limit=1&url=${e} | https://api.tumblr.com/v2/share/stats
 exit=0
