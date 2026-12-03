@@ -114,6 +114,13 @@ export function hoursBusinessName(plan, utterance) {
   const kind = /בית(?:י)? מרקחת/u.test(text) ? 'בית מרקחת ' : /(?:מרפאה|קופת חולים|סניף)/u.test(text) && /^(?:כללית|מכבי|מאוחדת|לאומית)$/u.test(brand) ? 'מרפאה ' : '';
   return (kind + brand).trim().slice(0, 60);
 }
+const FUND_DOMAIN = { כללית: 'clalit.co.il', מכבי: 'maccabi4u.co.il', מאוחדת: 'meuhedet.co.il', לאומית: 'leumit.co.il' };
+/** A web query limited to a health fund's official site for its clinic in a town; '' for any other business. */
+export function fundOfficialQuery(bizName, place, town, text = '') {
+  const fund = Object.keys(FUND_DOMAIN).find(f => new RegExp('(?:^|\\s)[בהל]?' + f + '(?![א-ת])', 'u').test(String(bizName)));
+  if (!fund || /בית מרקחת|רפואה משלימה/u.test(text)) return '';
+  return ['site:' + FUND_DOMAIN[fund], 'מרפאה', place, town, 'שעות פעילות'].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+}
 export const INTENTS = ['library', 'chat', 'web', 'zmanim', 'nearby', 'route', 'song_make', 'video_find', 'video_about', 'video_play', 'media_status', 'cancel', 'read_page', 'recall'];
 
 export function plannerPrompt({ context, utterance, now, video, older = null, media = '', prefs = [] }) {
@@ -1518,6 +1525,10 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     // Owner, 19.11: a named business's hours come first from the map's own
     // entry, worked out for this minute, then from the web sources.
     const bizName = hours ? hoursBusinessName(plan, utterance) : '';
+    // 03.12 (owner): besides Google Maps, a health fund's own site is searched and read
+    // (its clinic pages list hours), so a missing map listing never ends in "not found".
+    const fundSite = bizName ? fundOfficialQuery(bizName, plan.place, plan.town, utterance + ' ' + plan.standalone) : '';
+    if (fundSite && !queries.includes(fundSite)) queries.push(fundSite);
     // Owner, 28.11 (Rami Levy in the Hasdera mall got no answer): the branch's
     // own Google Maps listing has its hours; "open now / until when / opens at"
     // is worked out from them for this minute, and said without a model or a
@@ -1589,6 +1600,8 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     let pages = [];
     if (deps.readPages) {
       const urls = results.filter(r => sourceRank(r.url) < 3 && r.url !== 'https://maps.google.com/').slice(0, multi ? 4 : 3).map(r => r.url);
+      // The business's own site named in its Google listing is read too (03.12).
+      { const w = String(gmaps?.place?.website || ''); if (/^https?:\/\//.test(w) && !urls.includes(w) && urls.length < 4) urls.push(w); }
       // Pages that answer within ~4 s are read; the rest stay as search snippets.
       pages = await Promise.race([deps.readPages(urls, { timeoutMs: 4000 }).catch(() => []), new Promise(r => setTimeout(() => r([]), 4200).unref?.())]);
     }
