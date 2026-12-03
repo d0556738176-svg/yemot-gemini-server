@@ -144,18 +144,21 @@ export async function mapsBusinessHours({ name = '', place = '', town = '' } = {
     for (const aq of alt) for (const p of await serperMaps(aq, { keys, fetchImpl, ll, log }).catch(() => [])) if (!seenP.has(p.title + '|' + p.address)) { seenP.add(p.title + '|' + p.address); places.push(p); }
   }
   const tw = wordsOf(town), pw = wordsOf(place);
+  const wantPharm = /מרקחת|פארם|pharm/iu.test(name);
   const scored = places.map(p => {
     const hay = plain(p.title + ' ' + p.address);
     const nameOk = bw.every(w => has(plain(p.title), w) || has(hay, w));
     const townOk = !tw.length || tw.every(w => has(hay, w)) || (geo && Number.isFinite(p.lat) && Math.hypot(p.lat - geo.lat, (p.lon - geo.lon) * 0.85) < 0.06);
     const placeHits = pw.filter(w => has(hay, w)).length;
     // A fund's ordinary clinic, not its pharmacy / complementary medicine / dental branch.
+    // He asked for the fund's PHARMACY (03.12 live: it answered the complementary-medicine clinic): only a pharmacy listing fits.
+    if (fund && wantPharm && !/מרקחת|פארם|pharm/iu.test(p.title + ' ' + p.type)) return { p, ok: false, score: 0 };
     const fundScore = fund ? (/רפואה משלימה|בית מרקחת|שיניים|אופטיק|תינוק|טיפת חלב|מכון|פיזיו/u.test(p.title) && !/רפואה משלימה|מרקחת|שיניים/u.test(name) ? -3 : /מרפאת|שירותי בריאות|סניף/u.test(p.title) ? 1 : 0) : 0;
     return { p, ok: nameOk && townOk, score: placeHits * 2 + (p.openingHours ? 1 : 0) + fundScore };
   }).filter(x => x.ok).sort((a, b) => b.score - a.score);
   // Clalit's clinic in a neighbourhood is titled just "מרפאת רמות דוד" (03.12): when no listing
   // names the fund, a clinic whose title carries the neighbourhood he named is taken, and said as unconfirmed.
-  if (fund && !scored.length && pw.length) {
+  if (fund && !wantPharm && !scored.length && pw.length) {
     const alt = places.filter(p => /^מרפאת/u.test(p.title.trim()) && pw.every(w => has(plain(p.title), w)) && ![...FUNDS].some(o => o !== fund && plain(p.title + ' ' + p.address).includes(o)) && !/רפואה משלימה|מרקחת|שיניים/u.test(p.title) && (!tw.length || tw.every(w => has(plain(p.title + ' ' + p.address), w)) || (geo && Number.isFinite(p.lat) && Math.hypot(p.lat - geo.lat, (p.lon - geo.lon) * 0.85) < 0.06)));
     if (alt.length) scored.push({ p: { ...alt.sort((a, b) => (b.openingHours ? 1 : 0) - (a.openingHours ? 1 : 0))[0], fundUnconfirmed: true }, ok: true, score: 2 });
   }

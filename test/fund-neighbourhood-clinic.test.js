@@ -11,3 +11,13 @@ test('another fund named in the listing is never taken', async () => {
   const r = await mapsBusinessHours({ name: 'מרפאה כללית', place: 'נווה זית', town: 'אשדוד' }, { keys: ['k2'], fetchImpl: mk([{ title: 'מרפאת נווה זית מאוחדת', address: 'אשדוד', openingHours: hrs }]), log: {} });
   assert.equal(r.found, false);
 });
+
+test('a health fund PHARMACY is not answered with the fund\'s complementary-medicine clinic', async () => {
+  const comp = { title: 'שירותי בריאות כללית - רפואה משלימה קרית גת', address: 'שדרות מלכי ישראל 178, קרית גת', openingHours: hrs };
+  const none = await mapsBusinessHours({ name: 'בית מרקחת כללית', place: 'רמות דוד', town: 'קרית גת' }, { keys: ['k3'], fetchImpl: mk([comp]), log: {} });
+  assert.equal(none.found, false);
+  const ph = { title: 'בית מרקחת כללית רמות דוד', address: 'נתיבות שלום 16, קרית גת', type: 'בית מרקחת', openingHours: hrs };
+  const ok = await mapsBusinessHours({ name: 'בית מרקחת כללית ברמות', place: 'רמות דוד', town: 'קרית גת ' }, { keys: ['k4'], fetchImpl: mk([comp, ph]), log: {} });
+  assert.equal(ok.found, true);
+  assert.match(ok.place.title, /בית מרקחת/);
+});
