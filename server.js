@@ -5632,6 +5632,44 @@ app.get('/api/ext3/media', rateLimit(240, 60 * 1000, 'ext3-media'), async (req, 
   }
 });
 
+// Owner, 3.12 (extension 11, key 8 on a file that came from a channel's own
+// site): its details, and "8 again" saves the video in the video folder like a
+// YouTube video in extension 2 - best picture the site gives, Hebrew
+// subtitles on request, cover picture and full details - through the same job.
+function siteFileDetails(item) {
+  const lines = ['שם הקובץ: ' + String(item.title || '').slice(0, 160)];
+  if (item.channel) lines.push('מהאתר של ' + item.channel);
+  const t = Date.parse(item.published || '');
+  if (Number.isFinite(t)) lines.push('פורסם ' + new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(t)));
+  if (Number(item.minutes) > 0) lines.push('אורך: ' + item.minutes + ' דקות');
+  return lines;
+}
+async function startSiteVideoJob(item) {
+  const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+  let best = { urls: [] };
+  if (/^https:\/\//.test(String(item.page || ''))) {
+    try {
+      const r = await fetch(item.page, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
+      if (r.ok) best = (await import('./news-site-source.js')).bestVideoFromPage(await r.text());
+    } catch (e) { console.warn('[VIDEO88] site page not read; using the saved link', { page: item.page, message: String(e?.message || e).slice(0, 120) }); }
+  }
+  const urls = [...new Set([...(best.urls || []), item.url].filter(u => /^https:\/\//.test(String(u || ''))))];
+  if (!urls.length) throw new Error('no video link');
+  const host = (() => { try { return new URL(item.page || urls[0]).hostname.replace(/^www\./, ''); } catch { return ''; } })();
+  const pub = best.published || item.published || '';
+  const W = await import('./web-items.js');
+  const id = W.registerWebItem({
+    url: urls[0], alternateUrls: urls.slice(1), ...(item.page ? { page: item.page } : {}),
+    title: best.title || item.title, site: host, uploader: item.channel || null,
+    description: best.description || null, thumbnail: best.thumbnail || null,
+    durationSec: best.durationSec || (Number(item.minutes) > 0 ? item.minutes * 60 : null),
+    uploadDate: pub ? pub.slice(0, 10).replace(/-/g, '') : null, hasVideo: true, hasAudio: true,
+  });
+  if (!id) throw new Error('site item not registered');
+  console.info('[VIDEO88] site video', { id, page: item.page || null, choices: urls.length, subtitles: !!item.subtitles });
+  return startYouTubeVideoJob({ videoId: id, title: item.title, channelTitle: item.channel || '', subtitles: !!item.subtitles, redoConsent: true });
+}
+
 // Owner, 2.12: a video downloaded by the paid engine, handed to the owner as a file.
 mountOwnerVideo(app, rateLimit, {
   startJob: v => startYouTubeVideoJob(v),
@@ -5665,6 +5703,9 @@ app.get('/yemot-media', async (req, res) => {
       videoGate: v => videoStartGate(v),
       startVideo: v => startYouTubeVideoJob(v),
       language: async (vid, title) => (await import('./youtube-video-facts.js')).videoLanguage(await fetchVideoFacts(vid, process.env).catch(() => null), title),
+      // Owner, 3.12: files from a channel's own site - details, and the video saved like extension 2.
+      siteDetails: item => siteFileDetails(item),
+      startSiteVideo: item => startSiteVideoJob(item),
     });
     console.info('[MEDIA KEYS]', { key: req.query?.PressKey, what: req.query?.what, answer: req.query?.dub_ok ?? req.query?.del_ok, reply: out.slice(0, 140) });
     // 28.11: the last key presses (which file, what was answered) for /news-status.

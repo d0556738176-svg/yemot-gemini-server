@@ -20,6 +20,18 @@ export function findVideo(html) {
   // The best-looking one: a 480p/720p rendition is plenty for a phone.
   return mp4.find(u => /480|720/.test(u)) || mp4[0] || urls[0] || null;
 }
+// Owner, 3.12: the video SAVED from a site file (key 8 in extension 11) in the
+// best picture the article gives: every mp4 by its size (1080 > 720 > 480 ...),
+// then the HLS list (the downloader takes its best), plus the page's details.
+export function bestVideoFromPage(html) {
+  const text = decode(html);
+  const urls = [...new Set([...text.matchAll(/https:\/\/[^"'\s<>\\)]+?\.(?:mp4|m3u8)(?:\?[^"'\s<>\\)]*)?/gi)].map(m => m[0]))];
+  const res = u => Math.max(0, ...[...u.matchAll(/(\d{3,4})p?(?=[^\d]|$)/g)].map(m => Number(m[1])).filter(n => [240, 360, 480, 540, 576, 720, 1080, 1440, 2160].includes(n)));
+  const mp4 = urls.filter(u => /\.mp4(\?|$)/i.test(u)).sort((a, b) => res(b) - res(a));
+  const hls = urls.filter(u => /\.m3u8(\?|$)/i.test(u));
+  const og = p => ((String(html || '').match(new RegExp('<meta[^>]+property="og:' + p + '"[^>]+content="([^"]+)"')) || [])[1] || '').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+  return { urls: [...mp4, ...hls], description: og('description'), thumbnail: og('image'), ...pageMeta(html) };
+}
 export const siteItemId = (key, link) => 'site:' + key + ':' + new URL(link).pathname.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90);
 // One round of a channel's site. Returns {ok, items:[{id,title,published,url,channel}]}; throws if the list cannot be read.
 // 2.12 (owner): a site whose videos are listed on a page (Kikar HaShabbat's
@@ -53,7 +65,7 @@ export async function readSite(ch, st, deps, now, { maxPages = 12, limit = 25 } 
     if (!page.ok) continue;
     const url = findVideo(await page.text());
     if (!url) { st.seen[id] = 'no-video'; continue; }
-    items.push({ id, title: p.title, published: p.published, url, channel: ch.title });
+    items.push({ id, title: p.title, published: p.published, url, channel: ch.title, page: p.link });
   }
   return { ok: true, posts: posts.length, items };
 }
@@ -75,7 +87,7 @@ async function readListSite(ch, st, deps, { maxPages, UA }) {
     const url = findVideo(html), meta = pageMeta(html);
     if (!url) { st.seen[id] = 'no-video'; continue; }
     if (!meta.published) continue;
-    items.push({ id, title: meta.title || ch.title, published: meta.published, url, channel: ch.title, durationSec: meta.durationSec });
+    items.push({ id, title: meta.title || ch.title, published: meta.published, url, channel: ch.title, durationSec: meta.durationSec, page: link });
   }
   items.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
   return { ok: true, posts: links.length, items };

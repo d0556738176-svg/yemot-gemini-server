@@ -393,7 +393,7 @@ function consider(st, t, topic, ch, it, now, firstRun, rank) {
   if (firstRun && perChannel != null && rank >= perChannel) { st.seen[it.id] = 'before-start'; return; }
   const maxAgeDays = ch.maxAgeDays || topic.maxAgeDays || 7;
   if (age > maxAgeDays * 86400e3) { st.seen[it.id] = 'old'; return; }
-  st.queue[it.id] = { topic: t, ch: ch.key, chTitle: ch.title, ...(ch.dub ? { dub: true } : {}), ...(ch.lobby ? { lobby: true, maxAgeDays } : {}), ytChannel: it.channel || null, title: it.title, published: it.published, short: !!it.short, src: it.text ? 'tts' : it.url ? 'url' : 'yt', url: it.url || null, ...(it.durationSec ? { durationSec: it.durationSec } : {}), ...(it.text ? { text: it.text } : {}), tries: 0, nextAt: 0, added: new Date(now).toISOString() };
+  st.queue[it.id] = { topic: t, ch: ch.key, chTitle: ch.title, ...(ch.dub ? { dub: true } : {}), ...(ch.lobby ? { lobby: true, maxAgeDays } : {}), ytChannel: it.channel || null, title: it.title, published: it.published, short: !!it.short, src: it.text ? 'tts' : it.url ? 'url' : 'yt', url: it.url || null, ...(it.page ? { page: it.page } : {}), ...(it.durationSec ? { durationSec: it.durationSec } : {}), ...(it.text ? { text: it.text } : {}), tries: 0, nextAt: 0, added: new Date(now).toISOString() };
   note({ queued: it.id, topic: t, ch: ch.key, title: String(it.title || '').slice(0, 80) });
 }
 // 27.11: 11/1 became two parts; the files that were in 11/1 move to 11/1/1
@@ -590,7 +590,7 @@ export async function pollOnce(deps, now = Date.now()) {
             if (!r.ok) continue;
             const post = parsePostPage(await r.text());
             if (!post.video) { st.seen[id] = 'no-video'; continue; }
-            consider(st, t, topic, ch, { id, title: post.title || ch.title, published: post.published, url: post.video, channel: ch.title }, now, chFirst, rank++);
+            consider(st, t, topic, ch, { id, title: post.title || ch.title, published: post.published, url: post.video, channel: ch.title, page: ch.base + '/post/' + p }, now, chFirst, rank++);
           }
           row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = posts.length ? 'post ' + posts[0] : null;
           continue;
@@ -675,8 +675,11 @@ export async function lookupNews(dir, file, io) {
   if (!where) return null;
   const idx = await readIndexForLookup(io, where.t);
   for (const [id, e] of Object.entries(idx.items || {})) if (e.dir === dir && e.file === String(file)) {
-    return e.src === 'url' ? { videoId: null, url: e.url || null, title: e.title || '', dub: false, channel: e.ytChannel || e.chTitle || '' }
-      : { videoId: id, title: e.title || '', dub: false, channel: e.ytChannel || e.chTitle || '' };
+    const base = { title: e.title || '', dub: false, channel: e.ytChannel || e.chTitle || '', published: e.published || null, minutes: e.minutes || null };
+    if (e.src === 'url') return { ...base, videoId: null, url: e.url || null, page: e.page || null, site: true };
+    // A headline read aloud (Channel 12's site updates): no video behind it.
+    if (e.src === 'tts' || !/^[A-Za-z0-9_-]{11}$/.test(id)) return { ...base, videoId: null, text: true };
+    return { ...base, videoId: id };
   }
   return null;
 }
@@ -793,7 +796,7 @@ export function publishNews(videoId, wav, meta, io) {
     if (last) throw last;
     const fresh = await readIndex(io, t);
     fresh.next = Math.max(fresh.next || 0, n + 1);
-    fresh.items = { ...(fresh.items || {}), [videoId]: { dir, file, title: String(meta.title || '').slice(0, 160), ch: meta.ch, chTitle: meta.chTitle, ytChannel: meta.ytChannel || null, published: meta.published, at: new Date().toISOString(), minutes: meta.minutes, ...(meta.url ? { src: 'url', url: meta.url } : {}) } };
+    fresh.items = { ...(fresh.items || {}), [videoId]: { dir, file, title: String(meta.title || '').slice(0, 160), ch: meta.ch, chTitle: meta.chTitle, ytChannel: meta.ytChannel || null, published: meta.published, at: new Date().toISOString(), minutes: meta.minutes, ...(meta.url ? { src: 'url', url: meta.url } : {}), ...(meta.page ? { page: meta.page } : {}), ...(meta.text ? { src: 'tts' } : {}) } };
     await io.writeJson(indexOf(t), fresh); rememberIndex(t, fresh);
     return fresh.items[videoId];
   });
@@ -998,7 +1001,7 @@ async function runOne(videoId, q, lane, deps) {
     const wav = path.join(tmp, 'phone.wav');
     const m = await within(deps.master(sound, wav, title, TOPICS[t].kind));
     await fs.rm(src, { force: true }).catch(() => {});
-    const entry = await deps.publish(videoId, wav, { topic: t, title, ch: q.ch, chTitle: q.chTitle, ytChannel: q.ytChannel, published: q.published, url: fromSite ? q.url : null, minutes: Math.round((m?.durationSec || pr.durationSec || 0) / 60) });
+    const entry = await deps.publish(videoId, wav, { topic: t, title, ch: q.ch, chTitle: q.chTitle, ytChannel: q.ytChannel, published: q.published, url: fromSite ? q.url : null, page: fromSite ? q.page || null : null, text: !!fromText, minutes: Math.round((m?.durationSec || pr.durationSec || 0) / 60) });
     update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'done'; if (q.lobby) { st.perDay ||= {}; const k = new Date().toISOString().slice(0, 10) + ':' + t; st.perDay[k] = (st.perDay[k] || 0) + 1; for (const d of Object.keys(st.perDay)) if (d < new Date(Date.now() - 3 * 86400e3).toISOString().slice(0, 10)) delete st.perDay[d]; } });
     note({ done: videoId, topic: t, ch: q.ch, file: entry?.file, title: q.title?.slice(0, 80), seconds: Math.round((Date.now() - t0) / 1000), lateMin: Math.round((Date.now() - (Date.parse(q.published) || Date.now())) / 60000) });
     log.info?.('[NEWS11] published', { videoId, topic: t, ch: q.ch, file: entry?.file });

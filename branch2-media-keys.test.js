@@ -49,3 +49,30 @@ test('sentences are grouped by pauses and sentence ends', () => {
   const g = groupSentences([{ start: 0, end: 1, text: 'Hello' }, { start: 1.1, end: 2.5, text: 'world.' }, { start: 2.6, end: 3, text: 'Next' }, { start: 5, end: 6, text: 'after pause' }]);
   assert.deepEqual(g.map(x => x.text), ['Hello world.', 'Next', 'after pause']);
 });
+
+// Owner, 3.12: a file from a channel's own site, like a YouTube one: 8 = details, 8 again = 1/2, saved as video.
+test('site file: details, then 8 and 1 saves the video from the site with subtitles', async () => {
+  const started = [];
+  const site = { videoId: null, url: 'https://cdn.example/v_480.mp4', page: 'https://www.kikar.co.il/videos/x', site: true, title: 'ראש הישיבה מפתיע', channel: 'כיכר השבת', minutes: 3 };
+  const d = { lookup: async () => site, canVideo: () => true, siteDetails: async it => ['שם הקובץ: ' + it.title, 'מהאתר של ' + it.channel], startSiteVideo: async v => { started.push(v); return { status: 'running' }; }, details: async () => [], dubStatus: async () => null };
+  const w = { what: 'ivr2:/11/1/1/981.wav', PlayStop: '5000' };
+  const r8 = await handleMediaKey({ ...w, PressKey: '8' }, d, {});
+  assert.match(r8, /שם הקובץ: ראש הישיבה מפתיע/);
+  assert.match(r8, /להורדת הקובץ כסרטון לתיקיית וידאו הקש 8/);
+  const q = await handleMediaKey({ ...w, PressKey: '8', skip8: '8' }, d, {});
+  assert.match(q, /=vid_sub,/);
+  const r1 = await handleMediaKey({ ...w, PressKey: '8', skip8: '8', vid_sub: '1' }, d, {});
+  assert.equal(started[0].subtitles, true);
+  assert.equal(started[0].page, site.page);
+  assert.match(r1, /הורדת הסרטון מהאתר התחילה עם כתובית בעברית/);
+  assert.match(r1, /go_to_folder_and_play=\/11\/1\/1,981,5000$/);
+  await handleMediaKey({ ...w, PressKey: '8', skip8: '8', vid_sub: '2' }, d, {});
+  assert.equal(started[1].subtitles, false);
+});
+
+test('a headline read aloud says it has no video behind it', async () => {
+  const d = { lookup: async () => ({ videoId: null, text: true, title: 'מפקד חיל הים', channel: 'חדשות 12' }), canVideo: () => true, startSiteVideo: async () => ({}), details: async () => [] };
+  const r = await handleMediaKey({ what: 'ivr2:/11/4/051.wav', PlayStop: '1', PressKey: '8' }, d, {});
+  assert.match(r, /עדכון כתוב שהוקרא בקול/);
+  assert.doesNotMatch(r, /vid_sub/);
+});

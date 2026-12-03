@@ -50,9 +50,19 @@ export async function handleMediaKey(q, deps, log = console) {
   // video from YouTube to the video folder, asking first with or without
   // Hebrew subtitles. The second 8 is the key that cuts the details short.
   const videoOk = p && item?.videoId && deps.canVideo?.(p.dir) && deps.startVideo;
+  // Owner, 3.12: a file from a channel's own site (Kikar HaShabbat, Yedid
+  // Nefesh ...) is saved as a video the same way, from the site itself.
+  const siteOk = p && !item?.videoId && item?.url && deps.canVideo?.(p.dir) && deps.startSiteVideo;
   // The subtitles answer: 1 = with, 2 = without. The free download first;
   // a second download (redo) or the paid engine only after another 1.
   if (q.vid_sub !== undefined && q.vid_sub !== '' && q.vid_ok === undefined) {
+    if (['1', '2'].includes(String(q.vid_sub)) && siteOk) {
+      const st = await deps.startSiteVideo({ ...item, subtitles: String(q.vid_sub) === '1' }).catch(e => { log.warn?.('[VIDEO88] site video not started', { what, message: String(e?.message || e).slice(0, 120) }); return null; });
+      if (!st) return say('לא הצלחתי להתחיל את הורדת הסרטון מהאתר. ממשיכים בהשמעה') + '&' + back;
+      log.info?.('[VIDEO88] site video requested', { what, page: item.page || null, subtitles: String(q.vid_sub) === '1', status: st.status || null });
+      if (st.status === 'ready') return say('הסרטון הזה כבר שמור בתיקיית וידאו', 'ממשיכים בהשמעה') + '&' + back;
+      return say('הורדת הסרטון מהאתר התחילה' + (String(q.vid_sub) === '1' ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית וידאו באיכות הטובה ביותר שהאתר נותן, עם כל הפרטים והתמונה', 'אין צורך להמתין', 'ממשיכים בהשמעה') + '&' + back;
+    }
     if (!['1', '2'].includes(String(q.vid_sub)) || !videoOk) return say('בוטל. ממשיכים בהשמעה') + '&' + back;
     const v = { videoId: item.videoId, title: item.title, channelTitle: item.channel || '', subtitles: String(q.vid_sub) === '1' };
     const gate = deps.videoGate ? await deps.videoGate(v).catch(() => null) : null;
@@ -66,7 +76,7 @@ export async function handleMediaKey(q, deps, log = console) {
   }
   if (q.skip8 !== undefined) {
     if (String(q.skip8) === '8' && p && deps.canVideo?.(p.dir)) {
-      if (!item?.videoId) return say('הקובץ הזה לא מיוטיוב, ולכן אי אפשר להוריד אותו כסרטון') + '&' + back;
+      if (!item?.videoId && !(item?.url && deps.startSiteVideo)) return say(item?.text ? 'הקובץ הזה הוא עדכון כתוב שהוקרא בקול, ואין מאחוריו סרטון' : 'לקובץ הזה אין סרטון שאפשר להוריד') + '&' + back;
       const question = ['להורדת הקובץ כסרטון לתיקיית וידאו', 'עם כתובית בעברית הקש 1', 'בלי כתובית הקש 2'].map(t => 't-' + clean(t)).join('.');
       // one key, 1 or 2, 10 seconds; no answer = cancel (0).
       return 'read=' + question + '=vid_sub,no,1,1,10,No,yes,no,,1.2,1,Ok,0,';
@@ -103,7 +113,11 @@ export async function handleMediaKey(q, deps, log = console) {
   if (key === '8') {
     // 25.11: a file from a channel site (not YouTube) has its title and channel.
     // 28.11: a file saved before its details were kept says so (and how to remove it).
-    if (!item?.videoId) return say(...(item?.title ? ['זה ' + item.title + (item.channel ? ', מהערוץ ' + item.channel : '')] : p && deps.canDelete?.(p.dir) ? ['הקובץ הזה נשמר לפני שהמערכת התחילה לשמור את הפרטים של הקבצים, ולכן אין לי פרטים עליו', 'למחיקת הקובץ הקש 2'] : ['אין לי פרטים על הקובץ הזה'])) + '&' + back;
+    if (!item?.videoId && item?.url && deps.canVideo?.(p.dir) && deps.startSiteVideo) {
+      const lines = deps.siteDetails ? await deps.siteDetails(item).catch(() => null) : null;
+      return skippable([...(lines?.length ? lines : ['שם הקובץ: ' + item.title, item.channel ? 'מהאתר של ' + item.channel : '']), 'להורדת הקובץ כסרטון לתיקיית וידאו הקש 8']);
+    }
+    if (!item?.videoId) return say(...(item?.title ? ['זה ' + item.title + (item.channel ? ', מהערוץ ' + item.channel : '') + (item.text ? '. זה עדכון כתוב שהוקרא בקול, ואין מאחוריו סרטון' : '')] : p && deps.canDelete?.(p.dir) ? ['הקובץ הזה נשמר לפני שהמערכת התחילה לשמור את הפרטים של הקבצים, ולכן אין לי פרטים עליו', 'למחיקת הקובץ הקש 2'] : ['אין לי פרטים על הקובץ הזה'])) + '&' + back;
     const lines = await deps.details(item.videoId, item.title, item.dub, { channel: item.channel || '' }).catch(() => null);
     const more = deps.canVideo?.(p.dir) ? ['להורדת הקובץ כסרטון לתיקיית וידאו הקש 8'] : [];
     return skippable([...(lines?.length ? lines : ['אין לי פרטים נוספים על הקובץ הזה']), ...more]);

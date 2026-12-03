@@ -32,3 +32,13 @@ test('2.12: a list page (Kikar /videos): links, date, title, length; same story 
   assert.equal(m.published, '2026-12-02T11:19:52.000Z'); assert.equal(m.title, 'סער מזהיר: "זהירות"'); assert.equal(m.durationSec, 3723);
   assert.equal(titleKey('סער מזהיר: "זהירות" | כיכר'), titleKey('סער מזהיר - זהירות כיכר'));
 });
+
+import { bestVideoFromPage } from './news-site-source.js';
+test('saved site video takes the biggest picture first, then the HLS list, with the page details', () => {
+  const html = '<meta property="og:title" content="כותרת"><meta property="og:image" content="https://x/i.jpg"><meta property="og:description" content="תיאור">"https://cdn.x/v_480p.mp4" "https://cdn.x/v_1080p.mp4" "https://cdn.x/v_720p.mp4" "https://cdn.x/master.m3u8"';
+  const b = bestVideoFromPage(html);
+  assert.deepEqual(b.urls, ['https://cdn.x/v_1080p.mp4', 'https://cdn.x/v_720p.mp4', 'https://cdn.x/v_480p.mp4', 'https://cdn.x/master.m3u8']);
+  assert.equal(b.thumbnail, 'https://x/i.jpg');
+  assert.equal(b.description, 'תיאור');
+  assert.equal(b.title, 'כותרת');
+});
