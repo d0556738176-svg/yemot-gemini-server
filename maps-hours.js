@@ -153,6 +153,12 @@ export async function mapsBusinessHours({ name = '', place = '', town = '' } = {
     const fundScore = fund ? (/רפואה משלימה|בית מרקחת|שיניים|אופטיק|תינוק|טיפת חלב|מכון|פיזיו/u.test(p.title) && !/רפואה משלימה|מרקחת|שיניים/u.test(name) ? -3 : /מרפאת|שירותי בריאות|סניף/u.test(p.title) ? 1 : 0) : 0;
     return { p, ok: nameOk && townOk, score: placeHits * 2 + (p.openingHours ? 1 : 0) + fundScore };
   }).filter(x => x.ok).sort((a, b) => b.score - a.score);
+  // Clalit's clinic in a neighbourhood is titled just "מרפאת רמות דוד" (03.12): when no listing
+  // names the fund, a clinic whose title carries the neighbourhood he named is taken, and said as unconfirmed.
+  if (fund && !scored.length && pw.length) {
+    const alt = places.filter(p => /^מרפאת/u.test(p.title.trim()) && pw.every(w => has(plain(p.title), w)) && ![...FUNDS].some(o => o !== fund && plain(p.title + ' ' + p.address).includes(o)) && !/רפואה משלימה|מרקחת|שיניים/u.test(p.title) && (!tw.length || tw.every(w => has(plain(p.title + ' ' + p.address), w)) || (geo && Number.isFinite(p.lat) && Math.hypot(p.lat - geo.lat, (p.lon - geo.lon) * 0.85) < 0.06)));
+    if (alt.length) scored.push({ p: { ...alt.sort((a, b) => (b.openingHours ? 1 : 0) - (a.openingHours ? 1 : 0))[0], fundUnconfirmed: true }, ok: true, score: 2 });
+  }
   // He named a mall or street: a listing that does not mention it is another
   // branch (live check: "Super-Pharm in the Zahav mall" got the Gallery branch).
   // One branch only in that town: that is the one he means.

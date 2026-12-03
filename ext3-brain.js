@@ -28,7 +28,7 @@ import { isCapabilityQuestion, SYSTEM_FACTS } from './caller-intent.js';
 import { travelFacts as realTravel } from './travel-tools.js';
 import { isTorahQuestion, torahSources } from './torah-sources.js';
 import { spokenClock, rangesText } from './maps-hours.js';
-import { isZmanimQuestion, isNearbyQuestion, nearbyKind, spokenTime, sameTown, zmanimFacts as realZmanim, nearbyFacts as realNearby, spokenDistance, businessHours as realBusinessHours, OPEN_NOW } from './place-tools.js';
+import { isZmanimQuestion, isNearbyQuestion, nearbyKind, spokenTime, sameTown, zmanimFacts as realZmanim, nearbyFacts as realNearby, spokenDistance, businessHours as realBusinessHours, OPEN_NOW, townOfNeighbourhood } from './place-tools.js';
 
 const HE_NUMBER_WORDS = { 'אחת': 1, 'אחד': 1, 'שתיים': 2, 'שניים': 2, 'שלוש': 3, 'שלושה': 3 };
 
@@ -1527,7 +1527,8 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     const bizName = hours ? hoursBusinessName(plan, utterance) : '';
     // 03.12 (owner): besides Google Maps, a health fund's own site is searched and read
     // (its clinic pages list hours), so a missing map listing never ends in "not found".
-    const fundSite = bizName ? fundOfficialQuery(bizName, plan.place, plan.town, utterance + ' ' + plan.standalone) : '';
+    const nbTown = townOfNeighbourhood(plan.place) || townOfNeighbourhood(plan.town); // Ramot David is Kiryat Gat's, not Jerusalem's
+    const fundSite = bizName ? fundOfficialQuery(bizName, nbTown ? (plan.place || plan.town) : plan.place, nbTown || plan.town, utterance + ' ' + plan.standalone) : '';
     if (fundSite && !queries.includes(fundSite)) queries.push(fundSite);
     // Owner, 28.11 (Rami Levy in the Hasdera mall got no answer): the branch's
     // own Google Maps listing has its hours; "open now / until when / opens at"
@@ -1552,7 +1553,8 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
           const dn = di === 6 ? 'בשבת' : 'ביום ' + dayAsked[1];
           return out({ reply: p.title + ', ' + dn + ': ' + (rng == null ? 'אין שעות רשומות בגוגל.' : rng.length ? 'פתוח ' + rangesText(rng).replace(/^מ/, 'מ') + '.' : 'סגור.') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + ' זה לפי השעות שרשומות בגוגל מפות; בחגים הן יכולות להשתנות.' });
         }
-        const reply = head + (motzash ? ' כך רשום בגוגל, אבל במוצאי שבת חלק מהסניפים נפתחים כשעה אחרי צאת השבת ולא תמיד זה מעודכן שם, אז כדאי לוודא בטלפון.' : '') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + (st.tomorrow && st.tomorrow !== 'לא ידוע' ? ' מחר הוא ' + (st.tomorrow === 'סגור' ? 'סגור.' : 'פתוח ' + st.tomorrow + '.') : '') +
+        const fundNote = p.fundUnconfirmed ? ' הרישום בגוגל נקרא ' + p.title + ' ולא כתוב בו במפורש של איזו קופה הוא, אז כדאי לוודא בטלפון.' : '';
+        const reply = head + fundNote + (motzash ? ' כך רשום בגוגל, אבל במוצאי שבת חלק מהסניפים נפתחים כשעה אחרי צאת השבת ולא תמיד זה מעודכן שם, אז כדאי לוודא בטלפון.' : '') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + (st.tomorrow && st.tomorrow !== 'לא ידוע' ? ' מחר הוא ' + (st.tomorrow === 'סגור' ? 'סגור.' : 'פתוח ' + st.tomorrow + '.') : '') +
           ((!brief || motzash) && p.phone ? ' הטלפון שלהם ' + p.phone + '.' : '') + ' זה לפי השעות שרשומות בגוגל מפות; בחגים הן יכולות להשתנות.';
         return out({ reply });
       }
