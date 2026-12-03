@@ -1577,7 +1577,19 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       gmaps = await within(6500, deps.mapsHours({ name: bizName, place: plan.place && !sameTown(plan.place, bizName) && !sameTown(plan.place, plan.town || '') ? plan.place : '', town: plan.town || plan.place })).catch(() => null);
       log.info?.('[EXT3_BRAIN] business hours from Google Maps', { found: !!gmaps?.found, state: gmaps?.state?.state || '', candidates: gmaps?.candidates?.length || 0, titles: (gmaps?.candidates || []).join(' ; ').slice(0, 200) });
       if (gmaps?.found && gmaps.state.state === 'unknown') log.warn?.('[EXT3_BRAIN] map listing hours not understood', { title: gmaps.place?.title, hours: JSON.stringify(gmaps.place?.openingHours || null).slice(0, 400) });
-      if (gmaps?.found && gmaps.state.state !== 'unknown' && !/(?:כל ה?שבוע|כל יום|לפי ימים|בכל הימים)/u.test(utterance)) {
+      // 03.12 (owner): a health fund's place has several units (clinic, evening clinic /
+      // urgent care, pharmacy). The unit he asked about is the answer; in extension 3
+      // every unit is told in full by the model (with the fund's own site), and in
+      // extension 1 a short answer that still says an open evening clinic.
+      if (gmaps?.found && gmaps.units?.length) {
+        const askTxt = utterance + ' ' + plan.standalone;
+        const want = /מרקחת|פארם/u.test(askTxt) ? 'pharmacy' : /ערב|מוקד|דחופ|לילה/u.test(askTxt) ? 'evening' : '';
+        const mainKind = /מרקחת|פארם/u.test(gmaps.place.title) ? 'pharmacy' : /ערב|מוקד|דחופ/u.test(gmaps.place.title) ? 'evening' : 'clinic';
+        const u = want && want !== mainKind ? gmaps.units.find(x => x.kind === want) : null;
+        if (u) { gmaps = { ...gmaps, units: [{ kind: mainKind, kindName: '', title: gmaps.place.title, address: gmaps.place.address, phone: gmaps.place.phone, state: gmaps.state, week: gmaps.week, line: '' }, ...gmaps.units.filter(x => x !== u)], place: { title: u.title, address: u.address, phone: u.phone }, state: u.state, week: u.week }; }
+      }
+      const fundFull = !brief && gmaps?.found && gmaps.fund; // extension 3: the full answer below, by the model
+      if (gmaps?.found && !fundFull && gmaps.state.state !== 'unknown' && !/(?:כל ה?שבוע|כל יום|לפי ימים|בכל הימים)/u.test(utterance)) {
         const p = gmaps.place, st = gmaps.state;
         const head = st.state === 'open' ? 'כן, ' + p.title + ' פתוח עכשיו, עד ' + spokenClock(st.until) + '.'
           : p.title + ' סגור עכשיו' + (st.opensAt != null ? '. הוא נפתח ' + st.opensDay + ' ב' + spokenClock(st.opensAt) : '') + '.';
@@ -1595,7 +1607,10 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
         const fundNote = p.fundUnconfirmed ? ' הרישום בגוגל נקרא ' + p.title + ' ולא כתוב בו במפורש של איזו קופה הוא, אז כדאי לוודא בטלפון.' : '';
         // He asked the time as well ("what time is it and until when is it open").
         const timeNow = /(?:כמה השעה|מה השעה|איזו שעה|השעה עכשיו)/u.test(utterance) ? 'השעה עכשיו ' + spokenClock(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(deps.nowDate || new Date()).reduce((m, x) => x.type === 'hour' ? m + Number(x.value) % 24 * 60 : x.type === 'minute' ? m + Number(x.value) : m, 0)) + '. ' : '';
-        const reply = timeNow + head + fundNote + (motzash ? ' כך רשום בגוגל, אבל במוצאי שבת חלק מהסניפים נפתחים כשעה אחרי צאת השבת ולא תמיד זה מעודכן שם, אז כדאי לוודא בטלפון.' : '') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + (st.tomorrow && st.tomorrow !== 'לא ידוע' ? ' מחר הוא ' + (st.tomorrow === 'סגור' ? 'סגור.' : 'פתוח ' + st.tomorrow + '.') : '') +
+        // 03.12: the day clinic is closed but its evening clinic / urgent care is open now: say so.
+        const openOther = st.state !== 'open' ? (gmaps.units || []).find(x => x.state?.state === 'open') : null;
+        const otherNote = openOther ? ' אבל ' + openOther.title + ' פתוחה עכשיו, עד ' + spokenClock(openOther.state.until) + (openOther.phone ? ', טלפון ' + openOther.phone : '') + '.' : '';
+        const reply = timeNow + head + otherNote + fundNote + (motzash ? ' כך רשום בגוגל, אבל במוצאי שבת חלק מהסניפים נפתחים כשעה אחרי צאת השבת ולא תמיד זה מעודכן שם, אז כדאי לוודא בטלפון.' : '') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + (st.tomorrow && st.tomorrow !== 'לא ידוע' ? ' מחר הוא ' + (st.tomorrow === 'סגור' ? 'סגור.' : 'פתוח ' + st.tomorrow + '.') : '') +
           ((!brief || motzash) && p.phone ? ' הטלפון שלהם ' + p.phone + '.' : '') + ' זה לפי השעות שרשומות בגוגל מפות; בחגים הן יכולות להשתנות.';
         return out({ reply });
       }
@@ -1646,7 +1661,9 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       // The business's own site named in its Google listing is read too (03.12).
       { const w = String(gmaps?.place?.website || ''); if (/^https?:\/\//.test(w) && !urls.includes(w) && urls.length < 4) urls.push(w); }
       // Pages that answer within ~4 s are read; the rest stay as search snippets.
-      pages = await Promise.race([deps.readPages(urls, { timeoutMs: 4000 }).catch(() => []), new Promise(r => setTimeout(() => r([]), 4200).unref?.())]);
+      // 03.12: a health fund's own clinic page (hours, evening clinic, closures) gets more time in extension 3.
+      const readMs = !brief && gmaps?.fund ? 8000 : 4000;
+      pages = await Promise.race([deps.readPages(urls, { timeoutMs: readMs }).catch(() => []), new Promise(r => setTimeout(() => r([]), readMs + 200).unref?.())]);
     }
     const byUrl = new Map(pages.map(p => [String(p.url || '').replace(/[#?].*$/, ''), p]));
     // 25.11: shorter sources (were up to 6,500 characters): faster answers and
@@ -1665,10 +1682,10 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     const verify = 'כלל ברזל: כל עובדה בתשובה חייבת להופיע במקורות שלמטה. אל תוסיפי מהזיכרון שום פרט על אנשים: לא קשרים זוגיים, משפחה, רכילות, מחלות או פרשיות, גם אם נדמה לך שאת יודעת, אלא אם זה כתוב במפורש במקור, וגם אז רק אם זה מה ששאל. פרט שלא מופיע במקורות, השמיטי. ' + 'בדיקת אמינות לפני שאת עונה: השווי בין המקורות. כשהם סותרים, העדיפי את האתר הרשמי, אחריו את המקור העדכני ביותר, ואמרי במפורש על איזה מקור את מתבססת ("לפי האתר הרשמי של כללית"). אל תצטטי שני מקורות סותרים בלי להכריע או להסביר. ' +
       (plan.mapDown ? 'המפה לא הייתה זמינה עכשיו. אמרי רק מקומות שכתובים במפורש במקורות, עם השם והכתובת כפי שהם כתובים שם, בלי להעריך מרחקים או זמני הליכה ובלי להמציא שמות של בתי כנסת, רחובות או שכונות. אם המקורות לא מזכירים מקום מתאים ליד המקום שהוא אמר, אמרי בכנות שלא הצלחת לאמת עכשיו, והציעי לשאול שוב בעוד כמה דקות. ' : '') +
       (route ? 'זו שאלה על איך מגיעים ממקום למקום: אמרי רק קווים, חברות, תחנות וזמני נסיעה שכתובים במפורש במקורות, בדיוק כפי שהם, ובדקי שהם באמת בין שני המקומות שהוא אמר (לא עיר אחרת). אם המקורות לא נותנים מסלול ברור, אמרי בכנות שלא מצאת מסלול מאומת, תני את מה שכן ידוע בוודאות, והציעי לבדוק באפליקציית מוביט או במוקד המידע של התחבורה הציבורית בטלפון כוכבית 8787. אסור להמציא קו, החלפה, רכבת או זמן נסיעה. ' : '') +
-      (hours ? 'כשיש מקור מהמפה, המצב פתוח או סגור שבו כבר חושב לשעה הזאת לפי שעות המפה; אם אתר רשמי או מקור עדכני אחר נותן שעות אחרות, העדיפי אותם, חשבי לפיהם ואמרי שבמפה רשום אחרת. זו שאלה על שעות פתיחה, ולכן כאן עני ממוקד וקצר יחסית (5 עד 8 משפטים) גם אם בדרך כלל את מרחיבה: האם פתוח עכשיו ועד מתי, השעות של היום ושל מחר, הכתובת והטלפון. בלי עצות שלא נשאלו. כתבי שעות תמיד מהמוקדמת למאוחרת, למשל משמונה בבוקר עד אחת בצהריים. אם אין לך התאמה ודאית למקום שביקש, אמרי זאת בשני משפטים ושאלי באיזו עיר הוא נמצא, בלי לפרט נתונים לא ודאיים. אם הסניף שמופיע במקורות נמצא בעיר או בשכונה אחרת ממה שהמתקשר אמר, אמרי איזה סניף מצאת ושאלי אם לזה התכוון. זו שאלה על שעות פתיחה: מצאי את שעות היום הנוכחי (' + now + '), חשבי בעצמך לפי השעה עכשיו האם המקום פתוח או סגור ברגע זה ועד מתי, ואמרי את זה בתחילת התשובה בבירור. אם אין שעות מפורשות ליום הזה, אמרי שאין לך שעות מאומתות להיום והציעי להתקשר למקום, עם מספר הטלפון אם מופיע. ' : '');
+      (hours ? 'כשיש מקור מהמפה, המצב פתוח או סגור שבו כבר חושב לשעה הזאת לפי שעות המפה; אם אתר רשמי או מקור עדכני אחר נותן שעות אחרות, העדיפי אותם, חשבי לפיהם ואמרי שבמפה רשום אחרת. ' + (brief ? 'זו שאלה על שעות פתיחה: עני ממוקד וקצר, רק על מה ששאל: האם פתוח עכשיו ועד מתי, השעות של היום, והטלפון. אם המקום ששאל סגור ויש יחידה אחרת של אותה קופה באותו מקום שפתוחה עכשיו (מרפאת ערב או מוקד), אמרי זאת במשפט אחד. בלי עצות שלא נשאלו.' : 'זו שאלה על שעות פתיחה, ובשלוחה הזאת עני בהרחבה ובפירוט מלא, מסודר לפי יחידות: קודם תשובה ישירה לשאלה (פתוח או סגור עכשיו, ומה כן פתוח עכשיו באותו מקום). אחר כך לכל יחידה שמופיעה במקורות (המרפאה הרגילה, מרפאת ערב או מוקד רפואה דחופה, בית מרקחת): האם פתוחה עכשיו ועד מתי, השעות של היום ושל מחר, הכתובת המלאה והטלפון, ואם צריך תור או מגיעים ישר כשזה כתוב במקור. אחר כך הודעות מיוחדות מהאתר הרשמי של הקופה אם מופיעות במקורות (ימים שבהם סגור או פתוח בשעות מקוצרות, עם התאריכים בדיוק). אם כתוב משהו על תשלום, אמרי מה כתוב והציעי לברר בטלפון. אל תמציאי יחידה, שעה, תאריך או הודעה שלא מופיעים במקורות.') + '  כתבי שעות תמיד מהמוקדמת למאוחרת, למשל משמונה בבוקר עד אחת בצהריים. אם אין לך התאמה ודאית למקום שביקש, אמרי זאת בשני משפטים ושאלי באיזו עיר הוא נמצא, בלי לפרט נתונים לא ודאיים. אם הסניף שמופיע במקורות נמצא בעיר או בשכונה אחרת ממה שהמתקשר אמר, אמרי איזה סניף מצאת ושאלי אם לזה התכוון. זו שאלה על שעות פתיחה: מצאי את שעות היום הנוכחי (' + now + '), חשבי בעצמך לפי השעה עכשיו האם המקום פתוח או סגור ברגע זה ועד מתי, ואמרי את זה בתחילת התשובה בבירור. אם אין שעות מפורשות ליום הזה, אמרי שאין לך שעות מאומתות להיום והציעי להתקשר למקום, עם מספר הטלפון אם מופיע. ' : '');
     const reply = await ask('המתקשר צריך מידע עדכני ומדויק. לפניך מקורות אמיתיים מהאינטרנט שנאספו ונקראו עכשיו לשאלה הזאת בלבד. אל תערבבי בתשובה מידע מתשובות קודמות שאינו קשור לשאלה הזאת. ' + verify +
       (multi ? 'הוא שאל כמה דברים: ' + parts.join('; ') + '. עני על כל אחד מהם בנפרד ולפי הסדר, ואם לאחד מהם אין תשובה במקורות, אמרי זאת. ' : '') +
-      'כשמדובר בתחזית או בנתון יומי, השתמשי רק בנתון של היום (' + now + ') ואל תקריאי ימים שכבר עברו. ' + (hours ? 'ענה ממוקד ובבהירות, רק לפי המקורות:' : 'ענה בהרחבה ובפירוט רק לפי המקורות:') + ' עובדות, מספרים, שמות ותאריכים בדיוק כפי שכתובים בהם. כשהמקורות לא עונים על חלק מהשאלה, אמרי שלא מצאת את החלק הזה. אל תקריאי כתובות אתרים ואל תאמרי "מקור 1".', 'מקורות:\n' + mapSource + sourceText, { maxTokens: hours ? 700 : 1200, budgetMs: 14000, ctx: smallContext })
+      'כשמדובר בתחזית או בנתון יומי, השתמשי רק בנתון של היום (' + now + ') ואל תקריאי ימים שכבר עברו. ' + (hours && brief ? 'ענה ממוקד ובבהירות, רק לפי המקורות:' : hours ? 'ענה בפירוט מלא ומסודר, רק לפי המקורות:' : 'ענה בהרחבה ובפירוט רק לפי המקורות:') + ' עובדות, מספרים, שמות ותאריכים בדיוק כפי שכתובים בהם. כשהמקורות לא עונים על חלק מהשאלה, אמרי שלא מצאת את החלק הזה. אל תקריאי כתובות אתרים ואל תאמרי "מקור 1".', 'מקורות:\n' + mapSource + sourceText, { maxTokens: hours ? (brief ? 700 : 1600) : 1200, budgetMs: 14000, ctx: smallContext })
       .catch(e => {
         log.warn?.('[EXT3_BRAIN] web answer not written; saying what was found', { status: e?.status || 0 });
         const seenHost = new Set();

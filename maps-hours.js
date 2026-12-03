@@ -179,5 +179,53 @@ export async function mapsBusinessHours({ name = '', place = '', town = '' } = {
     line + (st.today ? ' שעות היום: ' + st.today + '.' : '') + (st.tomorrow ? ' שעות מחר: ' + st.tomorrow + '.' : '') +
     (others.length ? '\nעוד סניפים שנמצאו: ' + others.map(o => o.title + (o.address ? ' (' + o.address + ')' : '')).join('; ') + '.' : '') +
     '\nהשעות לפי גוגל; בחגים ובימים מיוחדים הן עשויות להשתנות.';
-  return { found: true, place: pick, state: st, week, text, spoken: pick.title + ' ' + line };
+  // 03.12 (owner): a health fund's neighbourhood clinic has sister units at the
+  // same place - the evening clinic / urgent-care centre and the pharmacy - with
+  // their own hours ("Clalit in Ramot David" must say the evening clinic is open
+  // now when the day clinic is closed). They are looked up too and returned.
+  let units = [];
+  if (fund) {
+    units = await fundUnits({ fund, place, town, main: pick }, { keys, fetchImpl, ll, log, now, geo, firstPlaces: places }).catch(() => []);
+  }
+  const unitsText = units.length ? '\nיחידות נוספות של ' + fund + ' באותו מקום (לפי גוגל מפות):\n' + units.map(u => '- ' + u.kindName + ': ' + u.title + (u.address ? ', כתובת: ' + u.address : '') + (u.phone ? ', טלפון: ' + u.phone : '') + '. ' + u.line + (u.state.today ? ' שעות היום: ' + u.state.today + '.' : '') + (u.state.tomorrow ? ' שעות מחר: ' + u.state.tomorrow + '.' : '')).join('\n') : '';
+  return { found: true, place: pick, state: st, week, text: text + unitsText, spoken: pick.title + ' ' + line, units, fund: fund || '' };
+}
+
+const UNIT_KIND = t => /מרקחת|פארם|pharm/iu.test(t) ? 'pharmacy' : /ערב|מוקד|רפואה דחופה|דחוף|terem|טרם/iu.test(t) ? 'evening' : /רפואה משלימה|שיניים|סמייל|smile|אופטיק|טיפת חלב|פיזיו|מכון/iu.test(t) ? '' : /מרפא|שירותי בריאות|סניף/u.test(t) ? 'clinic' : '';
+const KIND_NAME = { pharmacy: 'בית מרקחת', evening: 'מרפאת ערב / מוקד רפואה דחופה', clinic: 'מרפאה' };
+function stateLine(st, now) {
+  const nowText = spokenClock(israelClock(now).min);
+  return st.state === 'open' ? 'פתוח עכשיו (השעה ' + nowText + '), עד ' + spokenClock(st.until) + '.'
+    : st.state === 'closed' ? 'סגור עכשיו (השעה ' + nowText + ')' + (st.opensAt != null ? ', נפתח ' + st.opensDay + ' ב' + spokenClock(st.opensAt) : '') + '.'
+      : 'לא רשומות שעות ליום הזה.';
+}
+/** The fund's other units (evening clinic, pharmacy, clinic) at the same neighbourhood / address. */
+export async function fundUnits({ fund, place = '', town = '', main = null }, { keys = [], fetchImpl = fetch, ll = '', log = console, now = new Date(), geo = null, firstPlaces = [] } = {}) {
+  const where = [place, town].filter(Boolean).join(' ');
+  const qs = ['מרפאת ערב ' + fund + ' ' + where, fund + ' בית מרקחת ' + where, 'מוקד רפואה דחופה ' + fund + ' ' + where];
+  const all = [...firstPlaces];
+  for (const r of await Promise.allSettled(qs.map(q => serperMaps(q, { keys, fetchImpl, ll, log })))) if (r.status === 'fulfilled') all.push(...r.value);
+  const pw = wordsOf(place), tw = wordsOf(town);
+  const mainAddr = plain(cleanAddress(main?.address || '')).replace(/\s+\d.*$/, '');
+  const seen = new Set([plain((main?.title || '') + '|' + cleanAddress(main?.address || ''))]);
+  const out = [];
+  for (const p of all) {
+    const key = plain(p.title + '|' + cleanAddress(p.address));
+    if (seen.has(key)) continue; seen.add(key);
+    const hay = plain(p.title + ' ' + p.address + ' ' + p.type);
+    const kind = UNIT_KIND(p.title + ' ' + p.type);
+    if (!kind) continue;
+    // Another fund's unit is never his.
+    if ([...FUNDS].some(o => o !== fund && hay.includes(o))) continue;
+    const sameAddr = mainAddr && plain(cleanAddress(p.address)).startsWith(mainAddr);
+    const placeOk = pw.length ? pw.every(w => has(hay, w)) : false;
+    const townOk = !tw.length || tw.every(w => has(hay, w)) || (geo && Number.isFinite(p.lat) && Math.hypot(p.lat - geo.lat, (p.lon - geo.lon) * 0.85) < 0.06);
+    if (!(sameAddr || (placeOk && townOk))) continue;
+    if (!(hay.includes(fund) || sameAddr || placeOk)) continue;
+    const week = parseWeek(p.openingHours), st = openStateNow(week, now);
+    out.push({ kind, kindName: KIND_NAME[kind], title: p.title, address: cleanAddress(p.address), phone: localPhone(p.phone), state: st, week, line: stateLine(st, now) });
+    if (out.length >= 4) break;
+  }
+  log.info?.('[MAPS_HOURS] fund units', { fund, found: out.length, kinds: out.map(u => u.kind).join(',') });
+  return out;
 }

@@ -4650,12 +4650,12 @@ async function directReadPage(url,timeoutMs=6000) {
   return {url,title:htmlToText(title),content:htmlToText(html),provider:'direct'};
 }
 async function ext3ReadPages(urls,opts={}) {
-  const timeoutMs=Math.min(opts?.timeoutMs||4500,6000);
+  const timeoutMs=Math.min(opts?.timeoutMs||4500,9000); // 03.12: up to 9 s for a health fund's own page
   // 19.11: the server reads every page itself AT THE SAME TIME as the reader
   // services (several of them run out of quota), so a dead service never adds
   // its whole wait before the real reading starts.
   const [got,direct]=await Promise.all([
-    readPages(urls,{timeoutMs:Math.min(timeoutMs,4500),hedgeMs:1200}).catch(()=>[]),
+    readPages(urls,{timeoutMs:Math.min(timeoutMs,8000),hedgeMs:1200}).catch(()=>[]),
     Promise.allSettled((urls||[]).map(u=>directReadPage(u,timeoutMs)))
   ]);
   const have=new Set(got.filter(p=>String(p.content||'').length>300).map(p=>String(p.url||'').replace(/[#?].*$/,'')));
