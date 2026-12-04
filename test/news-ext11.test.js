@@ -472,3 +472,8 @@ test('11/4 = Channel 12 site updates: old technology files set aside to 11/4_old
   assert.equal(st.queue['mako:q'].topic, '4'); assert.equal(st.queue.yt1.topic, '1');
   assert.equal(N.TOPICS['1'].channels.find(c => c.key === '12').handle, 'israelnews');
 });
+
+test('Arutz 7 YouTube videos are limited to 30 minutes (owner 4.12)', () => {
+  assert.equal(N.maxSecFor('arutz7'), 1800);
+  assert.equal(N.maxSecFor('14'), null);
+});

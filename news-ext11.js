@@ -860,6 +860,9 @@ export function probeVideo(videoId, bin, timeoutMs = 60000) {
 // more lane, and wait while the server is busy, so news and calls come first.
 const LONG_SEC = 20 * 60;
 export const MAX_NEWS_SEC = Number(process.env.NEWS11_MAX_NEWS_SEC || 2 * 3600);
+// Owner, 4.12: nothing from Arutz 7's YouTube longer than 30 minutes (server load).
+export const CHANNEL_MAX_SEC = { arutz7: 30 * 60 };
+export const maxSecFor = ch => CHANNEL_MAX_SEC[ch] || null;
 const busy = { short: false, long: false, long2: false, other: false, other2: false };
 // (lanes of the owner's chosen channels are added to it as they start)
 // Owner, 1.12 (Kikar HaShabbat waited 4 hours behind one stuck broadcast): a
@@ -968,6 +971,13 @@ async function runOne(videoId, q, lane, deps) {
     note({ skipped: videoId, topic: t, ch: q.ch, why: pr.live === 'is_live' ? 'live broadcast' : 'longer than 2 hours', title: String(q.title || '').slice(0, 60) });
     return;
   }
+  const chMax = fromSite || fromText ? null : maxSecFor(q.ch);
+  if (chMax && pr.live !== 'error' && (pr.live === 'is_live' || (pr.durationSec && pr.durationSec > chMax))) {
+    update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'channel-too-long'; });
+    note({ skipped: videoId, topic: t, ch: q.ch, why: 'longer than ' + chMax / 60 + ' minutes (channel limit)', title: String(q.title || '').slice(0, 60) });
+    return;
+  }
+  if (chMax && !pr.durationSec && pr.live !== 'error' && !['is_upcoming', 'post_live'].includes(pr.live)) { if ((q.tries || 0) >= 6) update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'channel-length-unknown'; }); else retryLater(videoId, 10, 'length unknown (channel limit)'); return; }
   if (['is_live', 'is_upcoming', 'post_live'].includes(pr.live)) {
     const age = Date.now() - (Date.parse(q.published) || Date.now());
     if (age > 3 * 86400e3) { update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'live-too-long'; }); return; }
