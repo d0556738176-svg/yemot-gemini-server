@@ -10,7 +10,7 @@ try { req = JSON.parse(process.argv[2] || '{}'); } catch {}
 const name = String(req.name || '');
 if (!/^[a-f0-9]{24}$/.test(name)) process.exit(0);
 const hours = Math.max(1, Math.min(96, Number(req.hours) || 24));
-const units = (Array.isArray(req.units) ? req.units : ['main']).filter(u => ['main', 'ext2'].includes(u));
+const units = (Array.isArray(req.units) ? req.units : ['main']).filter(u => ['main', 'ext2', 'warp', 'update'].includes(u));
 let re = null;
 try { if (req.grep) re = new RegExp(String(req.grep).slice(0, 300), 'i'); } catch {}
 const mask = s => String(s)
@@ -18,7 +18,8 @@ const mask = s => String(s)
   .replace(/[A-Za-z0-9_\-]{32,}/g, m => /^[a-f0-9]{24}$/.test(m) ? m : m.slice(0, 4) + '…');
 const out = ['log extract, last ' + hours + ' h, units ' + units.join(',') + (re ? ', pattern ' + re.source : ''), ''];
 for (const u of units) {
-  const j = spawnSync('journalctl', ['-u', 'yemot-' + u, '--since', hours + ' hours ago', '-o', 'short-iso', '--no-pager', '-q'], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+  const sel = u === 'warp' ? ['-t', 'yemot-warp', '-t', 'warp-svc', '-u', 'warp-svc'] : u === 'update' ? ['-t', 'yemot-update'] : ['-u', 'yemot-' + u];
+  const j = spawnSync('journalctl', [...sel, '--since', hours + ' hours ago', '-o', 'short-iso', '--no-pager', '-q'], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
   // A logged object spans several journal lines: they are joined into one
   // block (a line whose message starts with a space or a closing bracket
   // continues the one before), and the pattern is matched on whole blocks.
