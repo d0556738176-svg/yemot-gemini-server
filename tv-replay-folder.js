@@ -117,13 +117,32 @@ export async function publishHour(item, io) {
       f0 = { next: 0, days: {} };
     }
     const bin = SYSTEM_FFMPEG.find(b => existsSync(b)) || 'ffmpeg';
+    // 4.12 (owner: channel 12's 14:00 hour came out ~2 minutes): the pieces were
+    // joined as MP3 files, and pieces cut short by a stalled stream (killed
+    // recorder, no header, odd time stamps) made the join stop early. Each
+    // piece is now decoded on its own to PCM and the PCM pieces are joined;
+    // what each piece gave is logged, so a short hour can be traced.
+    const decoded = [], stats = [];
+    for (const f of files) {
+      const w = path.join(tmp, 'p' + decoded.length + '.wav');
+      await new Promise(res => {
+        const p = spawn(bin, ['-hide_banner', '-loglevel', 'error', '-y', '-i', f, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', w], { stdio: ['ignore', 'ignore', 'ignore'] });
+        p.on('error', () => res()); p.on('close', () => res());
+      });
+      const st = await fs.stat(w).catch(() => null);
+      const sec = st ? Math.max(0, (st.size - 44) / 32000) : 0;
+      stats.push({ f: path.basename(f), kb: Math.round(((await fs.stat(f).catch(() => null))?.size || 0) / 1024), sec: Math.round(sec) });
+      if (sec >= 1) decoded.push(w);
+    }
+    io.log?.info?.('[TV REPLAY] pieces of the hour', { key: ch.key, id, pieces: stats.map(x => x.f.slice(9, 15) + ':' + x.kb + 'KB:' + x.sec + 's').join(' ') });
+    if (!decoded.length) throw new Error('no audio in the recorded pieces of the hour');
     const list = path.join(tmp, 'list.txt');
-    await fs.writeFile(list, files.map(f => "file '" + f.replace(/'/g, "'\\''") + "'").join('\n'));
+    await fs.writeFile(list, decoded.map(f => "file '" + f.replace(/'/g, "'\\''") + "'").join('\n'));
     const raw = path.join(tmp, 'hour.raw.wav');
     await new Promise((res, rej) => {
       // At most one hour (23.11: a recorder restart inside an hour gave channel 12
       // two overlapping recordings; the joined hour was too long for Yemot).
-      const p = spawn(bin, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-t', '3600', '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', raw], { stdio: ['ignore', 'ignore', 'pipe'] });
+      const p = spawn(bin, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-t', '3600', '-c:a', 'pcm_s16le', raw], { stdio: ['ignore', 'ignore', 'pipe'] });
       let e = ''; p.stderr.on('data', d => { e = (e + d).slice(-300); });
       p.on('error', rej); p.on('close', c => c === 0 ? res() : rej(new Error('joining the hour failed: ' + e.trim().slice(-160))));
     });
