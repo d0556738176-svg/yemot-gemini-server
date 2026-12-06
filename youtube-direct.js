@@ -248,10 +248,14 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   for (const route of routes) {
   let stalls = 0, secondChance = false;
   const proxy = route.via === 'warp' ? route.args[1] : null;
-  // 7.12 (owner): the owner's own downloads through WARP in parallel pieces;
-  // extension 11 (background) stays one piece at a time. BRANCH2_WARP_PARALLEL=1 = off.
-  const parallel = !web && route.via === 'warp' && !isBg() ? Math.max(1, Number(process.env.BRANCH2_WARP_PARALLEL ?? 8) || 1) : 1;
-  for (const [attempt, client] of clients.entries()) {
+  // 7.12 (owner), measured on the server: through WARP 8 parallel pieces were no
+  // faster (the WARP line itself gives ~1 Mbit/s in all) and broke mweb, so they
+  // are off (BRANCH2_WARP_PARALLEL=8 turns them on). What helped: the default
+  // player gives the sound-only file - 7.9 MB in 55 s - where mweb gave 28.1 MB
+  // in 184 s for the same talk. So through WARP the default player goes first.
+  const parallel = !web && route.via === 'warp' && !isBg() ? Math.max(1, Number(process.env.BRANCH2_WARP_PARALLEL ?? 1) || 1) : 1;
+  const order = !web && route.via === 'warp' && mode !== 'video' && clients.includes('') ? ['', ...clients.filter(c => c !== '')] : clients;
+  for (const [attempt, client] of order.entries()) {
     if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     const t0 = Date.now();
     try {
@@ -280,7 +284,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
         // 7.12 (owner): the mweb player refused on the server's own address is
         // not the address refused - the default player got full speed (79 Mbit/s)
         // the same day. One more try with it there before the slower WARP.
-        if (route.via === 'direct' && client === 'mweb' && !secondChance && clients.includes('') && !isBg()) { secondChance = true; const i = clients.indexOf(''); if (i > attempt) continue; }
+        if (route.via === 'direct' && client === 'mweb' && !secondChance && order.includes('') && !isBg()) { secondChance = true; const i = order.indexOf(''); if (i > attempt) continue; }
         noteResult(route.via, false, e.message); break;
       }
       // No data at all is about the way, not the player type: stop this way

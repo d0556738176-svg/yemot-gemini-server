@@ -57,3 +57,21 @@ while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; exit 
   assert.equal(calls.length, 2); assert.ok(!calls[1].includes('--proxy'));
   assert.equal(R.routeState?.().direct?.resting ?? false, false, 'the address is not put to rest for the mweb answer');
 });
+
+test('7.12 (measured): through WARP a sound download asks the default player first (sound-only file), one piece at a time', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp('socks5://127.0.0.1:40000');
+  const log = '/tmp/fake-ytdlp-w' + process.pid + '.log', bin = '/tmp/fake-ytdlp-w' + process.pid + '.sh';
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+case "$*" in *--proxy*) ;; *) echo "ERROR: unable to download video data: HTTP Error 403: Forbidden" >&2; exit 1;; esac
+while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; exit 0
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  const r = await directDownload('jNQXAC9IVRw', '/tmp/direct-w-' + process.pid, { bin, clients: ['mweb', '', 'tv,web_safari'], withCaptions: false, log: {} });
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  const warpCall = calls.find(c => c.includes('--proxy'));
+  assert.equal(r.client, ''); assert.ok(!warpCall.includes('player_client'), warpCall);
+  assert.ok(warpCall.includes('--concurrent-fragments 1') && !warpCall.includes('dashy'));
+  R._setWarp(null); R._reset?.();
+});
