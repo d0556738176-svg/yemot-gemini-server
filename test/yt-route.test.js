@@ -78,3 +78,14 @@ test('2.12: a block met by the background news rests only the news, never the ow
   await new Promise(r => setTimeout(r, 60)); assert.equal(waited, false);
   done(); await w; assert.equal(waited, true);
 });
+
+test('server address change clears the direct rests (owner 6.12)', async () => {
+  const R = await import('../yt-route.js');
+  R._reset(); R._setIp('1.1.1.1');
+  R.noteResult('direct', false, "Sign in to confirm you're not a bot");
+  assert.equal(R.youtubeRoutes().some(r => r.via === 'direct'), false);
+  assert.equal(R.addressChanged('1.1.1.1'), false);
+  assert.equal(R.youtubeRoutes().some(r => r.via === 'direct'), false);
+  assert.equal(R.addressChanged('2.2.2.2'), true);
+  assert.equal(R.youtubeRoutes().some(r => r.via === 'direct'), true);
+});

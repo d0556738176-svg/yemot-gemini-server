@@ -67,11 +67,36 @@ export function warpProxy(env = process.env, now = Date.now()) {
 
 // The ways to try, in order: [{ via, args }]. Empty = every way is resting.
 export function youtubeRoutes(now = Date.now(), env = process.env) {
+  watchAddress(now);
   const st = cur(), out = [];
   if (now >= st.direct.until) out.push({ via: 'direct', args: [] });
   const w = warpProxy(env, now);
   if (w && now >= st.warp.until) out.push({ via: 'warp', args: ['--proxy', w] });
   return out;
+}
+
+// 6.12 (owner changed the server's address): a rest earned by the OLD address
+// must not outlive it. The public address is looked up (at most once a minute,
+// never in tests); when it differs from the previous one, the direct rests
+// (the owner's and the news') are cleared at once, so the first and fastest
+// way - yt-dlp straight from the server - is tried again. An address change
+// never needs a manual fix.
+let knownIp = null, lastIpCheck = 0, ipBusy = false;
+export function addressChanged(newIp, now = Date.now()) {
+  const ip = String(newIp || '').trim();
+  if (!/^[0-9a-f.:]{7,45}$/i.test(ip)) return false;
+  const was = knownIp; knownIp = ip;
+  if (!was || was === ip) return false;
+  for (const st of [stUser, stNews]) Object.assign(st.direct, { until: 0, step: 0, stalls: 0 });
+  save(now); return true;
+}
+export function watchAddress(now = Date.now(), env = process.env) {
+  if (process.env.NODE_TEST_CONTEXT || String(env.YT_IP_WATCH || 'on').toLowerCase() === 'off') return;
+  if (ipBusy || now - lastIpCheck < 60e3) return;
+  lastIpCheck = now; ipBusy = true;
+  fetch('https://api.ipify.org', { signal: AbortSignal.timeout(8000) })
+    .then(r => r.text()).then(t => { if (addressChanged(t)) console.info('[YT-ROUTE] server address changed - direct YouTube way tried again'); })
+    .catch(() => {}).finally(() => { ipBusy = false; });
 }
 
 export function noteResult(via, ok, message = '', now = Date.now()) {
@@ -110,5 +135,6 @@ export function restingError() {
   return Object.assign(new Error('Sign in to confirm you’re not a bot (YouTube is resting this server; tried again later)'), { code: 'direct_failed', resting: true });
 }
 // tests
-export function _reset() { userActive = 0; for (const st of [stUser, stNews]) for (const k of ['direct', 'warp']) Object.assign(st[k], { stalls: 0, until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 }); warpCache = { at: 0, url: null }; }
+export function _reset() { userActive = 0; knownIp = null; for (const st of [stUser, stNews]) for (const k of ['direct', 'warp']) Object.assign(st[k], { stalls: 0, until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 }); warpCache = { at: 0, url: null }; }
 export function _setWarp(url) { warpCache = { at: Date.now() + 1e12, url }; }
+export function _setIp(ip) { knownIp = ip; }
