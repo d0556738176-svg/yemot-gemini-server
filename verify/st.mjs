@@ -1,3 +1,3 @@
 const M='https://main.176-97-205-41.sslip.io';
-for(let i=0;i<30;i++){ const r=await fetch(M+'/owner-report/d756bb34decc0ed198d8c1a2').catch(()=>null); if(r&&r.ok){ console.log(await r.text()); process.exit(0);} await new Promise(x=>setTimeout(x,20000)); }
+for(let i=0;i<30;i++){ const r=await fetch(M+'/owner-report/e76cfa8d109f4a7585013491').catch(()=>null); if(r&&r.ok){ console.log(await r.text()); process.exit(0);} await new Promise(x=>setTimeout(x,20000)); }
 console.log('no extract');
