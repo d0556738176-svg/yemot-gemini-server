@@ -841,9 +841,12 @@ export async function probeViaApi(videoId, keys, fetchImpl = fetch) {
   }
   return null;
 }
-export function probeVideo(videoId, bin, timeoutMs = 60000) {
+// 6.12 (owner): the check goes the same free way as the download (WARP), never
+// from the server's own address; with no free way open it does not knock at all.
+export function probeVideo(videoId, bin, timeoutMs = 60000, wayArgs = []) {
+  if (wayArgs === null) return Promise.resolve({ live: 'error', error: 'Sign in to confirm you’re not a bot (no free way open now: WARP resting; waiting)' });
   return new Promise(resolve => {
-    const p = spawn(bin, ['--skip-download', '--no-warnings', '--no-playlist', '--print', '%(live_status)s|%(duration)s', 'https://www.youtube.com/watch?v=' + videoId], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(bin, [...wayArgs, '--skip-download', '--no-warnings', '--no-playlist', '--print', '%(live_status)s|%(duration)s', 'https://www.youtube.com/watch?v=' + videoId], { stdio: ['ignore', 'pipe', 'pipe'] });
     let o = '', e = '';
     const t = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
     p.stdout.on('data', d => { o += d; }); p.stderr.on('data', d => { e = (e + d).slice(-400); });

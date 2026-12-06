@@ -89,3 +89,24 @@ test('server address change clears the direct rests (owner 6.12)', async () => {
   assert.equal(R.addressChanged('2.2.2.2'), true);
   assert.equal(R.youtubeRoutes().some(r => r.via === 'direct'), true);
 });
+
+test('6.12 (owner): extension 11 (background) never goes from the server address - WARP only, else nothing', async () => {
+  const { background, backgroundArgs } = await import('../yt-route.js');
+  _reset(); _setWarp('socks5://127.0.0.1:40000');
+  const t = Date.now();
+  assert.deepEqual(background.run(true, () => youtubeRoutes(t, {}).map(r => r.via)), ['warp']);
+  assert.deepEqual(youtubeRoutes(t, {}).map(r => r.via), ['direct', 'warp'], 'extension 2 keeps the direct way first');
+  assert.deepEqual(backgroundArgs(t, {}), ['--proxy', 'socks5://127.0.0.1:40000']);
+  background.run(true, () => noteResult('warp', false, 'Sign in to confirm you’re not a bot', t));
+  assert.deepEqual(background.run(true, () => youtubeRoutes(t + 1, {})), [], 'WARP resting: the news does not knock from the server address');
+  assert.equal(backgroundArgs(t + 1, {}), null);
+  _setWarp(null);
+  assert.deepEqual(background.run(true, () => youtubeRoutes(t, {})), [], 'no WARP: still never direct');
+  assert.deepEqual(background.run(true, () => youtubeRoutes(t, { NEWS11_DIRECT: 'on' }).map(r => r.via)), ['direct'], 'only the owner switch opens it');
+});
+
+test('6.12: the news check with no free way open does not run yt-dlp at all', async () => {
+  const { probeVideo } = await import('../news-ext11.js');
+  const r = await probeVideo('abcdefghijk', '/nonexistent/yt-dlp', 1000, null);
+  assert.equal(r.live, 'error'); assert.match(r.error, /not a bot/);
+});

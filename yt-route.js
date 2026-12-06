@@ -69,7 +69,12 @@ export function warpProxy(env = process.env, now = Date.now()) {
 export function youtubeRoutes(now = Date.now(), env = process.env) {
   watchAddress(now);
   const st = cur(), out = [];
-  if (now >= st.direct.until) out.push({ via: 'direct', args: [] });
+  // 6.12 (owner): extension 11 (every background download: news, lessons,
+  // music, LobbyTube) NEVER leaves from the server's own address - only through
+  // WARP. Its bulk downloads were what got the address flagged; the address
+  // stays clean and fast for the owner's downloads in extension 2. When WARP is
+  // down or resting, extension 11 waits (or takes the channel's own site).
+  if (!(isBg() && !backgroundMayGoDirect(env)) && now >= st.direct.until) out.push({ via: 'direct', args: [] });
   const w = warpProxy(env, now);
   if (w && now >= st.warp.until) out.push({ via: 'warp', args: ['--proxy', w] });
   return out;
@@ -97,6 +102,11 @@ export function watchAddress(now = Date.now(), env = process.env) {
   fetch('https://api.ipify.org', { signal: AbortSignal.timeout(8000) })
     .then(r => r.text()).then(t => { if (addressChanged(t)) console.info('[YT-ROUTE] server address changed - direct YouTube way tried again'); })
     .catch(() => {}).finally(() => { ipBusy = false; });
+}
+export const backgroundMayGoDirect = (env = process.env) => String(env.NEWS11_DIRECT || 'off').toLowerCase() === 'on';
+// The free way for a background check that is not a download (yt-dlp args).
+export function backgroundArgs(now = Date.now(), env = process.env) {
+  return background.run(true, () => youtubeRoutes(now, env))[0]?.args || null;
 }
 
 export function noteResult(via, ok, message = '', now = Date.now()) {

@@ -6070,7 +6070,7 @@ async function newsDeps() {
   return {
     fetch, log:console,
     // 28.11: the YouTube Data API first (no visit to the YouTube site), yt-dlp only when no key answers.
-    probe:async v=>(await N.probeViaApi(v, (await import('./youtube-ivr.js')).youtubeKeysFrom(process.env)).catch(()=>null)) || N.probeVideo(v, ytdlpPath()),
+    probe:async v=>(await N.probeViaApi(v, (await import('./youtube-ivr.js')).youtubeKeysFrom(process.env)).catch(()=>null)) || N.probeVideo(v, ytdlpPath(), 60000, (await import('./yt-route.js')).backgroundArgs()),
     // The free path only (our own server); never the paid engine.
     // 2.12 (owner): the news download in the background: its own YouTube rest
     // state, and it waits while the owner downloads in extension 2.
