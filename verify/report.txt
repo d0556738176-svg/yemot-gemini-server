@@ -1,21 +1,9 @@
-log extract, last 1 h, units main,ext2, pattern new call|EXT0|exited from the extension|hangup
+log extract, last 1 h, units main, pattern extension 0|path=ivr2:\/0
 
-==== yemot-main: 12 entries ====
-2026-12-06T21:31:33+00:00 EM-208 node[2223674]: [2358…]: 📞 new call - from 0556738176
-2026-12-06T21:31:38+00:00 EM-208 node[2223674]: [EXT0] owner opened the dialing extension { mode: 'free' }
-2026-12-06T21:31:38+00:00 EM-208 node[2223674]: [2358…]: 👋 the call was exited from the extension /0 (by go_to_folder to /0/9)
-2026-12-06T21:31:56+00:00 EM-208 node[2223674]: [2358…]: 👋 call is hangup (outside the function)
-2026-12-06T21:43:05+00:00 EM-208 node[2223674]: [240f…]: 📞 new call - from 0556738176
-2026-12-06T21:43:13+00:00 EM-208 node[2223674]: [EXT0] owner opened the dialing extension { mode: 'free' }
-2026-12-06T21:43:13+00:00 EM-208 node[2223674]: [240f…]: 👋 the call was exited from the extension /0 (by go_to_folder to /0/9)
-2026-12-06T21:44:00+00:00 EM-208 node[2223674]: [240f…]: 👋 call is hangup (outside the function)
-2026-12-06T21:44:18+00:00 EM-208 node[2223674]: [9495…]: 📞 new call - from 0556738176
-2026-12-06T21:44:20+00:00 EM-208 node[2223674]: [EXT0] owner opened the dialing extension { mode: 'free' }
-2026-12-06T21:44:20+00:00 EM-208 node[2223674]: [9495…]: 👋 the call was exited from the extension /0 (by go_to_folder to /0/9)
-2026-12-06T21:44:45+00:00 EM-208 node[2223674]: [9495…]: 👋 call is hangup (outside the function)
-
-==== yemot-ext2: 2 entries ====
-2026-12-06T20:55:07+00:00 EM-208 node[2229019]: [e580…]: 📞 new call - from 0556738176
-2026-12-06T20:55:08+00:00 EM-208 node[2229019]: [e580…]: 👋 the call was exited from the extension /11 (by go_to_folder to /11/1/1)
+==== yemot-main: 4 entries ====
+2026-12-06T22:08:14+00:00 EM-208 node[2249012]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0
+2026-12-06T22:08:14+00:00 EM-208 node[2249012]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/9
+2026-12-06T22:08:14+00:00 EM-208 node[2249012]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/8
+2026-12-06T22:08:14+00:00 EM-208 node[2249012]: [Yemot automatic setup] extension 0 set (owner-only dialing)
 
 exit=0
