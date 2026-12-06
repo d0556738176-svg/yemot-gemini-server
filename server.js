@@ -6533,8 +6533,13 @@ router.get('/yemot-ext0', async call => {
     call.id_list_message([{type:'text',data:'שלוחה זו פתוחה רק לבעל המערכת.'}],{prependToNextAction:true});
     return call.go_to_folder('/');
   }
-  console.log('[EXT0] owner opened the dialing extension');
-  return call.go_to_folder('/0/9');
+  // 6.12: some numbers (e.g. 0795500500) are closed in the free module, so he
+  // chooses: 1 = free (nitoviya), 2 = Yemot's regular routing (1 unit a minute).
+  let k='';
+  try { k=String(await call.read([{type:'text',data:'לחיוג חינם הקש 1. לחיוג רגיל בתשלום יחידות, שפותח גם מספרים שהחיוג החינמי לא פותח, הקש 2.'}],'tap',{max_digits:1,min_digits:1,sec_wait:10,typing_playback_mode:'No',digits_allowed:['1','2'],allow_empty:true,empty_val:'1'})||'1').trim(); }
+  catch(e) { if(isCallerHangupError(e)) return; throw e; }
+  console.log('[EXT0] owner opened the dialing extension',{mode:k==='2'?'paid':'free'});
+  return call.go_to_folder(k==='2'?'/0/8':'/0/9');
 });
 // Extension 5: live internet broadcast channels, opened only when the owner turns them on.
 router.get('/yemot-live', liveBroadcastHandler);
@@ -7528,6 +7533,7 @@ async function configureYemotStructure() {
     try {
       await updateExtension('ivr2:/0',{type:'api',api_link:publicUrl + '/yemot-ext0',title:'חיוג לכל מספר'});
       await updateExtension('ivr2:/0/9',{type:'nitoviya',title:'חיוג לכל מספר'});
+      await updateExtension('ivr2:/0/8',{type:'routing',routing_any_phone:'yes',title:'חיוג בתשלום יחידות'});
       console.log('[Yemot automatic setup] extension 0 set (owner-only dialing)');
     } catch(e) { console.warn('[Yemot automatic setup] extension 0 rejected',String(e?.message||e).slice(0,200)); }
   }
