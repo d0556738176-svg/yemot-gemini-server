@@ -76,9 +76,31 @@ export function youtubeRoutes(now = Date.now(), env = process.env) {
   // down or resting, extension 11 waits (or takes the channel's own site).
   if (!(isBg() && !backgroundMayGoDirect(env)) && now >= st.direct.until) out.push({ via: 'direct', args: [] });
   const w = warpProxy(env, now);
-  if (w && now >= st.warp.until) out.push({ via: 'warp', args: ['--proxy', w] });
+  // 6.12 (owner): extension 11 also asks gently - a short pause between
+  // yt-dlp's own requests (the owner's downloads in extension 2 stay full speed).
+  if (w && now >= st.warp.until) out.push({ via: 'warp', args: ['--proxy', w, ...(isBg() ? ['--sleep-requests', '1'] : [])] });
   return out;
 }
+
+// 6.12 (owner, from the field reports: a block comes in steps - slower, then
+// "not a bot", then a ban - and rate limits with jitter keep an address clean):
+// extension 11's YouTube calls are spaced by a random 5-15 seconds, one after
+// another. Extension 2 (the owner) never waits. NEWS11_GAP_SEC=min-max changes it.
+let bgNext = 0;
+export function backgroundGap(env = process.env, rnd = Math.random) {
+  const m = /^(\d+)-(\d+)$/.exec(String(env.NEWS11_GAP_SEC || '5-15').trim());
+  const lo = m ? +m[1] : 5, hi = m ? Math.max(+m[2], lo) : 15;
+  return Math.round((lo + (hi - lo) * rnd()) * 1000);
+}
+export async function backgroundPace({ env = process.env, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+  if (!isBg()) return 0;
+  const t = now(), start = Math.max(t, bgNext);
+  bgNext = start + backgroundGap(env);
+  const wait = start - t;
+  if (wait > 0) await sleep(wait);
+  return wait;
+}
+export function _resetPace() { bgNext = 0; }
 
 // 6.12 (owner changed the server's address): a rest earned by the OLD address
 // must not outlive it. The public address is looked up (at most once a minute,

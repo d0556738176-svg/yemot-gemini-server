@@ -17,7 +17,7 @@ import { refreshMakoItem } from './mako-public-media.js';
 import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
-import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, FORBIDDEN_RE, restingError, background, userDownloadStarted } from './yt-route.js';
+import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, FORBIDDEN_RE, restingError, background, userDownloadStarted, backgroundPace } from './yt-route.js';
 
 const require = createRequire(import.meta.url);
 // /usr/local/bin/yt-dlp is the up-to-date standalone build the server
@@ -247,6 +247,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
     const t0 = Date.now();
     try {
       await fs.rm(output, { force: true });
+      if (!web) await backgroundPace();
       const title = await runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy }), { signal, stallMs, onProgress });
       const { size } = await fs.stat(output);
       if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });

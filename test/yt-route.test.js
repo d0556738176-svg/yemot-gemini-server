@@ -96,7 +96,8 @@ test('6.12 (owner): extension 11 (background) never goes from the server address
   const t = Date.now();
   assert.deepEqual(background.run(true, () => youtubeRoutes(t, {}).map(r => r.via)), ['warp']);
   assert.deepEqual(youtubeRoutes(t, {}).map(r => r.via), ['direct', 'warp'], 'extension 2 keeps the direct way first');
-  assert.deepEqual(backgroundArgs(t, {}), ['--proxy', 'socks5://127.0.0.1:40000']);
+  assert.deepEqual(backgroundArgs(t, {}), ['--proxy', 'socks5://127.0.0.1:40000', '--sleep-requests', '1']);
+  assert.deepEqual(youtubeRoutes(t, {}).find(r => r.via === 'warp').args, ['--proxy', 'socks5://127.0.0.1:40000'], 'extension 2 is not slowed');
   background.run(true, () => noteResult('warp', false, 'Sign in to confirm you’re not a bot', t));
   assert.deepEqual(background.run(true, () => youtubeRoutes(t + 1, {})), [], 'WARP resting: the news does not knock from the server address');
   assert.equal(backgroundArgs(t + 1, {}), null);
@@ -109,4 +110,18 @@ test('6.12: the news check with no free way open does not run yt-dlp at all', as
   const { probeVideo } = await import('../news-ext11.js');
   const r = await probeVideo('abcdefghijk', '/nonexistent/yt-dlp', 1000, null);
   assert.equal(r.live, 'error'); assert.match(r.error, /not a bot/);
+});
+
+test('6.12: extension 11 YouTube calls are spaced 5-15 s apart; extension 2 never waits', async () => {
+  const { background, backgroundPace, backgroundGap, _resetPace } = await import('../yt-route.js');
+  _resetPace();
+  assert.equal(backgroundGap({}, () => 0), 5000); assert.equal(backgroundGap({}, () => 1), 15000);
+  assert.equal(backgroundGap({ NEWS11_GAP_SEC: '2-4' }, () => 0.5), 3000);
+  let clock = 1_000_000; const waits = [];
+  const opts = { env: {}, now: () => clock, sleep: async ms => { waits.push(ms); clock += ms; } };
+  assert.equal(await backgroundPace(opts), 0, 'not in extension 11: no wait');
+  await background.run(true, () => backgroundPace(opts));
+  await background.run(true, () => backgroundPace(opts));
+  assert.equal(waits.length, 1); assert.ok(waits[0] >= 5000 && waits[0] <= 15000, String(waits[0]));
+  _resetPace();
 });
