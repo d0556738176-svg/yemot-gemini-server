@@ -17,7 +17,7 @@ import { refreshMakoItem } from './mako-public-media.js';
 import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
-import { youtubeRoutes, noteResult, noteStall, BOT_RE, restingError, background, userDownloadStarted } from './yt-route.js';
+import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, FORBIDDEN_RE, restingError, background, userDownloadStarted } from './yt-route.js';
 
 const require = createRequire(import.meta.url);
 // /usr/local/bin/yt-dlp is the up-to-date standalone build the server
@@ -265,7 +265,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
       last = e;
       log.warn?.('[DIRECT] try failed', { videoId, mode, client: client || 'default', via: route.via, message: String(e?.message || e).slice(0, 200) });
-      if (!web && BOT_RE.test(String(e?.message || ''))) { noteResult(route.via, false, e.message); break; }
+      if (!web && (isBlock(route.via, e?.message) || FORBIDDEN_RE.test(String(e?.message || '')))) { noteResult(route.via, false, e.message); break; }
       // No data at all is about the way, not the player type: stop this way
       // after the second stall instead of waiting out all four.
       if (!web && e?.code === 'direct_stalled') { noteStall(route.via); if (++stalls >= 2) break; }
@@ -305,7 +305,7 @@ export async function directProbe(videoId, { mode = 'audio', height, timeoutMs =
       p.on('close', c => { clearTimeout(t); resolve(c === 0); });
     });
     if (ok) { if (!web) noteResult(route.via, true); return true; }
-    if (!web && BOT_RE.test(errText)) { noteResult(route.via, false, errText); break; }
+    if (!web && isBlock(route.via, errText)) { noteResult(route.via, false, errText); break; }
   }
   }
   log.warn?.('[DIRECT] probe: YouTube does not give this file to the server', { videoId, mode });

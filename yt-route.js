@@ -33,6 +33,12 @@ export async function waitForUserDownloads(maxMs = 10 * 60e3, stepMs = 5000) {
 }
 
 export const BOT_RE = /confirm you.?re not a bot|sign in to confirm/i;
+// 6.12 (owner): the server's own address is now refused with "HTTP Error 403"
+// on the media data itself (every player type, every video) - the answer came
+// after ~40 s of knocking with 5 player types before WARP was tried, which made
+// every download slow. A 403 on the data is about the address, like "not a bot".
+export const FORBIDDEN_RE = /unable to download video data: HTTP Error 403/i;
+export const isBlock = (via, message) => BOT_RE.test(String(message || '')) || (via === 'direct' && FORBIDDEN_RE.test(String(message || '')));
 const DATA = process.env.YEMOT_DATA_DIR || (process.env.NODE_TEST_CONTEXT ? '/tmp/yt-route-test' : '/var/lib/yemot-data');
 const WARP_STATUS = DATA + '/warp-status.json';
 const ROUTE_FILE = DATA + '/yt-route.json';
@@ -71,7 +77,7 @@ export function youtubeRoutes(now = Date.now(), env = process.env) {
 export function noteResult(via, ok, message = '', now = Date.now()) {
   const r = cur()[via]; if (!r) return;
   if (ok) { r.ok++; r.stalls = 0; r.step = 0; r.until = 0; r.lastOk = new Date(now).toISOString(); }
-  else if (BOT_RE.test(String(message))) {
+  else if (isBlock(via, message)) {
     r.bot++; r.step = Math.min(r.step + 1, REST_MIN.length - 1);
     r.until = now + REST_MIN[r.step] * 60e3; r.lastBot = new Date(now).toISOString();
   } else return;

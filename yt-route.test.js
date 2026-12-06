@@ -15,3 +15,14 @@ test('3 stalls in a row rest the way for 10 minutes; a success resets the count'
   assert.ok(youtubeRoutes(now + 11 * 60e3).some(r => r.via === 'warp'));
   _reset();
 });
+
+test('HTTP 403 on the server own address rests direct (WARP goes first), never WARP', async () => {
+  const R = await import('./yt-route.js');
+  R._reset(); R._setWarp('socks5://x:1');
+  const msg = 'ERROR: unable to download video data: HTTP Error 403: Forbidden';
+  R.noteResult('direct', false, msg);
+  assert.deepEqual(R.youtubeRoutes().map(r => r.via), ['warp']);
+  R.noteResult('warp', false, msg);
+  assert.deepEqual(R.youtubeRoutes().map(r => r.via), ['warp']);
+  R._reset();
+});
