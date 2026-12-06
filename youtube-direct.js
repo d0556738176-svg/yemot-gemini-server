@@ -65,6 +65,8 @@ export function formatFor(mode, height) {
   return `bestvideo[height<=${h}][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=${h}]+bestaudio/best[height<=${h}]/best`;
 }
 
+// A video YouTube no longer gives anyone (removed, private, unavailable).
+export const GONE_RE = /Video unavailable|Private video|This video has been removed|This video is no longer available|account associated with this video has been terminated/i;
 export function argsFor(videoId, output, { mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1 } = {}) {
   // 7.12 (owner): through WARP one connection gave ~1.5 Mbit/s; YouTube's file
   // is fetched as DASH pieces (formats=dashy), `parallel` of them at once.
@@ -246,7 +248,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   const routes = web ? [{ via: 'site', args: [] }] : youtubeRoutes();
   if (!routes.length) { log.warn?.('[DIRECT] YouTube is resting this server; not knocking now', { videoId }); throw restingError(); }
   for (const route of routes) {
-  let stalls = 0, secondChance = false;
+  let stalls = 0, secondChance = false, gone = 0;
   const proxy = route.via === 'warp' ? route.args[1] : null;
   // 7.12 (owner), measured on the server: through WARP 8 parallel pieces were no
   // faster (the WARP line itself gives ~1 Mbit/s in all) and broke mweb, so they
@@ -287,6 +289,10 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
         if (route.via === 'direct' && client === 'mweb' && !secondChance && order.includes('') && !isBg()) { secondChance = true; const i = order.indexOf(''); if (i > attempt) continue; }
         noteResult(route.via, false, e.message); break;
       }
+      // 7.12 (owner check): a removed/private video answered "Video unavailable"
+      // to all 5 player types, again and again - two player types saying so is
+      // enough; the other ways are not knocked (fewer requests = less bot risk).
+      if (!web && GONE_RE.test(String(e?.message || '')) && ++gone >= 2) { e.code = 'video_unavailable'; throw e; }
       // No data at all is about the way, not the player type: stop this way
       // after the second stall instead of waiting out all four.
       if (!web && e?.code === 'direct_stalled') { noteStall(route.via); if (++stalls >= 2) break; }

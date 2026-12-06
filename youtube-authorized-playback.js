@@ -643,6 +643,8 @@ async function downloadApifySource(id, output, signal, onProgress=()=>{}, consen
         const receipt = await readCacheJson(apifyReceiptPath(id)).catch(() => null);
         // 29.11: when the free download failed because YouTube asks to confirm 'not a bot', the message says so (the news slows down instead of knocking again at once).
         const botNote = /confirm you.?re not a bot|sign in to confirm/i.test(String(e?.message || '')) ? ' [Sign in to confirm you\'re not a bot]' : '';
+        // 7.12: a video that is gone says so (the news drops it instead of retrying for hours).
+        if (e?.code === 'video_unavailable') throw Object.assign(new Error('video unavailable on YouTube: ' + String(e?.message || '').slice(0, 120)), { code: 'video_unavailable' });
         if (!receipt?.runId) throw Object.assign(new Error('free direct download failed' + botNote + '; the paid engine needs the caller\'s consent'), { code: 'paid_needs_consent' });
       }
     }

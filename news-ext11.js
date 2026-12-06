@@ -1041,6 +1041,15 @@ async function runOne(videoId, q, lane, deps) {
       else retryLater(videoId, 60, 'took too long', { timeouts: n });
       return;
     }
+    // 7.12 (owner check): a removed/private video was tried 8 times over hours (5 player
+    // types each time, all through WARP). Unavailable twice, an hour apart = dropped.
+    if (e?.code === 'video_unavailable' || /video unavailable on YouTube/i.test(msg)) {
+      const g = (q.gone || 0) + 1;
+      log.warn?.('[NEWS11] video unavailable on YouTube', { videoId, topic: t, times: g });
+      if (g >= 2) update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'unavailable'; });
+      else retryLater(videoId, 60, 'video unavailable', { gone: g });
+      return;
+    }
     log.warn?.('[NEWS11] not published; tried again later', { videoId, topic: t, message: msg });
     if ((q.tries || 0) >= 8) update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'failed'; });
     else retryLater(videoId, Math.min(120, 5 * 2 ** Math.min(5, q.tries || 0)), 'failed: ' + msg.slice(0, 80));
