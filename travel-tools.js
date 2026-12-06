@@ -303,7 +303,8 @@ export async function travelFacts({ from = {}, to = {}, mode = 'any' } = {}, { f
   if (!String(to.place || '').trim() || sameCityName(to.place, to.town) || sameCityName(to.place, b.town)) { b.wholeTown = true; if (!b.town) b.town = to.place; }
   const wantBus = mode !== 'car', wantCar = mode !== 'bus';
   const [bus, car, live] = await Promise.all([
-    wantBus ? busTrips(a, b, { fetchImpl, now }).catch(e => { log.warn?.('[TRAVEL] bus timetable unavailable', String(e?.message || e).slice(0, 80)); return { error: 'down' }; }) : null,
+    // 06.12 live: the public timetable API sometimes times out once; one more try while time is left.
+    wantBus ? (async () => { const t0 = Date.now(); for (let k = 0; ; k++) { try { return await busTrips(a, b, { fetchImpl, now }); } catch (e) { log.warn?.('[TRAVEL] bus timetable unavailable', String(e?.message || e).slice(0, 80)); if (k >= 1 || Date.now() - t0 > 13000) return { error: 'down' }; } } })() : null,
     wantCar ? carRoute(a, b, { fetchImpl }).catch(e => { log.warn?.('[TRAVEL] car route unavailable', String(e?.message || e).slice(0, 80)); return null; }) : null,
     wantCar ? trafficRoute(a, b, { fetchImpl, env, now }).catch(() => null) : null
   ]);
