@@ -6522,6 +6522,20 @@ router.get('/yemot-owner', async call => {
   }
   return callPersona.run({persona:'female',branch:'3',owner:true},()=>callHandler(call));
 });
+// Extension 0 (owner, 6.12): call any number in Israel through Yemot's free
+// "nitoviya" module (no units). Only his own number gets in: the dialing
+// folder /0/9 sits behind this check, so nobody else can call out through
+// the system.
+router.get('/yemot-ext0', async call => {
+  const phone=getCallerNumber(call);
+  if(phone!==OWNER_PHONE) {
+    console.warn('[EXT0] closed to another caller',{last4:String(phone).slice(-4)});
+    call.id_list_message([{type:'text',data:'שלוחה זו פתוחה רק לבעל המערכת.'}],{prependToNextAction:true});
+    return call.go_to_folder('/');
+  }
+  console.log('[EXT0] owner opened the dialing extension');
+  return call.go_to_folder('/0/9');
+});
 // Extension 5: live internet broadcast channels, opened only when the owner turns them on.
 router.get('/yemot-live', liveBroadcastHandler);
 // Extension 4: AI song maker.
@@ -7508,6 +7522,14 @@ async function configureYemotStructure() {
       try { await updateExtension('ivr2:/12',{type:'api',api_link:publicUrl + '/yemot-owner'}); } catch {}
       console.warn('[Yemot automatic setup] extension 12 full setting rejected',String(e?.message||e).slice(0,200));
     }
+  }
+  // Extension 0 (owner, 6.12): free calls to any Israeli number, his phone only.
+  if (process.env.BRANCH0_AUTO_CONFIGURE !== 'false') {
+    try {
+      await updateExtension('ivr2:/0',{type:'api',api_link:publicUrl + '/yemot-ext0',title:'חיוג לכל מספר'});
+      await updateExtension('ivr2:/0/9',{type:'nitoviya',title:'חיוג לכל מספר'});
+      console.log('[Yemot automatic setup] extension 0 set (owner-only dialing)');
+    } catch(e) { console.warn('[Yemot automatic setup] extension 0 rejected',String(e?.message||e).slice(0,200)); }
   }
   // Extension 4: AI song maker (owner, 13.11). Non-fatal.
   // Only once a music engine is connected, so callers never reach a dead extension.
