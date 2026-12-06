@@ -86,9 +86,23 @@ fi
 # 5. 1.12: the small check above can pass while no YouTube DATA flows (every
 # download stalled for hours). So YouTube's own page must really arrive through
 # the proxy; if not (or the app asked for it: warp-heal-request), reconnect,
-# then restart the WARP service - never a new registration for this.
+# then restart the WARP service (a new registration only by the 6.12 rule above).
 yt_ok() { n=$(curl -sS -m 25 -o /dev/null -w '%{size_download}' -x socks5h://127.0.0.1:40000 https://www.youtube.com/ 2>/dev/null); [ "${n:-0}" -gt 100000 ] 2>/dev/null; }
+# 6.12 (owner): YouTube marks WARP addresses too. When the app asks again
+# within 3 hours of the last heal (a reconnect did not help), the next step is a
+# NEW free WARP registration (a fresh identity and address) - at most once in
+# 12 hours, proxy mode only, checked for safety like every other step.
+D=/var/lib/yemot-data; now_s=$(date +%s)
+last_heal=$(cat "$D/warp-heal-last" 2>/dev/null || echo 0); last_reg=$(cat "$D/warp-newreg-last" 2>/dev/null || echo 0)
+case "$last_heal$last_reg" in *[!0-9]*) last_heal=0; last_reg=0;; esac
+if proxy_ok && [ -f "$D/warp-heal-request" ] && [ $((now_s - last_heal)) -lt 10800 ] && [ $((now_s - last_reg)) -gt 43200 ]; then
+  rm -f "$D/warp-heal-request"; echo "$now_s" > "$D/warp-heal-last"; echo "$now_s" > "$D/warp-newreg-last"
+  $W disconnect >/dev/null 2>&1; $W registration delete >/dev/null 2>&1; $W registration new >/dev/null 2>&1
+  if proxy_mode; then connect_now; safe_or_stop; else $W disconnect >/dev/null 2>&1; fi
+  if proxy_ok && yt_ok; then how="new registration (YouTube marked WARP again within 3 h)"; fi
+fi
 if proxy_ok && { [ -f /var/lib/yemot-data/warp-heal-request ] || ! yt_ok; }; then
+  [ -f /var/lib/yemot-data/warp-heal-request ] && echo "$now_s" > "$D/warp-heal-last"
   rm -f /var/lib/yemot-data/warp-heal-request
   $W disconnect >/dev/null 2>&1; sleep 3; connect_now; safe_or_stop
   if proxy_ok && yt_ok; then how="reconnected (YouTube data was not flowing)"; else
