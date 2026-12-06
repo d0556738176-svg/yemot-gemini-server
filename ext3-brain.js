@@ -1610,7 +1610,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
           const dn = di === 6 ? 'בשבת' : 'ביום ' + dayAsked[1];
           return out({ reply: p.title + ', ' + dn + ': ' + (rng == null ? 'אין שעות רשומות בגוגל.' : rng.length ? 'פתוח ' + rangesText(rng).replace(/^מ/, 'מ') + '.' : 'סגור.') + (p.address ? ' הכתובת היא ' + p.address + '.' : '') + ' זה לפי השעות שרשומות בגוגל מפות; בחגים הן יכולות להשתנות.' });
         }
-        const fundNote = p.fundUnconfirmed ? ' הרישום בגוגל נקרא ' + p.title + ' ולא כתוב בו במפורש של איזו קופה הוא, אז כדאי לוודא בטלפון.' : '';
+        const fundNote = p.fundUnconfirmed && !(gmaps.units || []).length ? ' הרישום בגוגל נקרא ' + p.title + ' ולא כתוב בו במפורש של איזו קופה הוא, אז כדאי לוודא בטלפון.' : '';
         // He asked the time as well ("what time is it and until when is it open").
         const timeNow = /(?:כמה השעה|מה השעה|איזו שעה|השעה עכשיו)/u.test(utterance) ? 'השעה עכשיו ' + spokenClock(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(deps.nowDate || new Date()).reduce((m, x) => x.type === 'hour' ? m + Number(x.value) % 24 * 60 : x.type === 'minute' ? m + Number(x.value) : m, 0)) + '. ' : '';
         // 03.12: the day clinic is closed but its evening clinic / urgent care is open now: say so.
