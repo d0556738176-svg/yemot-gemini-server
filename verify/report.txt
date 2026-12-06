@@ -1,54 +1,7 @@
-log extract, last 1 h, units main, pattern EXT3_BRAIN|STRIDE|stride|קו 
+log extract, last 24 h, units main, pattern \[TRAVEL\]|\[GTFS|\[BUS
 
-==== yemot-main: 49 entries ====
-2026-12-06T17:28:21+00:00 EM-208 node[1411440]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי מרפאת כללית ברמות דוד בקרית גת פתוחה', search: 'מרפאה כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 1010 }
-2026-12-06T17:28:26+00:00 EM-208 node[1411440]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
-2026-12-06T17:28:27+00:00 EM-208 node[1411440]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי בית מרקחת כללית ברמות דוד בקרית גת פתוח', search: 'בית מרקחת כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 1223 }
-2026-12-06T17:28:30+00:00 EM-208 node[1411440]: [EXT3_BRAIN] business hours from Google Maps { found: false, state: '', candidates: 3, titles: "מרפאת רמות דוד - קרית גת, נתיבות שלום 16, קרית גת, ישראל ; רמות דוד - בית מרקחת - קרית גת, מרכז מסחרי דונה, נתיבות שלום 16, קרית גת, ישראל ; קרית גת ב', שדרות גת 48, קרית גת, ישראל" }
-2026-12-06T17:28:33+00:00 EM-208 node[1411440]: [EXT3_BRAIN] Google map listings for a business { found: 2 }
-2026-12-06T17:28:37+00:00 EM-208 node[1411440]: [EXT3_BRAIN] web research { queries: [ 'בית מרקחת כללית רמות דוד קרית גת שעות פתיחה', 'מתי בית מרקחת כללית ברמות דוד בקרית גת פתוח' ], results: 19, pagesRead: 0, official: 4, sourceChars: 1840 }
-2026-12-06T17:28:39+00:00 EM-208 node[1411440]: [EXT3_BRAIN] pages read directly { count: 1 }
-2026-12-06T17:28:45+00:00 EM-208 node[1411440]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת', search: 'מרפאת הערב כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: true, instruction: false, ms: 2431 }
-2026-12-06T17:28:47+00:00 EM-208 node[1411440]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'unknown', candidates: 0, titles: '' }
-2026-12-06T17:28:47+00:00 EM-208 node[1411440]: [EXT3_BRAIN] map listing hours not understood { title: 'כללית', hours: 'null' }
-2026-12-06T17:28:51+00:00 EM-208 node[1411440]: [EXT3_BRAIN] pages read directly { count: 2 }
-2026-12-06T17:28:51+00:00 EM-208 node[1411440]: [EXT3_BRAIN] web research { queries: [ 'מרפאת הערב כללית רמות דוד קרית גת שעות פתיחה', 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 26, pagesRead: 2, official: 8, sourceChars: 4500 }
-2026-12-06T17:33:44+00:00 EM-208 node[2173911]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי כללית ברמות דוד בקרית גת פתוחה', search: 'כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 1164 }
-2026-12-06T17:33:49+00:00 EM-208 node[2173911]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
-2026-12-06T17:33:51+00:00 EM-208 node[2173911]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי בית מרקחת של קופת חולים כללית ברמות דוד בקרית גת פתוח?', search: 'בית מרקחת כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 1914 }
-2026-12-06T17:33:52+00:00 EM-208 node[2173911]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
-2026-12-06T17:33:53+00:00 EM-208 node[2173911]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת', search: 'מרפאת הערב כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: true, instruction: false, ms: 1298 }
-2026-12-06T17:33:54+00:00 EM-208 node[2173911]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
-2026-12-06T17:36:45+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מהן שעות הפתיחה של כללית ברמות דוד בקריית גת?', search: 'כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 918 }
-2026-12-06T17:36:50+00:00 EM-208 node[2175929]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
-2026-12-06T17:36:53+00:00 EM-208 node[2175929]: [EXT3_BRAIN] business hours from the map { found: 1, withHours: 0 }
-2026-12-06T17:37:01+00:00 EM-208 node[2175929]: [EXT3_BRAIN] pages read directly { count: 1 }
-2026-12-06T17:37:01+00:00 EM-208 node[2175929]: [EXT3_BRAIN] web research { queries: [ 'כללית רמות דוד קרית גת שעות פתיחה', 'מהן שעות הפתיחה של כללית ברמות דוד בקריית גת?', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 24, pagesRead: 3, official: 6, sourceChars: 4500 }
-2026-12-06T17:37:04+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי בית המרקחת של כללית ברמות דוד בקרית גת פתוח?', search: 'מרפאת כללית רמות דוד קרית גת בית מרקחת שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 949 }
-2026-12-06T17:37:05+00:00 EM-208 node[2175929]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
-2026-12-06T17:37:08+00:00 EM-208 node[2175929]: [EXT3_BRAIN] pages read directly { count: 1 }
-2026-12-06T17:37:08+00:00 EM-208 node[2175929]: [EXT3_BRAIN] web research { queries: [ 'מרפאת כללית רמות דוד קרית גת בית מרקחת שעות פתיחה', 'מתי בית המרקחת של כללית ברמות דוד בקרית גת פתוח?', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 33, pagesRead: 1, official: 7, sourceChars: 2335 }
-2026-12-06T17:37:12+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת', search: 'מרפאת הערב כללית רמות דוד קרית גת שעות פתיחה', yt: '', stuck: true, instruction: false, ms: 1775 }
-2026-12-06T17:37:13+00:00 EM-208 node[2175929]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'closed', candidates: 0, titles: '' }
-2026-12-06T17:37:15+00:00 EM-208 node[2175929]: [EXT3_BRAIN] pages read directly { count: 2 }
-2026-12-06T17:37:15+00:00 EM-208 node[2175929]: [EXT3_BRAIN] web research { queries: [ 'מרפאת הערב כללית רמות דוד קרית גת שעות פתיחה', 'מתי פתוחה מרפאת הערב של כללית ברמות דוד בקרית גת', 'site:clalit.co.il מרפאה רמות דוד קרית גת שעות פעילות' ], results: 31, pagesRead: 2, official: 8, sourceChars: 2875 }
-2026-12-06T17:40:07+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'כמה שווה דולר היום', search: 'שער הדולר היום', yt: '', stuck: false, instruction: false, ms: 1646 }
-2026-12-06T17:40:08+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מה החדשות האחרונות בארץ', search: 'חדשות ישראל עדכניות', yt: '', stuck: false, instruction: false, ms: 827 }
-2026-12-06T17:40:08+00:00 EM-208 node[2175929]: [EXT3_BRAIN] news headlines { count: 14 }
-2026-12-06T17:40:11+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'zmanim', standalone: 'מתי שקיעה היום בבית שמש', search: '', yt: '', stuck: false, instruction: false, ms: 1319 }
-2026-12-06T17:40:14+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'route', standalone: 'מתי האוטובוס הבא מבית שמש לירושלים', search: '', yt: '', stuck: false, instruction: false, ms: 819 }
-2026-12-06T17:40:40+00:00 EM-208 node[2175929]: [EXT3_BRAIN] web research { queries: [ 'מתי האוטובוס הבא מבית שמש לירושלים' ], results: 7, pagesRead: 2, official: 1, sourceChars: 4381 }
-2026-12-06T17:40:44+00:00 EM-208 node[2175929]: [REPLY_PREVIEW] { callId: 'owner-check-1796578804100', question: 'מתי האוטובוס הבא מבית שמש לירושלים', reply: 'הקווים הישירים מבית שמש לירושלים , למשל קו 620 , פועלים בין 05:34 עד 17:29 בלבד, ולכן אחרי השעה 19:40 אין אוטובוס נוסף היום ¶ האוטובוס הבא יוצא מחר בשעה 05:34 בבוקר' }
-2026-12-06T17:40:45+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מי ראש הממשלה של בריטניה', search: 'ראש הממשלה של בריטניה הנוכחי', yt: '', stuck: false, instruction: false, ms: 831 }
-2026-12-06T17:40:48+00:00 EM-208 node[2175929]: [EXT3_BRAIN] web research { queries: [ 'ראש הממשלה של בריטניה הנוכחי', 'מי ראש הממשלה של בריטניה', 'ראש הממשלה של בריטניה הנוכחי 2026' ], results: 14, pagesRead: 0, official: 4, sourceChars: 1651 }
-2026-12-06T17:40:51+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מה שעות הפתיחה של סניף רמי לוי בבית שמש', search: 'שעות פתיחה רמי לוי בית שמש', yt: '', stuck: false, instruction: false, ms: 1131 }
-2026-12-06T17:40:51+00:00 EM-208 node[2175929]: [EXT3_BRAIN] business hours from Google Maps { found: true, state: 'open', candidates: 0, titles: '' }
-2026-12-06T17:40:52+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'chat', standalone: 'כמה זה 15 אחוז מ-340', search: '', yt: '', stuck: false, instruction: false, ms: 987 }
-2026-12-06T17:40:55+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'chat', standalone: 'מה ההבדל בין כבד לכליות בתפקוד', search: '', yt: '', stuck: false, instruction: false, ms: 801 }
-2026-12-06T17:40:57+00:00 EM-208 node[2175929]: [EXT3_BRAIN] plan { intent: 'web', standalone: 'מה שעות הפתיחה של סופר-פארם בקניון נחושת בבית שמש', search: 'סופר פארם קניון נחושת בית שמש שעות פתיחה', yt: '', stuck: false, instruction: false, ms: 993 }
-2026-12-06T17:40:58+00:00 EM-208 node[2175929]: [EXT3_BRAIN] business hours from Google Maps { found: false, state: '', candidates: 2, titles: 'סופר-פארם קניון בית שמש, דרך יצחק רבין 2, בית שמש, ישראל ; סופר-פארם בית שמש, מתחם ביג, שדרות יגאל אלון 3, בית שמש, ישראל' }
-2026-12-06T17:41:00+00:00 EM-208 node[2175929]: [EXT3_BRAIN] business hours from the map { found: 1, withHours: 0 }
-2026-12-06T17:41:02+00:00 EM-208 node[2175929]: [EXT3_BRAIN] pages read directly { count: 2 }
-2026-12-06T17:41:02+00:00 EM-208 node[2175929]: [EXT3_BRAIN] web research { queries: [ 'סופר פארם קניון נחושת בית שמש שעות פתיחה', 'מה שעות הפתיחה של סופר-פארם בקניון נחושת בבית שמש' ], results: 12, pagesRead: 2, official: 2, sourceChars: 3627 }
+==== yemot-main: 2 entries ====
+2026-12-06T17:40:36+00:00 EM-208 node[2175929]: [TRAVEL] failed place tools too slow
+2026-12-06T17:40:36+00:00 EM-208 node[2175929]: [TRAVEL] no route data; falling back to the web
 
 exit=0
