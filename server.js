@@ -6272,6 +6272,36 @@ app.get('/tv-check', rateLimit(4, 60 * 1000, 'tv-check'), async (req,res)=>{
 });
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
 app.get('/server-resources',rateLimit(20,60*1000,'resources'),async (req,res)=>{ try { res.json(await (await import('./server-resources.js')).resourcesReport()); } catch(e){ res.status(500).json({ok:false}); } });
+// 7.12 (owner: "check improvement 3 well"): the real speed of a YouTube sound
+// download on each way - the server's own address (default player) and WARP
+// with one piece at a time vs 8 parallel pieces. Background job; reload for
+// the result. The test files are deleted at once; nothing is saved.
+let ytSpeedProbe=null;
+app.get('/live-probe/yt-speed',rateLimit(6,60*60*1000,'yt-speed-probe'),async (req,res)=>{
+  res.set('cache-control','no-store');
+  if(ytSpeedProbe&&(ytSpeedProbe.running||Date.now()-ytSpeedProbe.at<5*60*1000))return res.json(ytSpeedProbe.out||{running:true,since:Math.round((Date.now()-ytSpeedProbe.at)/1000)+'s'});
+  const job={at:Date.now(),running:true};ytSpeedProbe=job;
+  const vid=/^[A-Za-z0-9_-]{11}$/.test(String(req.query.v||''))?String(req.query.v):'IVBaWwply_A';
+  (async()=>{
+    const { argsFor, ytdlpPath } = await import('./youtube-direct.js');
+    const { execFile } = await import('node:child_process');
+    const fsp=await import('node:fs/promises'); const os=await import('node:os'); const path=await import('node:path');
+    const proxy=process.env.YT_WARP_PROXY||'socks5://127.0.0.1:40000';
+    const cases=[{name:'direct, default player',client:'',proxy:null,parallel:1},{name:'WARP, mweb, 1 piece',client:'mweb',proxy,parallel:1},{name:'WARP, mweb, 8 parallel pieces',client:'mweb',proxy,parallel:8},{name:'WARP, default player, 8 parallel pieces',client:'',proxy,parallel:8}];
+    const out=[];
+    for(const c of cases){
+      const f=path.join(os.tmpdir(),'yt-speed-'+Date.now()+'.src');
+      const t0=Date.now();
+      const r=await new Promise(resolve=>execFile(ytdlpPath(),argsFor(vid,f,{mode:'audio',client:c.client,proxy:c.proxy,parallel:c.parallel}),{timeout:240000,maxBuffer:20*1024*1024},(e,so,se)=>resolve({e,se:String(se||'')})));
+      const secs=(Date.now()-t0)/1000; const bytes=(await fsp.stat(f).catch(()=>({size:0}))).size;
+      await fsp.rm(f,{force:true}).catch(()=>{});
+      out.push({way:c.name,ok:!r.e&&bytes>0,seconds:Math.round(secs),MB:Math.round(bytes/1e5)/10,mbit:bytes?Math.round(bytes*8/secs/1e5)/10:0,error:r.e?(r.se.split('\n').find(l=>/ERROR/.test(l))||String(r.e.message||r.e)).slice(0,200):''});
+      await new Promise(r=>setTimeout(r,3000));
+    }
+    job.out={at:new Date().toISOString(),video:vid,results:out};job.running=false;job.at=Date.now();
+  })().catch(e=>{job.out={error:String(e?.message||e).slice(0,200)};job.running=false;job.at=Date.now();});
+  res.json({running:true,started:true});
+});
 app.get('/branch2-diag',async (req,res)=>{ let commit=''; try { commit=String(readFileSync(new URL('./.git/HEAD',import.meta.url),'utf8')).trim(); if(commit.startsWith('ref:')) commit=String(readFileSync(new URL('./.git/'+commit.slice(5).trim(),import.meta.url),'utf8')).trim(); } catch {} let downloadEvents=[]; try { downloadEvents=await (await import('./download-events.js')).recentDownloadEvents(60); } catch {}
   let engineTest=null, webEvents=[], browserEvents=[]; try { engineTest=(await import('./web-engine-selftest.js')).state; webEvents=(await import('./youtube-direct.js')).webEvents; browserEvents=(await import('./browser-media.js')).browserEvents; } catch {} res.json({commit:commit.slice(0,12), startedAt:BRANCH2_STARTED_AT, keys:branch2Keys.slice(-100), downloadEvents, engineTest, webEvents:webEvents.slice(-40), browserEvents:browserEvents.slice(-40)}); });
 // Owner, 19.11: what one download really left in Yemot (phone file quality,
