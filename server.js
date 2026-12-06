@@ -6066,10 +6066,12 @@ async function newsIo() {
 async function newsDeps() {
   const p=(await import('./youtube-authorized-playback.js'))._pipeline;
   const N=await import('./news-ext11.js'); const { ytdlpPath }=await import('./youtube-direct.js');
-  const io=await newsIo();
+  const io=await newsIo(); const R11=await import('./yt-route.js');
   return {
     fetch, log:console,
     // 28.11: the YouTube Data API first (no visit to the YouTube site), yt-dlp only when no key answers.
+    // 6.12: YouTube is closed to extension 11 (no free way open: WARP resting or down).
+    youtubeClosed:()=>R11.backgroundArgs()===null,
     probe:async v=>(await N.probeViaApi(v, (await import('./youtube-ivr.js')).youtubeKeysFrom(process.env)).catch(()=>null)) || N.probeVideo(v, ytdlpPath(), 60000, (await import('./yt-route.js')).backgroundArgs()),
     // The free path only (our own server); never the paid engine.
     // 2.12 (owner): the news download in the background: its own YouTube rest

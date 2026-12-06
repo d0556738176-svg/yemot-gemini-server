@@ -597,9 +597,13 @@ export async function pollOnce(deps, now = Date.now()) {
         }
         // Owner, 29.11: a channel with an official site is read from the site first
         // (its own video file); YouTube only when the site cannot be read.
-        if (ch.site) {
+        // Owner, 6.12: a channel's own site is also the way round when YouTube is
+        // closed to extension 11 (WARP blocked or down): fallbackSite is read only then;
+        // when YouTube opens again the channel goes back to YouTube by itself.
+        const site = ch.site || (ch.fallbackSite && deps.youtubeClosed?.() ? ch.fallbackSite : null);
+        if (site) {
           try {
-            const got = await readSite(ch, st, deps, now);
+            const got = await readSite({ ...ch, site }, st, deps, now);
             got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
             { const keys = (st.siteTitles ||= {})[ch.key] ||= []; for (const it of got.items) { const k = titleKey(it.title); if (k && !keys.includes(k)) keys.unshift(k); } keys.splice(200); }
             row.site = { ok: true, at: new Date(now).toISOString(), posts: got.posts, videos: got.items.length };
@@ -607,7 +611,7 @@ export async function pollOnce(deps, now = Date.now()) {
             if (got.items.length) row.latest = got.items[0].title;
             st.chStarted ||= {}; st.chStarted[chMark] = row.site.at;
             // Owner, 1.12: Kikar HaShabbat and i24 now come from their official YouTube channels (no site).
-            if (!ch.alsoYoutube) continue;
+            if (ch.site && !ch.alsoYoutube) continue;
           } catch (e) { row.site = { ok: false, at: new Date(now).toISOString(), error: String(e?.message || e).slice(0, 100) }; }
         }
         const ids = await channelIds(ch, st, row, deps, now);
@@ -620,7 +624,7 @@ export async function pollOnce(deps, now = Date.now()) {
           (row.feedTitles ||= {})[id] = feed.channelTitle;
           row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = feed.items[0]?.title || null;
           const items = [...feed.items].sort((x, y) => (Date.parse(y.published) || 0) - (Date.parse(x.published) || 0));
-          const siteKeys = ch.site ? (st.siteTitles?.[ch.key] || []) : [];
+          const siteKeys = ch.site || ch.fallbackSite ? (st.siteTitles?.[ch.key] || []) : [];
           items.forEach((it, rank) => { if (siteKeys.length && siteKeys.includes(titleKey(it.title)) && !st.seen[it.videoId] && !st.queue[it.videoId]) { st.seen[it.videoId] = 'on-site'; return; } consider(st, t, topic, ch, { id: it.videoId, title: it.title, published: it.published, short: it.short, channel: feed.channelTitle }, now, chFirst, rank); });
         }
         if (ids.length) st.chStarted[chMark] = new Date(now).toISOString();
@@ -924,6 +928,8 @@ export async function workOnce(deps, now = Date.now()) {
   const turnOrder = Object.keys(firstOf).sort((a, b) => (st.turn[a] || 0) - (st.turn[b] || 0) || (TOPICS[a].priority - TOPICS[b].priority));
   for (const [videoId, q] of due) {
     if (status.working[videoId]) continue;
+    // 6.12: the same story already came from the channel's own site (while YouTube was closed): not taken twice.
+    if (q.src === 'yt' && (st.siteTitles?.[q.ch] || []).includes(titleKey(q.title))) { update(videoId, s2 => { delete s2.queue[videoId]; s2.seen[videoId] = 'on-site'; }); continue; }
     const t = topicOf(q);
     // LobbyTube: a video still waiting after its age limit is let go, and a
     // topic takes at most its daily number of files.
