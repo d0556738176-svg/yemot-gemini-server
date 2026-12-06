@@ -6908,6 +6908,42 @@ app.get('/live-probe/yt',rateLimit(20,60*60*1000,'live-probe-yt'),async (req,res
   })().catch(e=>{ job.out={error:String(e?.message||e)}; job.running=false; });
   res.set('cache-control','no-store').json({running:true,started:true});
 });
+// 6.12 (owner): read-only IPv6 check for YouTube - which IPv6 addresses and
+// prefix the server has, and whether YouTube answers (and how fast) over the
+// server's own IPv6 compared with its IPv4. Adds nothing to the network,
+// changes no setting; one small test file is fetched and thrown away.
+let v6Probe=null;
+app.get('/live-probe/ipv6',rateLimit(6,60*60*1000,'live-probe-ipv6'),async (req,res)=>{
+  if(v6Probe&&(v6Probe.running||Date.now()-v6Probe.at<10*60*1000)) return res.set('cache-control','no-store').json(v6Probe.out||{running:true,since:Math.round((Date.now()-v6Probe.at)/1000)+'s'});
+  const job={at:Date.now(),running:true}; v6Probe=job;
+  const vid=/^[A-Za-z0-9_-]{11}$/.test(String(req.query.v||''))?String(req.query.v):'dQw4w9WgXcQ';
+  (async()=>{
+    const { execFile }=await import('node:child_process');
+    const os=await import('node:os');
+    const run=(bin,args,ms)=>new Promise(r=>{const t0=Date.now(); execFile(bin,args,{timeout:ms,maxBuffer:20*1024*1024},(e,o,er)=>r({ms:Date.now()-t0,out:String(o||''),err:String(er||e?.message||'')}));});
+    const nets=Object.entries(os.networkInterfaces()).flatMap(([n,l])=>(l||[]).filter(a=>!a.internal&&a.family==='IPv6'&&!/^fe80/i.test(a.address)).map(a=>({iface:n,cidr:a.cidr})));
+    const addr=(await run('ip',['-6','addr','show','scope','global'],5000)).out.split('\n').filter(l=>/inet6|valid_lft/.test(l)).map(l=>l.trim()).slice(0,12);
+    const route=(await run('ip',['-6','route','show'],5000)).out.split('\n').filter(Boolean).map(l=>l.replace(/ expires \d+sec/,'')).slice(0,10);
+    const pub6=(await run('curl',['-6','-fsS','-m','10','https://api64.ipify.org'],12000)).out.trim().slice(0,60);
+    const bin=process.env.YTDLP_BIN||'/usr/local/bin/yt-dlp';
+    const yt=async fam=>{
+      const j=await run(bin,[fam,'-J','--no-playlist','--no-warnings','https://www.youtube.com/watch?v='+vid],60000);
+      let ok=false,title='',formats=0; try{const x=JSON.parse(j.out); ok=true; title=String(x.title||'').slice(0,80); formats=(x.formats||[]).length;}catch{}
+      const out={ok,ms:j.ms,title,formats,error:ok?'':(j.err.split('\n').find(l=>/ERROR/.test(l))||j.err).slice(0,220)};
+      if(ok){
+        const g=await run(bin,[fam,'-g','-f','18/best[height<=360]','--no-playlist','--no-warnings','https://www.youtube.com/watch?v='+vid],60000);
+        const url=g.out.split('\n').find(l=>/^https:/.test(l));
+        if(url){ const c=await run('curl',[fam,'-sS','-m','40','-r','0-8000000','-o','/dev/null','-w','%{http_code} %{size_download} %{speed_download}',url],45000);
+          const [code,size,speed]=c.out.trim().split(' '); out.download={http:code,bytes:Number(size)||0,mbit:Math.round((Number(speed)||0)*8/1e5)/10,ms:c.ms}; }
+      }
+      return out;
+    };
+    const [ipv4,ipv6]=await Promise.all([yt('-4'),pub6?yt('-6'):Promise.resolve({ok:false,error:'no IPv6 to the internet'})]);
+    job.out={at:new Date().toISOString(),video:vid,ipv6Addresses:nets,ipAddr:addr,ipv6Routes:route,publicIPv6:pub6,youtubeOverIPv4:ipv4,youtubeOverIPv6:ipv6};
+    job.running=false; job.at=Date.now();
+  })().catch(e=>{ job.out={error:String(e?.message||e).slice(0,200)}; job.running=false; job.at=Date.now(); });
+  res.set('cache-control','no-store').json({running:true,started:true});
+});
 // 2.12: one real question through the same brain the phone uses (extension 1 or 3),
 // so a video/news answer can be checked live without a call. Few per hour.
 const askProbeJobs=new Map();
