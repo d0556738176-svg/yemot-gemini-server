@@ -1,8 +1,13 @@
 log extract, last 1 h, units main, pattern extension 0|path=ivr2:\/0|EXT0
 
-==== yemot-main: 3 entries ====
+==== yemot-main: 8 entries ====
 2026-12-06T20:20:01+00:00 EM-208 node[2220610]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0
 2026-12-06T20:20:01+00:00 EM-208 node[2220610]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/9
 2026-12-06T20:20:01+00:00 EM-208 node[2220610]: [Yemot automatic setup] extension 0 set (owner-only dialing)
+2026-12-06T20:24:51+00:00 EM-208 node[2220610]: [EXT0] owner opened the dialing extension
+2026-12-06T20:27:00+00:00 EM-208 node[2223674]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0
+2026-12-06T20:27:00+00:00 EM-208 node[2223674]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/9
+2026-12-06T20:27:00+00:00 EM-208 node[2223674]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/8
+2026-12-06T20:27:00+00:00 EM-208 node[2223674]: [Yemot automatic setup] extension 0 set (owner-only dialing)
 
 exit=0
