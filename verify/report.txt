@@ -1,10 +1,8 @@
-log extract, last 1 h, units main, pattern \[TRAVEL\]
+log extract, last 1 h, units main, pattern extension 0|path=ivr2:\/0|EXT0
 
-==== yemot-main: 5 entries ====
-2026-12-06T17:40:36+00:00 EM-208 node[2175929]: [TRAVEL] failed place tools too slow
-2026-12-06T17:40:36+00:00 EM-208 node[2175929]: [TRAVEL] no route data; falling back to the web
-2026-12-06T17:47:36+00:00 EM-208 node[2179172]: [TRAVEL] route { mode: 'bus', bus: 1, busError: '', car: false, roads: [] }
-2026-12-06T17:51:02+00:00 EM-208 node[2181299]: [TRAVEL] bus timetable unavailable The operation was aborted due to timeout
-2026-12-06T17:51:02+00:00 EM-208 node[2181299]: [TRAVEL] route { mode: 'bus', bus: 0, busError: 'down', car: false, roads: [] }
+==== yemot-main: 3 entries ====
+2026-12-06T20:20:01+00:00 EM-208 node[2220610]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0
+2026-12-06T20:20:01+00:00 EM-208 node[2220610]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/9
+2026-12-06T20:20:01+00:00 EM-208 node[2220610]: [Yemot automatic setup] extension 0 set (owner-only dialing)
 
 exit=0
