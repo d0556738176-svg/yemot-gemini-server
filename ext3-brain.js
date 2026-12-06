@@ -1577,7 +1577,10 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     // web search when the listing is certain (exact, fast, and no quota spent).
     let gmaps = null;
     if (bizName && (plan.town || plan.place) && deps.mapsHours) {
-      gmaps = await within(6500, deps.mapsHours({ name: bizName, place: plan.place && !sameTown(plan.place, bizName) && !sameTown(plan.place, plan.town || '') ? plan.place : '', town: plan.town || plan.place })).catch(() => null);
+      // 06.12 live: the planner put "רמות דוד קריית גת" all in the town, so the neighbourhood was lost: it is read from his words.
+      let mPlace = plan.place && !sameTown(plan.place, bizName) && !sameTown(plan.place, plan.town || '') ? plan.place : '', mTown = plan.town || plan.place;
+      if (!mPlace) { const hp = hoursPlaceFromText(utterance); if (hp.place && hp.town) { mPlace = hp.place; mTown = hp.town; } }
+      gmaps = await within(6500, deps.mapsHours({ name: bizName, place: mPlace, town: mTown })).catch(() => null);
       log.info?.('[EXT3_BRAIN] business hours from Google Maps', { found: !!gmaps?.found, state: gmaps?.state?.state || '', candidates: gmaps?.candidates?.length || 0, titles: (gmaps?.candidates || []).join(' ; ').slice(0, 200) });
       if (gmaps?.found && gmaps.state.state === 'unknown') log.warn?.('[EXT3_BRAIN] map listing hours not understood', { title: gmaps.place?.title, hours: JSON.stringify(gmaps.place?.openingHours || null).slice(0, 400) });
       // 03.12 (owner): a health fund's place has several units (clinic, evening clinic /

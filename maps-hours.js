@@ -205,6 +205,8 @@ export async function mapsBusinessHours({ name = '', place = '', town = '' } = {
   if (fund) {
     units = await fundUnits({ fund, place, town, main: pick }, { keys, fetchImpl, ll, log, now, geo, firstPlaces: places }).catch(() => []);
   }
+  // The neighbourhood clinic's listing does not name the fund, but a unit at the same address does: it is the fund's.
+  if (pick.fundUnconfirmed && units.some(u => plain(u.title).includes(fund) && pick.address && plain(u.address).startsWith(plain(pick.address).replace(/\s+\d.*$/, '')))) pick.fundUnconfirmed = false;
   const unitsText = units.length ? '\nיחידות נוספות של ' + fund + ' באותו מקום (לפי גוגל מפות):\n' + units.map(u => '- ' + u.kindName + ': ' + u.title + (u.address ? ', כתובת: ' + u.address : '') + (u.phone ? ', טלפון: ' + u.phone : '') + '. ' + u.line + (u.state.today ? ' שעות היום: ' + u.state.today + '.' : '') + (u.state.tomorrow ? ' שעות מחר: ' + u.state.tomorrow + '.' : '')).join('\n') : '';
   return { found: true, place: pick, state: st, week, text: text + unitsText, spoken: pick.title + ' ' + line, units, fund: fund || '' };
 }
