@@ -1427,7 +1427,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     // "How many km from A to B": the road and air distance from the map, not web pages that disagree.
     if (/(?:כמה קילומטר|כמה ק"מ|מרחק|כמה רחוק)/u.test(utterance + ' ' + plan.standalone) && !/(?:אוטובוס|קו |רכבת|תחבורה ציבורית)/u.test(utterance)) plan.mode = 'car';
     const wantsTraffic = /(?:פקק|פקקים|עומס|עומסים|תנועה|הכי מהר|הכי מהיר|מהירה|כרגע|עכשיו)/u.test(utterance + ' ' + plan.standalone);
-    const facts = await within(Number(deps.travelBudgetMs || 22000), (deps.travelFacts || realTravel)({ from: { place: plan.fromPlace, town: plan.fromTown }, to: { place: plan.toPlace, town: plan.toTown }, mode: plan.mode }, { fetchImpl: deps.fetchImpl || fetch, log, now: deps.nowDate || new Date() }))
+    const facts = await within(Number(deps.travelBudgetMs || 30000), (deps.travelFacts || realTravel)({ from: { place: plan.fromPlace, town: plan.fromTown }, to: { place: plan.toPlace, town: plan.toTown }, mode: plan.mode }, { fetchImpl: deps.fetchImpl || fetch, log, now: deps.nowDate || new Date() }))
       .catch(e => { log.warn?.('[TRAVEL] failed', String(e?.message || e).slice(0, 100)); return null; });
     if (facts?.unknown) return out({ reply: 'לא מצאתי במפה את ' + facts.unknown + '. אפשר לומר לי שם של רחוב או מקום מוכר לידו, ובאיזו עיר?' });
     if (facts?.text) {
