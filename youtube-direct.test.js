@@ -31,3 +31,29 @@ test('captions become clean lyrics text, Hebrew first', async () => {
   const { lyricsText } = await import('./youtube-direct.js');
   assert.equal(lyricsText([{ lang: 'he', file: '/tmp/cap-he.srt' }]), 'שלום עולם\nשורה שנייה');
 });
+
+test('7.12: WARP downloads for the owner come in parallel DASH pieces; one piece otherwise', () => {
+  const a = argsFor('jNQXAC9IVRw', '/tmp/x', { client: 'mweb', parallel: 8, proxy: 'socks5://127.0.0.1:40000' });
+  assert.ok(a.includes('youtube:player_client=mweb;formats=dashy'));
+  assert.equal(a[a.indexOf('--concurrent-fragments') + 1], '8');
+  const b = argsFor('jNQXAC9IVRw', '/tmp/x', {});
+  assert.equal(b[b.indexOf('--concurrent-fragments') + 1], '1'); assert.ok(!b.join(' ').includes('dashy'));
+  assert.equal(formatFor('audio'), 'bestaudio/best[height<=360]/best');
+});
+
+test('7.12: mweb refused on the server address -> the default player is tried there before WARP', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp?.(null);
+  const log = '/tmp/fake-ytdlp-' + process.pid + '.log', bin = '/tmp/fake-ytdlp-' + process.pid + '.sh';
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+case "$*" in *player_client=mweb*) echo "ERROR: [youtube] x: Sign in to confirm you’re not a bot" >&2; exit 1;; esac
+while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; exit 0
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  const r = await directDownload('jNQXAC9IVRw', '/tmp/direct-sc-' + process.pid, { bin, clients: ['mweb', '', 'tv,web_safari'], withCaptions: false, log: {} });
+  assert.equal(r.client, '');
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(calls.length, 2); assert.ok(!calls[1].includes('--proxy'));
+  assert.equal(R.routeState?.().direct?.resting ?? false, false, 'the address is not put to rest for the mweb answer');
+});

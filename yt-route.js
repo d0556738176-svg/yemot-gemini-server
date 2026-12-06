@@ -24,7 +24,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 // stall met by the news rests the way only for the news; the owner's
 // downloads in extension 2 go on (and while one of his runs, the news wait).
 export const background = new AsyncLocalStorage();
-const isBg = () => !!background.getStore();
+export const isBg = () => !!background.getStore();
 let userActive = 0;
 export function userDownloadStarted() { userActive++; let done = false; return () => { if (!done) { done = true; userActive = Math.max(0, userActive - 1); } }; }
 export async function waitForUserDownloads(maxMs = 10 * 60e3, stepMs = 5000) {

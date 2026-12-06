@@ -17,7 +17,7 @@ import { refreshMakoItem } from './mako-public-media.js';
 import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
-import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, FORBIDDEN_RE, restingError, background, userDownloadStarted, backgroundPace } from './yt-route.js';
+import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, FORBIDDEN_RE, restingError, background, userDownloadStarted, backgroundPace, isBg } from './yt-route.js';
 
 const require = createRequire(import.meta.url);
 // /usr/local/bin/yt-dlp is the up-to-date standalone build the server
@@ -58,20 +58,26 @@ export function directEnabled(env = process.env) {
 
 export function formatFor(mode, height) {
   // Owner, 15.11: the best sound YouTube has (usually Opus ~160k, else AAC).
-  if (mode !== 'video') return 'bestaudio/best';
+  // 7.12: a player type with no sound-only file gives the smallest picture with
+  // it, not the biggest (a 10-minute talk came down as 26 MB instead of ~11).
+  if (mode !== 'video') return 'bestaudio/best[height<=360]/best';
   const h = Number(height) || 720;
   return `bestvideo[height<=${h}][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=${h}]+bestaudio/best[height<=${h}]/best`;
 }
 
-export function argsFor(videoId, output, { mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null } = {}) {
+export function argsFor(videoId, output, { mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1 } = {}) {
+  // 7.12 (owner): through WARP one connection gave ~1.5 Mbit/s; YouTube's file
+  // is fetched as DASH pieces (formats=dashy), `parallel` of them at once.
+  const par = !target && Number(parallel) > 1 ? Math.min(16, Math.floor(Number(parallel))) : 0;
   const a = ['--no-warnings', '--no-playlist', '--newline', '--no-part', '--force-overwrites', '--no-cache-dir',
     // 2.12: YouTube one piece at a time (4 parallel pieces looked like a bot); other sites as before.
-    '--retries', '3', '--fragment-retries', '5', '--socket-timeout', '30', '--concurrent-fragments', target ? '4' : '1',
+    '--retries', '3', '--fragment-retries', '5', '--socket-timeout', '30', '--concurrent-fragments', target ? '4' : String(par || 1),
     '-f', target && mode !== 'video' ? 'bestaudio/best/best*' : formatFor(mode, height), '-o', output,
     '--print', 'after_move:TITLE:%(title)s', '--no-simulate', '--progress'];
   if (mode === 'video') a.push('--merge-output-format', 'mp4');
   if (ffmpegPath) a.push('--ffmpeg-location', ffmpegPath);
-  if (client) a.push('--extractor-args', 'youtube:player_client=' + client);
+  const ytArgs = [client ? 'player_client=' + client : '', par ? 'formats=dashy' : ''].filter(Boolean);
+  if (ytArgs.length) a.push('--extractor-args', 'youtube:' + ytArgs.join(';'));
   if (!target && existsSync(POT_PLUGIN_DIR)) a.push('--plugin-dirs', POT_PLUGIN_DIR);
   if (impersonate) a.push('--impersonate', 'chrome');
   if (target) a.push('--abort-on-unavailable-fragments');
@@ -240,20 +246,24 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   const routes = web ? [{ via: 'site', args: [] }] : youtubeRoutes();
   if (!routes.length) { log.warn?.('[DIRECT] YouTube is resting this server; not knocking now', { videoId }); throw restingError(); }
   for (const route of routes) {
-  let stalls = 0;
+  let stalls = 0, secondChance = false;
   const proxy = route.via === 'warp' ? route.args[1] : null;
+  // 7.12 (owner): the owner's own downloads through WARP in parallel pieces;
+  // extension 11 (background) stays one piece at a time. BRANCH2_WARP_PARALLEL=1 = off.
+  const parallel = !web && route.via === 'warp' && !isBg() ? Math.max(1, Number(process.env.BRANCH2_WARP_PARALLEL ?? 8) || 1) : 1;
   for (const [attempt, client] of clients.entries()) {
     if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     const t0 = Date.now();
     try {
       await fs.rm(output, { force: true });
       if (!web) await backgroundPace();
-      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy }), { signal, stallMs, onProgress });
+      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy, parallel }), { signal, stallMs, onProgress });
       const { size } = await fs.stat(output);
       if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });
       if (size > maxBytes) { await fs.rm(output, { force: true }); throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' }); }
       if (!web) noteResult(route.via, true);
-      log.info?.('[DIRECT] downloaded straight from YouTube', { videoId, mode, client: client || 'default', via: route.via, bytes: size, seconds: Math.round((Date.now() - t0) / 1000) });
+      const secs = Math.max(1, (Date.now() - t0) / 1000);
+      log.info?.('[DIRECT] downloaded straight from YouTube', { videoId, mode, client: client || 'default', via: route.via, parallel, bytes: size, seconds: Math.round(secs), mbit: Math.round(size * 8 / secs / 1e5) / 10 });
       // Captions (owner, 15.11): fetched separately, never able to fail the download.
       let captions = [];
       if (withCaptions) {
@@ -266,7 +276,13 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
       last = e;
       log.warn?.('[DIRECT] try failed', { videoId, mode, client: client || 'default', via: route.via, message: String(e?.message || e).slice(0, 200) });
-      if (!web && (isBlock(route.via, e?.message) || FORBIDDEN_RE.test(String(e?.message || '')))) { noteResult(route.via, false, e.message); break; }
+      if (!web && (isBlock(route.via, e?.message) || FORBIDDEN_RE.test(String(e?.message || '')))) {
+        // 7.12 (owner): the mweb player refused on the server's own address is
+        // not the address refused - the default player got full speed (79 Mbit/s)
+        // the same day. One more try with it there before the slower WARP.
+        if (route.via === 'direct' && client === 'mweb' && !secondChance && clients.includes('') && !isBg()) { secondChance = true; const i = clients.indexOf(''); if (i > attempt) continue; }
+        noteResult(route.via, false, e.message); break;
+      }
       // No data at all is about the way, not the player type: stop this way
       // after the second stall instead of waiting out all four.
       if (!web && e?.code === 'direct_stalled') { noteStall(route.via); if (++stalls >= 2) break; }

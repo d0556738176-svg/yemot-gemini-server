@@ -24,7 +24,7 @@ test('web audio allows a combined HLS stream; YouTube format choice stays unchan
   assert.equal(web[web.indexOf('-f')+1],'bestaudio/best/best*');
   assert.equal(web[web.indexOf('--fixup')+1],'never');
   const yt=argsFor('abcdefghijk','/tmp/source',{mode:'audio'});
-  assert.equal(yt[yt.indexOf('-f')+1],'bestaudio/best');
+  assert.equal(yt[yt.indexOf('-f')+1],'bestaudio/best[height<=360]/best'); // 7.12: no big picture when a player type has no sound-only file
   assert.ok(!yt.includes('--fixup'));
 });
 
