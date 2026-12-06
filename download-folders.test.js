@@ -20,3 +20,10 @@ test('the real file count in Yemot decides when a new folder opens', async () =>
   assert.deepEqual(saved.audio, { n: 2, count: 12 });
   assert.equal(await nextFolder('audio', { ...io, countFiles: async () => null }), 'ivr2:/אודיו_2', 'Yemot not answering: the saved counter');
 });
+
+test('6.12: extension 11 downloads have their own top-level folder ivr2:/חדשים', async () => {
+  const { nextFolder } = await import('./download-folders.js');
+  const mem = {}; const io = { readJson: async k => mem[k] || null, writeJson: async (k, v) => { mem[k] = v; } };
+  assert.equal(await nextFolder('news', io), 'ivr2:/חדשים');
+  assert.equal(await nextFolder('news', { ...io, countFiles: async p => (p === 'ivr2:/חדשים' ? 2900 : 0) }), 'ivr2:/חדשים_2');
+});

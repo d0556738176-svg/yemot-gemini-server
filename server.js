@@ -3946,15 +3946,20 @@ const VIDEO_OPTIONS = 'ivr2:/2/youtubejobs/video_options.json';
 const paidAuto = () => String(process.env.BRANCH2_PAID_AUTO || 'on').toLowerCase() !== 'off';
 function startYouTubeVideoJob(video) {
   if (paidAuto() && video && !video.paidConsent) video = { ...video, paidConsent: true };
-  const id = String(video?.videoId || '');
-  const existing = youtubeVideoJobs.get(id);
+  let id = String(video?.videoId || '');
+  // Owner, 6.12: a video asked from extension 11 goes to ivr2:/חדשים - its own
+  // job (key "id|news"), receipt and pending entry, apart from extension 2's.
+  if (id.endsWith('|news')) { id = id.slice(0, -5); video = { ...video, videoId: id, folderKind: 'news' }; }
+  const news = video?.folderKind === 'news';
+  const jobKey = news ? id + '|news' : id;
+  const existing = youtubeVideoJobs.get(jobKey);
   if (existing && existing.status === 'running') return existing;
   const state = { status: 'running', startedAt: Date.now(), error: null, remote: null, subtitles: video?.subtitles };
-  youtubeVideoJobs.set(id, state);
+  youtubeVideoJobs.set(jobKey, state);
   void import('./download-events.js').then(m => m.downloadEvent('video-start', id, { title: String(video?.title || '').slice(0, 80), subtitles: !!video?.subtitles }));
   const release = playbackAwake.acquire();
   (async () => {
-    await videoPendingUpdate(l => [...new Set([...l, id])]);
+    await videoPendingUpdate(l => [...new Set([...l, jobKey])]);
     const pb = await import('./youtube-authorized-playback.js');
     {
       const opts = (await pb._pipeline.readCacheJson(VIDEO_OPTIONS).catch(() => null)) || {};
@@ -3972,7 +3977,7 @@ function startYouTubeVideoJob(video) {
       getFile: r => p.getYemotFile(r), ffmpegPath,
       fetchThumbnail: cover.fetchThumbnail, normalizeCover: cover.normalizeCover, downloadMetadata: cover.downloadMetadata,
       fetchVideoFacts, titleFileName, log: console,
-      nextFolder: async () => { const f = await import('./download-folders.js'); return f.nextFolder('video', { readJson: x => p.readCacheJson(x), writeJson: (x, d) => p.writeCacheJson(x, d), countFiles: pth => f.yemotFileCount(pth, { apiBase: p.YEMOT_API_BASE, token: p.yemotApiKey() }) }); },
+      nextFolder: async () => { const f = await import('./download-folders.js'); return f.nextFolder(news ? 'news' : 'video', { readJson: x => p.readCacheJson(x), writeJson: (x, d) => p.writeCacheJson(x, d), countFiles: pth => f.yemotFileCount(pth, { apiBase: p.YEMOT_API_BASE, token: p.yemotApiKey() }) }); },
       uploadCap: async () => (await import('./youtube-authorized-playback.js')).uploadCapBytes(),
       hebrewSubtitles: async (file, dir) => {
         const { hebrewSubtitlesFor } = await import('./youtube-subtitles.js');
@@ -3994,7 +3999,7 @@ function startYouTubeVideoJob(video) {
         return (await import('./youtube-subtitles.js')).burnSubtitles(file, srt, dir, { ffmpegPath, log: console, height, maxMs });
       },
       deleteFile: async remote => { const x = new URL(p.YEMOT_API_BASE + '/FileAction'); x.searchParams.set('token', p.yemotApiKey()); x.searchParams.set('action', 'delete'); x.searchParams.set('what', remote); await fetch(x).catch(() => {}); },
-      countSaved: async () => (await import('./download-folders.js')).countSaved('video', { readJson: x => p.readCacheJson(x), writeJson: (x, d) => p.writeCacheJson(x, d) }),
+      countSaved: async () => (await import('./download-folders.js')).countSaved(news ? 'news' : 'video', { readJson: x => p.readCacheJson(x), writeJson: (x, d) => p.writeCacheJson(x, d) }),
       // Owner, 10.11: the same download also becomes the phone audio.
       phoneAudioFromFile: async (file, { title } = {}) => {
         const cached = await Promise.race([lookupCachedYouTubeAudio(id).catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))]);
@@ -4002,12 +4007,12 @@ function startYouTubeVideoJob(video) {
         return downloadAuthorizedAudioToYemot(id, { localSource: file, title });
       },
     });
-  })().then(r => { state.status = 'ready'; state.remote = r.remote; void import('./download-events.js').then(m => m.downloadEvent('video', id, { ok: true, remote: String(r?.remote || '') })); return videoPendingUpdate(l => l.filter(x => x !== id)); })
+  })().then(r => { state.status = 'ready'; state.remote = r.remote; void import('./download-events.js').then(m => m.downloadEvent('video', id, { ok: true, remote: String(r?.remote || '') })); return videoPendingUpdate(l => l.filter(x => x !== jobKey)); })
     .catch(e => {
       state.status = 'failed'; state.error = e?.code || 'video_failed';
       void import('./download-events.js').then(m => m.downloadEvent('video', id, { ok: false, code: state.error, message: String(e?.message || e) }));
       console.warn('[VIDEO] job failed', { videoId: id, code: state.error, message: String(e?.message || e).slice(0, 200) });
-      if (state.error !== 'video_pending') return videoPendingUpdate(l => l.filter(x => x !== id));
+      if (state.error !== 'video_pending') return videoPendingUpdate(l => l.filter(x => x !== jobKey));
     })
     .finally(() => { try { release(); } catch {} });
   return state;
@@ -4021,7 +4026,7 @@ async function videoStartGate(v) {
   try {
     const pb = await import('./youtube-authorized-playback.js');
     const { videoReceiptPath } = await import('./youtube-video-download.js');
-    const done = await pb._pipeline.readCacheJson(videoReceiptPath(v.videoId)).catch(() => null);
+    const done = await pb._pipeline.readCacheJson(videoReceiptPath(v.videoId, v.folderKind)).catch(() => null);
     if (done?.state === 'running') return null; // a run already going is continued
     if (done?.state === 'done') {
       const hadSubs = /hebrew/.test(String(done.subtitles || ''));
@@ -5671,7 +5676,7 @@ async function siteWebId(item) {
 }
 async function startSiteVideoJob(item) {
   const id = await siteWebId(item);
-  return startYouTubeVideoJob({ videoId: id, title: item.title, channelTitle: item.channel || '', subtitles: !!item.subtitles, redoConsent: true });
+  return startYouTubeVideoJob({ videoId: id, title: item.title, channelTitle: item.channel || '', subtitles: !!item.subtitles, redoConsent: true, folderKind: 'news' });
 }
 // Owner, 3.12: key 8, 8 and 3 - the sound to the אודיו folder (YouTube or a site).
 const audioCopyJobs = new Map();
@@ -5682,7 +5687,7 @@ async function startAudioCopyJob(item) {
   const st = { status: 'running', startedAt: Date.now() };
   audioCopyJobs.set(id, st);
   const { saveAudioCopyNow } = await import('./youtube-authorized-playback.js');
-  const first = saveAudioCopyNow(id, { log: console });
+  const first = saveAudioCopyNow(id, { log: console, kind: 'news' }); // 6.12: extension 11 -> ivr2:/חדשים
   // An answer within a few seconds tells "already saved"; otherwise it runs on.
   const quick = await Promise.race([first.then(r => r, () => null), new Promise(r => setTimeout(() => r(undefined), 3000))]);
   if (quick?.already) { st.status = 'ready'; return st; }
@@ -5721,8 +5726,8 @@ app.get('/yemot-media', async (req, res) => {
       // 8 and 8 again (owner, 27.11): the video to the video folder, in every
       // folder of extension 11, by the same download as extension 2.
       canVideo: dir => !!N.topicOfDir(String(dir).replace(/\/$/, '')),
-      videoGate: v => videoStartGate(v),
-      startVideo: v => startYouTubeVideoJob(v),
+      videoGate: v => videoStartGate({ ...v, folderKind: 'news' }),
+      startVideo: v => startYouTubeVideoJob({ ...v, folderKind: 'news' }),
       language: async (vid, title) => (await import('./youtube-video-facts.js')).videoLanguage(await fetchVideoFacts(vid, process.env).catch(() => null), title),
       // Owner, 3.12: files from a channel's own site - details, and the video saved like extension 2.
       siteDetails: async item => siteFileDetails(item),

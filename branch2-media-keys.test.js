@@ -58,7 +58,7 @@ test('site file: details, then 8 and 1 saves the video from the site with subtit
   const w = { what: 'ivr2:/11/1/1/981.wav', PlayStop: '5000' };
   const r8 = await handleMediaKey({ ...w, PressKey: '8' }, d, {});
   assert.match(r8, /שם הקובץ: ראש הישיבה מפתיע/);
-  assert.match(r8, /להורדת הקובץ כסרטון לתיקיית וידאו הקש 8/);
+  assert.match(r8, /להורדת הקובץ כסרטון לתיקיית חדשים הקש 8/);
   const q = await handleMediaKey({ ...w, PressKey: '8', skip8: '8' }, d, {});
   assert.match(q, /=vid_sub,/);
   const r1 = await handleMediaKey({ ...w, PressKey: '8', skip8: '8', vid_sub: '1' }, d, {});
@@ -85,15 +85,15 @@ test('8, 8 and 3: the sound to the audio folder, for a YouTube file and a site f
   const r8 = await handleMediaKey(w, d(yt), {});
   assert.match(r8, /להורדת הקובץ כסרטון או כקובץ שמע הקש 8/);
   const q = await handleMediaKey({ ...w, skip8: '8' }, d(yt), {});
-  assert.match(q, /להורדה כקובץ שמע לתיקיית אודיו הקש 3/);
+  assert.match(q, /להורדה כקובץ שמע לתיקיית חדשים הקש 3/);
   assert.match(q, /=vid_sub,no,1,1,10,No,yes,no,,1\.2\.3,1,Ok,0,$/);
   const r3 = await handleMediaKey({ ...w, skip8: '8', vid_sub: '3' }, d(yt), {});
   assert.equal(asked[0].videoId, 'abcdefghijk');
-  assert.match(r3, /ההורדה לתיקיית אודיו התחילה/);
+  assert.match(r3, /ההורדה לתיקיית חדשים התחילה/);
   assert.match(r3, /go_to_folder_and_play=\/11\/1\/1,900,2000$/);
   const site = { videoId: null, url: 'https://cdn.example/v.mp4', page: 'https://www.kikar.co.il/videos/x', site: true, title: 'כתבה', channel: 'כיכר השבת' };
   await handleMediaKey({ ...w, skip8: '8', vid_sub: '3' }, d(site), {});
   assert.equal(asked[1].page, site.page);
   const ready = await handleMediaKey({ ...w, skip8: '8', vid_sub: '3' }, { ...d(yt), startAudioCopy: async () => ({ status: 'ready' }) }, {});
-  assert.match(ready, /כבר שמור בתיקיית אודיו/);
+  assert.match(ready, /כבר שמור בתיקיית חדשים/);
 });

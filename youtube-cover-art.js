@@ -223,6 +223,67 @@ export function downloadMetadata(videoId, facts = {}, fallbackTitle = null) {
   return Object.fromEntries(Object.entries(m).filter(([, v]) => v !== null && v !== undefined && v !== ''));
 }
 
+// Owner, 6.12: the tags of a saved MP3, laid out like his sample file:
+//   title  "singer - song"        artist "singer/YouTube channel"
+//   album artist "singer"         album  "יוטיוב - channel" (a site: its name)
+//   composer, words, year, cover; the comment holds the link, the channel, the
+//   publish time, the length and the video's description (with the words when
+//   the uploader wrote them); the words alone also go to the lyrics frame.
+const hms = sec => { const s = Math.round(Number(sec) || 0); if (!s) return ''; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0'); };
+export function songTags(videoId, facts = {}, metadata = {}, { durationSec = null } = {}) {
+  const site = !!facts?.webUrl;
+  const url = facts?.webUrl || 'https://www.youtube.com/watch?v=' + videoId;
+  const channel = String(facts.channel || '').trim();
+  const credits = descriptionCredits(facts.description);
+  const singer = String(credits.artist || channel || '').trim();
+  const song = String(credits.title || '').trim();
+  const ytTitle = String(facts.title || metadata.title || videoId).trim();
+  // "singer - song" when the description names both; otherwise YouTube's own title.
+  const title = song && singer ? singer + ' - ' + song : ytTitle;
+  const source = site ? (facts.site || channel || 'אתר') : channel;
+  const artist = singer && source && singer !== source ? singer + '/' + source : (singer || source || '');
+  const t = Date.parse(facts.publishedAt || '');
+  const dur = Number(durationSec) || Number(facts.durationSeconds) || 0;
+  const desc = String(facts.description || '').replace(/\r/g, '').trim().slice(0, 6000);
+  const comment = [
+    (site ? 'קישור לדף: ' : 'קישור ליוטיוב: ') + url,
+    source ? (site ? 'אתר: ' : 'ערוץ: ') + source : '',
+    Number.isFinite(t) ? publishedText(t).replace('ביוטיוב', site ? 'באתר' : 'ביוטיוב') : '',
+    dur ? 'אורך: ' + hms(dur) : '',
+    ytTitle && ytTitle !== title ? 'שם הסרטון: ' + ytTitle : '',
+    credits.lyricist ? 'מילים: ' + credits.lyricist : '', credits.composer ? 'לחן: ' + credits.composer : '', credits.arranger ? 'עיבוד: ' + credits.arranger : '',
+    desc ? '\nתיאור:\n' + desc : '',
+  ].filter(Boolean).join('\n');
+  return {
+    title, artist, albumArtist: singer || source || null,
+    album: site ? source : (channel ? 'יוטיוב - ' + channel : 'יוטיוב'),
+    composer: credits.composer || null, lyricist: credits.lyricist || null,
+    year: Number.isFinite(t) ? String(new Date(t).getUTCFullYear()) : null,
+    genre: GENRES[Number(facts.categoryId)] || metadata.genre || null,
+    publisher: site ? source : 'YouTube', url, comment,
+    lyrics: metadata.lyrics || credits.lyrics || null,
+    lengthMs: dur ? dur * 1000 : null,
+  };
+}
+
+// The square picture of a saved MP3 (the owner's sample: 1020x1020): the
+// middle of the YouTube picture, as large as it allows (at most 1200).
+export async function squareCover(jpeg, { ffmpegPath, timeoutMs = 30000 } = {}) {
+  if (!jpeg?.length) return null;
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'square-'));
+  try {
+    const src = path.join(dir, 'in.jpg'), out = path.join(dir, 'out.jpg');
+    await fs.writeFile(src, jpeg);
+    await new Promise((resolve, reject) => {
+      const p = spawn(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-vf', "crop='min(iw,ih)':'min(iw,ih)',scale='min(1200,iw)':-2", '-q:v', '2', '-frames:v', '1', out]);
+      const t = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
+      p.on('error', reject); p.on('close', c => { clearTimeout(t); c === 0 ? resolve() : reject(new Error('square cover failed')); });
+    });
+    const b = await fs.readFile(out);
+    return b.length > 1000 && b[0] === 0xff && b[1] === 0xd8 ? b : jpeg;
+  } catch { return jpeg; } finally { await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); }
+}
+
 // 19.11 (download events): the bundled ffmpeg crashed making the אודיו copy
 // of a mako recording ("ffmpeg failed (null)", killed by a signal), so the
 // file never reached אודיו. A crash is redone once with the server's ffmpeg.
@@ -252,7 +313,7 @@ function runFfmpegWith(ffmpegPath, args, { timeoutMs = 3 * 3600 * 1000, signal }
 // re-encoding = no quality lost) with the picture and all tags; if the audio
 // is not AAC it is encoded once at 256k. mp3: 320k (used only if Yemot would
 // not keep an m4a intact).
-export async function makeDownloadCopy(source, out, { format = 'm4a', jpeg, metadata = {}, ffmpegPath, signal, start = null, length = null } = {}) {
+export async function makeDownloadCopy(source, out, { format = 'm4a', jpeg, metadata = {}, ffmpegPath, signal, start = null, length = null, songTags: songTagsIn = null } = {}) {
   const jpg = path.join(path.dirname(out), 'cover-' + path.basename(out) + '.jpg');
   const input = ['-hide_banner', '-loglevel', 'error', '-y', ...(start != null ? ['-ss', String(start)] : []), ...(length ? ['-t', String(length)] : []), '-i', source];
   const pic = [];
@@ -276,6 +337,15 @@ export async function makeDownloadCopy(source, out, { format = 'm4a', jpeg, meta
       const base = [...input, '-map', '0:a:0', ...pic, '-c:v', 'copy', ...tags, '-movflags', '+faststart', '-f', 'ipod'];
       try { await runFfmpeg(ffmpegPath, [...base, '-c:a', 'copy', out], { signal }); }
       catch { await runFfmpeg(ffmpegPath, [...base, '-c:a', 'aac', '-b:a', '256k', out], { signal }); }
+    } else if (songTagsIn) {
+      // 6.12 (owner's sample): MP3 320k, 44.1 kHz stereo, the tags written by
+      // id3-tags.js (ID3v2.3 + ID3v1 in Windows-1255) with the square picture.
+      const raw = out + '.raw.mp3';
+      await runFfmpeg(ffmpegPath, [...input, '-map', '0:a:0', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '320k', '-ar', '44100', '-ac', '2',
+        '-id3v2_version', '0', '-write_id3v1', '0', '-write_xing', '1', '-f', 'mp3', raw], { signal });
+      const { tagMp3 } = await import('./id3-tags.js');
+      await fs.writeFile(out, tagMp3(await fs.readFile(raw), songTagsIn, jpeg));
+      await fs.rm(raw, { force: true }).catch(() => {});
     } else {
       await runFfmpeg(ffmpegPath, [...input, '-map', '0:a:0', ...pic, '-c:v', 'copy', ...(jpeg ? ['-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)'] : []),
         ...tags, '-c:a', 'libmp3lame', '-b:a', '320k', '-id3v2_version', '3', out], { signal });

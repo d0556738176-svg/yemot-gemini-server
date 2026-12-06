@@ -4,6 +4,9 @@
 // next file goes to "אודיו_2", then "אודיו_3", and so on, automatically.
 export const AUDIO_BASE = 'ivr2:/אודיו';
 export const VIDEO_BASE = 'ivr2:/וידאו';
+// Owner, 6.12: what is downloaded from extension 11 (sound or video) goes to
+// its own top-level folder, beside אודיו and וידאו.
+export const NEWS_BASE = 'ivr2:/חדשים';
 const INDEX = 'ivr2:/2/youtubeaudio/download_folders.json';
 export const FOLDER_LIMIT = 2900;
 
@@ -15,7 +18,7 @@ export function folderName(base, n) { return n <= 1 ? base : base + '_' + n; }
 export async function nextFolder(kind, { readJson, writeJson, countFiles } = {}) {
   const idx = (await readJson(INDEX).catch(() => null)) || {};
   let cur = idx[kind] || { n: 1, count: 0 };
-  const base = kind === 'video' ? VIDEO_BASE : AUDIO_BASE;
+  const base = kind === 'video' ? VIDEO_BASE : kind === 'news' ? NEWS_BASE : AUDIO_BASE;
   if (countFiles) {
     for (let guard = 0; guard < 50; guard++) {
       const real = await countFiles(folderName(base, cur.n)).catch(() => null);

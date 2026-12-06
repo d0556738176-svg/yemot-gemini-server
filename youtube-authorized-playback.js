@@ -723,10 +723,17 @@ async function transferProviderFile(resolved,output,signal,onProgress,expectedBy
 export const DOWNLOAD_DIR='ivr2:/2'; // before 04.11 evening; now download-folders.js (ivr2:/אודיו)
 export const OLD_DOWNLOAD_DIR='ivr2:/2/הורדות_מיוטיוב';
 const DOWNLOAD_OWNERS='ivr2:/2/youtubeaudio/download_owners.json';
+// Owner, 6.12: what extension 11 saves goes to its own folder (ivr2:/חדשים), with its own list.
+const NEWS_OWNERS='ivr2:/2/youtubeaudio/news_download_owners.json';
+const ownersFile=kind=>kind==='news'?NEWS_OWNERS:DOWNLOAD_OWNERS;
 export const DOWNLOAD_TEST_RESULT='ivr2:/2/selftest/download_copy_result_v3.json';
 let downloadPolicyCache=null;
 async function downloadCopyPolicy(){
   if(String(process.env.BRANCH2_DOWNLOAD_COPY||'on').toLowerCase()==='off')return null;
+  // Owner, 6.12: every saved song is an MP3 like his sample file (320k, ID3v2.3
+  // + ID3v1, square picture, all details). BRANCH2_DOWNLOAD_FORMAT=auto = the
+  // account test's choice as before (FLAC / M4A).
+  if(String(process.env.BRANCH2_DOWNLOAD_FORMAT||'mp3').toLowerCase()==='mp3')return {format:'mp3'};
   if(downloadPolicyCache)return downloadPolicyCache.format?downloadPolicyCache:null;
   const r=await readCacheJson(DOWNLOAD_TEST_RESULT).catch(()=>null);
   if(!r)return null; // not tested yet: plain behaviour, ask again next song
@@ -760,11 +767,11 @@ async function uploadDownloadVerified(file,remote,temp){
 // Copies being made right now (main downloads and back-fills), so one song is
 // never saved twice at the same time.
 const copyInFlight=new Set();
-async function saveDownloadCopy(id,source,title,temp,policy,durationSec=null,titleSuffix=''){
-  const key=id+(titleSuffix?'-he':'');
+async function saveDownloadCopy(id,source,title,temp,policy,durationSec=null,titleSuffix='',{kind='audio'}={}){
+  const key=id+(titleSuffix?'-he':'')+(kind==='news'?'|news':'');
   copyInFlight.add(key);
   const ev=(await import('./download-events.js')).downloadEvent;
-  try{ const r=await saveDownloadCopyInner(id,source,title,temp,policy,durationSec,titleSuffix); void ev('audio-copy',id,{ok:true,saved:(r?.saved||[]).map(x=>x.remote).join(' | ')}); return r; }
+  try{ const r=await saveDownloadCopyInner(id,source,title,temp,policy,durationSec,titleSuffix,kind); void ev('audio-copy',id,{ok:true,saved:(r?.saved||[]).map(x=>x.remote).join(' | ')}); return r; }
   catch(e){ void ev('audio-copy',id,{ok:false,message:String(e?.message||e)}); throw e; }
   finally{ copyInFlight.delete(key); }
 }
@@ -800,13 +807,13 @@ export async function ensureDownloadCopy(videoId,{ waitMs=120000 }={}){
 // all the details, exactly as extension 2 saves its copies. Already saved =
 // nothing done again. A YouTube video the free way cannot take goes through
 // extension 2's own download (its backup engine), which saves the copy itself.
-export async function saveAudioCopyNow(videoId,{ log=console }={}){
+export async function saveAudioCopyNow(videoId,{ log=console, kind='audio' }={}){
   const id=String(videoId||'').trim();
   if(!/^[A-Za-z0-9_-]{11}$/.test(id))throw new Error('invalid id');
-  const owners=await readCacheJson(DOWNLOAD_OWNERS).catch(()=>null)||{};
+  const owners=await readCacheJson(ownersFile(kind)).catch(()=>null)||{};
   const have=Object.entries(owners).filter(([,v])=>v===id).map(([k])=>k);
   if(have.length)return {already:true,saved:have};
-  if(copyInFlight.has(id))return {running:true};
+  if(copyInFlight.has(id+(kind==='news'?'|news':'')))return {running:true};
   const policy=await downloadCopyPolicy();
   if(!policy)throw new Error('no copy policy');
   const temp=await fs.mkdtemp(path.join(os.tmpdir(),'copy-now-'));
@@ -818,6 +825,8 @@ export async function saveAudioCopyNow(videoId,{ log=console }={}){
     catch(e){
       log.warn?.('[DOWNLOADS] free download for the audio copy failed',{videoId:id,message:String(e?.message||e).slice(0,160)});
       if(await webItem(id))throw e; // another website: no other way
+      // 6.12: extension 11's own folder gets only a full-quality file; the backup engine fills אודיו.
+      if(kind==='news')throw e;
       await downloadAuthorizedAudioToYemot(id,{consentToFallback:true});
       // A song extension 2 had already: its copy is made from a fresh free download.
       const again=await readCacheJson(DOWNLOAD_OWNERS).catch(()=>null)||{};
@@ -825,10 +834,10 @@ export async function saveAudioCopyNow(videoId,{ log=console }={}){
       return {viaExtension2:true};
     }
     log.info?.('[DOWNLOADS] audio copy asked from extension 11',{videoId:id,bytes:r.bytes});
-    return await saveDownloadCopy(id,src,r.title||null,temp,policy,null);
+    return await saveDownloadCopy(id,src,r.title||null,temp,policy,null,'',{kind});
   } finally { await fs.rm(temp,{recursive:true,force:true}).catch(()=>{}); }
 }
-async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=null,titleSuffix=''){
+async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=null,titleSuffix='',kind='audio'){
   const t=Date.now();
   const { fetchVideoFacts } = await import('./youtube-video-facts.js');
   const { retrying, coverFor } = await import('./youtube-cover-art.js');
@@ -853,8 +862,16 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
   if(titleSuffix)metadata.title=String(metadata.title||title||id)+titleSuffix;
   const cap=await uploadCapBytes();
   let format=policy.format;
+  // 6.12 (owner's sample): MP3 with its own tag layout and a square picture.
+  let song=null,picture=jpeg;
+  if(format==='mp3'){
+    const { songTags, squareCover } = await import('./youtube-cover-art.js');
+    song=songTags(id,facts||{title:title||id},metadata,{durationSec});
+    if(titleSuffix)song.title+=titleSuffix;
+    picture=await squareCover(jpeg,{ffmpegPath});
+  }
   let out=path.join(temp,'download.'+format);
-  let bytes=await makeDownloadCopy(source,out,{format,jpeg,metadata,ffmpegPath});
+  let bytes=await makeDownloadCopy(source,out,{format,jpeg:picture,metadata,ffmpegPath,songTags:song});
   if(bytes>cap&&format==='flac'){
     await fs.rm(out,{force:true}).catch(()=>{});
     format='m4a';out=path.join(temp,'download.m4a');
@@ -867,10 +884,12 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
     const dur=Number(durationSec)||Number(facts?.durationSeconds)||0;
     if(!dur)throw new Error('download copy too large and length unknown');
     const n=Math.ceil(bytes/(cap*0.9)),seg=Math.ceil(dur/n);
+    if(format!=='mp3')format='m4a';
     for(let k=0;k<n;k++){
-      const f=path.join(temp,'part'+(k+1)+'.m4a');
+      const f=path.join(temp,'part'+(k+1)+'.'+format);
       const tags={...metadata,title:metadata.title+' (חלק '+(k+1)+' מתוך '+n+')',track:(k+1)+'/'+n};
-      await makeDownloadCopy(source,f,{format:'m4a',jpeg,metadata:tags,ffmpegPath,start:k*seg,length:seg});
+      const st=song?{...song,title:song.title+' (חלק '+(k+1)+' מתוך '+n+')',lengthMs:seg*1000}:null;
+      await makeDownloadCopy(source,f,{format,jpeg:picture,metadata:tags,ffmpegPath,start:k*seg,length:seg,songTags:st});
       files.push({file:f,suffix:'',part:k+1,tags});
     }
   }
@@ -880,14 +899,14 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
   const { titleFileName } = await import('./youtube-audio-cache.js');
   const { yemotFileName } = await import('./youtube-latin-name.js');
   const base=await yemotFileName(metadata.title||title||id,{titleFileName})||id;
-  const owners=await readCacheJson(DOWNLOAD_OWNERS).catch(()=>null)||{};
+  const owners=await readCacheJson(ownersFile(kind)).catch(()=>null)||{};
   const ownerId=titleSuffix?id+'-he':id;
   const name=owners[base]&&owners[base]!==ownerId?base+'_'+id:base;
   const folders=await import('./download-folders.js');
   const saved=[];let seen=null;
   for(const x of files){
     const { withPart } = await import('./youtube-latin-name.js');
-    const remote=(await folders.nextFolder('audio',{readJson:readCacheJson,writeJson:writeCacheJson,countFiles:pth=>folders.yemotFileCount(pth,{apiBase:YEMOT_API_BASE,token:yemotApiKey()})}))+'/'+(x.part?withPart(name,x.part):name)+x.suffix+'.'+format;
+    const remote=(await folders.nextFolder(kind,{readJson:readCacheJson,writeJson:writeCacheJson,countFiles:pth=>folders.yemotFileCount(pth,{apiBase:YEMOT_API_BASE,token:yemotApiKey()})}))+'/'+(x.part?withPart(name,x.part):name)+x.suffix+'.'+format;
     // 15.11: Yemot busy or the line dropped: tried again after 15 s, 45 s,
     // 2 and 5 minutes (each try uploaded and read back in full).
     let r=null,lastErr=null;
@@ -898,10 +917,10 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
     }
     if(!r)throw lastErr;
     await fs.rm(x.file,{force:true}).catch(()=>{});
-    await folders.countSaved('audio',{readJson:readCacheJson,writeJson:writeCacheJson});
+    await folders.countSaved(kind,{readJson:readCacheJson,writeJson:writeCacheJson});
     saved.push({remote,bytes:r.bytes});seen=seen||r.seen;
   }
-  if(!owners[name]){owners[name]=ownerId;await writeCacheJson(DOWNLOAD_OWNERS,owners).catch(()=>{});}
+  if(!owners[name]){owners[name]=ownerId;await writeCacheJson(ownersFile(kind),owners).catch(()=>{});}
   console.info('[DOWNLOADS] song saved for downloading',{videoId:id,files:saved,format,identicalInYemot:true,
     picture:seen?.picture??!!jpeg,pictureSize:seen?.pictureSize||null,audio:seen?.audio||null,
     title:seen?.tags?.title||null,artist:seen?.tags?.artist||null,date:seen?.tags?.date||null,genre:seen?.tags?.genre||null,

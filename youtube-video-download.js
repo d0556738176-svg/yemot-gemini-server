@@ -52,8 +52,9 @@ export function engineCosts(durationSec) {
   const minutes = Math.max(1, Math.ceil((Number(durationSec) || 0) / 60));
   return { [JOHNVC]: minutes * 0.000011 + 0.00002, [MEMO23]: 0.05 };
 }
-export function videoReceiptPath(videoId) {
-  return 'ivr2:/2/youtubejobs/' + Buffer.from(videoId).toString('hex') + '/video.json';
+export function videoReceiptPath(videoId, folderKind = null) {
+  // 6.12: extension 11's copy (ivr2:/חדשים) has its own receipt.
+  return 'ivr2:/2/youtubejobs/' + Buffer.from(videoId).toString('hex') + (folderKind === 'news' ? '/video_news.json' : '/video.json');
 }
 
 function err(code, message) { return Object.assign(new Error(message), { code }); }
@@ -158,7 +159,7 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
   const { store, upload, getFile, ffmpegPath, log = console } = deps;
   const videoId = String(video?.videoId || '');
   if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw err('invalid_video', 'Invalid video id');
-  const receiptPath = videoReceiptPath(videoId);
+  const receiptPath = videoReceiptPath(videoId, video.folderKind);
   const done = await store.read(receiptPath).catch(() => null);
   // video.subtitles: true = Hebrew lines in the picture, false = none (the
   // caller's answer); undefined (old jobs) = as before (subtitles on).
@@ -262,7 +263,8 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
     // extension 2, listed in 7, FLAC copy in אודיו), so nothing is paid twice.
     // Only the sound track is kept (copied as is; re-encoded losslessly if the
     // container refuses), so the disk never holds the whole video twice.
-    if (deps.phoneAudioFromFile) {
+    // 6.12: a video asked from extension 11 (ivr2:/חדשים) leaves אודיו and extension 2 alone.
+    if (deps.phoneAudioFromFile && video.folderKind !== 'news') {
       const base = path.join(os.tmpdir(), 'video-audio-' + videoId + '-' + Date.now());
       let copy = base + '.m4a';
       try {

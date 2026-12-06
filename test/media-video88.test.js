@@ -19,7 +19,7 @@ const q = (o) => ({ what: 'ivr2:/11/1/2/005.wav', PlayStop: '9000', ...o });
 test('8 says the details and offers 8 again; the second 8 asks about subtitles', async () => {
   const { deps } = mk();
   const first = await handleMediaKey(q({ PressKey: '8' }), deps, { info() {} });
-  assert.match(first, /להורדת הקובץ כסרטון לתיקיית וידאו הקש 8/);
+  assert.match(first, /להורדת הקובץ כסרטון לתיקיית חדשים הקש 8/);
   const second = await handleMediaKey(q({ PressKey: '8', skip8: '8' }), deps, { info() {} });
   assert.match(second, /^read=.*עם כתובית בעברית הקש 1.*בלי כתובית הקש 2.*=vid_sub,/);
   const other = await handleMediaKey(q({ PressKey: '8', skip8: '5' }), deps, { info() {} });
