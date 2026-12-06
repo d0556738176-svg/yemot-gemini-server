@@ -111,8 +111,33 @@ if proxy_ok && { [ -f /var/lib/yemot-data/warp-heal-request ] || ! yt_ok; }; the
     if proxy_ok && yt_ok; then how="service restarted (YouTube data was not flowing)"; else how="YouTube data still not flowing through the proxy"; fi
   fi
 fi
+# 7. 7.12 (owner, faster downloads): Cloudflare says proxy mode over its newer
+# MASQUE tunnel is much faster than over WireGuard. Once (the choice is kept in
+# warp-protocol-choice), the speed through the proxy is measured on the current
+# tunnel and on the other one; the faster stays. Proxy mode only, the same
+# safety check after every reconnect; anything odd = back to what it was.
+proto_now() { $W settings 2>/dev/null | grep -io 'masque\|wireguard' | head -1 | tr 'a-z' 'A-Z'; }
+speed() { curl -sS -m 40 -o /dev/null -w '%{speed_download}' -x socks5h://127.0.0.1:40000 'https://speed.cloudflare.com/__down?bytes=25000000' 2>/dev/null | cut -d. -f1; }
+pdetail=$(cat "$D/warp-protocol-choice" 2>/dev/null)
+if [ -z "$pdetail" ] && proxy_ok; then
+  p1=$(proto_now); s1=$(speed); s1=${s1:-0}
+  case "$p1" in MASQUE) p2=WIREGUARD;; *) p2=MASQUE;; esac
+  if [ -n "$p1" ] && $W tunnel protocol set "$( [ "$p2" = MASQUE ] && echo MASQUE || echo WireGuard )" >/dev/null 2>&1; then
+    $W disconnect >/dev/null 2>&1; sleep 2
+    if proxy_mode; then connect_now; safe_or_stop; fi
+    s2=0; proxy_ok && { s2=$(speed); s2=${s2:-0}; }
+    if [ "$s2" -gt $((s1 * 12 / 10)) ] 2>/dev/null && proxy_ok; then keep=$p2; else
+      keep=$p1; $W tunnel protocol set "$( [ "$p1" = MASQUE ] && echo MASQUE || echo WireGuard )" >/dev/null 2>&1
+      $W disconnect >/dev/null 2>&1; sleep 2; if proxy_mode; then connect_now; safe_or_stop; fi
+    fi
+    pdetail="kept $keep: $p1 $((s1 * 8 / 1000000)) Mbit/s, $p2 $((s2 * 8 / 1000000)) Mbit/s (measured $(date -u +%F))"
+  else
+    pdetail="tunnel ${p1:-unknown}, $((s1 * 8 / 1000000)) Mbit/s (the other tunnel could not be set)"
+  fi
+  echo "$pdetail" > "$D/warp-protocol-choice"
+fi
 if proxy_ok; then
-  status ok "proxy socks5://127.0.0.1:40000 leaves through Cloudflare; server address unchanged${how:+ (healed: $how)}"
+  status ok "proxy socks5://127.0.0.1:40000 leaves through Cloudflare; server address unchanged${how:+ (healed: $how)}${pdetail:+; $pdetail}"
 else
   status failed "proxy not answering through Cloudflare (reconnect, service restart and new registration tried)"
 fi
