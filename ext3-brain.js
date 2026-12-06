@@ -1447,6 +1447,15 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
           (c.roads.length ? 'הדרך: ' + c.roads.slice(0, brief ? 4 : 7).map(r => r.label).join(', ') + '.' : '') +
           (facts.car.other && !brief && Math.abs(facts.car.other.minutes - c.minutes) <= 15 ? ' יש גם דרך אחרת, ' + km(facts.car.other.km) + ' קילומטר, בערך ' + mins(facts.car.other.minutes) + '.' : '') });
       }
+      // 06.12 live: the model added lines 631 and 632 that the timetable never listed. A bus
+      // question with timetable trips is said straight from the timetable lines.
+      if (busOk && plan.mode !== 'car' && (plan.mode === 'bus' || /(?:אוטובוס|קו |תחבורה ציבורית|רכבת)/u.test(utterance + ' ' + plan.standalone))) {
+        const L = facts.text.split('\n');
+        const busLines = L.filter((l, i) => i > 0 && !/^(?:ברכב|דרך אחרת|הכבישים|דרך חלופית|מסלול הנסיעה)/u.test(l));
+        const keep = []; let n = 0;
+        for (const l of busLines) { if (/^\d+\. /.test(l)) { n++; if (n > (brief ? 2 : 4)) continue; } keep.push(l); }
+        return out({ reply: keep.join(' ').replace(/\s+/g, ' ').trim() + (brief ? '' : ' זה לפי לוח הזמנים הרשמי; כדאי לבדוק ביישומון לפני היציאה, כי יש לפעמים עיכובים.') });
+      }
       const reply = await ask('המתקשר שואל איך להגיע ממקום למקום. לפניך נתונים אמיתיים שנבדקו עכשיו: נסיעות אוטובוס מלוח הזמנים הרשמי, ישירות ועם החלפה אחת (עם שעות יציאה והגעה ותחנות), ומסלול ברכב. ' +
         'עני רק לפיהם, בלי להוסיף קו, תחנה, כביש או זמן שלא כתובים. ' + (busOk ? 'באוטובוס: פתחי באפשרות שמגיעה הכי מוקדם (ישירה או עם החלפה, לפי שעת ההגעה), אמרי את מספר הקו, איפה עולים ומתי יוצא, ובהחלפה גם איפה יורדים ומחליפים, לאיזה קו ומתי הוא יוצא, ואיפה יורדים בסוף ומתי מגיעים. אחר כך עוד אפשרות אחת או שתיים. ' : 'אם לא נמצא קו ישיר וגם לא החלפה אחת, אמרי זאת בכנות במשפט אחד, והציעי לבדוק במוקד התחבורה הציבורית בכוכבית 8787. ') +
         (liveOk ? 'ברכב יש לך זמן נסיעה לפי מצב התנועה עכשיו, כולל פקקים: אמרי אותו ואת הדרך המהירה, ואם יש עיכוב בגלל עומס אמרי כמה. אם יש דרך אחרת, אמרי גם אותה בקצרה. ' : carOk ? 'ברכב: אמרי את הכבישים לפי הסדר, המרחק והזמן הרגיל. אין לך נתוני פקקים חיים: אם שאל על פקקים, אמרי זאת בכנות במשפט אחד, ' + (traffic ? 'ספרי רק על דיווח מהחדשות שלמטה שמדבר בבירור על הכבישים האלה ומהיום, ' : '') + 'והציעי לבדוק לפני היציאה בווייז או בגוגל מפות. ' : '') +
