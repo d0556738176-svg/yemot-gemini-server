@@ -10,7 +10,9 @@ import ffmpegPath from 'ffmpeg-static';
 const exec=promisify(execFile);
 async function productionChunker(){
   const source=await fs.readFile(new URL('./youtube-authorized-playback.js',import.meta.url),'utf8');
-  const run=source.slice(source.indexOf('function runFfmpeg('),source.indexOf('async function makeChunks('));
+  // 7.12: runFfmpeg became async - the slice takes its 'async' too.
+  const at=source.indexOf('async function runFfmpeg(');
+  const run=source.slice(at>=0?at:source.indexOf('function runFfmpeg('),source.indexOf('async function makeChunks('));
   const chunks=source.slice(source.indexOf('async function makeChunks('),source.indexOf('async function uploadToYemot('));
   const context=vm.createContext({fs,path,spawn,ffmpegPath,FFMPEG_TIMEOUT_MS:900000,AbortController,AbortSignal,setTimeout,clearTimeout,console:{info(){}}});
   return vm.runInContext(run+chunks+';makeChunks',context);

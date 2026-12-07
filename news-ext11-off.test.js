@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as N from './news-ext11.js';
-test('extension 11: only topics 1, 2 and 3 (music updates) work; the rest are off', () => {
-  assert.deepEqual(N.menuTopics(), ['1', '2', '3']);
-  for (const t of ['T2', '4']) assert.ok(N.topicOff(t));
+// Owner: 11/1 (with the frozen 11/1/2), 11/2, 11/3 music and 11/4 Channel 12's site updates and 11/5 (frozen other news) work; the rest are off.
+test('extension 11: only topics 1-5 work; the rest are off', () => {
+  assert.deepEqual(N.menuTopics(), ['1', '2', '3', '4', '5']);
+  for (const t of ['T2', 'L6']) assert.ok(N.topicOff(t));
   assert.ok(!N.topicOff('1') && !N.topicOff('2') && !N.topicOff('3') && !N.topicOff('5'));
   assert.deepEqual(N.childTopics('2'), ['2']);
 });

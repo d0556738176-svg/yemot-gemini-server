@@ -57,7 +57,8 @@ test('worker: live waits; a finished one is downloaded, mastered, uploaded, and 
   await (await N.workOnce(deps)).done;
   await (await N.workOnce(deps)).done;
   const st = N.loadState();
-  assert.ok(st.queue.aaaaaaaaaa3, 'live stays queued'); assert.equal(st.queue.aaaaaaaaaa3.wait, 'is_live');
+  // 2.12/7.12 (owner): a live broadcast is not waited for - it is skipped.
+  assert.ok(!st.queue.aaaaaaaaaa3, 'live is not kept'); assert.equal(st.seen.aaaaaaaaaa3, 'live-broadcast');
   assert.ok(!st.queue.aaaaaaaaaa1); assert.equal(st.seen.aaaaaaaaaa1, 'done');
   assert.ok(io.files.has('ivr2:/11/1/1/000.wav'));
   const { existsSync } = await import('node:fs');

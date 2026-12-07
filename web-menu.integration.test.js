@@ -7,7 +7,8 @@ import * as W from './branch2-web-flow.js';
 // No production server startup, credentials, call or media download is involved.
 const source = await fs.readFile(new URL('./server.js', import.meta.url), 'utf8');
 const start = source.indexOf('  async function webFlow(mode) {');
-const end = source.indexOf('\n  async function playSelected', start);
+// 7.12: webFlow ends where the next handler function begins (other code was added between it and playSelected).
+const end = source.indexOf('\n  async function ', start + 10);
 assert.ok(start >= 0 && end > start);
 const body = source.slice(start, end)
   .replace("await import('./branch2-web-flow.js')", 'deps.W')

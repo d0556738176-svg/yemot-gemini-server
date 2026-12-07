@@ -975,7 +975,9 @@ async function runOne(videoId, q, lane, deps) {
   // 2.12 (owner): no whole-broadcast recordings in the news (i24 puts up two
   // 12-hour recordings a day; each held a download lane for hours and they
   // were already heard live). Live news broadcasts are not waited for either.
-  if (TOPICS[t]?.news && !fromSite && !fromText && (pr.live === 'is_live' || (pr.durationSec && pr.durationSec > MAX_NEWS_SEC))) {
+  // 7.12 (owner): the same in every topic - the chosen channels (11/2) too: a
+  // Hanukkah live broadcast held the single download slot and stalled.
+  if (!fromSite && !fromText && (pr.live === 'is_live' || (pr.durationSec && pr.durationSec > MAX_NEWS_SEC))) {
     update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = pr.live === 'is_live' ? 'live-broadcast' : 'broadcast-too-long'; });
     note({ skipped: videoId, topic: t, ch: q.ch, why: pr.live === 'is_live' ? 'live broadcast' : 'longer than 2 hours', title: String(q.title || '').slice(0, 60) });
     return;
