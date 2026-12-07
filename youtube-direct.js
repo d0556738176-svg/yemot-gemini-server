@@ -66,6 +66,7 @@ export function formatFor(mode, height) {
 }
 
 // A video YouTube no longer gives anyone (removed, private, unavailable).
+export const BG_AUDIO_FORMAT = 'bestaudio[abr<=80][abr>=40]/worstaudio[abr>=40]/bestaudio/best[height<=360]/best';
 export const GONE_RE = /Video unavailable|Private video|This video has been removed|This video is no longer available|account associated with this video has been terminated/i;
 export function argsFor(videoId, output, { mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1 } = {}) {
   // 7.12 (owner): through WARP one connection gave ~1.5 Mbit/s; YouTube's file
@@ -74,7 +75,11 @@ export function argsFor(videoId, output, { mode = 'audio', height, client = '', 
   const a = ['--no-warnings', '--no-playlist', '--newline', '--no-part', '--force-overwrites', '--no-cache-dir',
     // 2.12: YouTube one piece at a time (4 parallel pieces looked like a bot); other sites as before.
     '--retries', '3', '--fragment-retries', '5', '--socket-timeout', '30', '--concurrent-fragments', target ? '4' : String(par || 1),
-    '-f', target && mode !== 'video' ? 'bestaudio/best/best*' : formatFor(mode, height), '-o', output,
+    // 7.12 (owner): WARP gives ~1 Mbit/s. Extension 11's background downloads
+    // only become 8/16 kHz phone files, so they take YouTube's small sound
+    // file (opus ~50-70 kbit/s or m4a 48k) - 2-3 times fewer bytes, the same
+    // phone sound, and no extra requests. The owner's downloads keep the best.
+    '-f', target && mode !== 'video' ? 'bestaudio/best/best*' : (mode === 'audio' && isBg() ? BG_AUDIO_FORMAT : formatFor(mode, height)), '-o', output,
     '--print', 'after_move:TITLE:%(title)s', '--no-simulate', '--progress'];
   if (mode === 'video') a.push('--merge-output-format', 'mp4');
   if (ffmpegPath) a.push('--ffmpeg-location', ffmpegPath);

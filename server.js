@@ -6271,6 +6271,19 @@ app.get('/tv-check', rateLimit(4, 60 * 1000, 'tv-check'), async (req,res)=>{
   res.json({ channels: await TV.checkAllChannels(await tvDeps()) });
 });
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
+// 7.12 (owner): what a restart would cut right now, for the updater (local only):
+// calls inside an API extension, and downloads at work (extension 11's news,
+// the owner's extension 2 downloads). A deploy waits for these instead of for
+// a quiet log, which extension 11 never has.
+app.get('/busy',async(req,res)=>{
+  const ip=String(req.socket?.remoteAddress||'');
+  if(!/^(?:::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ip)) return res.status(403).json({error:'local only'});
+  let calls=0, news=0, user=0;
+  try { calls=Object.keys(router.activeCalls||{}).length; } catch {}
+  try { const N=await import('./news-ext11.js'); news=Object.keys(N.status?.working||{}).length; } catch {}
+  try { const R=await import('./yt-route.js'); user=Number(R.routeState().userDownloads)||0; } catch {}
+  res.json({calls, downloads:news+user, news, user});
+});
 app.get('/server-resources',rateLimit(20,60*1000,'resources'),async (req,res)=>{ try { res.json(await (await import('./server-resources.js')).resourcesReport()); } catch(e){ res.status(500).json({ok:false}); } });
 // 7.12 (owner: "check improvement 3 well"): the real speed of a YouTube sound
 // download on each way - the server's own address (default player) and WARP
