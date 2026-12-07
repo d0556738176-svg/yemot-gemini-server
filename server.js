@@ -5712,6 +5712,8 @@ app.get('/yemot-media', async (req, res) => {
     const io = await newsIo();
     const out = await handleMediaKey(req.query || {}, {
       lookup: (dir, file) => String(dir).startsWith(N.NEWS_ROOT + '/') ? N.lookupNews(dir, file, io) : ext7Lookup(dir, file),
+      // 4 / 6 jumps (owner, 7.12): the file numbers in the folder, kept 60 s.
+      listNumbers: async dir => { const c = (globalThis.skipDirCache ||= new Map()).get(dir); if (c && Date.now() - c.at < 60000) return c.nums; const names = await io.list('ivr2:' + dir); const nums = (names || []).map(n => /^(\d{3,4})\.(?:wav|mp3)$/i.exec(n)?.[1]).filter(Boolean).map(Number); globalThis.skipDirCache.set(dir, { at: Date.now(), nums }); return nums; },
       // Key 2: the extension 11 folders, and extension 7 (owner, 27.11: from
       // the whole system: 7, the AI's list, the saved copy, the downloads).
       canDelete: dir => { const d = String(dir).replace(/\/$/, ''); return d === '/7' || !!N.topicOfDir(d); },

@@ -36,8 +36,9 @@ test('an upload that keeps failing leaves a gap, never two songs on one number',
 
 test('keys match the requested layout', () => {
   assert.equal(EXT7_SETTINGS.type, 'playfile');
-  assert.equal(EXT7_SETTINGS.control_play4, 'minus');
-  assert.equal(EXT7_SETTINGS.control_play6, 'plus');
+  // 7.12 (owner): 4 / 6 answered by the server - 1 file, or 10, 20, 30 ... in a row.
+  assert.equal(EXT7_SETTINGS.control_play4, 'send_api');
+  assert.equal(EXT7_SETTINGS.control_play6, 'send_api');
   assert.equal(EXT7_SETTINGS.control_play5, 'wait');
   assert.equal(EXT7_SETTINGS.control_play1, 'seconds_plus');
   assert.equal(EXT7_SETTINGS.control_play3, 'seconds_minus');

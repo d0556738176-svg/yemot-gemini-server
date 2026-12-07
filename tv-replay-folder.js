@@ -34,6 +34,10 @@ export function hourIni(key, title, hour) {
   keys['playfile_control_play_#_goto'] = '/';
   // start=max: the newest day of this hour first, then back day by day
   // (the same order extension 7 uses for the newest songs).
+  // Owner, 7.12: 4 / 6 jump 1 file, or 10, 20, 30 ... pressed again in a row -
+  // answered by this server (api_link); without an address the keys stay Yemot's own.
+  const base = String(process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
+  if (base) keys.api_link = base + '/yemot-media'; else { keys.control_play4 = 'minus'; keys.control_play6 = 'plus'; }
   return ['type=playfile', 'title=' + title + ' שעה ' + hour, 'start=max', ...Object.entries(keys).map(([k, v]) => k + '=' + v), 'ext5_tv=yes'].join('\n') + '\n';
 }
 

@@ -44,6 +44,14 @@ export async function handleMediaKey(q, deps, log = console) {
   const back = backTo(what, q.PlayStop);
   const key = String(q.PressKey || '').split('-').pop();
   const p = parseWhat(what);
+  // Owner, 7.12: 4 / 6 - one file back / forward; pressed again in a row,
+  // 10, 20, 30 ... files (play-skip.js). Answered before any lookup (fast).
+  if (p && (key === '4' || key === '6')) {
+    const { skipAnswer } = await import('./play-skip.js');
+    const a = await skipAnswer({ callId: q.ApiCallId || q.ApiPhone || '', dir: p.dir, file: p.file, key, listNumbers: deps.listNumbers, log }).catch(() => null);
+    if (a?.play) return a.play;
+    if (a?.stay) return say(a.spoken, 'ממשיכים בהשמעה') + '&' + back;
+  }
   const item = p ? await deps.lookup(p.dir, p.file).catch(() => null) : null;
 
   // Owner, 27.11 (extension 11, every folder in it): 8 and 8 again = save the

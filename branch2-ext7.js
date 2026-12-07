@@ -19,9 +19,11 @@
 export const PLAY_KEYS = {
   control_play1: 'seconds_plus',
   control_play3: 'seconds_minus',
-  control_play4: 'minus',
+  // Owner, 7.12: 4 / 6 go to the server, which jumps 1 file, or 10, 20, 30 ...
+  // when pressed again in a row (play-skip.js).
+  control_play4: 'send_api',
   control_play5: 'wait',
-  control_play6: 'plus',
+  control_play6: 'send_api',
   control_play7: 'minut_plus_amount1',
   minut_plus_amount1: '180000',
   control_play0: 'go_to_folder',
