@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs every minute (yemot-update.timer).
 # If an app's branch moved on GitHub: pull, install, and restart it - but only
-# when the app has been quiet (no log lines) for 90 seconds, so a restart never
-# cuts a live call. After 30 minutes of waiting it restarts anyway.
+# when nothing would be cut: the app's /busy (calls, downloads) - or, for an
+# app that does not answer it, no log lines for 90 seconds. It restarts anyway
+# after 30 minutes of calls / 60 minutes of downloads.
 set -u
 ROOT=/opt/yemot
 for n in main ext2; do
@@ -15,10 +16,23 @@ for n in main ext2; do
   # 28.11 (extension 12): a version that once failed to start is never
   # installed again; only a newer commit is tried.
   [ "$(cat $ROOT/.bad-$n 2>/dev/null)" = "$want" ] && continue
-  busy=$(journalctl -u yemot-$n --since -90s -q -o cat 2>/dev/null | grep -c . || true)
   [ -f /run/yemot-wait-$n ] || date +%s > /run/yemot-wait-$n
   waited=$(( $(date +%s) - $(cat /run/yemot-wait-$n) ))
-  if [ "${busy:-0}" -gt 0 ] && [ $waited -lt 1800 ]; then continue; fi
+  port=3000; [ $n = ext2 ] && port=3001
+  # 7.12 (owner): the app says itself what a restart would cut (/busy): calls
+  # in an API extension (wait up to 30 min) and downloads at work (extension
+  # 11's news, the owner's downloads: wait up to 60 min, so a long download is
+  # not cut and fetched again). Free = restart at once, even with busy logs.
+  # An app that does not answer /busy (older version) uses the quiet-log rule.
+  st=$(curl -sf -m 4 http://127.0.0.1:$port/busy 2>/dev/null || true)
+  if [ -n "$st" ]; then
+    calls=$(printf '%s' "$st" | sed -n 's/.*"calls":\([0-9]*\).*/\1/p'); dls=$(printf '%s' "$st" | sed -n 's/.*"downloads":\([0-9]*\).*/\1/p')
+    if [ "${calls:-0}" -gt 0 ] && [ $waited -lt 1800 ]; then continue; fi
+    if [ "${dls:-0}" -gt 0 ] && [ $waited -lt 3600 ]; then continue; fi
+  else
+    busy=$(journalctl -u yemot-$n --since -90s -q -o cat 2>/dev/null | grep -c . || true)
+    if [ "${busy:-0}" -gt 0 ] && [ $waited -lt 1800 ]; then continue; fi
+  fi
   prev=$(cat $ROOT/.running-$n 2>/dev/null); [ -n "$prev" ] || prev=$(git -C $d rev-parse HEAD)
   git -C $d reset -q --hard "origin/$b"
   (cd $d && npm install --omit=dev --no-audit --no-fund >/dev/null 2>&1)
@@ -27,7 +41,6 @@ for n in main ext2; do
   # 28.11 (extension 12 fixes are deployed with no one watching): the new
   # version must answer /health within 4 minutes, or the version that ran
   # before is put back at once, so a bad fix never leaves the line down.
-  port=3000; [ $n = ext2 ] && port=3001
   ok=0; for i in $(seq 1 80); do sleep 3; curl -sf -m 4 http://127.0.0.1:$port/health >/dev/null && { ok=1; break; }; done
   if [ $ok = 1 ] || [ "$prev" = "$want" ]; then
     echo "$want" > $ROOT/.running-$n

@@ -6551,6 +6551,13 @@ app.get('/api/conversations', rateLimit(60, 60 * 1000, 'dashboard'), requireDash
   serverTime:new Date().toISOString()
 }));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
+// 7.12 (owner): calls a restart would cut right now, for the updater (local only).
+app.get('/busy',(req,res)=>{
+  const ip=String(req.socket?.remoteAddress||'');
+  if(!/^(?:::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ip)) return res.status(403).json({error:'local only'});
+  let calls=0; try { calls=Object.keys(router.activeCalls||{}).length; } catch {}
+  res.json({calls, downloads:0});
+});
 
 // ---- Extension 12: the owner's system line ----
 const OWNER12_FILE='/var/lib/yemot-data/owner12.json';
