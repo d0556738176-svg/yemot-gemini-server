@@ -1,7 +1,13 @@
-log extract, last 1 h, units ext2, pattern UpdateExtension OK path=ivr2:\/(7|8)\b|news folders|settings saved|ext.ini
+log extract, last 1 h, units main, pattern courses|ENGLISH.*ini|ext.ini
 
-==== yemot-ext2: 2 entries ====
-2026-12-07T14:48:53+00:00 EM-208 node[2482994]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/7
-2026-12-07T14:48:54+00:00 EM-208 node[2482994]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/8
+==== yemot-main: 8 entries ====
+2026-12-07T14:48:26+00:00 EM-208 node[2481614]: [STAR] extension settings {"ivr2:/ext.ini":"type=menu\nhash_extension=yes\ndigits=2\ntimeout=2\ntext_extensions=yes\n","ivr2:/1/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot\r\noption_record=3-1-60\r\nvoice=\r\n","ivr2:/3/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot-backup\r\nvoice=Osnat\r\noption_record=3-1-60\r\n","ivr2:/6/ext.ini":"type=menu\ntitle=לימוד\n","ivr2:/7/ext.ini":"type=playfile\ncontrol_play6=plus\nstart=max\ncontrol_play4=minus\ncontrol_play5=wait\ntitle=השירים החדשים\ncontrol_play1=seconds_plus\nsave_last_play=yes\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\nminut_plus_amount1=180000\napi_hangup_send=no\ncontrol_play8=send_api\ncontrol_play9=send_api\napi_link=https://ext2.176-97-205-41.sslip.io/yemot-media\ncontrol_play2=send_api\ncontrol_play0=go_to_folder\nplayfile_control_play_0_goto=/\n","ivr2:/8/ext.ini":"type=last_play\ntitle=חזרה למקום האחרון\ncontrol_play6=plus\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\ncontrol_play4=minus\ncontrol_play5=wait\nminut_plus_amount1=180000\ncontrol_play1=seconds_plus\napi_hangup_send=no
+2026-12-07T14:48:43+00:00 EM-208 node[2481614]: [HASH_CALLBACK] verified { mainMenu: 'type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\nhash_extension=yes', hash: '{"responseStatus":"OK","contents":"type=system_sharing\\ntitle=שיחה חוזרת\\nsystem_sharing_to_myself=yes\\nsystem_sharing_custom_did=real_did\\n","file":{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"/Hash/ext.', hashFolder: '{"status":"OK","files":["SystemSharingLog.ymgr","M6306.wav"],"ini":[{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"Hash/ext.ini","what":"ivr2:Hash/ext.ini"}]}' }
+2026-12-07T14:49:11+00:00 EM-208 node[2481614]: [COURSES] setting ivr2:/6/1/ext.ini (was "type=playfile\ntitle=לימוד אנגלית\nstart=min\ncontrol_play6=plus\ncontrol_play4=minus\ncontrol_play5=wait\ncontrol_play1=seconds_plus\ncontrol_play3=seconds_minus\ncontrol_play7=minut_plus_amount1\nminut_plus_")
+2026-12-07T14:49:11+00:00 EM-208 node[2481614]: [COURSES] setting ivr2:/6/2/ext.ini (was "type=playfile\ntitle=לימוד תכנות\nstart=min\ncontrol_play6=plus\ncontrol_play4=minus\ncontrol_play5=wait\ncontrol_play1=seconds_plus\ncontrol_play3=seconds_minus\ncontrol_play7=minut_plus_amount1\nminut_plus_a")
+2026-12-07T14:49:11+00:00 EM-208 node[2481614]: [COURSES] english: 47 lessons; 0 to build
+2026-12-07T14:49:12+00:00 EM-208 node[2481614]: [COURSES] code: 42 lessons; 0 to build
+2026-12-07T14:49:12+00:00 EM-208 node[2481614]: [COURSES] english finished: 47 of 47 lessons are in ivr2:/6/1
+2026-12-07T14:49:12+00:00 EM-208 node[2481614]: [COURSES] code finished: 42 of 42 lessons are in ivr2:/6/2
 
 exit=0
