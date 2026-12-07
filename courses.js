@@ -24,7 +24,11 @@ export const COURSES = [
 ];
 
 // Same keys as extension 7: * = Yemot's star menu (playlist settings), 0 = main menu (owner, 12.11).
-const playIni = title => ['type=playfile', 'title=' + title, 'start=min', 'control_play6=plus', 'control_play4=minus',
+// Owner, 7.12: 4 / 6 go to the server (/yemot-skip): one lesson back / forward,
+// or 10, 20, 30 ... pressed again in a row (play-skip.js). Without a public
+// address the keys stay Yemot's own one-file steps.
+const skipKeys = () => { const base = String(process.env.PUBLIC_BASE_URL || '').replace(/\/$/, ''); return base ? ['control_play6=send_api', 'control_play4=send_api', 'api_link=' + base + '/yemot-skip', 'api_hangup_send=no'] : ['control_play6=plus', 'control_play4=minus']; };
+const playIni = title => ['type=playfile', 'title=' + title, 'start=min', ...skipKeys(),
   'control_play5=wait', 'control_play1=seconds_plus', 'control_play3=seconds_minus', 'control_play7=minut_plus_amount1',
   'minut_plus_amount1=180000', 'control_play0=go_to_folder', 'playfile_control_play_0_goto=/',
   'save_last_play=yes', 'last_play_auto=yes', ''].join('\n');
@@ -46,6 +50,11 @@ async function api(name, params, method = 'GET') {
     ? await fetch(API + '/' + name + '?' + body, { signal: AbortSignal.timeout(30000) })
     : await fetch(API + '/' + name, { method, body, signal: AbortSignal.timeout(30000) });
   return r.json().catch(() => null);
+}
+// The file numbers of a lessons folder (for the 4 / 6 jumps).
+export async function folderNumbers(dir) {
+  const j = await api('GetIVR2Dir', { path: 'ivr2:' + dir });
+  return (j?.files || []).map(f => /^(\d{3,4})\.(?:wav|mp3)$/i.exec(String(f?.name || f?.fileName || ''))?.[1]).filter(Boolean).map(Number);
 }
 const getText = async what => { const j = await api('GetTextFile', { what }); return j?.responseStatus === 'OK' ? String(j.contents ?? '') : null; };
 async function putText(what, contents) {

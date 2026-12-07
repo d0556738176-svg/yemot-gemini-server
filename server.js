@@ -6551,6 +6551,25 @@ app.get('/api/conversations', rateLimit(60, 60 * 1000, 'dashboard'), requireDash
   serverTime:new Date().toISOString()
 }));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
+// Owner, 7.12: keys 4 / 6 in the lessons folders (extension 6): one file, or
+// 10, 20, 30 ... pressed again in a row. Yemot sends what (the playing file),
+// PlayStop and PressKey; the answer plays the chosen file.
+const skipDirCache=new Map();
+app.get('/yemot-skip', async (req,res)=>{
+  const q=req.query||{}; res.type('text/plain');
+  const m=/^ivr2:\/?(.*?)\/?([^/]+?)(?:\.[A-Za-z0-9]{2,4})?$/.exec(String(q.what||''));
+  const key=String(q.PressKey||'').split('-').pop();
+  if(!m) return res.send('go_to_folder=/');
+  const dir='/'+m[1].replace(/^\/+|\/+$/g,''), file=m[2], pos=Number(q.PlayStop)>0?Math.floor(Number(q.PlayStop)):0;
+  const back='go_to_folder_and_play='+dir+','+file+','+pos;
+  try {
+    const { skipAnswer }=await import('./play-skip.js'); const C=await import('./courses.js');
+    const a=await skipAnswer({ callId:q.ApiCallId||q.ApiPhone||'', dir, file, key, listNumbers:async d=>{ const c=skipDirCache.get(d); if(c&&Date.now()-c.at<60000) return c.nums; const nums=await C.folderNumbers(d); skipDirCache.set(d,{at:Date.now(),nums}); return nums; } });
+    if(a?.play) return res.send(a.play);
+    if(a?.stay) return res.send('id_list_message=t-'+a.spoken.replace(/[.,=&-]/g,' ')+'&'+back);
+  } catch(e) { console.warn('[SKIP] failed',String(e?.message||e).slice(0,120)); }
+  res.send(back);
+});
 // 7.12 (owner): calls a restart would cut right now, for the updater (local only).
 app.get('/busy',(req,res)=>{
   const ip=String(req.socket?.remoteAddress||'');
