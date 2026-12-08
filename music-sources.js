@@ -9,6 +9,8 @@ import { parseRss } from './news-site-source.js';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36';
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+// Numeric entities too (hamenagen titles carry &#124; and &#8211;).
+export const decodeTitle = s => String(s || '').replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 const unent = s => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
 
 // Drive's "Last modified" column: "12:30 PM" (today), "Nov 26" (this year)
@@ -75,7 +77,7 @@ export async function readDrive(ch, st, deps, now) {
 export async function readHamenagen(ch, st, deps, now, { maxPages = 10 } = {}) {
   const r = await deps.fetch(ch.rss, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error('hamenagen list HTTP ' + r.status);
-  const posts = parseRss(await r.text()).sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
+  const posts = parseRss(await r.text()).map(p => ({ ...p, title: decodeTitle(p.title) })).sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
   const items = []; let pages = 0;
   st.hmPosts ||= {};
   for (const p of posts) {
