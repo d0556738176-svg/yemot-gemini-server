@@ -134,8 +134,19 @@ export function startRecorders(deps) {
       if (running) {
         adopted = true; log.info?.('[TV REC] recorder already running (kept through a restart)', { key: ch.key });
       } else if (useUnit) {
-        await sysctl(['reset-failed', unit]);
-        const r = await runCmd('systemd-run', ['--quiet', '--collect', '--unit=' + unit, '--property=Nice=-5', '--setenv=TZ=Asia/Jerusalem', bin, ...args]);
+        // Owner request 75: after a "stuck" stop the old unit may still be shutting down, and
+        // systemd-run then says "already loaded". The old code fell back to a child process,
+        // which the next deploy killed (a hole in the hour). Now: wait until the unit is gone, retry.
+        let r = { ok: false, out: '' };
+        for (let attempt = 0; attempt < 6 && !r.ok; attempt++) {
+          if (attempt > 0) {
+            await sysctl(['stop', unit]);
+            await new Promise(res => setTimeout(res, 3000 * attempt));
+          }
+          await sysctl(['reset-failed', unit]);
+          r = await runCmd('systemd-run', ['--quiet', '--collect', '--unit=' + unit, '--property=Nice=-5', '--setenv=TZ=Asia/Jerusalem', bin, ...args]);
+          if (!r.ok && !/already loaded|fragment file|already exists/i.test(r.out)) break;
+        }
         if (!r.ok) { log.warn?.('[TV REC] systemd-run failed; recording as a child process', { key: ch.key, err: r.out.slice(0, 160) }); }
         else adopted = true;
       }
