@@ -172,17 +172,17 @@ export function startRecorders(deps) {
         stop = () => p.kill('SIGKILL');
       }
       st.state = 'recording'; st.since = new Date().toISOString(); st.error = null;
-      // Stuck stream: no new audio for 45 seconds (checked every 10) -> restart (was 75 / 20).
+      // Stuck stream: no new audio for 60 seconds (checked every 10). Owner request 78: the file time moves only when ffmpeg flushes (every ~30 s, sometimes 40), so 45 s sometimes restarted a healthy recorder and 30 s 'holes' were logged all the time -> restart (was 75 / 20).
       const watch = setInterval(async () => {
         const nf = await newestFile(dir);
         if (nf) st.lastFile = nf.n;
         // Owner request 77: every hole in the recording is measured and logged (when audio is back), and kept
         // in the status (last 20), so a short hour can be traced to its cause without digging in the log.
         if (nf && Date.now() - nf.t < 20000) {
-          if (Date.now() - lastFresh > 30000) { const sec = Math.round((Date.now() - lastFresh) / 1000); st.holes.push({ at: new Date(lastFresh).toISOString(), sec }); st.holes = st.holes.slice(-20); log.warn?.('[TV REC] hole in the recording, audio is back', { key: ch.key, sec }); }
+          if (Date.now() - lastFresh > 50000) { const sec = Math.round((Date.now() - lastFresh) / 1000); st.holes.push({ at: new Date(lastFresh).toISOString(), sec }); st.holes = st.holes.slice(-20); log.warn?.('[TV REC] hole in the recording, audio is back', { key: ch.key, sec }); }
           lastFresh = Date.now();
         }
-        if (Date.now() - t0 > 60000 && (!nf || Date.now() - nf.t > 45000)) { st.error = 'stuck'; stop(); }
+        if (Date.now() - t0 > 60000 && (!nf || Date.now() - nf.t > 60000)) { st.error = 'stuck'; stop(); }
         else fails = 0;
       }, 10000);
       watch.unref?.();
