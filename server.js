@@ -5711,6 +5711,7 @@ app.get('/yemot-media', async (req, res) => {
     const N = await import('./news-ext11.js');
     const io = await newsIo();
     const out = await handleMediaKey(req.query || {}, {
+      replayDetails: async (dir, file) => { const TVm = await import('./branch2-tv.js'); return (await import('./tv-replay-folder.js')).replayDetails(dir, file, TVm.TV_CHANNELS); },
       lookup: (dir, file) => String(dir).startsWith(N.NEWS_ROOT + '/') ? N.lookupNews(dir, file, io) : ext7Lookup(dir, file),
       // 4 / 6 jumps (owner, 7.12): the file numbers in the folder, kept 60 s.
       listNumbers: async dir => { const c = (globalThis.skipDirCache ||= new Map()).get(dir); if (c && Date.now() - c.at < 60000) return c.nums; const names = await io.list('ivr2:' + dir); const nums = (names || []).map(n => /^(\d{3,4})\.(?:wav|mp3)$/i.exec(n)?.[1]).filter(Boolean).map(Number); globalThis.skipDirCache.set(dir, { at: Date.now(), nums }); return nums; },

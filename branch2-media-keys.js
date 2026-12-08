@@ -52,6 +52,11 @@ export async function handleMediaKey(q, deps, log = console) {
     if (a?.play) return a.play;
     if (a?.stay) return say(a.spoken, 'ממשיכים בהשמעה') + '&' + back;
   }
+  // Owner request 69: key 8 in the TV replays (/5/9/<channel>/<hour>).
+  if (p && key === '8' && /^\/5\/9\//.test(p.dir) && deps.replayDetails) {
+    const lines = await Promise.resolve(deps.replayDetails(p.dir, p.file)).catch(() => null);
+    return skippable(lines?.length ? lines : ['אין לי פרטים על השידור הזה']);
+  }
   const item = p ? await deps.lookup(p.dir, p.file).catch(() => null) : null;
 
   // Owner, 27.11 (extension 11, every folder in it): 8 and 8 again = save the

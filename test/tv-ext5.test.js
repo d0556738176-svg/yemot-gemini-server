@@ -83,3 +83,26 @@ test('main menu takes two digits; every other line kept; old settings saved once
   const s2 = await setupMainMenu10({ getText: async w => other[w] ?? null, putText: async (w, c) => { other[w] = c; } }, { info() {} });
   assert.ok(s2.skipped); assert.equal(other['ivr2:/ext.ini'], 'type=api\n');
 });
+
+test('replay hour folder: key 8 = details when the broadcast went up (owner request 69)', async () => {
+  const { hourIni, replayDetails } = await import('../tv-replay-folder.js');
+  const { handleMediaKey } = await import('../branch2-media-keys.js');
+  process.env.PUBLIC_BASE_URL = 'https://x.example';
+  try {
+    const ini = hourIni('2', 'ערוץ 12', 14).split('\n');
+    assert.ok(ini.includes('control_play8=send_api') && ini.includes('api_link=https://x.example/yemot-media'));
+  } finally { delete process.env.PUBLIC_BASE_URL; }
+  const st = { folders: { '2/14': { next: 2, days: { '000': '20261206-14', '001': '20261207-14' } } },
+    done: { '2/20261207-14': { file: '001', minutes: 58, at: '2026-12-07T13:05:00Z' }, '2/20261206-14': { file: '000', minutes: 59, at: '2026-12-06T13:04:00Z' } } };
+  const chs = [{ key: '2', title: 'ערוץ 12' }];
+  const now = new Date('2026-12-08T10:00:00Z');
+  const a = replayDetails('/5/9/2/14', '001', chs, now, st);
+  assert.match(a[0], /ערוץ 12.*יום שני 7 בדצמבר.*משעה 14 עד 15.*58 דקות/);
+  assert.match(a[1], /אתמול בשעה 15 ו/);
+  assert.match(a[2], /האחרון/);
+  assert.match(replayDetails('/5/9/2/14', '000', chs, now, st)[2], /ישן יותר/);
+  assert.equal(replayDetails('/5/9/2/14', '007', chs, now, st), null);
+  const out = await handleMediaKey({ what: 'ivr2:/5/9/2/14/001.wav', PlayStop: '30', PressKey: '8' }, { replayDetails: (d, f) => replayDetails(d, f, chs, now, st) });
+  assert.match(out, /^read=.*skip8/);
+  assert.match(out, /עלה לימות/);
+});

@@ -43,7 +43,10 @@ export const hourFolder = (key, hour) => 'ivr2:/5/9/' + key + '/' + String(hour)
 
 export function hourIni(key, title, hour) {
   const keys = { ...PLAY_KEYS };
-  delete keys.control_play8; delete keys.control_play9; delete keys.api_hangup_send; // file details / dubbing: not for TV
+  delete keys.control_play9; delete keys.api_hangup_send; // dubbing: not for TV
+  // Owner request 69: 8 = when this broadcast was recorded and when it went up
+  // (answered by this server, api_link below); without an address no key 8.
+  delete keys.control_play8;
   keys.control_play0 = 'go_to_folder';
   keys.playfile_control_play_0_goto = '/5/9/' + key;
   keys['control_play#'] = 'go_to_folder';
@@ -53,8 +56,35 @@ export function hourIni(key, title, hour) {
   // Owner, 7.12: 4 / 6 jump 1 file, or 10, 20, 30 ... pressed again in a row -
   // answered by this server (api_link); without an address the keys stay Yemot's own.
   const base = String(process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
-  if (base) keys.api_link = base + '/yemot-media'; else { keys.control_play4 = 'minus'; keys.control_play6 = 'plus'; }
+  if (base) { keys.api_link = base + '/yemot-media'; keys.control_play8 = 'send_api'; keys.api_hangup_send = 'no'; } else { keys.control_play4 = 'minus'; keys.control_play6 = 'plus'; }
   return ['type=playfile', 'title=' + title + ' שעה ' + hour, 'start=max', ...Object.entries(keys).map(([k, v]) => k + '=' + v), 'ext5_tv=yes'].join('\n') + '\n';
+}
+
+const HEB_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+const HEB_DAYS = ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'];
+// Key 8 in the replays (owner request 69): sentences telling which broadcast
+// this file is and when it went up, so he knows he hears something current.
+// dir = /5/9/<channel>/<HH>, file = 000 / 001 ...; null when unknown.
+export function replayDetails(dir, file, channels, now = new Date(), st = loadState()) {
+  const m = String(dir).match(/^\/5\/9\/(\d)\/(\d\d)\/?$/); if (!m) return null;
+  const ch = channels.find(c => c.key === m[1]);
+  const id = st.folders?.[m[1] + '/' + Number(m[2])]?.days?.[String(file).padStart(3, '0')];
+  if (!ch || !id) return null;
+  const d = st.done?.[m[1] + '/' + id];
+  const y = Number(id.slice(0, 4)), mo = Number(id.slice(4, 6)), da = Number(id.slice(6, 8)), h = Number(id.slice(9, 11));
+  const dow = HEB_DAYS[new Date(Date.UTC(y, mo - 1, da, 12)).getUTCDay()];
+  const out = ['השידור של ' + ch.title + ', ' + dow + ' ' + da + ' ב' + HEB_MONTHS[mo - 1] + ', משעה ' + h + ' עד ' + ((h + 1) % 24) + (d?.minutes ? ', באורך ' + d.minutes + ' דקות' : '')];
+  if (d?.at) {
+    const at = new Date(d.at), t = israelParts(at), tn = israelParts(now);
+    const clock = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false }).format(at);
+    const [hh, mm] = clock.split(':').map(Number);
+    const whenDay = t.ymd === tn.ymd ? 'היום' : t.ymd === israelParts(new Date(now.getTime() - 86400000)).ymd ? 'אתמול' : 'ב' + Number(t.ymd.slice(6, 8)) + ' ל' + HEB_MONTHS[Number(t.ymd.slice(4, 6)) - 1];
+    out.push('הוא עלה לימות ' + whenDay + ' בשעה ' + hh + ' ו' + (mm === 0 ? 'אפס אפס' : mm) + ' דקות');
+  }
+  const newest = Math.max(...Object.keys(st.folders[m[1] + '/' + Number(m[2])].days).map(Number));
+  if (Number(file) === newest) out.push('זה השידור האחרון שעלה בשעה הזאת');
+  else out.push('זה שידור ישן יותר, ויש מאותה שעה שידור חדש ממנו');
+  return out;
 }
 
 // The hours of a channel that already have something in Yemot.
@@ -231,8 +261,22 @@ export async function clearPublished(io, max = 40) {
 // at a time. A failure stops the round; the next round tries again.
 let running = false;
 export const failedAt = new Map(); // hour -> { at, tries } (this server run)
+let inisRefreshed = false;
+// Once per server run: the settings of every hour folder already in Yemot are
+// brought up to date (a new key, e.g. 8 = details), not only when that hour
+// is next published.
+export async function refreshInis(channels, io) {
+  const st = loadState(); let n = 0;
+  for (const k of Object.keys(st.folders || {})) {
+    const m = k.match(/^(\d)\/(\d+)$/); const ch = channels.find(c => c.key === m?.[1]); if (!ch) continue;
+    const folder = hourFolder(ch.key, Number(m[2]));
+    try { await saveSettings(folder, hourIni(ch.key, ch.title, Number(m[2])), io); n++; } catch (e) { io.log?.warn?.('[TV REPLAY] settings not refreshed', { folder, message: String(e?.message || e).slice(0, 120) }); }
+  }
+  return n;
+}
 export async function publishPending(channels, io, now = Date.now()) {
   if (running) return 0; running = true;
+  if (!inisRefreshed) { inisRefreshed = true; await refreshInis(channels, io).catch(() => {}); }
   let n = 0, failures = 0;
   try {
     for (const item of await hoursToPublish(channels)) {
