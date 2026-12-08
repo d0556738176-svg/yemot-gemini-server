@@ -103,7 +103,7 @@ export function startRecorders(deps) {
     const dir = path.join(REC_DIR, ch.key);
     mkdirSync(dir, { recursive: true });
     const argsFile = path.join(REC_DIR, '.args-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-') + '.json'); // last working recorder command (holds the stream address: never logged)
-    let fails = 0, lastArgs = null, freshNext = false; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
+    let fails = 0, lastArgs = null, freshNext = false, lastFresh = Date.now(); st.holes = []; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
     const useUnit = canDetach(), unit = 'yemot-rec-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-');
     const run = async () => {
       if (lowDisk) { st.state = 'paused: disk low'; return setTimeout(run, 10 * 60 * 1000).unref?.(); }
@@ -176,6 +176,12 @@ export function startRecorders(deps) {
       const watch = setInterval(async () => {
         const nf = await newestFile(dir);
         if (nf) st.lastFile = nf.n;
+        // Owner request 77: every hole in the recording is measured and logged (when audio is back), and kept
+        // in the status (last 20), so a short hour can be traced to its cause without digging in the log.
+        if (nf && Date.now() - nf.t < 20000) {
+          if (Date.now() - lastFresh > 30000) { const sec = Math.round((Date.now() - lastFresh) / 1000); st.holes.push({ at: new Date(lastFresh).toISOString(), sec }); st.holes = st.holes.slice(-20); log.warn?.('[TV REC] hole in the recording, audio is back', { key: ch.key, sec }); }
+          lastFresh = Date.now();
+        }
         if (Date.now() - t0 > 60000 && (!nf || Date.now() - nf.t > 45000)) { st.error = 'stuck'; stop(); }
         else fails = 0;
       }, 10000);
