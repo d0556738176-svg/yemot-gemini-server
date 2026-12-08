@@ -152,7 +152,10 @@ export const TOPICS = {
   // the newest songs of each are taken even if months old (firstKey: their
   // first round is made again once with the new limit).
   // 29.11 (owner): 11/3 = music updates (see MUSIC_UPDATE_CHANNELS).
-  '3': { title: 'עדכוני מוזיקה', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_t3_index.json', priority: 1.5, firstPerChannel: 10, maxAgeDays: 30, firstKey: 'v3', everyMin: 10, channels: MUSIC_UPDATE_CHANNELS },
+  // Owner, 8.12 (request 60): 11/3 in two parts - 11/3/1 all the rest (hamenagen.net),
+  // 11/3/2 the singles and clips (the Google Drive folder).
+  '3': { title: 'עדכוני מוזיקה כלליים', menuTitle: 'עדכוני מוזיקה', dir: '/11/3/1', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_t3_index.json', priority: 1.5, firstPerChannel: 10, maxAgeDays: 30, firstKey: 'v3', everyMin: 10, channels: MUSIC_UPDATE_CHANNELS.filter(c => c.type !== 'gdrive') },
+  'T3': { title: 'סינגלים וקליפים', dir: '/11/3/2', parent: '3', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_T3_index.json', priority: 1.5, firstPerChannel: 10, maxAgeDays: 30, firstKey: 'v3', everyMin: 10, channels: MUSIC_UPDATE_CHANNELS.filter(c => c.type === 'gdrive') },
   '4': { title: 'עדכוני חדשות 12', menuTitle: 'עדכוני חדשות 12', dir: '/11/4', news: true, kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t4n12_index.json', priority: 0.2, firstKey: 'n12', maxAgeDays: 1, everyMin: 2, channels: N12_SITE_CHANNELS },
   // The technology topic (off) keeps its files, set aside in 11/4_old.
   'T4': { title: 'טכנולוגיה', dir: '/11/4_old', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t4_index.json', priority: 2, firstPerChannel: 2, maxAgeDays: 14, everyMin: 15, channels: TECH_CHANNELS },
@@ -233,7 +236,7 @@ export const file3 = n => String(n).padStart(3, '0');
 // Owner, 29.11: only 11/1 (main news, with the frozen other news) and 11/2 (the chosen channels)
 // work; every other topic is off: not polled, not downloaded, not on the menu, not set up.
 // Nothing is deleted - NEWS11_ACTIVE (comma list) switches topics back on.
-const ACTIVE_TOPICS = new Set(String(process.env.NEWS11_ACTIVE || '1,5,2,3,4').split(',').map(x => x.trim()).filter(Boolean));
+const ACTIVE_TOPICS = new Set(String(process.env.NEWS11_ACTIVE || '1,5,2,3,T3,4').split(',').map(x => x.trim()).filter(Boolean));
 export const topicOff = t => !ACTIVE_TOPICS.has(String(t));
 export const topicDir = t => TOPICS[t]?.dir || NEWS_ROOT + '/' + t;
 export const archiveDir = (t, a) => topicDir(t) + '/' + a;
@@ -476,6 +479,8 @@ export const CHANNEL_MOVES = [
   // The LobbyTube Torah channels' files: from 11/2/1 to 11/2/2.
   { id: 'torah-lobby-27.11', from: '2', to: 'T2', ch: c => String(c || '').startsWith('lb_') },
   // Owner, 1.12 (18:38): Channel 12's site updates already in 11/1/1 go to 11/4.
+  // Owner, 8.12: the singles/clips of the Drive folder go from 11/3/1 to 11/3/2.
+  { id: 'singles-to-11-3-2', from: '3', to: 'T3', ch: ['gdrive_singles'] },
   { id: 'n12-site-to-11-4', from: '1', to: '4', ch: (c, v) => String(v).startsWith('mako:') },
 ];
 const movesChannel = (mv, c, v = '') => typeof mv.ch === 'function' ? mv.ch(c, v) : mv.ch.includes(c);
@@ -558,7 +563,7 @@ function channelsThisRound(t, topic, st) {
 export async function pollOnce(deps, now = Date.now()) {
   const st = loadState();
   searchBudget.left = deps.searchesPerRound ?? 6;
-  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
+  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
   st.seen ||= {}; st.queue ||= {}; st.ids ||= {}; st.topicStarted ||= {}; st.topicPolled ||= {};
   { const n = reviveGivenUp(st, now); if (n) note({ revived: n }); }
   if (!process.env.NODE_TEST_CONTEXT || deps.freshStart) freshStart(st, now);

@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-process.env.NEWS11_ACTIVE = '1,5,2,T2,3,4,' + Array.from({ length: 60 }, (_, i) => 'L' + i).join(',');
+process.env.NEWS11_ACTIVE = '1,5,2,T2,3,T3,4,' + Array.from({ length: 60 }, (_, i) => 'L' + i).join(',');
 process.env.NEWS11_MAX_PARALLEL = '9'; // the lane tests below; the one-at-a-time default has its own test
 process.env.NEWS_STATE_DIR = mkdtempSync(path.join(os.tmpdir(), 'news-'));
 const N = await import('../news-ext11.js');
@@ -159,13 +159,13 @@ test('topics: each topic files into its own extension and its own index', async 
   await N.publishNews('torahvideo1', '/tmp/x.wav', { topic: '2', title: 'שיעור' }, io);
   await N.publishNews('musicvideo1', '/tmp/x.wav', { topic: '3', title: 'שיר' }, io);
   await N.publishNews('yedid1413', '/tmp/x.wav', { topic: '2', title: 'קטע', url: 'https://hel1.your-objectstorage.com/x/y/z' }, io);
-  assert.ok(io.files.has('ivr2:/11/2/1/000.wav')); assert.ok(io.files.has('ivr2:/11/2/1/001.wav')); assert.ok(io.files.has('ivr2:/11/3/000.wav'));
+  assert.ok(io.files.has('ivr2:/11/2/1/000.wav')); assert.ok(io.files.has('ivr2:/11/2/1/001.wav')); assert.ok(io.files.has('ivr2:/11/3/1/000.wav'));
   assert.ok(!io.files.has('ivr2:/11/1/000.wav'));
   assert.equal((await N.lookupNews('/11/2/1', '000', io)).videoId, 'torahvideo1');
   const site = await N.lookupNews('/11/2/1', '001', io);
   assert.equal(site.videoId, null); assert.match(site.url, /objectstorage/);
-  assert.deepEqual(N.topicOfDir('/11/3/2'), { t: '3', a: 2 }); assert.equal(N.topicOfDir('/11/97'), null);
-  assert.match(io.ini.get('/11/3'), /title=עדכוני מוזיקה/);
+  assert.deepEqual(N.topicOfDir('/11/3/2'), { t: 'T3', a: 0 }); assert.deepEqual(N.topicOfDir('/11/3/1'), { t: '3', a: 0 }); assert.equal(N.topicOfDir('/11/97'), null);
+  assert.match(io.ini.get('/11/3/1'), /title=עדכוני מוזיקה כלליים/);
 });
 
 test('channel site: post list and a post page with its video file', () => {
@@ -245,8 +245,9 @@ test('11/3 music updates: new Drive singles come as their own files, hamenagen p
     if (u === 'https://hamenagen.net/a/') throw new Error('must not be read: the song came from Drive');
     return { ok: false, status: 404, text: async () => '' };
   };
-  await N.pollOnce({ fetch, topics: ['3'], force: true, searchesPerRound: 100, searchGapMs: 0 }, now);
+  await N.pollOnce({ fetch, topics: ['T3', '3'], force: true, searchesPerRound: 100, searchGapMs: 0 }, now);
   const q = N.loadState().queue;
+  assert.equal(q['gd:1RzAqUF51xLNnm_93slsiqMt9XksnJ3X7'].topic, 'T3');
   assert.equal(q['gd:1RzAqUF51xLNnm_93slsiqMt9XksnJ3X7']?.src, 'url');
   assert.match(q['gd:1RzAqUF51xLNnm_93slsiqMt9XksnJ3X7'].url, /drive\.usercontent\.google\.com/);
   assert.ok(q['gd:1amrVJR4BYGJs0a71wRotbQs-_JAGAu2H']);
