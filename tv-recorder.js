@@ -102,13 +102,14 @@ export function startRecorders(deps) {
     const st = recStatus[ch.key] = { title: ch.title, state: 'starting', since: null, restarts: 0, error: null, lastFile: null };
     const dir = path.join(REC_DIR, ch.key);
     mkdirSync(dir, { recursive: true });
-    let fails = 0;
+    let fails = 0, lastArgs = null, freshNext = false; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
     const useUnit = canDetach(), unit = 'yemot-rec-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-');
     const run = async () => {
       if (lowDisk) { st.state = 'paused: disk low'; return setTimeout(run, 10 * 60 * 1000).unref?.(); }
       const running = useUnit && (await sysctl(['is-active', unit])).out === 'active';
       let args = null;
-      if (!running) {
+      if (!running && lastArgs && !freshNext && st.restarts > 0) { args = lastArgs; }
+      else if (!running) {
       const src = await deps.findSource(ch, { fresh: st.restarts > 0 }).catch(() => ({ page: null }));
       const info = src?.page ? await resolveStreamInfo(src.page, { impersonate: !!src.impersonate, referer: src.referer || null }).catch(() => null) : null;
       if (!info?.url) {
@@ -120,6 +121,7 @@ export function startRecorders(deps) {
         '-i', info.url, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '64k',
         '-f', 'segment', '-segment_time', '600', '-segment_atclocktime', '1', '-strftime', '1', '-reset_timestamps', '1',
         path.join(dir, '%Y%m%d-%H%M%S.mp3')];
+      lastArgs = args;
       }
       // Owner request 71: an hour came out 56 minutes. Measured: every version change of
       // this server killed the 8 recorders with it and they came back 3-4 minutes later,
@@ -162,6 +164,7 @@ export function startRecorders(deps) {
       watch.unref?.();
       const onClose = () => {
         clearInterval(watch);
+        freshNext = Date.now() - t0 < 120000; // a short run: the address is probably bad, find a fresh one
         st.restarts++; st.state = 'restarting'; st.error = st.error || (err.trim().split('\n').pop() || ('exit ' + (exited.sig || exited.code))).slice(0, 200);
         log.warn?.('[TV REC] recording stopped; restarting', { key: ch.key, code: exited.code, signal: exited.sig, err: st.error });
         fails++; setTimeout(run, fails <= 1 ? 3000 : Math.min(10, fails) * 15000).unref?.();

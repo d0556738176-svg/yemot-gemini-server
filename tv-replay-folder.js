@@ -185,6 +185,7 @@ export async function publishHour(item, io) {
       if (sec >= 1) decoded.push(w);
     }
     io.log?.info?.('[TV REPLAY] pieces of the hour', { key: ch.key, id, pieces: stats.map(x => x.f.slice(9, 15) + ':' + x.kb + 'KB:' + x.sec + 's').join(' ') });
+    { const total = stats.reduce((a, x) => a + x.sec, 0); if (total < 3540) io.log?.warn?.('[TV REPLAY] short hour (a hole in the recording)', { key: ch.key, id, seconds: total, missingSec: 3600 - total }); }
     if (!decoded.length) throw new Error('no audio in the recorded pieces of the hour');
     const list = path.join(tmp, 'list.txt');
     await fs.writeFile(list, decoded.map(f => "file '" + f.replace(/'/g, "'\\''") + "'").join('\n'));
