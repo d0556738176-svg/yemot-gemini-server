@@ -103,7 +103,7 @@ export function startRecorders(deps) {
     const dir = path.join(REC_DIR, ch.key);
     mkdirSync(dir, { recursive: true });
     const argsFile = path.join(REC_DIR, '.args-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-') + '.json'); // last working recorder command (holds the stream address: never logged)
-    let fails = 0, lastArgs = null, freshNext = false, lastFresh = Date.now(); st.holes = []; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
+    let lastMt = 0, fails = 0, lastArgs = null, freshNext = false; st.holes = []; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
     const useUnit = canDetach(), unit = 'yemot-rec-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-');
     const run = async () => {
       if (lowDisk) { st.state = 'paused: disk low'; return setTimeout(run, 10 * 60 * 1000).unref?.(); }
@@ -151,14 +151,15 @@ export function startRecorders(deps) {
             await new Promise(res => setTimeout(res, 3000 * attempt));
           }
           await sysctl(['reset-failed', unit]);
-          r = await runCmd('systemd-run', ['--quiet', '--collect', '--unit=' + unit, '--property=Nice=-5', '--setenv=TZ=Asia/Jerusalem', bin, ...args]);
+          r = await runCmd('systemd-run', ['--quiet', '--collect', '--unit=' + unit, '--property=Nice=-5', '--property=TimeoutStopSec=3', '--setenv=TZ=Asia/Jerusalem', bin, ...args]);
           if (!r.ok && !/already loaded|fragment file|already exists/i.test(r.out)) break;
         }
         if (!r.ok) { log.warn?.('[TV REC] systemd-run failed; recording as a child process', { key: ch.key, err: r.out.slice(0, 160) }); }
         else adopted = true;
       }
       if (adopted) {
-        stop = () => { sysctl(['stop', unit]); };
+        // Owner request 79: a stuck ffmpeg ignores the polite stop and systemd waited ~95 s (its default) before killing it: with the 60 s detection that was a 199 s hole. Kill at once.
+        stop = () => { sysctl(['kill', '--signal=SIGKILL', unit]).then(() => sysctl(['stop', unit])); };
         const poll = setInterval(async () => { if ((await sysctl(['is-active', unit])).out !== 'active') { clearInterval(poll); markExit(null, 'unit'); } }, 5000);
         poll.unref?.();
       } else {
@@ -178,9 +179,10 @@ export function startRecorders(deps) {
         if (nf) st.lastFile = nf.n;
         // Owner request 77: every hole in the recording is measured and logged (when audio is back), and kept
         // in the status (last 20), so a short hour can be traced to its cause without digging in the log.
-        if (nf && Date.now() - nf.t < 20000) {
-          if (Date.now() - lastFresh > 50000) { const sec = Math.round((Date.now() - lastFresh) / 1000); st.holes.push({ at: new Date(lastFresh).toISOString(), sec }); st.holes = st.holes.slice(-20); log.warn?.('[TV REC] hole in the recording, audio is back', { key: ch.key, sec }); }
-          lastFresh = Date.now();
+        // Owner request 79: a hole = the file time jumping by more than 55 s between two flushes (the old 'not fresh for 50 s' test also fired at every start and in normal flush gaps).
+        if (nf && nf.t !== lastMt) {
+          if (lastMt && nf.t - lastMt > 55000) { const sec = Math.round((nf.t - lastMt) / 1000); st.holes.push({ at: new Date(lastMt).toISOString(), sec }); st.holes = st.holes.slice(-20); log.warn?.('[TV REC] hole in the recording, audio is back', { key: ch.key, sec }); }
+          lastMt = nf.t;
         }
         if (Date.now() - t0 > 60000 && (!nf || Date.now() - nf.t > 60000)) { st.error = 'stuck'; stop(); }
         else fails = 0;
