@@ -6,7 +6,7 @@
 // deleted, and the oldest go first if the disk runs low. A recording that
 // stops (stream ended, address expired, stuck) is restarted with a fresh
 // address from the channel's page.
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import { promises as fs, existsSync, statfsSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -75,6 +75,11 @@ async function cleanup(log) {
   return free();
 }
 
+const runCmd = (cmd, args) => new Promise(res => execFile(cmd, args, { timeout: 15000 }, (e, so, se) => res({ ok: !e, out: String(so || se || e?.message || '').trim() })));
+const sysctl = args => runCmd('systemctl', args);
+// Own systemd unit only on the VPS (root, systemd running); anywhere else (tests, a laptop) a child process.
+export const canDetach = () => process.platform === 'linux' && existsSync('/run/systemd/system') && process.getuid?.() === 0 && String(process.env.TV_REC_DETACH || 'on').toLowerCase() !== 'off';
+
 function newestFile(dir) {
   return fs.readdir(dir).then(async ns => {
     let best = null;
@@ -98,8 +103,12 @@ export function startRecorders(deps) {
     const dir = path.join(REC_DIR, ch.key);
     mkdirSync(dir, { recursive: true });
     let fails = 0;
+    const useUnit = canDetach(), unit = 'yemot-rec-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-');
     const run = async () => {
       if (lowDisk) { st.state = 'paused: disk low'; return setTimeout(run, 10 * 60 * 1000).unref?.(); }
+      const running = useUnit && (await sysctl(['is-active', unit])).out === 'active';
+      let args = null;
+      if (!running) {
       const src = await deps.findSource(ch, { fresh: st.restarts > 0 }).catch(() => ({ page: null }));
       const info = src?.page ? await resolveStreamInfo(src.page, { impersonate: !!src.impersonate, referer: src.referer || null }).catch(() => null) : null;
       if (!info?.url) {
@@ -107,33 +116,57 @@ export function startRecorders(deps) {
         fails++; return setTimeout(run, Math.min(30, 2 * fails) * 60 * 1000).unref?.();
       }
       const hdr = ffmpegHeaderArgs({ 'User-Agent': UA, ...(src.referer ? { Referer: src.referer } : {}), ...(info.headers || {}) });
-      const args = ['-hide_banner', '-loglevel', 'error', '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10', ...hdr,
+      args = ['-hide_banner', '-loglevel', 'error', '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10', ...hdr,
         '-i', info.url, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '64k',
         '-f', 'segment', '-segment_time', '600', '-segment_atclocktime', '1', '-strftime', '1', '-reset_timestamps', '1',
         path.join(dir, '%Y%m%d-%H%M%S.mp3')];
-      const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, TZ: 'Asia/Jerusalem' } });
-      // Owner request 70: the hourly build of the replays (mastering + uploads, 8 channels
-      // at once on 4 cores) starved the recorders - every channel stopped for minutes at
-      // the top of the hour. A recorder gets a better priority than that work.
-      try { if (p.pid) os.setPriority(p.pid, -5); } catch {}
+      }
+      // Owner request 71: an hour came out 56 minutes. Measured: every version change of
+      // this server killed the 8 recorders with it and they came back 3-4 minutes later,
+      // so the hour that held the restart was short. The recorder now runs as its own
+      // systemd unit (yemot-rec-<channel>): a restart of this server leaves it recording,
+      // and the new process picks the running recorder up instead of starting another.
+      const exited = { done: false, code: null, sig: null }; let err = '';
+      let stop = () => {}; const t0 = Date.now(); let adopted = false;
+      const exitWaiters = []; const markExit = (code, sig) => { if (exited.done) return; exited.done = true; exited.code = code; exited.sig = sig; exitWaiters.forEach(f => f()); };
+      if (running) {
+        adopted = true; log.info?.('[TV REC] recorder already running (kept through a restart)', { key: ch.key });
+      } else if (useUnit) {
+        await sysctl(['reset-failed', unit]);
+        const r = await runCmd('systemd-run', ['--quiet', '--collect', '--unit=' + unit, '--property=Nice=-5', '--setenv=TZ=Asia/Jerusalem', bin, ...args]);
+        if (!r.ok) { log.warn?.('[TV REC] systemd-run failed; recording as a child process', { key: ch.key, err: r.out.slice(0, 160) }); }
+        else adopted = true;
+      }
+      if (adopted) {
+        stop = () => { sysctl(['stop', unit]); };
+        const poll = setInterval(async () => { if ((await sysctl(['is-active', unit])).out !== 'active') { clearInterval(poll); markExit(null, 'unit'); } }, 5000);
+        poll.unref?.();
+      } else {
+        const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, TZ: 'Asia/Jerusalem' } });
+        // Owner request 70: the hourly build of the replays (mastering + uploads, 8 channels
+        // at once on 4 cores) starved the recorders. A recorder gets a better priority than that work.
+        try { if (p.pid) os.setPriority(p.pid, -5); } catch {}
+        p.stderr.on('data', d => { err = (err + d).slice(-300); });
+        p.on('error', e => { st.error = String(e?.message || e).slice(0, 160); });
+        p.on('close', (code, sig) => markExit(code, sig));
+        stop = () => p.kill('SIGKILL');
+      }
       st.state = 'recording'; st.since = new Date().toISOString(); st.error = null;
-      let err = ''; const t0 = Date.now();
-      p.stderr.on('data', d => { err = (err + d).slice(-300); });
       // Stuck stream: no new audio for 75 seconds (checked every 20) -> restart.
       const watch = setInterval(async () => {
         const nf = await newestFile(dir);
         if (nf) st.lastFile = nf.n;
-        if (Date.now() - t0 > 90000 && (!nf || Date.now() - nf.t > 75000)) { st.error = 'stuck'; p.kill('SIGKILL'); }
+        if (Date.now() - t0 > 90000 && (!nf || Date.now() - nf.t > 75000)) { st.error = 'stuck'; stop(); }
         else fails = 0;
       }, 20000);
       watch.unref?.();
-      p.on('error', e => { st.error = String(e?.message || e).slice(0, 160); });
-      p.on('close', (code, sig) => {
+      const onClose = () => {
         clearInterval(watch);
-        st.restarts++; st.state = 'restarting'; st.error = st.error || (err.trim().split('\n').pop() || ('exit ' + (sig || code))).slice(0, 200);
-        log.warn?.('[TV REC] recording stopped; restarting', { key: ch.key, code, signal: sig, err: st.error });
+        st.restarts++; st.state = 'restarting'; st.error = st.error || (err.trim().split('\n').pop() || ('exit ' + (exited.sig || exited.code))).slice(0, 200);
+        log.warn?.('[TV REC] recording stopped; restarting', { key: ch.key, code: exited.code, signal: exited.sig, err: st.error });
         fails++; setTimeout(run, fails <= 1 ? 3000 : Math.min(10, fails) * 15000).unref?.();
-      });
+      };
+      if (exited.done) onClose(); else exitWaiters.push(onClose);
     };
     // Staggered, after the app has settled.
     setTimeout(run, 20000 + i * 4000).unref?.(); // 20 s (was 2 min): a deploy restart cuts the recording as briefly as possible
