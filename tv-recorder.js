@@ -7,7 +7,7 @@
 // stops (stream ended, address expired, stuck) is restarted with a fresh
 // address from the channel's page.
 import { spawn, execFile } from 'node:child_process';
-import { promises as fs, existsSync, statfsSync, mkdirSync } from 'node:fs';
+import { promises as fs, existsSync, statfsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveStreamInfo, ffmpegHeaderArgs, SYSTEM_FFMPEG } from './live-relay.js';
@@ -102,13 +102,19 @@ export function startRecorders(deps) {
     const st = recStatus[ch.key] = { title: ch.title, state: 'starting', since: null, restarts: 0, error: null, lastFile: null };
     const dir = path.join(REC_DIR, ch.key);
     mkdirSync(dir, { recursive: true });
+    const argsFile = path.join(REC_DIR, '.args-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-') + '.json'); // last working recorder command (holds the stream address: never logged)
     let fails = 0, lastArgs = null, freshNext = false; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
     const useUnit = canDetach(), unit = 'yemot-rec-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-');
     const run = async () => {
       if (lowDisk) { st.state = 'paused: disk low'; return setTimeout(run, 10 * 60 * 1000).unref?.(); }
       const running = useUnit && (await sysctl(['is-active', unit])).out === 'active';
       let args = null;
-      if (!running && lastArgs && !freshNext && st.restarts > 0) { args = lastArgs; }
+      // Owner request 76: a stall of one channel at 22:26 and 22:53 cost 3 minutes each (the
+      // address was looked up again through a browser page, ~100 s). Now the first restart
+      // reuses the last working address (also one kept in a file when the recorder was picked
+      // up after a server restart); a fresh address only after a short run that failed again.
+      if (!running && !lastArgs && !freshNext) { try { const a = JSON.parse(readFileSync(argsFile, 'utf8')); if (Array.isArray(a) && a.length > 4) lastArgs = a; } catch {} }
+      if (!running && lastArgs && !freshNext) { args = lastArgs; }
       else if (!running) {
       const src = await deps.findSource(ch, { fresh: st.restarts > 0 }).catch(() => ({ page: null }));
       const info = src?.page ? await resolveStreamInfo(src.page, { impersonate: !!src.impersonate, referer: src.referer || null }).catch(() => null) : null;
@@ -123,6 +129,7 @@ export function startRecorders(deps) {
         path.join(dir, '%Y%m%d-%H%M%S.mp3')];
       lastArgs = args;
       }
+      if (!running && args) { try { writeFileSync(argsFile, JSON.stringify(args), { mode: 0o600 }); } catch {} }
       // Owner request 71: an hour came out 56 minutes. Measured: every version change of
       // this server killed the 8 recorders with it and they came back 3-4 minutes later,
       // so the hour that held the restart was short. The recorder now runs as its own
@@ -165,13 +172,13 @@ export function startRecorders(deps) {
         stop = () => p.kill('SIGKILL');
       }
       st.state = 'recording'; st.since = new Date().toISOString(); st.error = null;
-      // Stuck stream: no new audio for 75 seconds (checked every 20) -> restart.
+      // Stuck stream: no new audio for 45 seconds (checked every 10) -> restart (was 75 / 20).
       const watch = setInterval(async () => {
         const nf = await newestFile(dir);
         if (nf) st.lastFile = nf.n;
-        if (Date.now() - t0 > 90000 && (!nf || Date.now() - nf.t > 75000)) { st.error = 'stuck'; stop(); }
+        if (Date.now() - t0 > 60000 && (!nf || Date.now() - nf.t > 45000)) { st.error = 'stuck'; stop(); }
         else fails = 0;
-      }, 20000);
+      }, 10000);
       watch.unref?.();
       const onClose = () => {
         clearInterval(watch);
