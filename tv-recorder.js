@@ -112,27 +112,31 @@ export function startRecorders(deps) {
         '-f', 'segment', '-segment_time', '600', '-segment_atclocktime', '1', '-strftime', '1', '-reset_timestamps', '1',
         path.join(dir, '%Y%m%d-%H%M%S.mp3')];
       const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, TZ: 'Asia/Jerusalem' } });
+      // Owner request 70: the hourly build of the replays (mastering + uploads, 8 channels
+      // at once on 4 cores) starved the recorders - every channel stopped for minutes at
+      // the top of the hour. A recorder gets a better priority than that work.
+      try { if (p.pid) os.setPriority(p.pid, -5); } catch {}
       st.state = 'recording'; st.since = new Date().toISOString(); st.error = null;
       let err = ''; const t0 = Date.now();
       p.stderr.on('data', d => { err = (err + d).slice(-300); });
-      // Stuck stream: no new audio for 2 minutes -> restart.
+      // Stuck stream: no new audio for 75 seconds (checked every 20) -> restart.
       const watch = setInterval(async () => {
         const nf = await newestFile(dir);
         if (nf) st.lastFile = nf.n;
-        if (Date.now() - t0 > 150000 && (!nf || Date.now() - nf.t > 120000)) { st.error = 'stuck'; p.kill('SIGKILL'); }
+        if (Date.now() - t0 > 90000 && (!nf || Date.now() - nf.t > 75000)) { st.error = 'stuck'; p.kill('SIGKILL'); }
         else fails = 0;
-      }, 60000);
+      }, 20000);
       watch.unref?.();
       p.on('error', e => { st.error = String(e?.message || e).slice(0, 160); });
       p.on('close', (code, sig) => {
         clearInterval(watch);
         st.restarts++; st.state = 'restarting'; st.error = st.error || (err.trim().split('\n').pop() || ('exit ' + (sig || code))).slice(0, 200);
         log.warn?.('[TV REC] recording stopped; restarting', { key: ch.key, code, signal: sig, err: st.error });
-        fails++; setTimeout(run, Math.min(10, fails) * 15000).unref?.();
+        fails++; setTimeout(run, fails <= 1 ? 3000 : Math.min(10, fails) * 15000).unref?.();
       });
     };
     // Staggered, after the app has settled.
-    setTimeout(run, 120000 + i * 15000).unref?.();
+    setTimeout(run, 20000 + i * 4000).unref?.(); // 20 s (was 2 min): a deploy restart cuts the recording as briefly as possible
   });
   log.info?.('[TV REC] recorders starting', { channels: deps.channels.length, dir: REC_DIR, engine: bin });
 }
