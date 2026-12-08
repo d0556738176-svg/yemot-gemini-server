@@ -105,4 +105,7 @@ test('replay hour folder: key 8 = details when the broadcast went up (owner requ
   const out = await handleMediaKey({ what: 'ivr2:/5/9/2/14/001.wav', PlayStop: '30', PressKey: '8' }, { replayDetails: (d, f) => replayDetails(d, f, chs, now, st) });
   assert.match(out, /^read=.*skip8/);
   assert.match(out, /עלה לימות/);
+  // the answer of the read comes back with skip8 and PressKey 8: no repeat (request 70)
+  const again = await handleMediaKey({ what: 'ivr2:/5/9/2/14/001.wav', PlayStop: '30', PressKey: '8', skip8: '' }, { replayDetails: () => { throw new Error('repeated'); } });
+  assert.equal(again, 'go_to_folder_and_play=/5/9/2/14,001,30');
 });

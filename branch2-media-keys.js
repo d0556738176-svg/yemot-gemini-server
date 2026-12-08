@@ -53,6 +53,9 @@ export async function handleMediaKey(q, deps, log = console) {
     if (a?.stay) return say(a.spoken, 'ממשיכים בהשמעה') + '&' + back;
   }
   // Owner request 69: key 8 in the TV replays (/5/9/<channel>/<hour>).
+  // The answer of that read comes back here with skip8 set (and PressKey still 8):
+  // it must only go back to the file, or the details repeat again and again (request 70).
+  if (p && /^\/5\/9\//.test(p.dir) && q.skip8 !== undefined) return back;
   if (p && key === '8' && /^\/5\/9\//.test(p.dir) && deps.replayDetails) {
     const lines = await Promise.resolve(deps.replayDetails(p.dir, p.file)).catch(() => null);
     return skippable(lines?.length ? lines : ['אין לי פרטים על השידור הזה']);
