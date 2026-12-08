@@ -14,7 +14,7 @@
 // A Yemot playfile folder numbers files 000-999: when one is full, its older
 // half moves to the topic's next archive folder and the newer half moves down.
 import { spawn } from 'node:child_process';
-import { promises as fs, readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { promises as fs, readFileSync, writeFileSync, mkdirSync, renameSync, openSync, writeSync, fsyncSync, closeSync, copyFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PLAY_KEYS } from './branch2-ext7.js';
@@ -346,8 +346,25 @@ export function parsePostPage(html) {
 }
 
 // ---- Local state (a small list, never media) ----
-export function loadState() { try { return JSON.parse(readFileSync(STATE_FILE, 'utf8')); } catch { return {}; } }
-export function saveState(s) { try { mkdirSync(STATE_DIR, { recursive: true }); writeFileSync(STATE_FILE + '.tmp', JSON.stringify(s)); renameSync(STATE_FILE + '.tmp', STATE_FILE); } catch {} }
+// A power cut can leave state.json empty or half written: fall back to the
+// last good copy (state.json.bak) instead of starting from nothing (which
+// would renumber the files and download everything again).
+export function loadState() {
+  for (const f of [STATE_FILE, STATE_FILE + '.bak']) {
+    try { const o = JSON.parse(readFileSync(f, 'utf8')); if (o && typeof o === 'object') return o; } catch {}
+  }
+  return {};
+}
+export function saveState(s) {
+  try {
+    mkdirSync(STATE_DIR, { recursive: true });
+    const data = JSON.stringify(s);
+    const fd = openSync(STATE_FILE + '.tmp', 'w'); // on disk before the rename, so a power cut cannot leave it empty
+    try { writeSync(fd, data); fsyncSync(fd); } finally { closeSync(fd); }
+    try { copyFileSync(STATE_FILE, STATE_FILE + '.bak'); } catch {}
+    renameSync(STATE_FILE + '.tmp', STATE_FILE);
+  } catch {}
+}
 
 export const status = { started: null, lastPoll: null, channels: {}, queue: [], working: {}, log: [], rotation: null, first: null };
 const note = x => { status.log.unshift({ at: new Date().toISOString(), ...x }); status.log.length = Math.min(status.log.length, 60); };
