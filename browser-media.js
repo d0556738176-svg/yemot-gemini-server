@@ -161,6 +161,8 @@ async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx) {
       log.info?.('[BROWSER] page opened', { host: (() => { try { return new URL(pageUrl).hostname; } catch { return ''; } })(), media: media.length, first: media[0]?.url.replace(/\?.*/, '').slice(0, 120) || null, ms: Date.now() - started });
       return { media, title: String(info.title || '').replace(/\s+/g, ' ').trim().slice(0, 200) || null, image: info.image || null, durationSec: info.durationSec || null };
     } catch (e) {
+      // The hard time limit above closes the page; its own error is not a new failure.
+      if (/has been closed/i.test(String(e?.message || e))) { log.info?.('[BROWSER] page closed at its time limit'); return null; }
       log.warn?.('[BROWSER] page failed', { message: String(e?.message || e).slice(0, 160) });
       return null;
     } finally {

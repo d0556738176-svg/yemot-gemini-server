@@ -293,6 +293,11 @@ function isCallerHangupError(err) {
     /socket hang up|client disconnected|connection closed by peer/.test(message);
 }
 
+// The caller hung up, or Yemot gave up waiting for an answer: nothing more may be sent.
+function isCallerGoneError(err) {
+  return isCallerHangupError(err) || /timeout for receiving a response from the caller/i.test(String(err?.message || err || ''));
+}
+
 const genAIClients = apiKeys.map(key => new GoogleGenerativeAI(key));
 const modelsByName = MODEL_NAMES.map(name => genAIClients.map(ai => ai.getGenerativeModel({model:name})));
 const webModelsByName = MODEL_NAMES.map(name => genAIClients.map(ai => ai.getGenerativeModel({model:name, tools:[{googleSearch:{}}]})));
@@ -4694,6 +4699,9 @@ async function youtubeCallHandler(call) {
       return call.go_to_folder('/');
     } catch(e) {
       if(e instanceof ExitError) throw e;
+      // The caller hung up / stopped answering: Yemot's request is already closed,
+      // so a go_to_folder here only produced "Cannot set headers after they are sent".
+      if(isCallerGoneError(e)) { console.info('[NEWS11] caller gone',{message:String(e?.message||e).slice(0,80)}); return; }
       console.warn('[NEWS11] menu failed',{message:String(e?.message||e).slice(0,200)});
       return call.go_to_folder('/11/1/1');
     }
@@ -4703,6 +4711,7 @@ async function youtubeCallHandler(call) {
     try { return await ext5Call(tvPart); }
     catch(e) {
       if(e instanceof ExitError) throw e;
+      if(isCallerGoneError(e)) { console.info('[EXT5 TV] caller gone',{part:tvPart,message:String(e?.message||e).slice(0,80)}); return; }
       console.warn('[EXT5 TV] call failed',{part:tvPart,message:String(e?.message||e).slice(0,200)});
       return call.go_to_folder('/');
     }
@@ -6621,6 +6630,15 @@ async function configureYemotStructure() {
   }
 }
 
+// A stop (deploy / restart) must end the process quickly: libraries that register their own
+// SIGTERM handler (the browser, child processes) can keep node alive until systemd gives up
+// ("State 'stop-sigterm' timed out"), which showed as a failed service on every deploy.
+let stopping=false;
+process.on('SIGTERM',()=>{
+  if(stopping) return; stopping=true;
+  console.info('[SHUTDOWN] SIGTERM received, exiting');
+  setTimeout(()=>process.exit(0),2500).unref?.();
+});
 process.on('unhandledRejection',(reason)=>{if(!(reason instanceof ExitError)) logDetailedError('Unhandled Rejection',reason)});
 process.on('uncaughtException',(err)=>{if(!(err instanceof ExitError)) logDetailedError('Uncaught Exception',err)});
 // Boot-time segmented trial without a call: prepares segments 1-3 of the
