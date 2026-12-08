@@ -9,7 +9,7 @@
 // low cut 100 Hz, gentle noise reduction, peak -2 dB); Yemot joins a big
 // file sent in parts. One hour is published at a time, to keep the server light.
 import { spawn } from 'node:child_process';
-import { promises as fs, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { promises as fs, existsSync, readFileSync, writeFileSync, renameSync, openSync, writeSync, fsyncSync, closeSync, copyFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PLAY_KEYS } from './branch2-ext7.js';
@@ -17,8 +17,24 @@ import { REC_DIR, masterSpeech, israelParts } from './tv-recorder.js';
 import { SYSTEM_FFMPEG } from './live-relay.js';
 
 const STATE_FILE = path.join(REC_DIR, 'published.json');
-const loadState = () => { try { return JSON.parse(readFileSync(STATE_FILE, 'utf8')); } catch { return {}; } };
-const saveState = s => { try { writeFileSync(STATE_FILE, JSON.stringify(s)); } catch {} };
+// Owner request 63: a power cut must not wipe the list of published hours
+// (it would upload the last 24 hours again). Written to disk before the
+// rename, with a .bak copy that is read when the main file is damaged.
+const loadState = () => {
+  for (const f of [STATE_FILE, STATE_FILE + '.bak']) {
+    try { const o = JSON.parse(readFileSync(f, 'utf8')); if (o && typeof o === 'object') return o; } catch {}
+  }
+  return {};
+};
+const saveState = s => {
+  try {
+    const data = JSON.stringify(s);
+    const fd = openSync(STATE_FILE + '.tmp', 'w');
+    try { writeSync(fd, data); fsyncSync(fd); } finally { closeSync(fd); }
+    try { copyFileSync(STATE_FILE, STATE_FILE + '.bak'); } catch {}
+    renameSync(STATE_FILE + '.tmp', STATE_FILE);
+  } catch {}
+};
 
 export const replayLog = []; // last publications (ok / error), for the status page
 const note = x => { replayLog.unshift({ at: new Date().toISOString(), ...x }); replayLog.length = Math.min(replayLog.length, 40); };

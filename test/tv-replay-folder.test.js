@@ -105,3 +105,11 @@ test('hours published before the rule: cleared once Yemot confirms them', async 
   assert.ok(!existsSync(path.join(dir, '1', '20261118-210000.mp3')) && !existsSync(path.join(dir, '1', '20261118-211000.mp3')), 'day 1 confirmed: deleted');
   assert.ok(existsSync(path.join(dir, '1', '20261119-210000.mp3')), 'day 2 not confirmed: kept');
 });
+
+test('a damaged published.json (power cut) falls back to the .bak copy', async () => {
+  const fsx = await import('node:fs'); const RF = await import('../tv-replay-folder.js');
+  const f = path.join(dir, 'published.json');
+  fsx.writeFileSync(f + '.bak', JSON.stringify({ done: { '3/20261101-05': 1 } }));
+  fsx.writeFileSync(f, '{"done":{"3/2026');
+  assert.deepEqual(RF.publishedHours('3'), [5]);
+});
