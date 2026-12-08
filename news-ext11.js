@@ -501,6 +501,47 @@ export function setAsideTech(io) {
     return n;
   });
 }
+// Owner, 8.12 (request 66): the music folders (11/3/1, 11/3/2) are put in the site's order once: oldest post = lowest
+// number, newest = highest (played first). Files are moved, never deleted: first into <folder>_sort under their new
+// number (the list is saved with a marker), then back; a start after a cut finishes it.
+export const MUSIC_SORT_ID = 'by-date-8.12';
+export function sortMusicByDate(io, t) {
+  return serial(async () => {
+    const idx = await readIndex(io, t);
+    if ((idx.moves || []).includes(MUSIC_SORT_ID) || !io.list) return 0;
+    const dir = topicDir(t), tmp = dir + '_sort';
+    if (!idx.sorting) {
+      const items = Object.entries(idx.items || {}).filter(([, e]) => e.dir === dir)
+        .sort((a, b) => ((Date.parse(a[1].published) || 0) - (Date.parse(b[1].published) || 0)) || (Number(a[1].file) - Number(b[1].file)));
+      const names = await io.list('ivr2:' + dir);
+      if (!names) return 0;
+      if (!items.length) { idx.moves = [...(idx.moves || []), MUSIC_SORT_ID]; await io.writeJson(indexOf(t), idx); rememberIndex(t, idx); return 0; }
+      // Files in the folder the list does not know (if any) go above the sorted ones, in their order.
+      const known = new Set(items.map(([, e]) => e.file));
+      const extra = names.map(n => /^(\d{3})\.wav$/i.exec(n)?.[1]).filter(f => f && !known.has(f)).sort();
+      const plan = [...items.map(([v, e]) => ({ v, from: e.file })), ...extra.map(f => ({ v: null, from: f }))];
+      idx.sorting = plan.map((x, i) => ({ ...x, to: file3(i) }));
+      await io.writeJson(indexOf(t), idx); rememberIndex(t, idx);
+    }
+    let n = 0;
+    const have = new Set(((await io.list('ivr2:' + dir)) || []).map(f => String(f).toLowerCase()));
+    for (const x of idx.sorting) {
+      if (x.moved) continue;
+      // A file the list knows but the folder lacks is skipped; any other error leaves the plan: tried again at the next start.
+      if (x.v && !have.has((x.from + '.wav').toLowerCase())) { x.missing = true; x.moved = true; continue; }
+      await io.move('ivr2:' + dir + '/' + x.from + '.wav', 'ivr2:' + tmp + '/' + x.to + '.wav');
+      x.moved = true; n++;
+    }
+    for (const x of idx.sorting) if (!x.missing) await io.move('ivr2:' + tmp + '/' + x.to + '.wav', 'ivr2:' + dir + '/' + x.to + '.wav');
+    for (const x of idx.sorting) if (x.v && idx.items[x.v]) idx.items[x.v].file = x.to;
+    idx.next = idx.sorting.length;
+    delete idx.sorting;
+    idx.moves = [...(idx.moves || []), MUSIC_SORT_ID];
+    await io.writeJson(indexOf(t), idx); rememberIndex(t, idx);
+    note({ musicSorted: dir, files: n });
+    return n;
+  });
+}
 export function moveChannelFiles(io, st) {
   return serial(async () => {
     let moved = 0;
@@ -563,7 +604,7 @@ function channelsThisRound(t, topic, st) {
 export async function pollOnce(deps, now = Date.now()) {
   const st = loadState();
   searchBudget.left = deps.searchesPerRound ?? 6;
-  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
+  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); for (const mt of ['3', 'T3']) await sortMusicByDate(deps.io, mt).catch(e => note({ musicSortError: String(e?.message || e).slice(0, 120) })); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
   st.seen ||= {}; st.queue ||= {}; st.ids ||= {}; st.topicStarted ||= {}; st.topicPolled ||= {};
   { const n = reviveGivenUp(st, now); if (n) note({ revived: n }); }
   if (!process.env.NODE_TEST_CONTEXT || deps.freshStart) freshStart(st, now);
@@ -947,7 +988,12 @@ export async function workOnce(deps, now = Date.now()) {
   // The shared lane: one video from the folder whose turn came longest ago.
   st.turn ||= {};
   const firstOf = {};
-  for (const [v, q] of due) { const t = topicOf(q); if (!TOPICS[t].news && !TOPICS[t].ownLane || q.dub) { if (!firstOf[t] && !status.working[v] && !(q.lobby && ((st.perDay || {})[day + ':' + t] || 0) >= (TOPICS[t].perDay || LOBBY_PER_DAY))) firstOf[t] = v; } }
+  for (const [v, q] of due) { const t = topicOf(q); if (!TOPICS[t].news && !TOPICS[t].ownLane || q.dub) { if (!status.working[v] && !(q.lobby && ((st.perDay || {})[day + ':' + t] || 0) >= (TOPICS[t].perDay || LOBBY_PER_DAY))) {
+    // Owner, 8.12 (request 66): songs are played highest number first, so a song folder is filled oldest-first
+    // (the newest post gets the highest number, as on the site); the other folders keep newest-first.
+    if (!firstOf[t]) firstOf[t] = v;
+    else if (TOPICS[t].kind === 'song' && (Date.parse(q.published) || Infinity) < (Date.parse(st.queue[firstOf[t]]?.published) || Infinity)) firstOf[t] = v;
+  } } }
   const turnOrder = Object.keys(firstOf).sort((a, b) => (st.turn[a] || 0) - (st.turn[b] || 0) || (TOPICS[a].priority - TOPICS[b].priority));
   for (const [videoId, q] of due) {
     if (status.working[videoId]) continue;
