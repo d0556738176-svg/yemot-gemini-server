@@ -560,6 +560,7 @@ export async function pollOnce(deps, now = Date.now()) {
   searchBudget.left = deps.searchesPerRound ?? 6;
   if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
   st.seen ||= {}; st.queue ||= {}; st.ids ||= {}; st.topicStarted ||= {}; st.topicPolled ||= {};
+  { const n = reviveGivenUp(st, now); if (n) note({ revived: n }); }
   if (!process.env.NODE_TEST_CONTEXT || deps.freshStart) freshStart(st, now);
   if (!st.started) st.started = new Date(now).toISOString();
   // The news ran alone before topics existed: its first round was then.
@@ -978,8 +979,30 @@ export async function workOnce(deps, now = Date.now()) {
   return { count: started.length, done: Promise.all(started) };
 }
 
+// Owner request 59: a file that was given up (failed 8 times, too slow, check failed 12 times) is
+// remembered with its details, and put back in the queue later (after a power/network cut every
+// attempt fails, so giving up then must not be final). Up to 3 revivals, items under 3 days old.
+const NETWORK_ERR = /ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|EPIPE|fetch failed|network|socket hang up|Temporary failure in name resolution|Could not resolve host|Connection timed out|Network is unreachable/i;
+export const isNetworkError = m => NETWORK_ERR.test(String(m || ''));
+export function giveUpRevivable(st, videoId, reason) {
+  const q = st.queue?.[videoId];
+  st.gaveUp ||= {};
+  if (q) st.gaveUp[videoId] = { q: { ...q, tries: 0, timeouts: 0, gone: 0, wait: null, nextAt: 0 }, reason, at: Date.now(), revived: st.gaveUp[videoId]?.revived || 0 };
+  delete st.queue[videoId]; st.seen[videoId] = reason;
+}
+export function reviveGivenUp(st, now = Date.now(), { afterMs = 3 * 3600e3, maxAgeMs = 3 * 86400e3, maxRevivals = 3 } = {}) {
+  let n = 0;
+  for (const [id, g] of Object.entries(st.gaveUp || {})) {
+    const pub = Date.parse(g.q?.published) || Date.parse(g.q?.added) || g.at;
+    if (now - g.at > 5 * 86400e3 || now - pub > maxAgeMs + 86400e3 || g.revived >= maxRevivals) { delete st.gaveUp[id]; continue; }
+    if (now - g.at < afterMs || st.queue?.[id] || st.seen?.[id] === 'done') continue;
+    st.queue ||= {}; st.queue[id] = { ...g.q, tries: 0, nextAt: 0 }; delete st.seen[id];
+    g.revived++; g.at = now; n++;
+  }
+  return n;
+}
 function update(videoId, fn) { const st = loadState(); st.queue ||= {}; st.seen ||= {}; fn(st); saveState(st); }
-const retryLater = (videoId, mins, why, extra = {}) => update(videoId, st => { const q = st.queue[videoId]; if (!q) return; Object.assign(q, extra); q.tries = (q.tries || 0) + 1; q.wait = why; q.nextAt = Date.now() + mins * 60000; });
+const retryLater = (videoId, mins, why, extra = {}) => update(videoId, st => { const q = st.queue[videoId]; if (!q) return; const keep = extra.keepTries; delete extra.keepTries; Object.assign(q, extra); if (!keep) q.tries = (q.tries || 0) + 1; q.wait = why; q.nextAt = Date.now() + mins * 60000; });
 
 async function runOne(videoId, q, lane, deps) {
   const log = deps.log || console;
@@ -1012,8 +1035,9 @@ async function runOne(videoId, q, lane, deps) {
     retryLater(videoId, 10, pr.live); return;
   }
   if (pr.live === 'error') {
-    if (pr.gone || (q.tries || 0) >= 12) { update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'unavailable'; }); note({ gaveUp: videoId, why: pr.error }); return; }
+    if (pr.gone || (q.tries || 0) >= 12) { update(videoId, st => pr.gone ? (delete st.queue[videoId], st.seen[videoId] = 'unavailable') : giveUpRevivable(st, videoId, 'unavailable')); note({ gaveUp: videoId, why: pr.error }); return; }
     if (BOT.test(pr.error || '')) botPause();
+    if (isNetworkError(pr.error)) { retryLater(videoId, 5, 'network down: ' + String(pr.error).slice(0, 60), { keepTries: true }); return; }
     retryLater(videoId, Math.min(60, 5 * 2 ** Math.min(4, q.tries || 0)), 'check failed: ' + (pr.error || '')); return;
   }
   // A long news item that came to the short lane goes to the long lane (next round).
@@ -1056,7 +1080,7 @@ async function runOne(videoId, q, lane, deps) {
     if (e?.code === 'job_timeout') {
       log.warn?.('[NEWS11] took too long; the lane is freed', { videoId, topic: t, lane, minutes: Math.round(limit / 60000) });
       const n = (q.timeouts || 0) + 1;
-      if (n >= 3) update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'too-slow'; });
+      if (n >= 3) update(videoId, st => giveUpRevivable(st, videoId, 'too-slow'));
       else retryLater(videoId, 60, 'took too long', { timeouts: n });
       return;
     }
@@ -1070,7 +1094,8 @@ async function runOne(videoId, q, lane, deps) {
       return;
     }
     log.warn?.('[NEWS11] not published; tried again later', { videoId, topic: t, message: msg });
-    if ((q.tries || 0) >= 8) update(videoId, st => { delete st.queue[videoId]; st.seen[videoId] = 'failed'; });
+    if (isNetworkError(msg)) { retryLater(videoId, 5, 'network down: ' + msg.slice(0, 60), { keepTries: true }); return; }
+    if ((q.tries || 0) >= 8) update(videoId, st => giveUpRevivable(st, videoId, 'failed'));
     else retryLater(videoId, Math.min(120, 5 * 2 ** Math.min(5, q.tries || 0)), 'failed: ' + msg.slice(0, 80));
   } finally { clearTimeout(timer); overtime.catch(() => {}); await fs.rm(tmp, { recursive: true, force: true }).catch(() => {}); }
 }

@@ -13,3 +13,16 @@ test('state survives a corrupted state.json (power cut)', () => {
   writeFileSync(path.join(dir, 'state.json'), '');
   assert.equal(N.loadState().a, 1);
 });
+test('given-up files are revived after a cut (request 59)', () => {
+  const now = Date.now();
+  const st = { queue: { a: { title: 'x', published: new Date(now - 3600e3).toISOString(), tries: 8 } }, seen: {} };
+  N.giveUpRevivable(st, 'a', 'failed');
+  assert.equal(st.seen.a, 'failed'); assert.equal(st.queue.a, undefined);
+  assert.equal(N.reviveGivenUp(st, now + 3600e3), 0);
+  assert.equal(N.reviveGivenUp(st, now + 4 * 3600e3), 1);
+  assert.equal(st.queue.a.tries, 0); assert.equal(st.seen.a, undefined);
+});
+test('network errors are recognised', () => {
+  assert.ok(N.isNetworkError('getaddrinfo ENOTFOUND www.youtube.com'));
+  assert.ok(!N.isNetworkError('Sign in to confirm'));
+});
