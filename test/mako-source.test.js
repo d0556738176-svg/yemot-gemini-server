@@ -9,6 +9,6 @@ test('N12 site news: headline and summary read aloud, unsuitable items skipped (
   const st = { seen: {}, queue: {} };
   const got = await readMako({ key: '12', title: 'חדשות 12', feeds: ['https://rcs.mako.co.il/rss/news-world.xml'] }, st, { fetch: async () => ({ ok: true, text: async () => RSS }) }, Date.now());
   assert.equal(got.items.length, 1);
-  assert.match(got.items[0].text, /^חדשות שתים עשרה\. טראמפ על השיחה עם איזנקוט\. הנשיא/);
+  assert.match(got.items[0].text, /^טראמפ על השיחה עם איזנקוט\. הנשיא/);
   assert.equal(st.seen[makoId('bad1')], 'unsuitable');
 });

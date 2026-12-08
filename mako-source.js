@@ -26,7 +26,8 @@ export function parseMakoRss(xml) {
 export const makoId = guid => 'mako:' + String(guid).replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
 export function spokenText(it) {
   const t = it.title.replace(/[.!?]?$/, '.');
-  return 'חדשות שתים עשרה. ' + t + (it.summary ? ' ' + it.summary : '');
+  // Owner, 8.12: no opening words - the item itself is read at once.
+  return t + (it.summary ? ' ' + it.summary : '');
 }
 export async function readMako(ch, st, deps, now, { limit = 15 } = {}) {
   const items = []; let read = 0;
