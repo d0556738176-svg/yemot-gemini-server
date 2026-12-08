@@ -22,3 +22,22 @@ test('music folder is renumbered oldest=lowest, newest=highest, once', async () 
   assert.equal(store.idx.next, 3);
   assert.equal(await sortMusicByDate(io, '3'), 0);
 });
+
+test('a cut in the middle is finished by the next try, no file stays in the side folder', async () => {
+  const files = {};
+  for (let i = 0; i < 4; i++) files['/11/3/2/00' + i + '.wav'] = 'f' + i;
+  const store = {}; let moves = 0, cutAt = 2;
+  const io = {
+    list: async d => { const p = d.replace('ivr2:', '') + '/'; return Object.keys(files).filter(f => f.startsWith(p)).map(f => f.slice(p.length)); },
+    move: async (a, b) => { a = a.replace('ivr2:', ''); b = b.replace('ivr2:', ''); if (++moves === cutAt) throw new Error('fetch failed'); if (!(a in files)) throw new Error('missing ' + a); files[b] = files[a]; delete files[a]; },
+    readJson: async () => store.idx ? JSON.parse(JSON.stringify(store.idx)) : null,
+    writeJson: async (_p, v) => { store.idx = JSON.parse(JSON.stringify(v)); },
+  };
+  store.idx = { next: 4, items: {} };
+  for (let i = 0; i < 4; i++) store.idx.items['v' + i] = { dir: '/11/3/2', file: '00' + i, published: '2026-12-0' + (4 - i) + 'T10:00:00Z' };
+  await assert.rejects(sortMusicByDate(io, 'T3'));
+  cutAt = -1;
+  await sortMusicByDate(io, 'T3');
+  assert.deepEqual(Object.keys(files).sort(), ['/11/3/2/000.wav', '/11/3/2/001.wav', '/11/3/2/002.wav', '/11/3/2/003.wav']);
+  assert.deepEqual(Object.keys(files).sort().map(k => files[k]), ['f3', 'f2', 'f1', 'f0']);
+});

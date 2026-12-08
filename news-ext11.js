@@ -524,15 +524,19 @@ export function sortMusicByDate(io, t) {
       await io.writeJson(indexOf(t), idx); rememberIndex(t, idx);
     }
     let n = 0;
-    const have = new Set(((await io.list('ivr2:' + dir)) || []).map(f => String(f).toLowerCase()));
+    // A cut in the middle (network error) leaves some files already in <folder>_sort: the folders themselves say what
+    // is done, so a retry never mistakes a moved file for a missing one.
+    const low = a => new Set((a || []).map(f => String(f).toLowerCase()));
+    const have = low(await io.list('ivr2:' + dir)), inTmp = low(await io.list('ivr2:' + tmp));
     for (const x of idx.sorting) {
-      if (x.moved) continue;
-      // A file the list knows but the folder lacks is skipped; any other error leaves the plan: tried again at the next start.
-      if (x.v && !have.has((x.from + '.wav').toLowerCase())) { x.missing = true; x.moved = true; continue; }
+      if (inTmp.has(x.to + '.wav')) continue;
+      if (x.v && !have.has((x.from + '.wav').toLowerCase())) { x.missing = true; continue; }
       await io.move('ivr2:' + dir + '/' + x.from + '.wav', 'ivr2:' + tmp + '/' + x.to + '.wav');
-      x.moved = true; n++;
+      n++;
     }
-    for (const x of idx.sorting) if (!x.missing) await io.move('ivr2:' + tmp + '/' + x.to + '.wav', 'ivr2:' + dir + '/' + x.to + '.wav');
+    // Back from the side folder; whatever is found there goes back (also after an earlier cut).
+    const back = low(await io.list('ivr2:' + tmp));
+    for (const x of idx.sorting) if (back.has(x.to + '.wav')) await io.move('ivr2:' + tmp + '/' + x.to + '.wav', 'ivr2:' + dir + '/' + x.to + '.wav');
     for (const x of idx.sorting) if (x.v && idx.items[x.v]) idx.items[x.v].file = x.to;
     idx.next = idx.sorting.length;
     delete idx.sorting;
@@ -573,6 +577,7 @@ export function moveChannelFiles(io, st) {
 // 27.11: a channel taken out of a topic's list (it came out as the wrong
 // channel) has its files and queued videos removed, once per start.
 let droppedChecked = false;
+let musicSortDone = false;
 export async function removeDroppedChannels(io, st) {
   let removed = 0;
   for (const t of Object.keys(TOPICS)) {
@@ -604,7 +609,9 @@ function channelsThisRound(t, topic, st) {
 export async function pollOnce(deps, now = Date.now()) {
   const st = loadState();
   searchBudget.left = deps.searchesPerRound ?? 6;
-  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); for (const mt of ['3', 'T3']) await sortMusicByDate(deps.io, mt).catch(e => note({ musicSortError: String(e?.message || e).slice(0, 120) })); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
+  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
+  // The music sort is tried again at every round until both folders are done (a network error must not leave it half-way for good).
+  if (deps.io && !musicSortDone) { let ok = true; for (const mt of ['3', 'T3']) await sortMusicByDate(deps.io, mt).catch(e => { ok = false; note({ musicSortError: String(e?.message || e).slice(0, 120) }); }); musicSortDone = ok; }
   st.seen ||= {}; st.queue ||= {}; st.ids ||= {}; st.topicStarted ||= {}; st.topicPolled ||= {};
   { const n = reviveGivenUp(st, now); if (n) note({ revived: n }); }
   if (!process.env.NODE_TEST_CONTEXT || deps.freshStart) freshStart(st, now);
