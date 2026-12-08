@@ -34,6 +34,10 @@ export function skipTarget({ callId, dir, file, key, now = Date.now() }) {
 export function snapTarget(target, key, numbers, current) {
   const nums = [...new Set((numbers || []).map(Number).filter(Number.isFinite))].sort((a, b) => a - b);
   if (!nums.length) return target >= 0 ? target : null;
+  // Always at least one file in the pressed direction: with gaps in the
+  // numbering a jump can land on the file already playing, which must not be
+  // taken for "the oldest / newest file" (owner request 65).
+  if (Number.isFinite(Number(current))) target = String(key) === '4' ? Math.min(target, Number(current) - 1) : Math.max(target, Number(current) + 1);
   if (String(key) === '4') {
     const below = nums.filter(x => x <= target);
     if (below.length) return below[below.length - 1];

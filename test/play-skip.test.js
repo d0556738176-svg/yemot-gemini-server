@@ -47,3 +47,11 @@ test('the folder list failing still moves one file', async () => {
   const a = await skipAnswer({ callId: 'q', dir: '/7', file: '010', key: '6', listNumbers: async () => { throw new Error('down'); }, log: {} });
   assert.equal(a.play, 'go_to_folder_and_play=/7,011,0');
 });
+
+test('a jump that lands on the playing file (gaps in numbering) still moves on, not "oldest" (request 65)', () => {
+  const nums = [262, 261, 252, 241, 232, 216, 209, 176, 170, 160, 100];
+  assert.equal(snapTarget(192, '4', nums, 176), 170);
+  assert.equal(snapTarget(176, '4', nums, 241), 176);
+  assert.equal(snapTarget(100, '4', nums, 100), null);
+  assert.equal(snapTarget(170, '6', nums, 176), 209);
+});
