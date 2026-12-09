@@ -5863,6 +5863,7 @@ app.get('/tv-dvr-info', rateLimit(6, 60 * 1000, 'tv-dvr-info'), async (req,res)=
     for(const ch of TV.TV_CHANNELS) {
       const i=await D.dvrInfo(ch.key,REC.REC_DIR); i.title=ch.title;
       if(req.query.shift) i.shift=await D.shiftProbe(ch.key,REC.REC_DIR,Math.min(7200,Math.max(60,Number(req.query.shift)||1800)));
+      if(req.query.alt) i.alt=await D.altProbe(ch.key,REC.REC_DIR);
       out.push(i);
     }
     res.json({at:new Date().toISOString(),channels:out});

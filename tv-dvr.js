@@ -112,3 +112,25 @@ export async function shiftProbe(key, recDir, agoSec, opts = {}) {
   }
   return out;
 }
+
+// The same platform (Redge / medonecdn: Kan 11, channel 14) serves its streams
+// as DASH or HLS, with a DVR window on request (dvr=<ms>). Read-only probe.
+export function altUrls(url) {
+  const out = [];
+  try {
+    const u = new URL(url);
+    if (!/medonecdn|redge/.test(u.host)) return out;
+    const base = u.origin + u.pathname.replace('/livedash/', '/livehls/').replace(/live\.livx.*$/, 'live.livx/playlist.m3u8');
+    for (const dvr of ['7200000', '3600000']) out.push(base + '?dvr=' + dvr);
+  } catch {}
+  return out;
+}
+export async function altProbe(key, recDir, opts = {}) {
+  const s = streamOf(key, recDir); if (!s) return null;
+  const out = [];
+  for (const u of altUrls(s.url)) {
+    try { const p = await mediaPlaylist({ ...s, url: u }, opts); out.push({ dvr: new URL(u).searchParams.get('dvr'), path: new URL(u).pathname, segments: p.segs?.length || 0, windowSec: p.windowSec || 0, times: !!p.segs?.some(x => x.at !== null), why: p.segs ? undefined : p.kind }); }
+    catch (e) { out.push({ dvr: new URL(u).searchParams.get('dvr'), why: String(e?.message || e).slice(0, 80) }); }
+  }
+  return out;
+}
