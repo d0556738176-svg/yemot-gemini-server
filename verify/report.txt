@@ -1,223 +1,36 @@
-log extract, last 8 h, units ext2, pattern TV REC.*key: '2'|key: '2'.*TV REC|\[TV REC\].*'2'
+log extract, last 1 h, units ext2, pattern TV FILL|renewing|hole|TV REPLAY\] (short|hour published)|now running|started
 
-==== yemot-ext2: 218 entries ====
-2026-12-09T06:29:01+00:00 EM-208 node[3094294]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T06:29:26+00:00 EM-208 node[3094294]: [TV REC] hole in the recording, audio is back { key: '***', sec: 91 }
-2026-12-09T06:30:31+00:00 EM-208 node[3094294]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T06:30:56+00:00 EM-208 node[3094294]: [TV REC] hole in the recording, audio is back { key: '***', sec: 90 }
-2026-12-09T06:31:56+00:00 EM-208 node[3094294]: [TV REC] hole in the recording, audio is back { key: '***', sec: 68 }
-2026-12-09T06:42:36+00:00 EM-208 node[3094294]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T06:42:50+00:00 EM-208 node[3094294]: [TV REC] hole in the recording, audio is back { key: '***', sec: 66 }
-2026-12-09T06:51:40+00:00 EM-208 node[3094294]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T06:51:48+00:00 EM-208 node[3094294]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'exit unit' }
-2026-12-09T06:52:39+00:00 EM-208 node[3094294]: [TV REC] hole in the recording, audio is back { key: '***', sec: 120 }
-2026-12-09T07:24:12+00:00 EM-208 node[3094294]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:24:20+00:00 EM-208 node[3094294]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'exit unit' }
-2026-12-09T07:25:15+00:00 EM-208 node[3094294]: [TV REC] hole in the recording, audio is back { key: '***', sec: 117 }
-2026-12-09T07:44:28+00:00 EM-208 node[3139177]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T07:44:53+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 31 }
-2026-12-09T07:45:23+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:46:12+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 78 }
-2026-12-09T07:46:58+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:47:48+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 78 }
-2026-12-09T07:48:35+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:49:52+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 104 }
-2026-12-09T07:50:32+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:51:45+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 101 }
-2026-12-09T07:52:32+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:53:14+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 69 }
-2026-12-09T07:53:59+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:55:10+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 101 }
-2026-12-09T07:55:41+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:56:05+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 55 }
-2026-12-09T07:56:32+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 25 }
-2026-12-09T07:56:57+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:57:48+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 77 }
-2026-12-09T07:58:13+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 25 }
-2026-12-09T07:58:38+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T07:59:30+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 77 }
-2026-12-09T08:00:32+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 26 }
-2026-12-09T08:01:02+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:02:13+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 100 }
-2026-12-09T08:02:58+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:03:53+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 81 }
-2026-12-09T08:04:39+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:05:59+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 106 }
-2026-12-09T08:06:33+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:08:06+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 113 }
-2026-12-09T08:08:46+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 25 }
-2026-12-09T08:09:15+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:10:24+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 97 }
-2026-12-09T08:11:09+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:11:59+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 74 }
-2026-12-09T08:12:39+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 25 }
-2026-12-09T08:13:09+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:13:46+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 65 }
-2026-12-09T08:14:27+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:15:42+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 93 }
-2026-12-09T08:16:25+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:17:21+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 84 }
-2026-12-09T08:18:07+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:19:11+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 91 }
-2026-12-09T08:19:31+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 22 }
-2026-12-09T08:20:01+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:20:37+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 65 }
-2026-12-09T08:21:23+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:22:50+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 113 }
-2026-12-09T08:23:36+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:24:38+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 89 }
-2026-12-09T08:25:23+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:26:06+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 72 }
-2026-12-09T08:26:31+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:27:28+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 83 }
-2026-12-09T08:27:59+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:29:05+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 91 }
-2026-12-09T08:29:30+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:30:43+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 101 }
-2026-12-09T08:31:07+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:32:11+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 90 }
-2026-12-09T08:32:52+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 29 }
-2026-12-09T08:33:27+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:34:39+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 103 }
-2026-12-09T08:35:24+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:36:35+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 98 }
-2026-12-09T08:37:20+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:38:28+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 93 }
-2026-12-09T08:39:12+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:40:18+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 92 }
-2026-12-09T08:41:03+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:41:43+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 65 }
-2026-12-09T08:42:27+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:43:15+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 75 }
-2026-12-09T08:43:45+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:44:52+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 97 }
-2026-12-09T08:45:17+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 25 }
-2026-12-09T08:45:42+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 26 }
-2026-12-09T08:46:13+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:47:17+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 94 }
-2026-12-09T08:47:42+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 29 }
-2026-12-09T08:48:09+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 25 }
-2026-12-09T08:48:37+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:49:47+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 95 }
-2026-12-09T08:50:32+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:51:35+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 91 }
-2026-12-09T08:52:20+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:53:30+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 95 }
-2026-12-09T08:54:14+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:55:28+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 101 }
-2026-12-09T08:56:14+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:57:16+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 86 }
-2026-12-09T08:57:59+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T08:58:47+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 74 }
-2026-12-09T08:59:32+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 29 }
-2026-12-09T09:00:02+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:00:40+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 66 }
-2026-12-09T09:01:26+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:02:27+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 87 }
-2026-12-09T09:03:07+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 25 }
-2026-12-09T09:03:43+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:05:14+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 123 }
-2026-12-09T09:06:00+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:07:13+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 94 }
-2026-12-09T09:07:29+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 24 }
-2026-12-09T09:07:58+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:08:49+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 78 }
-2026-12-09T09:09:19+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:10:16+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 87 }
-2026-12-09T09:10:46+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:11:44+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 87 }
-2026-12-09T09:12:14+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:13:08+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 85 }
-2026-12-09T09:13:53+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:15:00+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 92 }
-2026-12-09T09:15:45+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:16:55+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 96 }
-2026-12-09T09:17:40+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:18:45+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 92 }
-2026-12-09T09:19:32+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:20:50+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 105 }
-2026-12-09T09:21:35+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:23:00+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 111 }
-2026-12-09T09:23:41+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 29 }
-2026-12-09T09:24:10+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:25:15+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 91 }
-2026-12-09T09:25:56+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:26:34+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 66 }
-2026-12-09T09:27:15+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:28:02+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 76 }
-2026-12-09T09:28:48+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:29:56+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 94 }
-2026-12-09T09:30:34+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 26 }
-2026-12-09T09:31:02+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:32:07+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 94 }
-2026-12-09T09:32:34+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 25 }
-2026-12-09T09:33:03+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:34:19+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 104 }
-2026-12-09T09:35:02+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:36:12+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 96 }
-2026-12-09T09:36:38+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 25 }
-2026-12-09T09:37:07+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:38:16+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 97 }
-2026-12-09T09:39:00+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:39:57+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 84 }
-2026-12-09T09:40:37+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:41:31+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 82 }
-2026-12-09T09:42:16+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:43:19+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 89 }
-2026-12-09T09:43:37+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 20 }
-2026-12-09T09:44:05+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:44:49+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 73 }
-2026-12-09T09:45:37+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 27 }
-2026-12-09T09:46:05+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:46:59+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 81 }
-2026-12-09T09:47:43+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 28 }
-2026-12-09T09:48:13+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:49:22+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 98 }
-2026-12-09T09:50:02+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:51:03+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 89 }
-2026-12-09T09:51:48+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:52:56+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 96 }
-2026-12-09T09:53:36+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 26 }
-2026-12-09T09:54:05+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:54:59+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 82 }
-2026-12-09T09:55:19+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 20 }
-2026-12-09T09:55:44+00:00 EM-208 node[3139177]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T09:56:32+00:00 EM-208 node[3139177]: [TV REC] hole in the recording, audio is back { key: '***', sec: 74 }
-2026-12-09T10:08:11+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T10:08:20+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 77 }
-2026-12-09T11:04:21+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T11:04:29+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'exit unit' }
-2026-12-09T11:04:56+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 99 }
-2026-12-09T11:32:43+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 56 }
-2026-12-09T11:41:38+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T11:41:46+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'exit unit' }
-2026-12-09T11:42:07+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 91 }
-2026-12-09T12:12:09+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T12:12:17+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'exit unit' }
-2026-12-09T12:12:46+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 100 }
-2026-12-09T12:13:51+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T12:14:24+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 98 }
-2026-12-09T12:15:29+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T12:16:01+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 98 }
-2026-12-09T12:17:06+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T12:17:33+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 91 }
-2026-12-09T12:46:00+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T12:46:08+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'exit unit' }
-2026-12-09T12:46:27+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 90 }
-2026-12-09T12:47:32+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T12:47:51+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 85 }
-2026-12-09T12:48:57+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T12:49:14+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 83 }
-2026-12-09T12:50:14+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 59 }
+==== yemot-ext2: 31 entries ====
 2026-12-09T13:58:41+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 61 }
-2026-12-09T14:04:20+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T14:04:28+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'exit unit' }
+2026-12-09T14:02:19+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
+2026-12-09T14:02:35+00:00 EM-208 node[3193899]: [TV REPLAY] short hour (a hole in the recording) { key: '***', id: '20261209-15', seconds: 3539, missingSec: 61 }
+2026-12-09T14:04:32+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
 2026-12-09T14:04:58+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 102 }
-2026-12-09T14:06:04+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
 2026-12-09T14:06:37+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 99 }
-2026-12-09T14:07:42+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
+2026-12-09T14:07:14+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
+2026-12-09T14:07:34+00:00 EM-208 node[3193899]: [TV REPLAY] short hour (a hole in the recording) { key: '***', id: '20261209-15', seconds: 3108, missingSec: 492 }
 2026-12-09T14:08:09+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 92 }
-2026-12-09T14:14:15+00:00 EM-208 node[3286555]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:25:17+00:00 EM-208 node[3290462]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-09T14:09:07+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
+2026-12-09T14:11:09+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
+2026-12-09T14:13:45+00:00 EM-208 systemd[1]: Started yemot-ext2.service - Yemot ext2.
+2026-12-09T14:20:40+00:00 EM-208 node[3286555]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
+2026-12-09T14:22:50+00:00 EM-208 node[3286555]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
+2026-12-09T14:24:47+00:00 EM-208 systemd[1]: Started yemot-ext2.service - Yemot ext2.
+2026-12-09T14:26:50+00:00 EM-208 node[3290462]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160000', wantSec: 4, gotSec: 8 }
+2026-12-09T14:26:52+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
+2026-12-09T14:26:53+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-154955', wantSec: 7, why: 'not in the stream window' }
+2026-12-09T14:27:50+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
+2026-12-09T14:27:50+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-154955', wantSec: 7, why: 'not in the stream window' }
+2026-12-09T14:27:59+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-154955', wantSec: 7, why: 'not in the stream window' }
+2026-12-09T14:28:49+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
+2026-12-09T14:30:22+00:00 EM-208 node[3290462]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '012' }
+2026-12-09T14:31:50+00:00 EM-208 node[3290462]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-162957', wantSec: 6, gotSec: 10 }
+2026-12-09T14:36:48+00:00 EM-208 systemd[1]: Started yemot-ext2.service - Yemot ext2.
+2026-12-09T14:39:17+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160319', wantSec: 95, gotSec: 100 }
+2026-12-09T14:39:26+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160456', wantSec: 99, gotSec: 103 }
+2026-12-09T14:39:35+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160635', wantSec: 91, gotSec: 95 }
+2026-12-09T14:39:38+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160946', wantSec: 15, gotSec: 19 }
+2026-12-09T14:39:40+00:00 EM-208 node[3294522]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
+2026-12-09T14:39:52+00:00 EM-208 node[3294522]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
 
 exit=0
