@@ -1,486 +1,70 @@
-log extract, last 1 h, units main, pattern .
+log extract, last 1 h, units main, pattern listen|start|Started|Stopp|update|version
 
-==== yemot-main: 481 entries ====
-2026-12-09T17:23:40+00:00 EM-208 systemd[1]: Stopping yemot-main.service - Yemot main...
-2026-12-09T17:23:40+00:00 EM-208 node[3406747]: [SHUTDOWN] new version is live; finishing the answers in progress { inFlight: 0 }
-2026-12-09T17:23:40+00:00 EM-208 node[3406747]: [SHUTDOWN] done { left: 0, ms: 252 }
-2026-12-09T17:23:40+00:00 EM-208 systemd[1]: yemot-main.service: Deactivated successfully.
-2026-12-09T17:23:40+00:00 EM-208 systemd[1]: Stopped yemot-main.service - Yemot main.
-2026-12-09T17:23:40+00:00 EM-208 systemd[1]: yemot-main.service: Consumed 3.739s CPU time, 86.2M memory peak, 0B memory swap peak.
-2026-12-09T17:23:40+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [Gemini] configured key *** 7
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [Gemini] answer models in order [ 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash' ]
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: true, openRouterModel: 'openrouter/free' }
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [BRANCH1 FALLBACK] extra providers configured { names: [ 'SambaNova', 'Cohere', 'Groq2', 'Groq3', 'Groq4', 'OpenRouter2', 'OpenRouter3' ] }
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: server running on port 3000
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [BRANCH1 MEMORY] configuration { persistentStoreConfigured: false, openingEnabled: false, loadedEntries: 0 }
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [Yemot automatic setup] extension 1 voice set to system default
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [Yemot automatic setup] hands-free recording (end on 3s silence) requested for ivr2:/1
-2026-12-09T17:23:43+00:00 EM-208 node[3414666]: [MEMORY] storage check { write: true, read: true, ms: 368 }
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] extension 3 voice set to Osnat
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] hands-free recording requested for ivr2:/3
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [MEMORY] caller memory loaded { turns: 1, summary: false, ms: 81 }
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] extension 12 set
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/13
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] extension 13 set
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [STAR] extension settings {"ivr2:/ext.ini":"type=menu\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\ndigits=2\ntimeout=2\ntext_extensions=yes\n","ivr2:/1/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot\r\noption_record=3-1-60\r\nvoice=\r\n","ivr2:/3/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot-backup\r\nvoice=Osnat\r\noption_record=3-1-60\r\n","ivr2:/6/ext.ini":"type=menu\ntitle=לימוד\n","ivr2:/7/ext.ini":"type=playfile\ncontrol_play6=send_api\nstart=max\ncontrol_play4=send_api\ncontrol_play5=wait\ntitle=השירים החדשים\ncontrol_play1=seconds_plus\nsave_last_play=yes\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\nminut_plus_amount1=180000\napi_hangup_send=no\ncontrol_play8=send_api\ncontrol_play9=send_api\napi_link=https://ext2.176-97-205-41.sslip.io/yemot-media\ncontrol_play2=send_api\ncontrol_play0=go_to_folder\nplayfile_control_play_0_goto=/\n","ivr2:/8/ext.ini":"type=last_play\ntitle=חזרה למקום האחרון\ncontrol_play6=send_api\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\ncontrol_play4=send_api\ncontrol_play5=wait\nminut_plus_am
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/9
-2026-12-09T17:23:44+00:00 EM-208 node[3414666]: [STAR] main menu star now opens the playlists { ok: true, now: 'type=phone_play_list\ntitle=רשימות ההשמעה' }
-2026-12-09T17:23:45+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/8
-2026-12-09T17:23:45+00:00 EM-208 node[3414666]: [Yemot automatic setup] extension 0 set (owner-only dialing)
-2026-12-09T17:23:45+00:00 EM-208 node[3414666]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/4
-2026-12-09T17:23:45+00:00 EM-208 node[3414666]: [Yemot automatic setup] branch-1-only mode; extensions 2, 3 and voice menus were left untouched
-2026-12-09T17:23:45+00:00 EM-208 node[3414666]: [LINK GUARD] watching Yemot extension links every 10 minutes
-2026-12-09T17:23:45+00:00 EM-208 node[3414666]: [BRANCH1 FALLBACK] conversation provider answered { provider: 'Groq', model: 'openai/gpt-oss-20b' }
-2026-12-09T17:23:45+00:00 EM-208 node[3414666]: [MEMORY] recall selftest { historyHasPrevious: true, answer: '{"answer":"שלום משה, אני זוכר שמדענך על מתנות לבר מצווה של הבן שלך."}', ms: 799 }
-2026-12-09T17:23:45+00:00 EM-208 node[3414666]: [GROQ] models available allam-2-7b,openai/gpt-oss-20b,meta-llama/llama-prompt-guard-2-22m,qwen/qwen3.8-27b,whisper-large-v3,whisper-large-v3-turbo,openai/gpt-oss-safeguard-20b,canopylabs/orpheus-arabic-saudi,canopylabs/orpheus-v1-english,openai/gpt-oss-120b,meta-llama/llama-prompt-guard-2-86m
-2026-12-09T17:23:59+00:00 EM-208 node[3414666]: [HASH_CALLBACK] main menu: # now opens the callback (was "type=menu\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\ndigits=2\ntimeout=2\ntext_extensions=yes\n")
-2026-12-09T17:23:59+00:00 EM-208 node[3414666]: [HASH_CALLBACK] verified { mainMenu: 'type=menu\n' + 'white_list=yes\n' + 'white_list_error_goto=hangup\n' + 'digits=2\n' + 'timeout=2\n' + 'text_extensions=yes\n' + 'hash_extension=yes', hash: '{"responseStatus":"OK","contents":"type=system_sharing\\ntitle=שיחה חוזרת\\nsystem_sharing_to_myself=yes\\nsystem_sharing_custom_did=real_did\\n","file":{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"/Hash/ext.', hashFolder: '{"status":"OK","files":["SystemSharingLog.ymgr","M6306.wav"],"ini":[{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"Hash/ext.ini","what":"ivr2:Hash/ext.ini"}]}' }
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] GROQ_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] GROQ_BACKUP_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] GROQ_API_KEY_3: ok
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] GROQ_API_KEY_4: ok
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] OPENROUTER_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] OPENROUTER_API_KEY_2: ok
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] OPENROUTER_API_KEY_3: ok
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] MISTRAL_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] CEREBRAS_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] SAMBANOVA_API_KEY: *** of quota | {"error":{"balance_units":0,"billing_portal_url":" payment method is required. Add one at to continue."}}
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] ZAI_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] COHERE_API_KEY: *** now (rate limit) | {"error":{"message":"You are using a Trial key, which is limited to 1000 API calls / month. You can continue to use the Trial key *** free or upgrade to a Produ
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] GEMINI_BACKUP_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] GEMINI_API_KEY_3: ok
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] GEMINI_API_KEY_4: ok
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] GEMINI_API_KEY_5: ok
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] GEMINI_API_KEY_6: ok
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] TAVILY_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] TAVILY_BACKUP_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] SERPER_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] LANGSEARCH_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] EXA_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] JINA_API_KEY: *** of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: ac56e26
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] JINA_API_KEY_2: out of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: a7369a1
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] FIRECRAWL_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] YOUTUBE_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] DEEPGRAM_API_KEY: ***
-2026-12-09T17:24:07+00:00 EM-208 node[3414666]: [KEY_REPORT] OTHER KEY-LIKE FIELDS (names only): CLOUDFLARE_API_TOKEN, CRAWL4AI_KEY, GEMINI_API_KEYS, GITHUB_DISPATCH_TOKEN, KEY_REPORT, OPENAI_API_KEY, TOMTOM_API_KEY, YEMOT_API_KEY, YEMOT_BACKUP_DEEPGRAM_API_KEY, YEMOT_BACKUP_GEMINI_API_KEY
-2026-12-09T17:24:19+00:00 EM-208 node[3414666]: [OWNER_LINE] {"at":"2026-12-09T17:24:18.638Z","greeting":"already set","whiteList":"on","mainMenu":["type=menu","digits=2","timeout=2","text_extensions=yes","hash_extension=yes","white_list=yes","white_list_error_goto=hangup"],"list":["******8176","********8176"],"rootGreeting":["M1000_before.wav","M1000.wav"],"ext0":["type=api","api_link=(set)","title=חיוג לכל מספר"]}
-2026-12-09T17:24:29+00:00 EM-208 node[3414666]: [COURSES] english: 47 lessons; 0 to build
-2026-12-09T17:24:29+00:00 EM-208 node[3414666]: [COURSES] code: 42 lessons; 0 to build
-2026-12-09T17:24:29+00:00 EM-208 node[3414666]: [COURSES] english finished: 47 of 47 lessons are in ivr2:/6/1
-2026-12-09T17:24:29+00:00 EM-208 node[3414666]: [COURSES] code finished: 42 of 42 lessons are in ivr2:/6/2
+==== yemot-main: 65 entries ====
 2026-12-09T17:29:42+00:00 EM-208 node[3414666]: [SHUTDOWN] new version is live; finishing the answers in progress { inFlight: 0 }
 2026-12-09T17:29:42+00:00 EM-208 systemd[1]: Stopping yemot-main.service - Yemot main...
-2026-12-09T17:29:42+00:00 EM-208 node[3414666]: [SHUTDOWN] done { left: 0, ms: 251 }
-2026-12-09T17:29:42+00:00 EM-208 systemd[1]: yemot-main.service: Deactivated successfully.
 2026-12-09T17:29:42+00:00 EM-208 systemd[1]: Stopped yemot-main.service - Yemot main.
-2026-12-09T17:29:42+00:00 EM-208 systemd[1]: yemot-main.service: Consumed 4.958s CPU time, 91.9M memory peak, 0B memory swap peak.
 2026-12-09T17:29:42+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
-2026-12-09T17:29:44+00:00 EM-208 node[3418660]: [Gemini] configured key *** 7
-2026-12-09T17:29:44+00:00 EM-208 node[3418660]: [Gemini] answer models in order [ 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash' ]
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: true, openRouterModel: 'openrouter/free' }
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [BRANCH1 FALLBACK] extra providers configured { names: [ 'SambaNova', 'Cohere', 'Groq2', 'Groq3', 'Groq4', 'OpenRouter2', 'OpenRouter3' ] }
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: server running on port 3000
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [BRANCH1 MEMORY] configuration { persistentStoreConfigured: false, openingEnabled: false, loadedEntries: 0 }
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] extension 1 voice set to system default
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [MEMORY] storage check { write: true, read: true, ms: 218 }
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] hands-free recording (end on 3s silence) requested for ivr2:/1
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] extension 3 voice set to Osnat
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [GROQ] models available canopylabs/orpheus-v1-english,openai/gpt-oss-120b,canopylabs/orpheus-arabic-saudi,qwen/qwen3.8-27b,meta-llama/llama-prompt-guard-2-86m,openai/gpt-oss-safeguard-20b,allam-2-7b,meta-llama/llama-prompt-guard-2-22m,openai/gpt-oss-20b,whisper-large-v3,whisper-large-v3-turbo
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [MEMORY] caller memory loaded { turns: 1, summary: false, ms: 69 }
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] hands-free recording requested for ivr2:/3
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] extension 12 set
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/13
-2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] extension 13 set
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [STAR] extension settings {"ivr2:/ext.ini":"type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\n","ivr2:/1/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot\r\noption_record=3-1-60\r\nvoice=\r\n","ivr2:/3/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot-backup\r\nvoice=Osnat\r\noption_record=3-1-60\r\n","ivr2:/6/ext.ini":"type=menu\ntitle=לימוד\n","ivr2:/7/ext.ini":"type=playfile\ncontrol_play6=send_api\nstart=max\ncontrol_play4=send_api\ncontrol_play5=wait\ntitle=השירים החדשים\ncontrol_play1=seconds_plus\nsave_last_play=yes\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\nminut_plus_amount1=180000\napi_hangup_send=no\ncontrol_play8=send_api\ncontrol_play9=send_api\napi_link=https://ext2.176-97-205-41.sslip.io/yemot-media\ncontrol_play2=send_api\ncontrol_play0=go_to_folder\nplayfile_control_play_0_goto=/\n","ivr2:/8/ext.ini":"type=last_play\ntitle=חזרה למקום האחרון\ncontrol_play6=send_api\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\ncontrol_play4=send_api\ncontrol_play5=wait\nminut_plus_am
 2026-12-09T17:29:45+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/9
 2026-12-09T17:29:46+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/8
-2026-12-09T17:29:46+00:00 EM-208 node[3418660]: [Yemot automatic setup] extension 0 set (owner-only dialing)
 2026-12-09T17:29:46+00:00 EM-208 node[3418660]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/4
-2026-12-09T17:29:46+00:00 EM-208 node[3418660]: [Yemot automatic setup] branch-1-only mode; extensions 2, 3 and voice menus were left untouched
-2026-12-09T17:29:46+00:00 EM-208 node[3418660]: [LINK GUARD] watching Yemot extension links every 10 minutes
-2026-12-09T17:29:46+00:00 EM-208 node[3418660]: [BRANCH1 FALLBACK] conversation provider answered { provider: 'Groq', model: 'openai/gpt-oss-20b' }
-2026-12-09T17:29:46+00:00 EM-208 node[3418660]: [MEMORY] recall selftest { historyHasPrevious: true, answer: '{"answer":"שלום משה, זוכרת לנו שדיברנו על מתנת בר מצווה. איך אפשר לעזור עכשיו?"}', ms: 510 }
-2026-12-09T17:30:01+00:00 EM-208 node[3418660]: [HASH_CALLBACK] main menu: # now opens the callback (was "type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\n")
-2026-12-09T17:30:01+00:00 EM-208 node[3418660]: [HASH_CALLBACK] verified { mainMenu: 'type=menu\n' + 'digits=2\n' + 'timeout=2\n' + 'text_extensions=yes\n' + 'white_list=yes\n' + 'white_list_error_goto=hangup\n' + 'hash_extension=yes', hash: '{"responseStatus":"OK","contents":"type=system_sharing\\ntitle=שיחה חוזרת\\nsystem_sharing_to_myself=yes\\nsystem_sharing_custom_did=real_did\\n","file":{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"/Hash/ext.', hashFolder: '{"status":"OK","files":["SystemSharingLog.ymgr","M6306.wav"],"ini":[{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"Hash/ext.ini","what":"ivr2:Hash/ext.ini"}]}' }
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] GROQ_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] GROQ_BACKUP_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] GROQ_API_KEY_3: ok
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] GROQ_API_KEY_4: ok
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] OPENROUTER_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] OPENROUTER_API_KEY_2: ok
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] OPENROUTER_API_KEY_3: ok
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] MISTRAL_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] CEREBRAS_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] SAMBANOVA_API_KEY: *** of quota | {"error":{"balance_units":0,"billing_portal_url":" payment method is required. Add one at to continue."}}
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] ZAI_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] COHERE_API_KEY: *** now (rate limit) | {"error":{"message":"You are using a Trial key, which is limited to 1000 API calls / month. You can continue to use the Trial key *** free or upgrade to a Produ
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] GEMINI_BACKUP_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] GEMINI_API_KEY_3: ok
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] GEMINI_API_KEY_4: ok
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] GEMINI_API_KEY_5: ok
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] GEMINI_API_KEY_6: ok
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] TAVILY_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] TAVILY_BACKUP_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] SERPER_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] LANGSEARCH_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] EXA_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] JINA_API_KEY: *** of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: ac56e26
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] JINA_API_KEY_2: out of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: a7369a1
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] FIRECRAWL_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] YOUTUBE_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] DEEPGRAM_API_KEY: ***
-2026-12-09T17:30:09+00:00 EM-208 node[3418660]: [KEY_REPORT] OTHER KEY-LIKE FIELDS (names only): CLOUDFLARE_API_TOKEN, CRAWL4AI_KEY, GEMINI_API_KEYS, GITHUB_DISPATCH_TOKEN, KEY_REPORT, OPENAI_API_KEY, TOMTOM_API_KEY, YEMOT_API_KEY, YEMOT_BACKUP_DEEPGRAM_API_KEY, YEMOT_BACKUP_GEMINI_API_KEY
-2026-12-09T17:30:21+00:00 EM-208 node[3418660]: [OWNER_LINE] {"at":"2026-12-09T17:30:20.112Z","greeting":"already set","whiteList":"on","mainMenu":["type=menu","digits=2","timeout=2","text_extensions=yes","hash_extension=yes","white_list=yes","white_list_error_goto=hangup"],"list":["******8176","********8176"],"rootGreeting":["M1000_before.wav","M1000.wav"],"ext0":["type=api","api_link=(set)","title=חיוג לכל מספר"]}
-2026-12-09T17:30:30+00:00 EM-208 node[3418660]: [COURSES] english: 47 lessons; 0 to build
-2026-12-09T17:30:30+00:00 EM-208 node[3418660]: [COURSES] code: 42 lessons; 0 to build
-2026-12-09T17:30:30+00:00 EM-208 node[3418660]: [COURSES] english finished: 47 of 47 lessons are in ivr2:/6/1
-2026-12-09T17:30:30+00:00 EM-208 node[3418660]: [COURSES] code finished: 42 of 42 lessons are in ivr2:/6/2
-2026-12-09T17:31:25+00:00 EM-208 node[3418660]: [MAIL13] Gmail connected through his Apps Script
-2026-12-09T17:32:01+00:00 EM-208 node[3418660]: [mail-check-0912a]: 📞 new call - from 0556738176
-2026-12-09T17:32:03+00:00 EM-208 node[3418660]: [mail-check-0912a]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:32:06+00:00 EM-208 node[3418660]: [mail-check-0912a]: 🔓 fn running unblocked
-2026-12-09T17:32:10+00:00 EM-208 node[3418660]: [mail-check-0912a]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:32:15+00:00 EM-208 node[3418660]: [mail-check-0912a]: 🔓 fn running unblocked
-2026-12-09T17:32:15+00:00 EM-208 node[3418660]: [mail-check-0912a]: 👋 the call was hangup by the caller
-2026-12-09T17:33:31+00:00 EM-208 node[3418660]: [b7a1…]: 📞 new call - from 0556738176
-2026-12-09T17:33:33+00:00 EM-208 node[3418660]: [b7a1…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:33:55+00:00 EM-208 node[3418660]: [b7a1…]: 🔓 fn running unblocked
-2026-12-09T17:34:07+00:00 EM-208 node[3418660]: [b7a1…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:34:27+00:00 EM-208 node[3418660]: [b7a1…]: 🔓 fn running unblocked
-2026-12-09T17:34:27+00:00 EM-208 node[3418660]: [b7a1…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:34:37+00:00 EM-208 node[3418660]: [b7a1…]: 🔓 fn running unblocked
-2026-12-09T17:34:39+00:00 EM-208 node[3418660]: [b7a1…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:35:14+00:00 EM-208 node[3418660]: [b7a1…]: 🔓 fn running unblocked
-2026-12-09T17:35:14+00:00 EM-208 node[3418660]: [b7a1…]: 👋 the call was hangup by the caller
 2026-12-09T17:46:50+00:00 EM-208 node[3418660]: [SHUTDOWN] new version is live; finishing the answers in progress { inFlight: 0 }
 2026-12-09T17:46:50+00:00 EM-208 systemd[1]: Stopping yemot-main.service - Yemot main...
-2026-12-09T17:46:50+00:00 EM-208 node[3418660]: [SHUTDOWN] done { left: 0, ms: 250 }
-2026-12-09T17:46:50+00:00 EM-208 systemd[1]: yemot-main.service: Deactivated successfully.
 2026-12-09T17:46:50+00:00 EM-208 systemd[1]: Stopped yemot-main.service - Yemot main.
-2026-12-09T17:46:50+00:00 EM-208 systemd[1]: yemot-main.service: Consumed 4.998s CPU time, 83.3M memory peak, 0B memory swap peak.
 2026-12-09T17:46:50+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
-2026-12-09T17:46:51+00:00 EM-208 node[3426058]: [Gemini] configured key *** 7
-2026-12-09T17:46:51+00:00 EM-208 node[3426058]: [Gemini] answer models in order [ 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash' ]
-2026-12-09T17:46:51+00:00 EM-208 node[3426058]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: true, openRouterModel: 'openrouter/free' }
-2026-12-09T17:46:51+00:00 EM-208 node[3426058]: [BRANCH1 FALLBACK] extra providers configured { names: [ 'SambaNova', 'Cohere', 'Groq2', 'Groq3', 'Groq4', 'OpenRouter2', 'OpenRouter3' ] }
-2026-12-09T17:46:51+00:00 EM-208 node[3426058]: server running on port 3000
-2026-12-09T17:46:51+00:00 EM-208 node[3426058]: [BRANCH1 MEMORY] configuration { persistentStoreConfigured: false, openingEnabled: false, loadedEntries: 0 }
 2026-12-09T17:46:51+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:46:51+00:00 EM-208 node[3426058]: [Yemot automatic setup] extension 1 voice set to system default
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [MEMORY] storage check { write: true, read: true, ms: 127 }
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] hands-free recording (end on 3s silence) requested for ivr2:/1
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] extension 3 voice set to Osnat
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [MEMORY] caller memory loaded { turns: 1, summary: false, ms: 22 }
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] hands-free recording requested for ivr2:/3
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] extension 12 set
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [STAR] extension settings {"ivr2:/ext.ini":"type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\n","ivr2:/1/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot\r\noption_record=3-1-60\r\nvoice=\r\n","ivr2:/3/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot-backup\r\nvoice=Osnat\r\noption_record=3-1-60\r\n","ivr2:/6/ext.ini":"type=menu\ntitle=לימוד\n","ivr2:/7/ext.ini":"type=playfile\ncontrol_play6=send_api\nstart=max\ncontrol_play4=send_api\ncontrol_play5=wait\ntitle=השירים החדשים\ncontrol_play1=seconds_plus\nsave_last_play=yes\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\nminut_plus_amount1=180000\napi_hangup_send=no\ncontrol_play8=send_api\ncontrol_play9=send_api\napi_link=https://ext2.176-97-205-41.sslip.io/yemot-media\ncontrol_play2=send_api\ncontrol_play0=go_to_folder\nplayfile_control_play_0_goto=/\n","ivr2:/8/ext.ini":"type=last_play\ntitle=חזרה למקום האחרון\ncontrol_play6=send_api\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\ncontrol_play4=send_api\ncontrol_play5=wait\nminut_plus_am
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/13
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] extension 13 set
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [GROQ] models available allam-2-7b,meta-llama/llama-prompt-guard-2-86m,canopylabs/orpheus-v1-english,openai/gpt-oss-safeguard-20b,openai/gpt-oss-20b,meta-llama/llama-prompt-guard-2-22m,openai/gpt-oss-120b,whisper-large-v3,whisper-large-v3-turbo,qwen/qwen3.8-27b,canopylabs/orpheus-arabic-saudi
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/9
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/8
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] extension 0 set (owner-only dialing)
 2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/4
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] branch-1-only mode; extensions 2, 3 and voice menus were left untouched
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [LINK GUARD] watching Yemot extension links every 10 minutes
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [BRANCH1 FALLBACK] conversation provider answered { provider: 'Groq', model: 'openai/gpt-oss-20b' }
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [MEMORY] recall selftest { historyHasPrevious: true, answer: '{"answer":"תודה ששאלת. זכור, אתה מתכוון לבר מצווה ושהשם שלך משה."}', ms: 526 }
-2026-12-09T17:47:07+00:00 EM-208 node[3426058]: [HASH_CALLBACK] main menu: # now opens the callback (was "type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\n")
-2026-12-09T17:47:07+00:00 EM-208 node[3426058]: [HASH_CALLBACK] verified { mainMenu: 'type=menu\n' + 'digits=2\n' + 'timeout=2\n' + 'text_extensions=yes\n' + 'white_list=yes\n' + 'white_list_error_goto=hangup\n' + 'hash_extension=yes', hash: '{"responseStatus":"OK","contents":"type=system_sharing\\ntitle=שיחה חוזרת\\nsystem_sharing_to_myself=yes\\nsystem_sharing_custom_did=real_did\\n","file":{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"/Hash/ext.', hashFolder: '{"status":"OK","files":["SystemSharingLog.ymgr","M6306.wav"],"ini":[{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"Hash/ext.ini","what":"ivr2:Hash/ext.ini"}]}' }
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] GROQ_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] GROQ_BACKUP_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] GROQ_API_KEY_3: ok
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] GROQ_API_KEY_4: ok
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] OPENROUTER_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] OPENROUTER_API_KEY_2: ok
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] OPENROUTER_API_KEY_3: ok
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] MISTRAL_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] CEREBRAS_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] SAMBANOVA_API_KEY: *** of quota | {"error":{"balance_units":0,"billing_portal_url":" payment method is required. Add one at to continue."}}
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] ZAI_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] COHERE_API_KEY: *** now (rate limit) | {"error":{"message":"You are using a Trial key, which is limited to 1000 API calls / month. You can continue to use the Trial key *** free or upgrade to a Produ
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] GEMINI_BACKUP_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] GEMINI_API_KEY_3: ok
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] GEMINI_API_KEY_4: ok
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] GEMINI_API_KEY_5: ok
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] GEMINI_API_KEY_6: ok
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] TAVILY_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] TAVILY_BACKUP_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] SERPER_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] LANGSEARCH_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] EXA_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] JINA_API_KEY: *** of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: ac56e26
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] JINA_API_KEY_2: out of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: a7369a1
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] FIRECRAWL_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] YOUTUBE_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] DEEPGRAM_API_KEY: ***
-2026-12-09T17:47:21+00:00 EM-208 node[3426058]: [KEY_REPORT] OTHER KEY-LIKE FIELDS (names only): CLOUDFLARE_API_TOKEN, CRAWL4AI_KEY, GEMINI_API_KEYS, GITHUB_DISPATCH_TOKEN, KEY_REPORT, OPENAI_API_KEY, TOMTOM_API_KEY, YEMOT_API_KEY, YEMOT_BACKUP_DEEPGRAM_API_KEY, YEMOT_BACKUP_GEMINI_API_KEY
-2026-12-09T17:47:27+00:00 EM-208 node[3426058]: [OWNER_LINE] {"at":"2026-12-09T17:47:26.895Z","greeting":"already set","whiteList":"on","mainMenu":["type=menu","digits=2","timeout=2","text_extensions=yes","hash_extension=yes","white_list=yes","white_list_error_goto=hangup"],"list":["******8176","********8176"],"rootGreeting":["M1000_before.wav","M1000.wav"],"ext0":["type=api","api_link=(set)","title=חיוג לכל מספר"]}
-2026-12-09T17:47:37+00:00 EM-208 node[3426058]: [COURSES] english: 47 lessons; 0 to build
-2026-12-09T17:47:37+00:00 EM-208 node[3426058]: [COURSES] code: 42 lessons; 0 to build
-2026-12-09T17:47:37+00:00 EM-208 node[3426058]: [COURSES] english finished: 47 of 47 lessons are in ivr2:/6/1
-2026-12-09T17:47:37+00:00 EM-208 node[3426058]: [COURSES] code finished: 42 of 42 lessons are in ivr2:/6/2
 2026-12-09T17:50:52+00:00 EM-208 systemd[1]: Stopping yemot-main.service - Yemot main...
 2026-12-09T17:50:52+00:00 EM-208 node[3426058]: [SHUTDOWN] new version is live; finishing the answers in progress { inFlight: 0 }
-2026-12-09T17:50:53+00:00 EM-208 node[3426058]: [SHUTDOWN] done { left: 0, ms: 279 }
-2026-12-09T17:50:53+00:00 EM-208 systemd[1]: yemot-main.service: Deactivated successfully.
 2026-12-09T17:50:53+00:00 EM-208 systemd[1]: Stopped yemot-main.service - Yemot main.
-2026-12-09T17:50:53+00:00 EM-208 systemd[1]: yemot-main.service: Consumed 2.936s CPU time, 86.5M memory peak, 0B memory swap peak.
 2026-12-09T17:50:53+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [Gemini] configured key *** 7
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [Gemini] answer models in order [ 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash' ]
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: true, openRouterModel: 'openrouter/free' }
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [BRANCH1 FALLBACK] extra providers configured { names: [ 'SambaNova', 'Cohere', 'Groq2', 'Groq3', 'Groq4', 'OpenRouter2', 'OpenRouter3' ] }
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: server running on port 3000
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [BRANCH1 MEMORY] configuration { persistentStoreConfigured: false, openingEnabled: false, loadedEntries: 0 }
 2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [Yemot automatic setup] extension 1 voice set to system default
 2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [Yemot automatic setup] hands-free recording (end on 3s silence) requested for ivr2:/1
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [MEMORY] storage check { write: true, read: true, ms: 371 }
 2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
 2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:50:55+00:00 EM-208 node[3429105]: [Yemot automatic setup] extension 3 voice set to Osnat
 2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] hands-free recording requested for ivr2:/3
 2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] extension 12 set
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [GROQ] models available whisper-large-v3-turbo,openai/gpt-oss-safeguard-20b,openai/gpt-oss-20b,whisper-large-v3,allam-2-7b,meta-llama/llama-prompt-guard-2-22m,canopylabs/orpheus-arabic-saudi,canopylabs/orpheus-v1-english,openai/gpt-oss-120b,meta-llama/llama-prompt-guard-2-86m,qwen/qwen3.8-27b
 2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/13
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] extension 13 set
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [MEMORY] caller memory loaded { turns: 1, summary: false, ms: 99 }
 2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0
 2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [STAR] extension settings {"ivr2:/ext.ini":"type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\n","ivr2:/1/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot\r\noption_record=3-1-60\r\nvoice=\r\n","ivr2:/3/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot-backup\r\nvoice=Osnat\r\noption_record=3-1-60\r\n","ivr2:/6/ext.ini":"type=menu\ntitle=לימוד\n","ivr2:/7/ext.ini":"type=playfile\ncontrol_play6=send_api\nstart=max\ncontrol_play4=send_api\ncontrol_play5=wait\ntitle=השירים החדשים\ncontrol_play1=seconds_plus\nsave_last_play=yes\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\nminut_plus_amount1=180000\napi_hangup_send=no\ncontrol_play8=send_api\ncontrol_play9=send_api\napi_link=https://ext2.176-97-205-41.sslip.io/yemot-media\ncontrol_play2=send_api\ncontrol_play0=go_to_folder\nplayfile_control_play_0_goto=/\n","ivr2:/8/ext.ini":"type=last_play\ntitle=חזרה למקום האחרון\ncontrol_play6=send_api\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\ncontrol_play4=send_api\ncontrol_play5=wait\nminut_plus_am
 2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/9
 2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/8
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] extension 0 set (owner-only dialing)
 2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/4
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] branch-1-only mode; extensions 2, 3 and voice menus were left untouched
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [LINK GUARD] watching Yemot extension links every 10 minutes
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [BRANCH1 FALLBACK] conversation provider answered { provider: 'Groq', model: 'openai/gpt-oss-20b' }
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [MEMORY] recall selftest { historyHasPrevious: true, answer: '{"answer":"שלום משה, זכרתי שמדברנו על מתנה לבר מצווה של הבן שלך. אתה קורא משה."}', ms: 521 }
-2026-12-09T17:51:11+00:00 EM-208 node[3429105]: [HASH_CALLBACK] main menu: # now opens the callback (was "type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\n")
-2026-12-09T17:51:11+00:00 EM-208 node[3429105]: [HASH_CALLBACK] verified { mainMenu: 'type=menu\n' + 'digits=2\n' + 'timeout=2\n' + 'text_extensions=yes\n' + 'white_list=yes\n' + 'white_list_error_goto=hangup\n' + 'hash_extension=yes', hash: '{"responseStatus":"OK","contents":"type=system_sharing\\ntitle=שיחה חוזרת\\nsystem_sharing_to_myself=yes\\nsystem_sharing_custom_did=real_did\\n","file":{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"/Hash/ext.', hashFolder: '{"status":"OK","files":["SystemSharingLog.ymgr","M6306.wav"],"ini":[{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"Hash/ext.ini","what":"ivr2:Hash/ext.ini"}]}' }
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] GROQ_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] GROQ_BACKUP_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] GROQ_API_KEY_3: ok
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] GROQ_API_KEY_4: ok
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] OPENROUTER_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] OPENROUTER_API_KEY_2: ok
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] OPENROUTER_API_KEY_3: ok
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] MISTRAL_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] CEREBRAS_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] SAMBANOVA_API_KEY: *** of quota | {"error":{"balance_units":0,"billing_portal_url":" payment method is required. Add one at to continue."}}
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] ZAI_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] COHERE_API_KEY: *** now (rate limit) | {"error":{"message":"You are using a Trial key, which is limited to 1000 API calls / month. You can continue to use the Trial key *** free or upgrade to a Produ
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] GEMINI_BACKUP_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] GEMINI_API_KEY_3: ok
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] GEMINI_API_KEY_4: ok
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] GEMINI_API_KEY_5: ok
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] GEMINI_API_KEY_6: ok
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] TAVILY_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] TAVILY_BACKUP_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] SERPER_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] LANGSEARCH_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] EXA_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] JINA_API_KEY: *** of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: ac56e26
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] JINA_API_KEY_2: out of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: a7369a1
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] FIRECRAWL_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] YOUTUBE_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] DEEPGRAM_API_KEY: ***
-2026-12-09T17:51:17+00:00 EM-208 node[3429105]: [KEY_REPORT] OTHER KEY-LIKE FIELDS (names only): CLOUDFLARE_API_TOKEN, CRAWL4AI_KEY, GEMINI_API_KEYS, GITHUB_DISPATCH_TOKEN, KEY_REPORT, OPENAI_API_KEY, TOMTOM_API_KEY, YEMOT_API_KEY, YEMOT_BACKUP_DEEPGRAM_API_KEY, YEMOT_BACKUP_GEMINI_API_KEY
-2026-12-09T17:51:31+00:00 EM-208 node[3429105]: [OWNER_LINE] {"at":"2026-12-09T17:51:30.529Z","greeting":"already set","whiteList":"on","mainMenu":["type=menu","digits=2","timeout=2","text_extensions=yes","hash_extension=yes","white_list=yes","white_list_error_goto=hangup"],"list":["******8176","********8176"],"rootGreeting":["M1000_before.wav","M1000.wav"],"ext0":["type=api","api_link=(set)","title=חיוג לכל מספר"]}
-2026-12-09T17:51:40+00:00 EM-208 node[3429105]: [mail-check-0912b]: 📞 new call - from 0556738176
-2026-12-09T17:51:41+00:00 EM-208 node[3429105]: [COURSES] english: 47 lessons; 0 to build
-2026-12-09T17:51:41+00:00 EM-208 node[3429105]: [COURSES] code: 42 lessons; 0 to build
-2026-12-09T17:51:41+00:00 EM-208 node[3429105]: [COURSES] english finished: 47 of 47 lessons are in ivr2:/6/1
-2026-12-09T17:51:41+00:00 EM-208 node[3429105]: [COURSES] code finished: 42 of 42 lessons are in ivr2:/6/2
-2026-12-09T17:51:42+00:00 EM-208 node[3429105]: [mail-check-0912b]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:51:43+00:00 EM-208 node[3429105]: [mail-check-0912b]: 🔓 fn running unblocked
-2026-12-09T17:51:45+00:00 EM-208 node[3429105]: [MAIL13] contacts failed { message: 'script: Exception: אין לך הרשאה להתקשר אל people.people.connections.list. ההרשאות הנדרשות: (https://www.googleapis.com/auth/contacts || http' }
-2026-12-09T17:51:45+00:00 EM-208 node[3429105]: [mail-check-0912b]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:51:54+00:00 EM-208 node[3429105]: [mail-check-0912b]: 🔓 fn running unblocked
-2026-12-09T17:51:54+00:00 EM-208 node[3429105]: [mail-check-0912b]: 👋 the call was hangup by the caller
 2026-12-09T17:55:52+00:00 EM-208 systemd[1]: Stopping yemot-main.service - Yemot main...
 2026-12-09T17:55:52+00:00 EM-208 node[3429105]: [SHUTDOWN] new version is live; finishing the answers in progress { inFlight: 0 }
-2026-12-09T17:55:52+00:00 EM-208 node[3429105]: [SHUTDOWN] done { left: 0, ms: 251 }
-2026-12-09T17:55:52+00:00 EM-208 systemd[1]: yemot-main.service: Deactivated successfully.
 2026-12-09T17:55:52+00:00 EM-208 systemd[1]: Stopped yemot-main.service - Yemot main.
-2026-12-09T17:55:52+00:00 EM-208 systemd[1]: yemot-main.service: Consumed 4.316s CPU time, 85.2M memory peak, 0B memory swap peak.
 2026-12-09T17:55:52+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Gemini] configured key *** 7
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Gemini] answer models in order [ 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash' ]
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: true, openRouterModel: 'openrouter/free' }
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [BRANCH1 FALLBACK] extra providers configured { names: [ 'SambaNova', 'Cohere', 'Groq2', 'Groq3', 'Groq4', 'OpenRouter2', 'OpenRouter3' ] }
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: server running on port 3000
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [BRANCH1 MEMORY] configuration { persistentStoreConfigured: false, openingEnabled: false, loadedEntries: 0 }
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] extension 1 voice set to system default
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [MEMORY] storage check { write: true, read: true, ms: 141 }
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/1
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] hands-free recording (end on 3s silence) requested for ivr2:/1
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [MEMORY] caller memory loaded { turns: 1, summary: false, ms: 21 }
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] extension 3 voice set to Osnat
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [GROQ] models available whisper-large-v3,meta-llama/llama-prompt-guard-2-86m,openai/gpt-oss-safeguard-20b,openai/gpt-oss-20b,meta-llama/llama-prompt-guard-2-22m,qwen/qwen3.8-27b,whisper-large-v3-turbo,openai/gpt-oss-120b,allam-2-7b,canopylabs/orpheus-arabic-saudi,canopylabs/orpheus-v1-english
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/3
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] hands-free recording requested for ivr2:/3
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] extension 12 set
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/13
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] extension 13 set
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [STAR] extension settings {"ivr2:/ext.ini":"type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\n","ivr2:/1/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot\r\noption_record=3-1-60\r\nvoice=\r\n","ivr2:/3/ext.ini":"type=api\r\napi_link=https://main.176-97-205-41.sslip.io/yemot-backup\r\nvoice=Osnat\r\noption_record=3-1-60\r\n","ivr2:/6/ext.ini":"type=menu\ntitle=לימוד\n","ivr2:/7/ext.ini":"type=playfile\ncontrol_play6=send_api\nstart=max\ncontrol_play4=send_api\ncontrol_play5=wait\ntitle=השירים החדשים\ncontrol_play1=seconds_plus\nsave_last_play=yes\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\nminut_plus_amount1=180000\napi_hangup_send=no\ncontrol_play8=send_api\ncontrol_play9=send_api\napi_link=https://ext2.176-97-205-41.sslip.io/yemot-media\ncontrol_play2=send_api\ncontrol_play0=go_to_folder\nplayfile_control_play_0_goto=/\n","ivr2:/8/ext.ini":"type=last_play\ntitle=חזרה למקום האחרון\ncontrol_play6=send_api\ncontrol_play7=minut_plus_amount1\ncontrol_play3=seconds_minus\ncontrol_play4=send_api\ncontrol_play5=wait\nminut_plus_am
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/9
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/0/8
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] extension 0 set (owner-only dialing)
 2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/4
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] branch-1-only mode; extensions 2, 3 and voice menus were left untouched
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [LINK GUARD] watching Yemot extension links every 10 minutes
-2026-12-09T17:55:55+00:00 EM-208 node[3432286]: [BRANCH1 FALLBACK] conversation provider answered { provider: 'Groq', model: 'openai/gpt-oss-20b' }
-2026-12-09T17:55:55+00:00 EM-208 node[3432286]: [MEMORY] recall selftest { historyHasPrevious: true, answer: '{"answer":"שלום משה, זוכרים שדיברנו על מתנת בר מצווה. איך אפשר לעזור היום?"}', ms: 601 }
-2026-12-09T17:56:09+00:00 EM-208 node[3432286]: [HASH_CALLBACK] main menu: # now opens the callback (was "type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\nhash_extension=yes\nwhite_list=yes\nwhite_list_error_goto=hangup\n")
-2026-12-09T17:56:09+00:00 EM-208 node[3432286]: [HASH_CALLBACK] verified { mainMenu: 'type=menu\n' + 'digits=2\n' + 'timeout=2\n' + 'text_extensions=yes\n' + 'white_list=yes\n' + 'white_list_error_goto=hangup\n' + 'hash_extension=yes', hash: '{"responseStatus":"OK","contents":"type=system_sharing\\ntitle=שיחה חוזרת\\nsystem_sharing_to_myself=yes\\nsystem_sharing_custom_did=real_did\\n","file":{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"/Hash/ext.', hashFolder: '{"status":"OK","files":["SystemSharingLog.ymgr","M6306.wav"],"ini":[{"exists":true,"name":"ext.ini","uniqueId":"f303…","fileType":"INI","size":110,"mtime":"11/11/2026 20:03","path":"Hash/ext.ini","what":"ivr2:Hash/ext.ini"}]}' }
-2026-12-09T17:56:22+00:00 EM-208 node[3432286]: [mail-check-0912c]: 📞 new call - from 0556738176
-2026-12-09T17:56:24+00:00 EM-208 node[3432286]: [mail-check-0912c]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:56:25+00:00 EM-208 node[3432286]: [mail-check-0912c]: 🔓 fn running unblocked
-2026-12-09T17:56:27+00:00 EM-208 node[3432286]: [mail-check-0912c]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] GROQ_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] GROQ_BACKUP_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] GROQ_API_KEY_3: ok
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] GROQ_API_KEY_4: ok
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] OPENROUTER_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] OPENROUTER_API_KEY_2: ok
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] OPENROUTER_API_KEY_3: ok
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] MISTRAL_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] CEREBRAS_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] SAMBANOVA_API_KEY: *** of quota | {"error":{"balance_units":0,"billing_portal_url":" payment method is required. Add one at to continue."}}
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] ZAI_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] COHERE_API_KEY: *** now (rate limit) | {"error":{"message":"You are using a Trial key, which is limited to 1000 API calls / month. You can continue to use the Trial key *** free or upgrade to a Produ
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] GEMINI_BACKUP_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] GEMINI_API_KEY_3: ok
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] GEMINI_API_KEY_4: ok
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] GEMINI_API_KEY_5: ok
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] GEMINI_API_KEY_6: ok
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] TAVILY_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] TAVILY_BACKUP_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] SERPER_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] LANGSEARCH_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] EXA_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] JINA_API_KEY: *** of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: ac56e26
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] JINA_API_KEY_2: out of quota | {"data":null,"code":402,"name":"InsufficientBalanceError","status":40203,"message":"Account balance not enough to run this query, please recharge. (uid: a7369a1
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] FIRECRAWL_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] YOUTUBE_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] DEEPGRAM_API_KEY: ***
-2026-12-09T17:56:30+00:00 EM-208 node[3432286]: [KEY_REPORT] OTHER KEY-LIKE FIELDS (names only): CLOUDFLARE_API_TOKEN, CRAWL4AI_KEY, GEMINI_API_KEYS, GITHUB_DISPATCH_TOKEN, KEY_REPORT, OPENAI_API_KEY, TOMTOM_API_KEY, YEMOT_API_KEY, YEMOT_BACKUP_DEEPGRAM_API_KEY, YEMOT_BACKUP_GEMINI_API_KEY
-2026-12-09T17:56:31+00:00 EM-208 node[3432286]: [OWNER_LINE] {"at":"2026-12-09T17:56:29.099Z","greeting":"already set","whiteList":"on","mainMenu":["type=menu","digits=2","timeout=2","text_extensions=yes","hash_extension=yes","white_list=yes","white_list_error_goto=hangup"],"list":["******8176","********8176"],"rootGreeting":["M1000_before.wav","M1000.wav"],"ext0":["type=api","api_link=(set)","title=חיוג לכל מספר"]}
-2026-12-09T17:56:37+00:00 EM-208 node[3432286]: [mail-t1]: 📞 new call - from 0556738176
-2026-12-09T17:56:39+00:00 EM-208 node[3432286]: [COURSES] english: 47 lessons; 0 to build
-2026-12-09T17:56:39+00:00 EM-208 node[3432286]: [COURSES] code: 42 lessons; 0 to build
-2026-12-09T17:56:39+00:00 EM-208 node[3432286]: [COURSES] english finished: 47 of 47 lessons are in ivr2:/6/1
-2026-12-09T17:56:39+00:00 EM-208 node[3432286]: [COURSES] code finished: 42 of 42 lessons are in ivr2:/6/2
-2026-12-09T17:56:39+00:00 EM-208 node[3432286]: [mail-t1]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:56:40+00:00 EM-208 node[3432286]: [mail-t1]: 🔓 fn running unblocked
-2026-12-09T17:56:42+00:00 EM-208 node[3432286]: [mail-t1]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:56:47+00:00 EM-208 node[3432286]: [mail-t1]: 🔓 fn running unblocked
-2026-12-09T17:56:47+00:00 EM-208 node[3432286]: [mail-t1]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:56:48+00:00 EM-208 node[3432286]: [mail-t1]: 🔓 fn running unblocked
-2026-12-09T17:56:48+00:00 EM-208 node[3432286]: [mail-t1]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:56:53+00:00 EM-208 node[3432286]: [mail-t1]: 🔓 fn running unblocked
-2026-12-09T17:56:53+00:00 EM-208 node[3432286]: [mail-t1]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:56:53+00:00 EM-208 node[3432286]: [mail-t1]: 🔓 fn running unblocked
-2026-12-09T17:56:53+00:00 EM-208 node[3432286]: [mail-t1]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:56:54+00:00 EM-208 node[3432286]: [mail-t1]: 🔓 fn running unblocked
-2026-12-09T17:56:56+00:00 EM-208 node[3432286]: [mail-t1]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:10+00:00 EM-208 node[3432286]: [mail-check-0912d]: 📞 new call - from 0556738176
-2026-12-09T17:57:12+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:13+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔓 fn running unblocked
-2026-12-09T17:57:15+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:20+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔓 fn running unblocked
-2026-12-09T17:57:20+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:20+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔓 fn running unblocked
-2026-12-09T17:57:20+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:25+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔓 fn running unblocked
-2026-12-09T17:57:25+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:26+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔓 fn running unblocked
-2026-12-09T17:57:26+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:26+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔓 fn running unblocked
-2026-12-09T17:57:29+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:33+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔓 fn running unblocked
-2026-12-09T17:57:36+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:45+00:00 EM-208 node[3432286]: [mail-check-0912d]: 🔓 fn running unblocked
-2026-12-09T17:57:45+00:00 EM-208 node[3432286]: [mail-check-0912d]: 👋 the call was hangup by the caller
-2026-12-09T17:57:46+00:00 EM-208 node[3432286]: [mail-check-0912e]: 📞 new call - from 0556738176
-2026-12-09T17:57:48+00:00 EM-208 node[3432286]: [mail-check-0912e]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:57:49+00:00 EM-208 node[3432286]: [mail-check-0912e]: 🔓 fn running unblocked
-2026-12-09T17:57:56+00:00 EM-208 node[3432286]: [mail-check-0912e]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:07+00:00 EM-208 node[3432286]: [mail-check-0912e]: 🔓 fn running unblocked
-2026-12-09T17:59:07+00:00 EM-208 node[3432286]: [mail-check-0912e]: 👋 the call was hangup by the caller
-2026-12-09T17:59:07+00:00 EM-208 node[3432286]: [mail-check-0912f]: 📞 new call - from 0556738176
-2026-12-09T17:59:09+00:00 EM-208 node[3432286]: [mail-check-0912f]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:10+00:00 EM-208 node[3432286]: [mail-check-0912f]: 🔓 fn running unblocked
-2026-12-09T17:59:15+00:00 EM-208 node[3432286]: [mail-check-0912f]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:21+00:00 EM-208 node[3432286]: [mail-check-0912f]: 🔓 fn running unblocked
-2026-12-09T17:59:21+00:00 EM-208 node[3432286]: [mail-check-0912f]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:22+00:00 EM-208 node[3432286]: [mail-check-0912f]: 🔓 fn running unblocked
-2026-12-09T17:59:24+00:00 EM-208 node[3432286]: [mail-check-0912f]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:31+00:00 EM-208 node[3432286]: [mail-check-0912f]: 🔓 fn running unblocked
-2026-12-09T17:59:31+00:00 EM-208 node[3432286]: [mail-check-0912f]: 👋 the call was hangup by the caller
-2026-12-09T17:59:32+00:00 EM-208 node[3432286]: [mail-check-0912g]: 📞 new call - from 0556738176
-2026-12-09T17:59:34+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:34+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔓 fn running unblocked
-2026-12-09T17:59:37+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:37+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔓 fn running unblocked
-2026-12-09T17:59:41+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:49+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔓 fn running unblocked
-2026-12-09T17:59:49+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:50+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔓 fn running unblocked
-2026-12-09T17:59:52+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T17:59:59+00:00 EM-208 node[3432286]: [mail-check-0912g]: 🔓 fn running unblocked
-2026-12-09T17:59:59+00:00 EM-208 node[3432286]: [mail-check-0912g]: 👋 the call was hangup by the caller
-2026-12-09T18:08:46+00:00 EM-208 node[3432286]: [9476…]: 📞 new call - from 0556738176
 2026-12-09T18:08:46+00:00 EM-208 node[3432286]: [EXT2_WAKE] { reason: 'call start', via: 'direct', status: 200, ms: 303 }
-2026-12-09T18:08:46+00:00 EM-208 node[3432286]: [MEMORY] caller memory loaded { turns: 66, summary: true, ms: 321 }
-2026-12-09T18:08:46+00:00 EM-208 node[3432286]: [CALL_FLOW] conversation thread { callId: '9476…', turns: 582 }
-2026-12-09T18:08:46+00:00 EM-208 node[3432286]: invalid characters for yemot have been removed from the text: ....'.'.'.. [original text: לשיחה בדיבור הקש 1. להקלדה במקשי הטלפון הקש 2. להיסטוריית השיחות הקש 3. לשמיעת התשובות על הבקשות שלך הקש 4. לתשובות מהצ'אט של קלוד הקש 5. להשארת הודעה לצ'אט, על תקלה, תיקון או שאלה, הקש 7. להשארת הודעה לצ'אט המתוזמן, שעושה כל מה שתבקש ועונה לך במקש 5, הקש 8. לבקשות שכבר טופלו ונפתרו הקש 9.]
-2026-12-09T18:08:46+00:00 EM-208 node[3432286]: [9476…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
-2026-12-09T18:08:52+00:00 EM-208 node[3432286]: [9476…]: 🔓 fn running unblocked
-2026-12-09T18:08:52+00:00 EM-208 node[3432286]: invalid characters for yemot have been removed from the text: '.''' [original text: יש 1 תשובה חדשה מהצ'אט, תשובה 1, מ 9.12, 20:05, תשובה מהצ'אט של קלוד, על שלוחה 13, המיילים, תשעה בדצמבר בערב, הגרסה האחרונה כבר פעילה בשרת ובימות, בדקתי אותה בשיחות בדיקה, וזה מה שעובד: החיבור לג'ימייל שלך עובד, כולל ספאם, התפריט: 1 מיילים חדשים, 2 כל המיילים מהחדש לישן, 3 ספאם, 4 מייל חדש, 5 מיילים ששלחת, 6 אנשי הקשר שלך, 7 התיקיות והתוויות של ג'ימייל, אנשי הקשר עובדים: נמצאו 26 אנשי קשר, עם]
-2026-12-09T18:08:52+00:00 EM-208 node[3432286]: invalid characters for yemot have been removed from the text: ' [original text: המיילים ששלחת מציגה עכשיו את המייל שלך, מה עוד לא בדקתי בפועל, כדי לא לשנות לך מיילים אמיתיים: שליחה, מחיקה, ספאם ופתיחת קובץ מצורף, כדאי לנסות אותם בעצמך, מה חסום: קבצים פרטיים בגוגל דרייב, נטפרי חוסם את שמירת החלק בסקריפט שפותח את הדרייב, קישורים לדרייב ששותפו לכולם נפתחים, כדי לפתוח את הדרייב הפרטי, אפשר לבקש מנטפרי לאשר שמירת סקריפטים באתר סקריפט גוגל, או להגיד לי בצ'אט לשמור את זה מדפדפן]
-2026-12-09T18:08:52+00:00 EM-208 node[3432286]: [9476…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
-2026-12-09T18:12:20+00:00 EM-208 node[3432286]: [STAR] star seen in Yemot request { path: '/yemot-owner', keys: [ 'val_2=*' ], ext: '12' }
-2026-12-09T18:12:20+00:00 EM-208 node[3432286]: [STAR] back to the main menu { path: '/yemot-owner' }
-2026-12-09T18:13:14+00:00 EM-208 node[3432286]: [9476…]: 🔓 fn running unblocked
-2026-12-09T18:13:14+00:00 EM-208 node[3432286]: [9476…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
-2026-12-09T18:13:48+00:00 EM-208 node[3432286]: [9476…]: 🔓 fn running unblocked
-2026-12-09T18:13:48+00:00 EM-208 node[3432286]: [9476…]: 🆗 the function is done
-2026-12-09T18:13:50+00:00 EM-208 node[3432286]: [170f…]: 📞 new call - from 0556738176
-2026-12-09T18:13:53+00:00 EM-208 node[3432286]: [170f…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T18:14:30+00:00 EM-208 node[3432286]: [170f…]: 🔓 fn running unblocked
-2026-12-09T18:14:30+00:00 EM-208 node[3432286]: [170f…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
-2026-12-09T18:14:38+00:00 EM-208 node[3432286]: [170f…]: 🔓 fn running unblocked
-2026-12-09T18:14:43+00:00 EM-208 node[3432286]: [170f…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 
 exit=0
