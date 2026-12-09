@@ -5837,6 +5837,20 @@ setTimeout(async()=>{ try {
 // Replay quality check (read-only: nothing uploaded, nothing kept): makes the
 // first 2-minute phone piece of a recorded hour exactly as a call does, and
 // reports its format and levels.
+// Owner, 9.12 (full 60-minute replays): read-only - how far back each channel's
+// stream can be fetched (its HLS window), and whether it answers a time-shift.
+app.get('/tv-dvr-info', rateLimit(6, 60 * 1000, 'tv-dvr-info'), async (req,res)=>{
+  try {
+    const TV=await import('./branch2-tv.js'); const REC=await import('./tv-recorder.js'); const D=await import('./tv-dvr.js');
+    const out=[];
+    for(const ch of TV.TV_CHANNELS) {
+      const i=await D.dvrInfo(ch.key,REC.REC_DIR); i.title=ch.title;
+      if(req.query.shift) i.shift=await D.shiftProbe(ch.key,REC.REC_DIR,Math.min(7200,Math.max(60,Number(req.query.shift)||1800)));
+      out.push(i);
+    }
+    res.json({at:new Date().toISOString(),channels:out});
+  } catch(e) { res.status(500).json({error:String(e?.message||e).slice(0,200)}); }
+});
 app.get('/tv-replay-probe', rateLimit(6, 60 * 1000, 'tv-replay-probe'), async (req,res)=>{
   const REC=await import('./tv-recorder.js'); const TV=await import('./branch2-tv.js');
   const { SYSTEM_FFMPEG }=await import('./live-relay.js'); const { existsSync, promises:fsp }=await import('node:fs');
