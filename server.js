@@ -6551,6 +6551,22 @@ app.get('/api/conversations', rateLimit(60, 60 * 1000, 'dashboard'), requireDash
   serverTime:new Date().toISOString()
 }));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
+// 9.12 (owner): an alert from the system itself (the extension 2 server on this
+// machine: a replay hour shorter than 59 minutes) - heard once on 12 / 5. Local only.
+const OWNER12_ALERTS='/var/lib/yemot-data/owner12-alerts.json';
+app.post('/owner12-alert',express.json({limit:'8kb'}),async(req,res)=>{
+  const ip=String(req.socket?.remoteAddress||'');
+  if(!/^(?:::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ip)) return res.status(403).json({error:'local only'});
+  const text=String(req.body?.text||'').replace(/[\r\n]+/g,' ').trim().slice(0,600);
+  if(!text) return res.status(400).json({error:'text'});
+  const { readFile, writeFile, mkdir }=await import('node:fs/promises');
+  let d={items:[]}; try { d=JSON.parse(await readFile(OWNER12_ALERTS,'utf8')); } catch {}
+  const id='a'+Date.now();
+  d.items=[...(d.items||[]),{id,at:new Date().toISOString(),text}].slice(-50);
+  await mkdir('/var/lib/yemot-data',{recursive:true}).catch(()=>{}); await writeFile(OWNER12_ALERTS,JSON.stringify(d));
+  console.log('[OWNER12] alert saved',{id});
+  res.json({ok:true,id});
+});
 // Owner, 7.12: keys 4 / 6 in the lessons folders (extension 6): one file, or
 // 10, 20, 30 ... pressed again in a row. Yemot sends what (the playing file),
 // PlayStop and PressKey; the answer plays the chosen file.
@@ -6625,6 +6641,8 @@ const OWNER12_CHAT='/var/lib/yemot-data/owner12-chat.json';
 const OWNER12_CHAT_HEARD='/var/lib/yemot-data/owner12-chat-heard.json';
 async function owner12ChatMenu(call){
   const d=await owner12Read(OWNER12_CHAT,{items:[]});
+  // 9.12 (owner): the system's own alerts (a replay hour that came out short) are heard here too.
+  const al=await owner12Read(OWNER12_ALERTS,{items:[]}); d.items=[...(d.items||[]),...(al.items||[])];
   const num=x=>Number(String(x.id||'').replace(/\D/g,''))||0;
   const all=(d.items||[]).slice().sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0)||num(a)-num(b));
   const heard=await owner12Read(OWNER12_CHAT_HEARD,{ids:null});
