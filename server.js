@@ -6419,7 +6419,8 @@ app.get('/busy',async(req,res)=>{
   try { calls=Object.keys(router.activeCalls||{}).length; } catch {}
   try { const N=await import('./news-ext11.js'); news=Object.keys(N.status?.working||{}).length; } catch {}
   try { const R=await import('./yt-route.js'); user=Number(R.routeState().userDownloads)||0; } catch {}
-  res.json({calls, downloads:news+user, news, user});
+  let replay=0; try { const RF=await import('./tv-replay-folder.js'); replay=RF.isPublishing()?1:0; } catch {}
+  res.json({calls, downloads:news+user+replay, news, user, replay});
 });
 app.get('/server-resources',rateLimit(20,60*1000,'resources'),async (req,res)=>{ try { res.json(await (await import('./server-resources.js')).resourcesReport()); } catch(e){ res.status(500).json({ok:false}); } });
 // 7.12 (owner: "check improvement 3 well"): the real speed of a YouTube sound

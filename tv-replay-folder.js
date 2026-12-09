@@ -271,6 +271,8 @@ export async function clearPublished(io, max = 40) {
 // Runs every few minutes: publishes every finished hour, oldest first, one
 // at a time. A failure stops the round; the next round tries again.
 let running = false;
+// 9.12 (owner: changes to the system must not hurt the replays): a deploy waits while an hour is being made (/busy).
+export const isPublishing = () => running;
 export const failedAt = new Map(); // hour -> { at, tries } (this server run)
 let inisRefreshed = false;
 // Once per server run: the settings of every hour folder already in Yemot are
