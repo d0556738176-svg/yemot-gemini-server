@@ -1,5 +1,2 @@
-log extract, last 11 h, units main, pattern read=t-|id_list_message=t-
-
-==== yemot-main: 0 entries ====
-
+no extract
 exit=0
