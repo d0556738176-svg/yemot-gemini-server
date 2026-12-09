@@ -6881,6 +6881,8 @@ app.get('/deploy-status',rateLimit(30,60*1000,'deploy-status'),async(req,res)=>{
   // 2.12: the YouTube proof-of-origin token maker (localhost only).
   try { out.poToken=JSON.parse(await rd('/var/lib/yemot-data/potoken-status.json')); } catch { out.poToken=null; }
   try { const r=await fetch('http://127.0.0.1:4416/ping',{signal:AbortSignal.timeout(3000)}); out.poTokenLive=r.ok; } catch { out.poTokenLive=false; }
+  // 9.12 (power cut): the boot settings of each app (read only).
+  out.boot={}; for(const n of ['main','ext2']) { const c=await rd('/etc/systemd/system/yemot-'+n+'.service.d/boot.conf'); out.boot[n]={wantsNetwork:/Wants=network-online\.target/.test(c),neverGivesUp:/StartLimitIntervalSec=0/.test(c)}; }
   res.set('cache-control','no-store').json(out);
 });
 app.get('/owner12/requests',rateLimit(20,60*1000,'owner12'),async(req,res)=>{ const d=await owner12Requests(); res.set('cache-control','no-store').json({requests:(d.requests||[]).map(r=>({id:r.id,at:r.at,text:r.text,answered:!!r.answer}))}); });
