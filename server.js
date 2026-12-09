@@ -6918,10 +6918,12 @@ const gmailPage=(res,body)=>res.set('cache-control','no-store').type('html').sen
 app.get('/gmail/setup',rateLimit(20,60*1000,'gmail-setup'),async(req,res)=>{
   const G=await import('./gmail-client.js');
   if(await G.isConnected()) return gmailPage(res,'<h2>תיבת המייל כבר מחוברת ✔</h2>');
-  gmailPage(res,'<h2>חיבור תיבת המייל לשלוחה 13</h2><form method="post"><p>מזהה הלקוח (Client ID):<br><input name="client_id" style="width:100%" autocomplete="off"></p><p>הסוד של הלקוח (Client secret):<br><input name="client_secret" type="password" style="width:100%" autocomplete="off"></p><p>כתובת החזרה שצריך להגדיר בגוגל:<br><code>'+G.redirectUri(gmailBase(req))+'</code></p><button>שמירה והמשך לאישור בגוגל</button></form>');
+  gmailPage(res,'<h2>חיבור תיבת המייל לשלוחה 13</h2><form method="post"><p>כתובת הסקריפט (Apps Script web app):<br><input name="script_url" style="width:100%" autocomplete="off"></p><p>מפתח הסקריפט:<br><input name="script_key" type="password" style="width:100%" autocomplete="off"></p><button>חיבור</button></form><hr><p>או לקוח של גוגל קלאוד:</p><form method="post"><p>מזהה הלקוח (Client ID):<br><input name="client_id" style="width:100%" autocomplete="off"></p><p>הסוד של הלקוח (Client secret):<br><input name="client_secret" type="password" style="width:100%" autocomplete="off"></p><p>כתובת החזרה שצריך להגדיר בגוגל:<br><code>'+G.redirectUri(gmailBase(req))+'</code></p><button>שמירה והמשך לאישור בגוגל</button></form>');
 });
 app.post('/gmail/setup',rateLimit(10,60*60*1000,'gmail-setup-post'),express.urlencoded({extended:false,limit:'4kb'}),async(req,res)=>{
-  try { const G=await import('./gmail-client.js'); await G.saveClient(req.body?.client_id,req.body?.client_secret); res.redirect('/gmail/connect'); }
+  try { const G=await import('./gmail-client.js');
+    if(req.body?.script_url) { await G.saveScript(req.body.script_url,req.body.script_key); console.log('[MAIL13] Gmail connected through his Apps Script'); return gmailPage(res,'<h2>תיבת המייל חוברה בהצלחה ✔</h2><p>אפשר להתקשר ולהקיש 13.</p>'); }
+    await G.saveClient(req.body?.client_id,req.body?.client_secret); res.redirect('/gmail/connect'); }
   catch(e) { gmailPage(res.status(400),'<h2>לא נשמר</h2><p>'+String(e?.message||e).replace(/[<>&]/g,'')+'</p>'); }
 });
 app.get('/gmail/connect',rateLimit(20,60*1000,'gmail-connect'),async(req,res)=>{

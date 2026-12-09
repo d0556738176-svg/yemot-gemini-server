@@ -26,7 +26,40 @@ async function save(next) {
   await chmod(FILE, 0o600).catch(() => {});
   mailStatus.connected = !!next.refreshToken;
 }
-export async function isConnected() { return !!(await load()).refreshToken; }
+export async function isConnected() { const c = await load(); return !!(c.refreshToken || c.scriptUrl); }
+// 9.12: Google Cloud now asks for two-step verification, which his phone
+// cannot do; so the mailbox is reached through a small Apps Script of his
+// own account (a web app run as him, answering only with the shared key).
+async function script(body) {
+  const c = await load();
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(c.scriptUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: c.scriptKey, ...body }), redirect: 'follow', signal: AbortSignal.timeout(90000) });
+      const j = await r.json().catch(() => null);
+      if (!j) throw new Error('script ' + r.status);
+      if (j.error) throw new Error('script: ' + String(j.error).slice(0, 140));
+      mailStatus.at = new Date().toISOString(); mailStatus.lastError = null;
+      return j;
+    } catch (e) {
+      mailStatus.lastError = { at: new Date().toISOString(), error: String(e?.message || e).slice(0, 140) };
+      if (i === 2 || /script: (?!Exception: Service invoked too many|Exception: .*temporar)/.test(String(e?.message))) throw e;
+      await new Promise(ok => setTimeout(ok, 1500 * (i + 1)));
+    }
+  }
+}
+const viaScript = async () => !!(await load()).scriptUrl;
+export async function saveScript(url, key) {
+  const c = await load();
+  if (c.refreshToken || c.scriptUrl) throw new Error('already connected');
+  const u = String(url || '').trim(), k = String(key || '').trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u) || k.length < 20) throw new Error('not an Apps Script web app address');
+  cfg = { ...c, scriptUrl: u, scriptKey: k };
+  try {
+    const me = String((await script({ op: 'me' })).email || '').toLowerCase();
+    if (me && me !== OWNER_GMAIL) throw new Error('this is not the owner\'s mailbox');
+  } catch (e) { cfg = c; throw e; }
+  await save({ ...c, scriptUrl: u, scriptKey: k, connectedAt: new Date().toISOString() });
+}
 
 // ---------- one-time connection (the owner approves once) ----------
 const states = new Map();
@@ -104,12 +137,19 @@ export const QUERIES = {
   spam: { q: 'in:spam', includeSpamTrash: true },
   sent: { q: 'in:sent', includeSpamTrash: false },
 };
+const SQ = { unread: 'in:anywhere is:unread -in:trash -in:sent -in:drafts -in:chats', all: 'in:anywhere -in:trash -in:sent -in:drafts -in:chats', spam: 'in:spam', sent: 'in:sent' };
 export async function listIds(kind, pageToken) {
+  if (await viaScript()) {
+    const start = Number(pageToken) || 0;
+    const j = await script({ op: 'list', q: SQ[kind] || SQ.all, start, max: 30, sent: kind === 'sent' });
+    return { ids: j.ids || [], next: j.more ? String(start + 30) : null, estimate: (j.ids || []).length };
+  }
   const k = QUERIES[kind] || QUERIES.all;
   const j = await gm('/messages', { query: { q: k.q, includeSpamTrash: k.includeSpamTrash, maxResults: 50, pageToken } });
   return { ids: (j.messages || []).map(m => m.id), next: j.nextPageToken || null, estimate: j.resultSizeEstimate || 0 };
 }
 export async function countUnread() {
+  if (await viaScript()) { const n = Number((await script({ op: 'count', q: SQ.unread })).n) || 0; return { n, more: n >= 200 }; }
   let n = 0, pageToken;
   for (let i = 0; i < 4; i++) { const r = await listIds('unread', pageToken); n += r.ids.length; if (!r.next) return { n, more: false }; pageToken = r.next; }
   return { n, more: true };
@@ -171,7 +211,19 @@ export function senderName(from) {
   const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>/.exec(s);
   return { name: (m?.[1] || '').trim() || (m?.[2] || s).split('@')[0], address: (m?.[2] || s).trim() };
 }
+export function cutQuoted(text) {
+  let t = String(text || '').replace(/\r/g, '');
+  const cut = t.search(/\n(?:On .{5,200}wrote:|ב.{5,200}כתב(?:ה)?:|-----Original Message-----|________________________________)/);
+  if (cut > 0) t = t.slice(0, cut);
+  return t.split('\n').filter(l => !/^\s*>/.test(l)).join('\n').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+}
 export async function getMessage(id) {
+  if (await viaScript()) {
+    const j = await script({ op: 'get', id });
+    return { id, threadId: j.threadId, labels: [], unread: !!j.unread, spam: !!j.spam, from: senderName(j.from), to: j.to || '', replyTo: j.replyTo || '',
+      subject: j.subject || '', date: Number(j.date) || Date.now(), messageId: '', references: '', snippet: '', text: cutQuoted(j.text),
+      attachments: (j.atts || []).map(a => ({ name: a.name || 'קובץ', mime: a.mime || '', size: a.size || 0, index: a.index })) };
+  }
   const m = await gm('/messages/' + id, { query: { format: 'full' } });
   const { text, attachments } = bodyOf(m.payload);
   return {
@@ -183,13 +235,14 @@ export async function getMessage(id) {
   };
 }
 export async function attachmentBytes(msgId, a) {
+  if (await viaScript()) return Buffer.from(String((await script({ op: 'att', id: msgId, index: a.index })).data || ''), 'base64');
   if (a.data) return b64(a.data);
   const j = await gm('/messages/' + msgId + '/attachments/' + a.attachmentId);
   return b64(j.data);
 }
-export const markRead = id => gm('/messages/' + id + '/modify', { method: 'POST', body: { removeLabelIds: ['UNREAD'] } });
-export const trash = id => gm('/messages/' + id + '/trash', { method: 'POST' });
-export const setSpam = (id, on) => gm('/messages/' + id + '/modify', { method: 'POST', body: on ? { addLabelIds: ['SPAM'], removeLabelIds: ['INBOX'] } : { addLabelIds: ['INBOX'], removeLabelIds: ['SPAM'] } });
+export const markRead = async id => (await viaScript()) ? script({ op: 'read', id }) : gm('/messages/' + id + '/modify', { method: 'POST', body: { removeLabelIds: ['UNREAD'] } });
+export const trash = async id => (await viaScript()) ? script({ op: 'trash', id }) : gm('/messages/' + id + '/trash', { method: 'POST' });
+export const setSpam = async (id, on) => (await viaScript()) ? script({ op: 'spam', id, on: !!on }) : gm('/messages/' + id + '/modify', { method: 'POST', body: on ? { addLabelIds: ['SPAM'], removeLabelIds: ['INBOX'] } : { addLabelIds: ['INBOX'], removeLabelIds: ['SPAM'] } });
 
 const encWord = s => /^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + Buffer.from(s, 'utf8').toString('base64') + '?=';
 export function buildRaw({ to, subject, text, inReplyTo, references }) {
@@ -202,6 +255,7 @@ export function buildRaw({ to, subject, text, inReplyTo, references }) {
   return Buffer.from(lines.join('\r\n'), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export async function send({ to, subject, text, reply }) {
+  if (await viaScript()) return script({ op: 'send', id: reply?.id || null, to, subject, text });
   const raw = buildRaw({ to, subject, text, inReplyTo: reply?.messageId, references: reply?.references });
   return gm('/messages/send', { method: 'POST', body: { raw, ...(reply?.threadId ? { threadId: reply.threadId } : {}) } });
 }
@@ -209,6 +263,14 @@ export async function send({ to, subject, text, reply }) {
 export async function recentSenders(limit = 9) {
   const { ids } = await listIds('all');
   const out = [], seen = new Set([OWNER_GMAIL]);
+  if (await viaScript()) {
+    for (const id of ids.slice(0, 25)) {
+      const f = (await getMessage(id)).from, a = f.address.toLowerCase();
+      if (!a.includes('@') || seen.has(a) || /no-?reply|mailer-daemon|notification/i.test(a)) continue;
+      seen.add(a); out.push(f); if (out.length >= limit) break;
+    }
+    return out;
+  }
   for (const id of ids.slice(0, 40)) {
     const m = await gm('/messages/' + id, { query: { format: 'metadata', metadataHeaders: 'From' } });
     const f = senderName(header(m, 'From'));
