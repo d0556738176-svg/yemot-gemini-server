@@ -35,7 +35,8 @@ export function pages(text) { const l = toLines(text), out = []; for (let i = 0;
 export function spokenWhen(ms, now = Date.now()) {
   const tz = 'Asia/Jerusalem';
   const day = d => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d);
-  const hm = new Intl.DateTimeFormat('he-IL', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(ms);
+  const [h, mi] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(ms).split(':').map(Number);
+  const hm = h + (mi ? ' ו ' + mi + (mi === 1 ? ' דקה' : ' דקות') : ' בדיוק');
   if (day(ms) === day(now)) return 'היום בשעה ' + hm;
   if (day(ms) === day(now - 864e5)) return 'אתמול בשעה ' + hm;
   return 'ב' + new Intl.DateTimeFormat('he-IL', { timeZone: tz, day: 'numeric', month: 'long', ...(new Date(ms).getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' } : {}) }).format(ms) + ' בשעה ' + hm;
@@ -119,7 +120,7 @@ export function createMailHandler(d) {
           said = u ? (u.n === 0 ? 'אין מיילים חדשים. ' : u.n === 1 ? 'יש לך מייל חדש אחד. ' : 'יש לך ' + (u.more ? 'יותר מ ' : '') + u.n + ' מיילים חדשים. ') : '';
           first = false;
         }
-        const c = await tap(said + 'לשמיעת המיילים החדשים הקש 1. לכל המיילים מהחדש לישן הקש 2. לתיקיית הספאם הקש 3. לשליחת מייל חדש הקש 4. למיילים ששלחת הקש 5. לאנשי הקשר שלך הקש 6. לתיקיות ולתוויות של ג׳ימייל הקש 7. לתפריט הראשי הקש כוכבית.',
+        const c = await tap(said + 'לשמיעת המיילים החדשים הקש 1. לכל המיילים מהחדש לישן הקש 2. לתיקיית הספאם הקש 3. לשליחת מייל חדש הקש 4. למיילים ששלחת הקש 5. לאנשי הקשר שלך הקש 6. לתיקיות ולתוויות של גימייל הקש 7. לתפריט הראשי הקש כוכבית.',
           ['1', '2', '3', '4', '5', '6', '7', '*'], { wait: 8 });
         if (c === '*') return call.go_to_folder('/');
         if (c === 'None') continue;
@@ -212,7 +213,7 @@ export function createMailHandler(d) {
       for (;;) {
         let L = m.links[0];
         if (m.links.length > 1) {
-          const word = l => l.kind === 'drive' ? 'קובץ בגוגל דרייב' : l.kind === 'gmail' ? 'מייל בג׳ימייל' : 'אתר ' + l.host.replace(/\./g, ' נקודה ');
+          const word = l => l.kind === 'drive' ? 'קובץ בגוגל דרייב' : l.kind === 'gmail' ? 'מייל בגימייל' : 'אתר ' + l.host.replace(/\./g, ' נקודה ');
           const list = m.links.slice(0, 9).map((l, j) => 'ל' + word(l) + (l.label ? ', ' + l.label : '') + ', הקש ' + (j + 1) + '.').join(' ');
           const k = await tap(list + ' לחזרה למייל הקש 0.', ['0', ...m.links.slice(0, 9).map((_, j) => String(j + 1))], { wait: 10 });
           if (k === '0' || k === 'None') return;

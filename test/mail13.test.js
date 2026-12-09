@@ -31,7 +31,7 @@ test('9.12 mail: Word text, kinds, pages, spoken dates', () => {
   assert.equal(pages(Array.from({ length: 20 }, (_, i) => 'שורה ' + i).join('\n')).length, 3); // 9 lines a part
   assert.ok(toLines(long).every(l => l.length <= 181));
   const now = Date.parse('2026-12-09T12:00:00Z');
-  assert.match(spokenWhen(Date.parse('2026-12-09T08:05:00Z'), now), /^היום בשעה 10:05$/);
+  assert.match(spokenWhen(Date.parse('2026-12-09T08:05:00Z'), now), /^היום בשעה 10 ו 5 דקות$/);
   assert.match(spokenWhen(Date.parse('2026-12-08T08:05:00Z'), now), /^אתמול בשעה/);
   assert.match(forSpeech('כתבו ל a.b@c.com או https://x.y/z'), /שטרודל.*קישור/);
 });
