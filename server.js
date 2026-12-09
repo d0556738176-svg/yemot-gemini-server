@@ -6865,6 +6865,8 @@ app.get('/owner12/login',async(req,res)=>{
 // 28.11: what really runs on the VPS, and any automatic roll-back (a new
 // version that did not answer /health in time) - read by the extension 12
 // runs to verify their own deploys. Versions only; no secrets.
+// Owner, 9.12: what the main menu greeting and the owner-only line are set to (read back from Yemot; no number shown).
+app.get('/owner-line-status',rateLimit(20,60*1000,'owner-line-status'),async(req,res)=>{ try { res.set('cache-control','no-store').json((await import('./owner-line.js')).ownerLineStatus); } catch(e) { res.status(500).json({ok:false}); } });
 app.get('/deploy-status',rateLimit(30,60*1000,'deploy-status'),async(req,res)=>{
   const { readFile }=await import('node:fs/promises');
   const rd=async f=>(await readFile(f,'utf8').catch(()=>'')).trim();
@@ -7631,6 +7633,11 @@ app.listen(port,async()=>{
   setTimeout(()=>import('./courses.js').then(m=>m.runCoursesJob()).catch(e=>console.warn('[ENGLISH] failed to start',String(e?.message||e).slice(0,200))),45000);
   // # in the main menu: the system calls the caller back (11.11).
   setTimeout(()=>import('./hash-callback.js').then(m=>m.setupHashCallback()).catch(e=>console.warn('[HASH_CALLBACK] failed',String(e?.message||e).slice(0,200))),15000);
+  // Owner, 9.12: the "Kinor David" greeting and the line open only to his phone
+  // (Yemot's own white list, so it holds with this server down). Checked again
+  // every 6 hours, so a setting changed by anything else is put back.
+  { const ownerLine=()=>import('./owner-line.js').then(m=>m.setupOwnerLine()).catch(e=>console.warn('[OWNER_LINE] failed',String(e?.message||e).slice(0,200)));
+    setTimeout(ownerLine,35000); setInterval(ownerLine,6*3600e3).unref?.(); }
   // What the main menu, extensions 1/3 and the account's star menu are set to
   // (06.11, star = main menu everywhere).
   void (async () => {

@@ -110,6 +110,19 @@ if [ -n "$ans_sha" ] && [ "$ans_sha" != "$(cat $ROOT/.answers-seen 2>/dev/null)"
       }catch{}});'
   fi
 fi
+# Owner, 9.12 (power cut / hang): an app that is running but has not answered
+# /health for 5 minutes in a row (and is not in the middle of an update) is
+# restarted; caddy (the web addresses) is started if it is down. A crash is
+# already restarted by systemd; this catches an app that hangs.
+for n in main ext2; do
+  port=3000; [ $n = ext2 ] && port=3001
+  f=/run/yemot-health-$n
+  if [ -f /run/yemot-wait-$n ] || ! systemctl is-active -q yemot-$n; then rm -f $f; continue; fi
+  if curl -sf -m 8 http://127.0.0.1:$port/health >/dev/null; then rm -f $f; continue; fi
+  c=$(( $(cat $f 2>/dev/null || echo 0) + 1 )); echo $c > $f
+  if [ $c -ge 5 ]; then rm -f $f; systemctl restart yemot-$n; logger -t yemot-update "$n did not answer /health for 5 minutes: restarted"; fi
+done
+systemctl is-active -q caddy || { systemctl start caddy; logger -t yemot-update "caddy was down: started"; }
 # keep this script itself current
 # (28.11: only a copy that parses is installed, so a broken edit can never
 # stop the automatic updates and roll-backs)

@@ -176,4 +176,24 @@ systemctl start --no-block yemot-warp.service >/dev/null 2>&1 || true
 # 2.12 (owner approved): YouTube proof-of-origin token maker (localhost only),
 # its own short job like SearXNG; a failure changes nothing.
 systemctl is-active -q yemot-potoken-setup 2>/dev/null || systemd-run --quiet --no-block --collect --unit=yemot-potoken-setup --property=Nice=10 /bin/bash /opt/yemot/main/deploy/vps/potoken-setup.sh >/dev/null 2>&1 || true
+# Owner, 9.12 (power cut): after the server comes back, every part must start
+# and keep running by itself. The apps wait for the network to be up, and
+# systemd never gives up restarting them (its default stops after 5 quick
+# failures - e.g. while the network is still coming up after a power cut).
+# A drop-in only: the unit files themselves and the network settings are not touched.
+for n in main ext2 builder; do
+  [ -f /etc/systemd/system/yemot-$n.service ] || continue
+  mkdir -p /etc/systemd/system/yemot-$n.service.d
+  cat > /etc/systemd/system/yemot-$n.service.d/boot.conf <<'UNIT'
+[Unit]
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+[Service]
+Restart=always
+RestartSec=3
+UNIT
+done
+systemctl daemon-reload
+for u in yemot-main yemot-ext2 caddy warp-svc yemot-update.timer yemot-warp.timer; do systemctl is-enabled -q $u 2>/dev/null || systemctl enable $u >/dev/null 2>&1 || true; done
 echo MAINTAIN-OK
