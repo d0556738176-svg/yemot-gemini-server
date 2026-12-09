@@ -1,8 +1,24 @@
-log extract, last 2 h, units ext2, pattern short hour|renewing
+log extract, last 2 h, units ext2, pattern short hour|hour published|TV FILL\] hole not
 
-==== yemot-ext2: 3 entries ====
-2026-12-09T14:02:35+00:00 EM-208 node[3193899]: [TV REPLAY] short hour (a hole in the recording) { key: '***', id: '20261209-15', seconds: 3539, missingSec: 61 }
-2026-12-09T14:07:34+00:00 EM-208 node[3193899]: [TV REPLAY] short hour (a hole in the recording) { key: '***', id: '20261209-15', seconds: 3108, missingSec: 492 }
-2026-12-09T15:23:21+00:00 EM-208 node[3303801]: [TV REC] address token *** 40 min old; renewing { key: '***' }
+==== yemot-ext2: 19 entries ====
+2026-12-09T15:01:29+00:00 EM-208 node[3303801]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
+2026-12-09T15:02:35+00:00 EM-208 node[3303801]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
+2026-12-09T15:03:25+00:00 EM-208 node[3303801]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
+2026-12-09T15:12:09+00:00 EM-208 node[3303801]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:14:19+00:00 EM-208 node[3303801]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:18:06+00:00 EM-208 node[3303801]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:20:34+00:00 EM-208 node[3303801]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:22:32+00:00 EM-208 node[3303801]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:24:57+00:00 EM-208 node[3303801]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:32:22+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:34:22+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '012' }
+2026-12-09T16:05:10+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:07:38+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:10:20+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:14:19+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:16:34+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:19:13+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:21:10+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:23:09+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '012' }
 
 exit=0
