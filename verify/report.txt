@@ -1,28 +1,15 @@
-log extract, last 2 h, units ext2, pattern renewing|TV REC\] (recording stopped|hole)|TV FILL
+log extract, last 1 h, units ext2, pattern short hour|hour published|pieces of the hour
 
-==== yemot-ext2: 23 entries ====
-2026-12-09T15:23:21+00:00 EM-208 node[3303801]: [TV REC] address token *** 40 min old; renewing { key: '***' }
-2026-12-09T15:23:29+00:00 EM-208 node[3303801]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-170000', wantSec: 4, gotSec: 8 }
-2026-12-09T15:23:50+00:00 EM-208 node[3303801]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'token ***' }
-2026-12-09T15:27:18+00:00 EM-208 node[3370884]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-172319', wantSec: 34, gotSec: 39 }
-2026-12-09T15:42:04+00:00 EM-208 node[3370884]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T15:42:12+00:00 EM-208 node[3370884]: [TV REC] hole in the recording, audio is back { key: '***', sec: 72 }
-2026-12-09T15:42:38+00:00 EM-208 node[3370884]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-174105', wantSec: 63, gotSec: 68 }
-2026-12-09T15:43:18+00:00 EM-208 node[3370884]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T15:43:36+00:00 EM-208 node[3370884]: [TV REC] hole in the recording, audio is back { key: '***', sec: 82 }
-2026-12-09T15:43:55+00:00 EM-208 node[3370884]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-174212', wantSec: 79, gotSec: 84 }
-2026-12-09T15:53:21+00:00 EM-208 node[3370884]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T15:53:29+00:00 EM-208 node[3370884]: [TV REC] hole in the recording, audio is back { key: '***', sec: 74 }
-2026-12-09T15:53:35+00:00 EM-208 node[3370884]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-175216', wantSec: 69, gotSec: 73 }
-2026-12-09T15:54:34+00:00 EM-208 node[3370884]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T15:54:53+00:00 EM-208 node[3370884]: [TV REC] hole in the recording, audio is back { key: '***', sec: 84 }
-2026-12-09T15:55:25+00:00 EM-208 node[3370884]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-175329', wantSec: 80, gotSec: 84 }
-2026-12-09T15:55:58+00:00 EM-208 node[3370884]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T15:56:20+00:00 EM-208 node[3370884]: [TV REC] hole in the recording, audio is back { key: '***', sec: 87 }
-2026-12-09T15:56:40+00:00 EM-208 node[3370884]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-175453', wantSec: 83, gotSec: 87 }
-2026-12-09T16:35:59+00:00 EM-208 node[3370884]: [TV REC] address token *** 40 min old; renewing { key: '***' }
-2026-12-09T16:36:13+00:00 EM-208 node[3370884]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'token ***' }
-2026-12-09T16:36:36+00:00 EM-208 node[3370884]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-183527', wantSec: 49, gotSec: 53 }
-2026-12-09T16:55:52+00:00 EM-208 node[3370884]: [TV REC] hole in the recording, audio is back { key: '***', sec: 58 }
+==== yemot-ext2: 10 entries ====
+2026-12-09T16:16:34+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:16:51+00:00 EM-208 node[3370884]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-17', pieces: '170003:4692KB:600s 171002:4696KB:601s 172003:4686KB:600s 173004:4764KB:610s 174005:4610KB:590s 175002:4677KB:599s' }
+2026-12-09T16:19:13+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:19:31+00:00 EM-208 node[3370884]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-17', pieces: '170001:4688KB:600s 171000:4688KB:600s 172002:4688KB:600s 173001:4688KB:600s 174002:4735KB:606s 175004:4688KB:600s' }
+2026-12-09T16:21:10+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:21:27+00:00 EM-208 node[3370884]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-17', pieces: '170002:4688KB:600s 171003:4688KB:600s 172003:4688KB:600s 173003:4688KB:600s 174002:4688KB:600s 175003:4735KB:606s' }
+2026-12-09T16:23:09+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '012' }
+2026-12-09T17:11:16+00:00 EM-208 node[3408930]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-18', pieces: '180000:4688KB:600s 181000:4688KB:600s 182000:4688KB:600s 183000:4688KB:600s 184000:4688KB:600s 185000:4688KB:600s' }
+2026-12-09T17:13:21+00:00 EM-208 node[3408930]: [TV REPLAY] hour published { key: '***', id: '20261209-18', file: '019' }
+2026-12-09T17:13:38+00:00 EM-208 node[3408930]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-18', pieces: '180002:4688KB:600s 181003:4641KB:594s 182000:4688KB:600s 183000:2560KB:328s 183527:418KB:53s 183617:1828KB:234s 184004:4688KB:600s 185003:4607KB:590s' }
 
 exit=0
