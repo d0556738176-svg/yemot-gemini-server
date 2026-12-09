@@ -138,10 +138,17 @@ export const QUERIES = {
   sent: { q: 'in:sent', includeSpamTrash: false },
 };
 const SQ = { unread: 'in:anywhere is:unread -in:trash -in:sent -in:drafts -in:chats', all: 'in:anywhere -in:trash -in:sent -in:drafts -in:chats', spam: 'in:spam', sent: 'in:sent' };
+// 9.12: Gmail's folders and tabs, and his own labels (key 7 in extension 13).
+export const FOLDERS = [
+  { name: 'דואר נכנס ראשי', q: 'in:inbox category:primary' }, { name: 'קידומי מכירות', q: 'category:promotions' },
+  { name: 'רשתות חברתיות', q: 'category:social' }, { name: 'עדכונים', q: 'category:updates' }, { name: 'פורומים', q: 'category:forums' },
+  { name: 'מסומנים בכוכב', q: 'is:starred' }, { name: 'חשובים', q: 'is:important' }, { name: 'טיוטות', q: 'in:drafts', sent: true }, { name: 'אשפה', q: 'in:trash' } ];
+export async function labels() { try { return ((await script({ op: 'labels' })).labels || []).filter(Boolean); } catch { return []; } }
 export async function listIds(kind, pageToken) {
   if (await viaScript()) {
     const start = Number(pageToken) || 0;
-    const j = await script({ op: 'list', q: SQ[kind] || SQ.all, start, max: 30, sent: kind === 'sent' });
+    const custom = typeof kind === 'object' ? kind : null;
+    const j = await script({ op: 'list', q: custom ? custom.q : (SQ[kind] || SQ.all), start, max: 30, sent: custom ? !!custom.sent : kind === 'sent' });
     return { ids: j.ids || [], next: j.more ? String(start + 30) : null, estimate: (j.ids || []).length };
   }
   const k = QUERIES[kind] || QUERIES.all;
