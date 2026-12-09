@@ -13,6 +13,8 @@ import path from 'node:path';
 import { resolveStreamInfo, ffmpegHeaderArgs, SYSTEM_FFMPEG } from './live-relay.js';
 
 export const REC_DIR = process.env.TV_REC_DIR || path.join(os.homedir(), 'yemot-tv-rec');
+// Owner request 80: channel 12's hour kept coming out 49-50 minutes: its stream stalls again and again, and each stall cost 60 s of waiting plus the restart (66-141 s holes). Output is now flushed packet by packet (the file time moves every few seconds, not every 30-40 s), so a stall is seen after 25 s, checked every 5 s; ffmpeg also gives up a dead connection after 15 s on its own.
+export const STUCK_MS = 25000;
 const KEEP_MS = 48 * 3600 * 1000; // a safety margin: every hour is in Yemot (for good) minutes after it ends
 const MIN_FREE = 2 * 1024 ** 3, WANT_FREE = 3 * 1024 ** 3;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
@@ -113,7 +115,7 @@ export function startRecorders(deps) {
       // address was looked up again through a browser page, ~100 s). Now the first restart
       // reuses the last working address (also one kept in a file when the recorder was picked
       // up after a server restart); a fresh address only after a short run that failed again.
-      if (!running && !lastArgs && !freshNext) { try { const a = JSON.parse(readFileSync(argsFile, 'utf8')); if (Array.isArray(a) && a.length > 4) lastArgs = a; } catch {} }
+      if (!running && !lastArgs && !freshNext) { try { const a = JSON.parse(readFileSync(argsFile, 'utf8')); if (Array.isArray(a) && a.length > 4 && a.includes('-flush_packets')) lastArgs = a; } catch {} }
       if (!running && lastArgs && !freshNext) { args = lastArgs; }
       else if (!running) {
       const src = await deps.findSource(ch, { fresh: st.restarts > 0 }).catch(() => ({ page: null }));
@@ -123,9 +125,9 @@ export function startRecorders(deps) {
         fails++; return setTimeout(run, Math.min(30, 2 * fails) * 60 * 1000).unref?.();
       }
       const hdr = ffmpegHeaderArgs({ 'User-Agent': UA, ...(src.referer ? { Referer: src.referer } : {}), ...(info.headers || {}) });
-      args = ['-hide_banner', '-loglevel', 'error', '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10', ...hdr,
+      args = ['-hide_banner', '-loglevel', 'error', '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10', '-rw_timeout', '15000000', ...hdr,
         '-i', info.url, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '64k',
-        '-f', 'segment', '-segment_time', '600', '-segment_atclocktime', '1', '-strftime', '1', '-reset_timestamps', '1',
+        '-flush_packets', '1', '-f', 'segment', '-segment_time', '600', '-segment_atclocktime', '1', '-strftime', '1', '-reset_timestamps', '1',
         path.join(dir, '%Y%m%d-%H%M%S.mp3')];
       lastArgs = args;
       }
@@ -181,12 +183,12 @@ export function startRecorders(deps) {
         // in the status (last 20), so a short hour can be traced to its cause without digging in the log.
         // Owner request 79: a hole = the file time jumping by more than 55 s between two flushes (the old 'not fresh for 50 s' test also fired at every start and in normal flush gaps).
         if (nf && nf.t !== lastMt) {
-          if (lastMt && nf.t - lastMt > 55000) { const sec = Math.round((nf.t - lastMt) / 1000); st.holes.push({ at: new Date(lastMt).toISOString(), sec }); st.holes = st.holes.slice(-20); log.warn?.('[TV REC] hole in the recording, audio is back', { key: ch.key, sec }); }
+          if (lastMt && nf.t - lastMt > STUCK_MS - 5000) { const sec = Math.round((nf.t - lastMt) / 1000); st.holes.push({ at: new Date(lastMt).toISOString(), sec }); st.holes = st.holes.slice(-20); log.warn?.('[TV REC] hole in the recording, audio is back', { key: ch.key, sec }); }
           lastMt = nf.t;
         }
-        if (Date.now() - t0 > 60000 && (!nf || Date.now() - nf.t > 60000)) { st.error = 'stuck'; stop(); }
+        if (Date.now() - t0 > STUCK_MS && (!nf || Date.now() - nf.t > STUCK_MS)) { st.error = 'stuck'; stop(); }
         else fails = 0;
-      }, 10000);
+      }, 5000);
       watch.unref?.();
       const onClose = () => {
         clearInterval(watch);
