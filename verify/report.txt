@@ -1,22 +1,18 @@
-log extract, last 1 h, units ext2, pattern TV REPLAY|publishing round
+log extract, last 1 h, units ext2, pattern TV REPLAY\] (pieces|short|hour published|hour not)
 
-==== yemot-ext2: 17 entries ====
-2026-12-09T14:09:07+00:00 EM-208 node[3193899]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
-2026-12-09T14:09:07+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
-2026-12-09T14:09:24+00:00 EM-208 node[3193899]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150004:4735KB:606s 151008:4641KB:594s 152002:4688KB:600s 153004:4688KB:600s 154003:4688KB:600s 155004:4688KB:600s' }
-2026-12-09T14:11:09+00:00 EM-208 node[3193899]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
-2026-12-09T14:11:09+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
-2026-12-09T14:11:27+00:00 EM-208 node[3193899]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150001:4678KB:599s 151002:4777KB:611s 152011:4604KB:589s 153005:4690KB:600s 154003:4681KB:599s 155001:4688KB:600s' }
-2026-12-09T14:17:52+00:00 EM-208 node[3286555]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150001:4678KB:599s 151002:4777KB:611s 152011:4604KB:589s 153005:4690KB:600s 154003:4681KB:599s 155001:4688KB:600s' }
-2026-12-09T14:20:40+00:00 EM-208 node[3286555]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
+==== yemot-ext2: 13 entries ====
 2026-12-09T14:20:40+00:00 EM-208 node[3286555]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
 2026-12-09T14:20:56+00:00 EM-208 node[3286555]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150003:4688KB:600s 151000:4735KB:606s 152006:4641KB:594s 153000:4735KB:606s 154006:4688KB:600s 155006:4641KB:594s' }
-2026-12-09T14:22:50+00:00 EM-208 node[3286555]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
 2026-12-09T14:22:50+00:00 EM-208 node[3286555]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
 2026-12-09T14:23:13+00:00 EM-208 node[3286555]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150002:4688KB:600s 151003:4688KB:600s 152001:4735KB:606s 153004:4672KB:598s 153959:4657KB:596s 155002:4688KB:600s' }
 2026-12-09T14:28:19+00:00 EM-208 node[3290462]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150002:4688KB:600s 151003:4688KB:600s 152001:4735KB:606s 153004:4672KB:598s 153959:4657KB:596s 155002:4688KB:600s' }
-2026-12-09T14:30:22+00:00 EM-208 node[3290462]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
 2026-12-09T14:30:22+00:00 EM-208 node[3290462]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '012' }
 2026-12-09T15:07:54+00:00 EM-208 node[3303801]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-16', pieces: '160000:4688KB:600s 161000:4688KB:600s 162000:4688KB:600s 163000:4688KB:600s 164000:4688KB:600s 165000:4688KB:600s' }
+2026-12-09T15:12:09+00:00 EM-208 node[3303801]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:12:36+00:00 EM-208 node[3303801]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-16', pieces: '160003:1536KB:197s 160319:777KB:99s 160455:0KB:0s 160456:806KB:103s 160634:0KB:0s 160635:743KB:95s 160805:797KB:102s 160946:150KB:19s 161002:4688KB:600s 162000:4688KB:600s 163002:4688KB:600s 164005:256KB:33s 164037:361KB:46s 164123:328KB:42s 164201:0KB:0s 164202:179KB:23s 164224:461KB:59s 164325:256KB:33s 164357:205KB:26s 164423:468KB:60s 164519:2244KB:287s 165001:4525KB:579s 165940:137KB:17s' }
+2026-12-09T15:14:19+00:00 EM-208 node[3303801]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:14:42+00:00 EM-208 node[3303801]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-16', pieces: '160000:64KB:8s 160004:4688KB:600s 161004:4688KB:600s 162003:4641KB:594s 162957:79KB:10s 163003:4688KB:600s 164000:4688KB:600s 165002:4688KB:600s' }
+2026-12-09T15:18:06+00:00 EM-208 node[3303801]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:18:46+00:00 EM-208 node[3303801]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-16', pieces: '160000:4719KB:604s 161001:4688KB:600s 162000:4688KB:600s 163002:4688KB:600s 164001:4688KB:600s 165003:4688KB:600s' }
 
 exit=0
