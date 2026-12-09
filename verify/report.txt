@@ -1,2 +1,5 @@
-no extract
+log extract, last 1 h, units main, pattern 2dd0095|DEPLOY|deploy|listening|rollback|Rollback
+
+==== yemot-main: 0 entries ====
+
 exit=0
