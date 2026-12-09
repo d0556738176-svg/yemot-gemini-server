@@ -88,6 +88,9 @@ export function replayDetails(dir, file, channels, now = new Date(), st = loadSt
 }
 
 // The hours of a channel that already have something in Yemot.
+// 9.12: an hour already made (its recordings may be gone - never fill it again).
+export function hourDone(key, id) { return !!(loadState().done || {})[key + '/' + id]; }
+
 export function publishedHours(key) {
   const st = loadState();
   const out = new Set();
@@ -280,7 +283,25 @@ export async function publishPending(channels, io, now = Date.now()) {
   if (!inisRefreshed) { inisRefreshed = true; await refreshInis(channels, io).catch(() => {}); }
   let n = 0, failures = 0;
   try {
+    // Owner, 9.12: full 60-minute hours. Before an hour is made, what no
+    // recording covers is cut out of the channel's stream window (tv-fill.js);
+    // hours with nothing recorded at all (a power cut) are filled too, as far
+    // back as the window reaches (4 hours). An hour is made once it has been
+    // over for 3 minutes, so the recorder has written its end.
+    const F = await import('./tv-fill.js');
+    const bin = SYSTEM_FFMPEG.find(b => existsSync(b)) || 'ffmpeg';
+    const done = loadState().done || {};
+    for (const ch of channels) {
+      for (let back = 4; back >= 1; back--) {
+        const t = now - back * 3600000; const id = israelParts(new Date(t)).ymd + '-' + String(israelParts(new Date(t)).hour).padStart(2, '0');
+        if (done[ch.key + '/' + id]) continue;
+        const [from, to] = F.hourRange(id);
+        if (now < to + 3 * 60000) continue;
+        await F.fillRange({ key: ch.key, dir: path.join(REC_DIR, ch.key), recDir: REC_DIR, from, to, bin, log: io.log || console, now }).catch(() => 0);
+      }
+    }
     for (const item of await hoursToPublish(channels)) {
+      if (!item.number && now < F.hourRange(item.id)[1] + 3 * 60000) continue; // not settled yet
       // One hour that fails (23.11: a Yemot error on channel 12's 16:00) must
       // not hold up every other channel: it waits and is tried again later
       // (5 min, then 10, 20... up to an hour); the round goes on to the next.

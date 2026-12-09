@@ -86,7 +86,11 @@ export const canDetach = () => process.platform === 'linux' && existsSync('/run/
 function newestFile(dir) {
   return fs.readdir(dir).then(async ns => {
     let best = null;
-    for (const n of ns) { const st = await fs.stat(path.join(dir, n)).catch(() => null); if (st && (!best || st.mtimeMs > best.t)) best = { n, t: st.mtimeMs, size: st.size }; }
+    // 9.12: the recorder's own file is the newest by name - a hole filled from
+    // the stream window (tv-fill.js) is an older name written just now, and
+    // must not look like fresh audio from the recorder.
+    const n = ns.filter(x => /^\d{8}-\d{6}\.mp3$/.test(x)).sort().pop();
+    if (n) { const st = await fs.stat(path.join(dir, n)).catch(() => null); if (st) best = { n, t: st.mtimeMs, size: st.size }; }
     return best;
   }).catch(() => null);
 }

@@ -5834,6 +5834,23 @@ setTimeout(async()=>{ try {
   startRecorders({ channels: TV.TV_CHANNELS, ffmpegPath: (await import('ffmpeg-static')).default, log: console,
     findSource: async (ch,{fresh}={}) => TV.findChannelSource(ch, await tvDeps(), { fresh }) });
 } catch(e) { console.warn('[TV REC] not started',{message:String(e?.message||e).slice(0,200)}); } }, 5000).unref?.();
+// Owner, 9.12 (full 60-minute replays): every minute, holes of the last two
+// hours are filled from the channels' stream windows while they are still
+// there - channels that keep only 30 s - 6 min (14, 16, i24 radio) need it
+// within minutes; the hour build fills again before it joins (tv-replay-folder.js).
+setTimeout(()=>{ let on=false; const tick=async()=>{ if(on) return; on=true; try {
+  const TV=await import('./branch2-tv.js'); const REC=await import('./tv-recorder.js'); const F=await import('./tv-fill.js');
+  const { SYSTEM_FFMPEG }=await import('./live-relay.js'); const { existsSync }=await import('node:fs'); const pth=await import('node:path');
+  const bin=SYSTEM_FFMPEG.find(b=>existsSync(b))||'ffmpeg'; const now=Date.now();
+  const RF=await import('./tv-replay-folder.js');
+  for(const ch of TV.TV_CHANNELS) for(const back of [1,0]) {
+    const p=REC.israelParts(new Date(now-back*3600000)); const id=p.ymd+'-'+String(p.hour).padStart(2,'0');
+    if(RF.hourDone(ch.key,id)) continue; // made already: its recordings may be gone
+    const [from,to]=F.hourRange(id);
+    await F.fillRange({ key:ch.key, dir:pth.join(REC.REC_DIR,ch.key), recDir:REC.REC_DIR, from, to:Math.min(to,now), bin, log:console, now, settleMs:90000 }).catch(()=>0);
+  }
+} catch(e) { console.warn('[TV FILL] round skipped',{message:String(e?.message||e).slice(0,160)}); } finally { on=false; } };
+  tick(); setInterval(tick,60*1000).unref?.(); }, 2*60*1000).unref?.();
 // Replay quality check (read-only: nothing uploaded, nothing kept): makes the
 // first 2-minute phone piece of a recorded hour exactly as a call does, and
 // reports its format and levels.
@@ -6267,7 +6284,8 @@ app.get('/tv-status', rateLimit(30, 60 * 1000, 'tv-status'), async (req,res)=>{
   const host=u=>{ try { return new URL(u).host; } catch { return null; } };
   const { recStatus, hoursAvailable }=await import('./tv-recorder.js'); const { ext5Status }=await import('./tv-ext5.js'); const { replayLog }=await import('./tv-replay-folder.js');
   const recordings={}; for(const ch of TV.TV_CHANNELS) recordings[ch.key]={ ...(recStatus[ch.key]||{}), hours: await hoursAvailable(ch.key) };
-  res.json({ ext5: ext5Status, replays: replayLog, recordings, channels: TV.tvStatus(_relays),
+  const { fillLog }=await import('./tv-fill.js');
+  res.json({ ext5: ext5Status, replays: replayLog, fills: fillLog.slice(0,30), recordings, channels: TV.tvStatus(_relays),
     live: [..._relays.values()].filter(r=>!r.stopped).map(r=>({ title:r.title, site:host(r.url), pieces:r.next, inYemot:r.pieces.length, error:r.error, events:r.events.slice(-12) })),
     stopped: relayHistory().map(r=>({ ...r, url:undefined, site:host(r.url) })) });
 });

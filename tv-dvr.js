@@ -43,7 +43,7 @@ export function parseMaster(text, base) {
 
 export function parseMedia(text, base) {
   const lines = String(text).split(/\r?\n/);
-  let target = 0, seq = 0, pdt = null, dur = 0, endlist = false, type = null, key = null;
+  let target = 0, seq = 0, pdt = null, dur = 0, endlist = false, type = null, key = null, map = null;
   const segs = [];
   for (const raw of lines) {
     const l = raw.trim(); if (!l) continue;
@@ -52,12 +52,13 @@ export function parseMedia(text, base) {
     else if (l.startsWith('#EXT-X-PLAYLIST-TYPE:')) type = l.split(':')[1];
     else if (l.startsWith('#EXT-X-ENDLIST')) endlist = true;
     else if (l.startsWith('#EXT-X-KEY')) key = attr(l, 'METHOD');
+    else if (l.startsWith('#EXT-X-MAP')) { const u = attr(l, 'URI'); map = u ? new URL(u, base).href : null; }
     else if (l.startsWith('#EXT-X-PROGRAM-DATE-TIME:')) { const t = Date.parse(l.slice(l.indexOf(':') + 1)); if (Number.isFinite(t)) pdt = t; }
     else if (l.startsWith('#EXTINF:')) dur = parseFloat(l.slice(8)) || 0;
     else if (!l.startsWith('#')) {
       const prev = segs[segs.length - 1];
       const at = pdt !== null ? pdt : (prev && prev.at !== null ? prev.at + prev.dur * 1000 : null);
-      segs.push({ url: new URL(l, base).href, dur, at, seq: seq + segs.length });
+      segs.push({ url: new URL(l, base).href, dur, at, seq: seq + segs.length, ...(map ? { map } : {}) });
       pdt = null; dur = 0;
     }
   }
