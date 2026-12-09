@@ -3955,8 +3955,12 @@ function startYouTubeVideoJob(video) {
   // Owner, 6.12: a video asked from extension 11 goes to ivr2:/חדשים - its own
   // job (key "id|news"), receipt and pending entry, apart from extension 2's.
   if (id.endsWith('|news')) { id = id.slice(0, -5); video = { ...video, videoId: id, folderKind: 'news' }; }
+  // Owner, 9.12: extension 2 keys 7-9 -> the top-level folder הנבחרים (key "id|chosen").
+  if (id.endsWith('|chosen')) { id = id.slice(0, -7); video = { ...video, videoId: id, folderKind: 'chosen' }; }
   const news = video?.folderKind === 'news';
-  const jobKey = news ? id + '|news' : id;
+  const chosen = video?.folderKind === 'chosen';
+  const folderKindOf = news ? 'news' : chosen ? 'chosen' : 'video';
+  const jobKey = news ? id + '|news' : chosen ? id + '|chosen' : id;
   const existing = youtubeVideoJobs.get(jobKey);
   if (existing && existing.status === 'running') return existing;
   const state = { status: 'running', startedAt: Date.now(), error: null, remote: null, subtitles: video?.subtitles };
@@ -3982,7 +3986,7 @@ function startYouTubeVideoJob(video) {
       getFile: r => p.getYemotFile(r), ffmpegPath,
       fetchThumbnail: cover.fetchThumbnail, normalizeCover: cover.normalizeCover, downloadMetadata: cover.downloadMetadata,
       fetchVideoFacts, titleFileName, log: console,
-      nextFolder: async () => { const f = await import('./download-folders.js'); return f.nextFolder(news ? 'news' : 'video', { readJson: x => p.readCacheJson(x), writeJson: (x, d) => p.writeCacheJson(x, d), countFiles: pth => f.yemotFileCount(pth, { apiBase: p.YEMOT_API_BASE, token: p.yemotApiKey() }) }); },
+      nextFolder: async () => { const f = await import('./download-folders.js'); return f.nextFolder(folderKindOf, { readJson: x => p.readCacheJson(x), writeJson: (x, d) => p.writeCacheJson(x, d), countFiles: pth => f.yemotFileCount(pth, { apiBase: p.YEMOT_API_BASE, token: p.yemotApiKey() }) }); },
       uploadCap: async () => (await import('./youtube-authorized-playback.js')).uploadCapBytes(),
       hebrewSubtitles: async (file, dir) => {
         const { hebrewSubtitlesFor } = await import('./youtube-subtitles.js');
@@ -4004,7 +4008,7 @@ function startYouTubeVideoJob(video) {
         return (await import('./youtube-subtitles.js')).burnSubtitles(file, srt, dir, { ffmpegPath, log: console, height, maxMs });
       },
       deleteFile: async remote => { const x = new URL(p.YEMOT_API_BASE + '/FileAction'); x.searchParams.set('token', p.yemotApiKey()); x.searchParams.set('action', 'delete'); x.searchParams.set('what', remote); await fetch(x).catch(() => {}); },
-      countSaved: async () => (await import('./download-folders.js')).countSaved(news ? 'news' : 'video', { readJson: x => p.readCacheJson(x), writeJson: (x, d) => p.writeCacheJson(x, d) }),
+      countSaved: async () => (await import('./download-folders.js')).countSaved(folderKindOf, { readJson: x => p.readCacheJson(x), writeJson: (x, d) => p.writeCacheJson(x, d) }),
       // Owner, 10.11: the same download also becomes the phone audio.
       phoneAudioFromFile: async (file, { title } = {}) => {
         const cached = await Promise.race([lookupCachedYouTubeAudio(id).catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))]);
@@ -4129,8 +4133,10 @@ async function batchQueue() {
       if (item.kind === 'video') {
         const gate = await videoStartGate(v).catch(() => null);
         if (gate) { console.info('[BATCH] video skipped (needs a key press)', { videoId: v.videoId, ask: gate.ask }); return null; }
-        return startYouTubeVideoJob(v);
+        return startYouTubeVideoJob(item.folder === 'chosen' ? { ...v, folderKind: 'chosen' } : v);
       }
+      // Owner, 9.12: keys 7-9 - the copy also goes to הנבחרים (its own lasting queue).
+      if (item.folder === 'chosen') void import('./chosen-copies.js').then(m => m.addChosenCopy(v.videoId, v.title)).catch(() => {});
       const cached = await Promise.race([lookupCachedYouTubeAudio(v.videoId).catch(() => null), new Promise(r => setTimeout(() => r(null), 8000))]);
       if (cached?.playbackPaths?.length) { void ensureDownloadCopy(v.videoId).catch(() => {}); return { status: 'ready' }; }
       return startYouTubePlaybackJob(v); // no consent: free direct download only
@@ -4176,6 +4182,9 @@ async function youtubeCallHandler(call) {
   let pendingFallbackVideo=null;
   let pendingPaidVideo=null; // video waiting for a key: paid engine or download again (15.11)
   let searchMode=null, typedOnce=false; // 'voice' | 'type' (owner, 08.11)
+  // Owner, 9.12: keys 7-9 = a YouTube search whose downloads go to the folder הנבחרים.
+  let chosenMode=false;
+  const folderWord=()=>chosenMode?'הנבחרים':'וידאו';
   let transcriptFailAttempts=0;
   // Owner, 18.11: 20 results a page, read at once ("1, ... 2, ..."); several
   // digits select any result heard; 0 = 20 more (no limit); 0 then # = all
@@ -4286,7 +4295,7 @@ async function youtubeCallHandler(call) {
         subtitles=sub==='1';
       }
       const q=await batchQueue();
-      const r=await q.add(chosen,{kind,subtitles,phone:callerPhone});
+      const r=await q.add(chosen,{kind,subtitles,phone:callerPhone,folder:chosenMode?'chosen':''});
       console.info('[BATCH] queued by caller',{kind,subtitles,asked:chosen.length,added:r.added,waiting:r.waiting});
       const already=chosen.length-r.added;
       return (r.added?'נכנסו '+r.added+' '+(kind==='video'?'סרטונים':'קבצים')+' לתור ההורדות.':'כל מה שבחרת כבר נמצא בתור ההורדות.')+
@@ -4926,30 +4935,31 @@ async function youtubeCallHandler(call) {
         }
         if(!searchMode) {
           const choice=String(await call.read(
-            [{type:'text',data:sanitizeForYemot((said?said+' ':'')+'לחיפוש ביוטיוב בדיבור הקש 1. לחיפוש בהקלדה במקשי הטלפון הקש 2. להיסטוריית החיפושים הקש 4. לחיפוש עמוק בכל האתרים באינטרנט: בדיבור הקש 5, בהקלדה הקש 6, ולחיפושים האחרונים באינטרנט הקש 3. לחזרה לתפריט הראשי הקש כוכבית.')}],
+            [{type:'text',data:sanitizeForYemot((said?said+' ':'')+'לחיפוש ביוטיוב בדיבור הקש 1. לחיפוש ביוטיוב בהקלדה הקש 2. להיסטוריית החיפושים ביוטיוב הקש 3. לחיפוש בכל האתרים בדיבור הקש 4. לחיפוש בכל האתרים בהקלדה הקש 5. להיסטוריית החיפושים בכל האתרים הקש 6. להורדה לתיקיית הנבחרים: לחיפוש ביוטיוב בדיבור הקש 7, לחיפוש ביוטיוב בהקלדה הקש 8, ולהיסטוריית החיפושים של הנבחרים הקש 9. לחזרה לתפריט הראשי הקש כוכבית.')}],
             'tap',
             {max_digits:1,min_digits:1,sec_wait:5,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'m'+(++tapNo),timeout:10*60*1000,
-             digits_allowed:['1','2','3','4','5','6','8','*']}
+             digits_allowed:['1','2','3','4','5','6','7','8','9','*']}
           )||'None').trim();
           console.info('[YouTube IVR] search mode',{choice}); branch2KeyLog('mode',choice,0,0);
           if(choice.includes('*')) return call.go_to_folder('/');
-          // The live channels moved to main-menu extension 5 (owner, 19.11).
-          if(choice==='8') return call.go_to_folder('/5');
-          if(choice==='5'||choice==='6'||choice==='3') {
-            const w=await webFlow(choice==='5'?'voice':choice==='6'?'type':'history');
+          // Owner, 9.12: 1-3 YouTube (speech, typing, history), 4-6 all sites
+          // (speech, typing, history), 7-9 YouTube for the folder הנבחרים.
+          chosenMode=choice==='7'||choice==='8'||choice==='9';
+          if(choice==='4'||choice==='5'||choice==='6') {
+            const w=await webFlow(choice==='4'?'voice':choice==='5'?'type':'history');
             if(w.exit) return call.go_to_folder('/');
             if(w.play) return w.play;
             nextPrompt=w.say?w.say+' ':null;
             continue;
           }
-          if(choice==='4') {
-            const h=await historyMenu();
+          if(choice==='3'||choice==='9') {
+            const h=await historyMenu(chosenMode?'chosen':'');
             if(h.exit) return call.go_to_folder('/');
             if(!h.q) { nextPrompt=h.say||null; continue; }
             console.info('[YouTube IVR] search again from history',{q:String(h.q).slice(0,80)});
             keyTranscript=h.q; searchMode='voice';
           }
-          else searchMode=choice==='2'?'type':'voice';
+          else searchMode=(choice==='2'||choice==='8')?'type':'voice';
         }
         if(searchMode==='type'&&!keyTranscript) {
           const typed=String(await call.read(
@@ -5051,7 +5061,7 @@ async function youtubeCallHandler(call) {
           const {ask,...v}=pendingPaidVideo; pendingPaidVideo=null;
           const st=startYouTubeVideoJob({...v,paidConsent:true,redoConsent:true});
           console.info('[VIDEO] requested by caller after consent',{videoId:v.videoId,ask,status:st.status,subtitles:v.subtitles});
-          nextPrompt=(ask==='redo'?'הורדת הווידאו מחדש התחילה':'הורדת הווידאו במנוע הגיבוי התחילה')+(v.subtitles?', עם כתובית בעברית מוטבעת בתוך הסרטון.':'.')+' הסרטון יישמר בתיקיית וידאו, ומאותה הורדה יוכן גם השמע. אין צורך להישאר על הקו. אמור חיפוש חדש, או מספר של תוצאה אחרת.';
+          nextPrompt=(ask==='redo'?'הורדת הווידאו מחדש התחילה':'הורדת הווידאו במנוע הגיבוי התחילה')+(v.subtitles?', עם כתובית בעברית מוטבעת בתוך הסרטון.':'.')+' הסרטון יישמר בתיקיית '+(v.folderKind==='chosen'?'הנבחרים':'וידאו')+', ומאותה הורדה יוכן גם השמע. אין צורך להישאר על הקו. אמור חיפוש חדש, או מספר של תוצאה אחרת.';
           continue;
         }
         if(isNoConfirm(transcript)) { void import('./download-events.js').then(m=>m.downloadEvent('video-declined',pendingPaidVideo?.videoId,{ask:pendingPaidVideo?.ask})); pendingPaidVideo=null; nextPrompt='בסדר, לא הורדתי כלום ולא היה חיוב. אמור מספר של תוצאה אחרת, או חיפוש חדש.'; continue; }
@@ -5088,7 +5098,7 @@ async function youtubeCallHandler(call) {
         const no=isNoConfirm(transcript)||/^(?:בלי|בלי כתובית|בלי כתוביות|לא צריך|אין צורך|ללא)(?:\s|$)/u.test(said);
         const yes=!no&&(isYesConfirm(transcript)||/^(?:תוסיף|להוסיף|הוסף|עם כתובית|עם כתוביות|כתובית|כתוביות|רוצה|אני רוצה)(?:\s|$)/u.test(said));
         if(!yes&&!no) { nextPrompt='לא הבנתי. האם להוסיף לסרטון כתובית בעברית? אמור כן או לא.'; continue; }
-        const v={...pendingSubtitleVideo,subtitles:yes}; pendingSubtitleVideo=null;
+        const v={...pendingSubtitleVideo,subtitles:yes,...(chosenMode?{folderKind:'chosen'}:{})}; pendingSubtitleVideo=null;
         // Owner, 15.11: free direct download first; the paid engine and a
         // second download of a saved video only after a key press.
         const gate=await videoStartGate(v);
@@ -5096,17 +5106,17 @@ async function youtubeCallHandler(call) {
         const st=startYouTubeVideoJob(v);
         console.info('[VIDEO] requested by caller',{videoId:v.videoId,status:st.status,subtitles:yes});
         nextPrompt=yes
-          ? 'הורדת הווידאו התחילה, עם כתובית בעברית מוטבעת בתוך הסרטון. הסרטון יישמר בתיקיית וידאו עם התמונה והפרטים שלו, ומאותה הורדה יוכן גם השמע להשמעה בטלפון. סרטון ארוך לוקח יותר זמן, ואין צורך להמתין על הקו. אמור חיפוש חדש, או מספר של תוצאה אחרת.'
-          : 'הורדת הווידאו התחילה, בלי כתובית. הסרטון יישמר בתיקיית וידאו עם התמונה והפרטים שלו, ומאותה הורדה יוכן גם השמע להשמעה בטלפון. אין צורך להמתין על הקו. אמור חיפוש חדש, או מספר של תוצאה אחרת.';
+          ? 'הורדת הווידאו התחילה, עם כתובית בעברית מוטבעת בתוך הסרטון. הסרטון יישמר בתיקיית '+folderWord()+' עם התמונה והפרטים שלו, ומאותה הורדה יוכן גם השמע להשמעה בטלפון. סרטון ארוך לוקח יותר זמן, ואין צורך להמתין על הקו. אמור חיפוש חדש, או מספר של תוצאה אחרת.'
+          : 'הורדת הווידאו התחילה, בלי כתובית. הסרטון יישמר בתיקיית '+folderWord()+' עם התמונה והפרטים שלו, ומאותה הורדה יוכן גם השמע להשמעה בטלפון. אין צורך להמתין על הקו. אמור חיפוש חדש, או מספר של תוצאה אחרת.';
         continue;
       }
 
       if(pendingVideo) {
         if(isVideoConfirm(transcript)) {
           const v=pendingVideo; pendingVideo=null;
-          const running=youtubeVideoJobs.get(String(v.videoId||''));
+          const running=youtubeVideoJobs.get(String(v.videoId||'')+(chosenMode?'|chosen':''));
           if(running?.status==='running') {
-            nextPrompt='הורדת הווידאו של הסרטון הזה כבר בתהליך, ותישמר בתיקיית וידאו. אמור חיפוש חדש, או מספר של תוצאה אחרת.';
+            nextPrompt='הורדת הווידאו של הסרטון הזה כבר בתהליך, ותישמר בתיקיית '+folderWord()+'. אמור חיפוש חדש, או מספר של תוצאה אחרת.';
             continue;
           }
           let lang=null;
@@ -5120,6 +5130,9 @@ async function youtubeCallHandler(call) {
         if(isYesConfirm(transcript)) {
           const selectedVideo=pendingVideo;
           pendingVideo=null;
+          // Owner, 9.12: keys 7-9 - the same song also saved in the folder הנבחרים
+          // (its own lasting queue, so a restart or a cut never loses it).
+          if(chosenMode) void import('./chosen-copies.js').then(m=>m.addChosenCopy(selectedVideo.videoId,selectedVideo.title)).catch(()=>{});
           try {
             return await playSelected(call,selectedVideo);
           } catch(playbackError) {
@@ -5209,7 +5222,7 @@ async function youtubeCallHandler(call) {
       }
       results=found;
       resultOffset=0;
-      void import('./branch2-search-history.js').then(h=>h.addToHistory(callerPhone,currentQuery,branch2Store,{results:found.length})).catch(()=>{});
+      void import('./branch2-search-history.js').then(h=>h.addToHistory(callerPhone,currentQuery,branch2Store,{results:found.length,kind:chosenMode?'chosen':''})).catch(()=>{});
       nextPrompt=results.length
         ? await formatResultsPage()
         : 'לא מצאתי תוצאות מתאימות ביוטיוב. נסה שם, נושא או ערוץ אחר.';
@@ -6101,6 +6114,50 @@ async function ext7DeleteIo() {
     refreshAi:async()=>{ const main=String(process.env.MAIN_BASE_URL||'https://main.'+(process.env.PUBLIC_BASE_URL||'').replace(/^https?:\/\/ext2\./,'').replace(/\/$/,'')); if(!/^https:\/\/main\./.test(main)) return; await fetch(main+'/library-refresh',{method:'POST',signal:AbortSignal.timeout(5000)}).catch(()=>{}); },
   };
 }
+// Owner, 9.12: extension 11's menus as Yemot's own menus (they open with this
+// server down). Each menu's spoken text is made once (Microsoft's Hebrew male
+// voice) and uploaded as M1000.wav before the folder becomes a menu; it is
+// made again only when the text changes.
+const newsMenuStatus={ at:null, folders:[] };
+async function setupNativeNewsMenus(N, io, rio) {
+  const crypto=await import('node:crypto'); const os=await import('node:os'); const path=await import('node:path');
+  const fsp=(await import('node:fs')).promises; const { spawn }=await import('node:child_process');
+  newsMenuStatus.at=new Date().toISOString(); newsMenuStatus.folders=[];
+  for (const m of N.nativeMenuLayout()) {
+    const row={ dir:m.dir, type:(/^type=(.*)$/m.exec(m.ini)||[])[1], text:m.text||null };
+    try {
+      if (m.text) {
+        const hash=crypto.createHash('sha1').update(m.text).digest('hex').slice(0,16);
+        const mark='ivr2:'+m.dir+'/menu_text.txt';
+        if (String(await rio.getText(mark).catch(()=>null)||'').trim()!==hash) {
+          const tmp=await fsp.mkdtemp(path.join(os.tmpdir(),'menu11-'));
+          try {
+            const mp3=path.join(tmp,'m.mp3'), wav=path.join(tmp,'M1000.wav');
+            await (await import('./youtube-dub.js')).speakHebrew(m.text, mp3, { log:console });
+            const ffmpegPath=(await import('ffmpeg-static')).default;
+            await new Promise((ok,bad)=>{ const c=spawn(ffmpegPath,['-v','error','-y','-i',mp3,'-af','apad=pad_dur=0.6','-ar','16000','-ac','1','-c:a','pcm_s16le',wav]); c.on('error',bad); c.on('close',x=>x===0?ok():bad(new Error('ffmpeg '+x))); });
+            await io.upload(wav,'ivr2:'+m.dir+'/M1000.wav');
+            await rio.putText(mark,hash);
+            row.audio='made';
+          } finally { await fsp.rm(tmp,{recursive:true,force:true}).catch(()=>{}); }
+        } else row.audio='same';
+      }
+      await io.saveSettings(m.dir, m.ini);
+      row.ok=true;
+    } catch(e) { row.error=String(e?.message||e).slice(0,140); }
+    newsMenuStatus.folders.push(row);
+  }
+  console.log('[NEWS11] native menus',JSON.stringify(newsMenuStatus.folders.map(r=>({dir:r.dir,type:r.type,ok:!!r.ok,audio:r.audio||null,error:r.error||null}))));
+}
+app.get('/chosen-status',rateLimit(20,60*1000,'chosen-status'),async(req,res)=>{ try { res.set('cache-control','no-store').json((await import('./chosen-copies.js')).chosenStatus); } catch(e) { res.status(500).json({ok:false}); } });
+app.get('/news-menu-status',rateLimit(20,60*1000,'news-menu-status'),async(req,res)=>{
+  try {
+    const N=await import('./news-ext11.js'); const rio=await replayIo();
+    const ini={};
+    for (const d of ['/11','/11/1','/11/3','/11/3/1','/11/3/2']) ini[d]=String(await rio.getText('ivr2:'+d+'/ext.ini').catch(()=>null)||'').split('\n').filter(l=>/^(type|title|go_to_folder|control_play[0-9]|start)=/.test(l.trim())).map(l=>l.trim());
+    res.set('cache-control','no-store').json({ menus:newsMenuStatus, ini, musicOrder:N.status?.musicOrder||null, titles:{ '3':N.TOPICS['3']?.title, T3:N.TOPICS.T3?.title } });
+  } catch(e) { res.status(500).json({ok:false,error:String(e?.message||e).slice(0,120)}); }
+});
 // Extension 11 (owner, 25.11): Yemot access for the news folders.
 async function newsIo() {
   const p=(await import('./youtube-authorized-playback.js'))._pipeline;
@@ -6172,8 +6229,27 @@ async function newsDeps() {
   };
 }
 if (String(process.env.NEWS11 || 'on').toLowerCase() !== 'off') setTimeout(()=>{
-  let polling=false;
-  const poll=async()=>{ if(polling) return; polling=true; try { const N=await import('./news-ext11.js'); await N.pollOnce(await newsDeps()); } catch(e) { console.warn('[NEWS11] feed round skipped',{message:String(e?.message||e).slice(0,160)}); } finally { polling=false; } };
+  let polling=false, pollSince=0;
+  const poll=async()=>{ if(polling) return; polling=true; pollSince=Date.now(); try { const N=await import('./news-ext11.js'); await N.pollOnce(await newsDeps()); } catch(e) { console.warn('[NEWS11] feed round skipped',{message:String(e?.message||e).slice(0,160)}); } finally { polling=false; } };
+  // Owner, 9.12 ("always, also after a power cut"): a round that never ends (a
+  // request that hangs after the network came back) would stop extension 11
+  // for good. Stuck = a feed round over 45 minutes, or one download held over
+  // 8 hours. Then the app restarts itself (systemd starts it again in seconds;
+  // the queue and numbering are on disk) - only with no call on the line, and
+  // at most once in 2 hours.
+  setInterval(async()=>{ try {
+    const N=await import('./news-ext11.js');
+    const longest=Math.max(0,...Object.values(N.status?.working||{}).map(w=>Date.now()-(Date.parse(w.since)||Date.now())));
+    const stuck=(polling&&Date.now()-pollSince>45*60e3)?'feed round '+Math.round((Date.now()-pollSince)/60e3)+' min':longest>8*3600e3?'download held '+Math.round(longest/60e3)+' min':null;
+    if(!stuck) return;
+    const fs=await import('node:fs/promises'); const f='/var/lib/yemot-data/news11-selfrestart';
+    const last=Number(await fs.readFile(f,'utf8').catch(()=>0))||0;
+    if(Date.now()-last<2*3600e3) return;
+    if(Object.keys(router.activeCalls||{}).length) { console.warn('[NEWS11 STUCK] waiting for the calls to end before a restart',{stuck}); return; }
+    await fs.mkdir('/var/lib/yemot-data',{recursive:true}).catch(()=>{}); await fs.writeFile(f,String(Date.now())).catch(()=>{});
+    console.error('[NEWS11 STUCK] restarting the app so extension 11 goes on',{stuck});
+    setTimeout(()=>process.exit(75),1500);
+  } catch {} }, 5*60*1000).unref?.();
   const work=async()=>{ try { const N=await import('./news-ext11.js'); N.status.started ||= new Date().toISOString(); await N.workOnce(await newsDeps()); } catch(e) { console.warn('[NEWS11] work round skipped',{message:String(e?.message||e).slice(0,160)}); } };
   poll(); setInterval(poll, 2*60*1000).unref?.();
   // 28.11: each folder's list checked against the folder itself (start, then every 30 minutes).
@@ -6636,8 +6712,10 @@ async function configureYemotStructure() {
           const before = await rio.getText('ivr2:' + d + '/ext.ini').catch(() => null);
           if (before && before.trim() && !before.includes(N.NEWS_MARK) && !(await rio.getText('ivr2:' + d + '/ext_before_news.ini').catch(() => null))) await rio.putText('ivr2:' + d + '/ext_before_news.ini', before).catch(() => {});
         }
-        await io.saveSettings(N.NEWS_ROOT, N.menuIni(publicUrl));
-        for (const k of parents) await io.saveSettings(N.NEWS_ROOT + '/' + k, N.partMenuIni(publicUrl, k));
+        if (String(process.env.NEWS11_NATIVE_MENU || 'on').toLowerCase() === 'off') {
+          await io.saveSettings(N.NEWS_ROOT, N.menuIni(publicUrl));
+          for (const k of parents) await io.saveSettings(N.NEWS_ROOT + '/' + k, N.partMenuIni(publicUrl, k));
+        } else await setupNativeNewsMenus(N, io, rio);
         for (const k of Object.keys(N.TOPICS).filter(k => !N.topicOff(k))) {
           await io.saveSettings(N.topicDir(k), N.playIni(publicUrl, N.topicDir(k), N.TOPICS[k].title));
           const idx = await N.readIndex(io, k).catch(() => ({}));
@@ -6777,6 +6855,8 @@ app.listen(port,async()=>{
     }catch(e){ console.warn('[YouTube IVR] could not list pending downloads',{message:String(e?.message||e).slice(0,120)}); }
   })();
   void batchQueue().then(q => q.resume()).catch(e => console.warn('[BATCH] could not resume', { message: String(e?.message || e).slice(0, 120) }));
+  // Owner, 9.12: copies waiting for the folder הנבחרים go on after a restart.
+  void import('./chosen-copies.js').then(m => m.useChosenCopies({ store: branch2Store, saveNow: async id => (await import('./youtube-authorized-playback.js')).saveAudioCopyNow(id, { log: console, kind: 'chosen' }) })).catch(e => console.warn('[CHOSEN] not started', { message: String(e?.message || e).slice(0, 120) }));
   await loadConversationLog();
   try { await configureYemotStructure(); }
   catch (e) { logDetailedError('Yemot automatic setup', e); }

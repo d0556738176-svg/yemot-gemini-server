@@ -74,7 +74,7 @@ export function createBatchQueue({ store, start, log = console, pollMs = 3000, c
   let items = [];       // waiting: { videoId, title, channelTitle, kind, subtitles, phone, at }
   let running = 0, loaded = false, saving = Promise.resolve();
   const save = () => { saving = saving.then(() => store?.write(QUEUE_PATH, { items }).catch(() => {})); return saving; };
-  const keyOf = x => x.videoId + ':' + x.kind;
+  const keyOf = x => x.videoId + ':' + x.kind + (x.folder ? ':' + x.folder : '');
 
   async function load() {
     if (loaded) return; loaded = true;
@@ -99,12 +99,12 @@ export function createBatchQueue({ store, start, log = console, pollMs = 3000, c
   }
   return {
     // Adds videos (already waiting ones are not added twice) and starts.
-    async add(videos, { kind, subtitles = false, phone = '' } = {}) {
+    async add(videos, { kind, subtitles = false, phone = '', folder = '' } = {}) {
       await load();
       const have = new Set(items.map(keyOf));
       let added = 0;
       for (const v of videos || []) {
-        const it = { videoId: String(v.videoId), title: String(v.title || ''), channelTitle: String(v.channelTitle || ''), durationSeconds: v.durationSeconds ?? null, kind, subtitles: !!subtitles, phone: String(phone || ''), at: new Date().toISOString() };
+        const it = { videoId: String(v.videoId), title: String(v.title || ''), channelTitle: String(v.channelTitle || ''), durationSeconds: v.durationSeconds ?? null, kind, subtitles: !!subtitles, phone: String(phone || ''), ...(folder === 'chosen' ? { folder } : {}), at: new Date().toISOString() };
         if (!/^[A-Za-z0-9_-]{11}$/.test(it.videoId) || have.has(keyOf(it))) continue;
         have.add(keyOf(it)); items.push(it); added++;
       }

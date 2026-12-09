@@ -6,7 +6,7 @@
 
 export const HISTORY_MAX = 500;
 // kind 'web' (owner, 18.11: key 3, the whole-web searches) has its own list.
-export const historyPath = (phone, kind = '') => 'ivr2:/2/youtubejobs/history/' + (kind === 'web' ? 'web-' : '') + String(phone || '').replace(/[^0-9]/g, '') + '.json';
+export const historyPath = (phone, kind = '') => 'ivr2:/2/youtubejobs/history/' + (kind === 'web' || kind === 'chosen' ? kind + '-' : '') + String(phone || '').replace(/[^0-9]/g, '') + '.json';
 const usablePhone = phone => String(phone || '').replace(/[^0-9]/g, '').length >= 5;
 const same = (a, b) => String(a || '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase() === String(b || '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
 

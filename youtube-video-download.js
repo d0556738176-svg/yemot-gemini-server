@@ -54,7 +54,7 @@ export function engineCosts(durationSec) {
 }
 export function videoReceiptPath(videoId, folderKind = null) {
   // 6.12: extension 11's copy (ivr2:/חדשים) has its own receipt.
-  return 'ivr2:/2/youtubejobs/' + Buffer.from(videoId).toString('hex') + (folderKind === 'news' ? '/video_news.json' : '/video.json');
+  return 'ivr2:/2/youtubejobs/' + Buffer.from(videoId).toString('hex') + (folderKind === 'news' ? '/video_news.json' : folderKind === 'chosen' ? '/video_chosen.json' : '/video.json');
 }
 
 function err(code, message) { return Object.assign(new Error(message), { code }); }

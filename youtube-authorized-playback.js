@@ -727,7 +727,9 @@ export const OLD_DOWNLOAD_DIR='ivr2:/2/הורדות_מיוטיוב';
 const DOWNLOAD_OWNERS='ivr2:/2/youtubeaudio/download_owners.json';
 // Owner, 6.12: what extension 11 saves goes to its own folder (ivr2:/חדשים), with its own list.
 const NEWS_OWNERS='ivr2:/2/youtubeaudio/news_download_owners.json';
-const ownersFile=kind=>kind==='news'?NEWS_OWNERS:DOWNLOAD_OWNERS;
+const CHOSEN_OWNERS='ivr2:/2/youtubeaudio/chosen_download_owners.json';
+const ownersFile=kind=>kind==='news'?NEWS_OWNERS:kind==='chosen'?CHOSEN_OWNERS:DOWNLOAD_OWNERS;
+const kindKey=kind=>kind==='news'||kind==='chosen'?'|'+kind:'';
 export const DOWNLOAD_TEST_RESULT='ivr2:/2/selftest/download_copy_result_v3.json';
 let downloadPolicyCache=null;
 async function downloadCopyPolicy(){
@@ -770,7 +772,7 @@ async function uploadDownloadVerified(file,remote,temp){
 // never saved twice at the same time.
 const copyInFlight=new Set();
 async function saveDownloadCopy(id,source,title,temp,policy,durationSec=null,titleSuffix='',{kind='audio'}={}){
-  const key=id+(titleSuffix?'-he':'')+(kind==='news'?'|news':'');
+  const key=id+(titleSuffix?'-he':'')+kindKey(kind);
   copyInFlight.add(key);
   const ev=(await import('./download-events.js')).downloadEvent;
   try{ const r=await saveDownloadCopyInner(id,source,title,temp,policy,durationSec,titleSuffix,kind); void ev('audio-copy',id,{ok:true,saved:(r?.saved||[]).map(x=>x.remote).join(' | ')}); return r; }
@@ -815,7 +817,7 @@ export async function saveAudioCopyNow(videoId,{ log=console, kind='audio' }={})
   const owners=await readCacheJson(ownersFile(kind)).catch(()=>null)||{};
   const have=Object.entries(owners).filter(([,v])=>v===id).map(([k])=>k);
   if(have.length)return {already:true,saved:have};
-  if(copyInFlight.has(id+(kind==='news'?'|news':'')))return {running:true};
+  if(copyInFlight.has(id+kindKey(kind)))return {running:true};
   const policy=await downloadCopyPolicy();
   if(!policy)throw new Error('no copy policy');
   const temp=await fs.mkdtemp(path.join(os.tmpdir(),'copy-now-'));
@@ -828,7 +830,8 @@ export async function saveAudioCopyNow(videoId,{ log=console, kind='audio' }={})
       log.warn?.('[DOWNLOADS] free download for the audio copy failed',{videoId:id,message:String(e?.message||e).slice(0,160)});
       if(await webItem(id))throw e; // another website: no other way
       // 6.12: extension 11's own folder gets only a full-quality file; the backup engine fills אודיו.
-      if(kind==='news')throw e;
+      // 9.12: the הנבחרים folder too (a later free try is made by its own queue).
+      if(kind==='news'||kind==='chosen')throw e;
       await downloadAuthorizedAudioToYemot(id,{consentToFallback:true});
       // A song extension 2 had already: its copy is made from a fresh free download.
       const again=await readCacheJson(DOWNLOAD_OWNERS).catch(()=>null)||{};

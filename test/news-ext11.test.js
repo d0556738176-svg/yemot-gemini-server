@@ -165,7 +165,7 @@ test('topics: each topic files into its own extension and its own index', async 
   const site = await N.lookupNews('/11/2/1', '001', io);
   assert.equal(site.videoId, null); assert.match(site.url, /objectstorage/);
   assert.deepEqual(N.topicOfDir('/11/3/2'), { t: 'T3', a: 0 }); assert.deepEqual(N.topicOfDir('/11/3/1'), { t: '3', a: 0 }); assert.equal(N.topicOfDir('/11/97'), null);
-  assert.match(io.ini.get('/11/3/1'), /title=עדכוני מוזיקה כלליים/);
+  assert.match(io.ini.get('/11/3/1'), /title=חדשות המוזיקה מאתר המנגן/); assert.match(io.ini.get('/11/3/1'), /control_play4=minus/); assert.match(io.ini.get('/11/3/1'), /control_play6=plus/);
 });
 
 test('channel site: post list and a post page with its video file', () => {

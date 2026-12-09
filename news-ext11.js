@@ -154,8 +154,8 @@ export const TOPICS = {
   // 29.11 (owner): 11/3 = music updates (see MUSIC_UPDATE_CHANNELS).
   // Owner, 8.12 (request 60): 11/3 in two parts - 11/3/1 all the rest (hamenagen.net),
   // 11/3/2 the singles and clips (the Google Drive folder).
-  '3': { title: 'עדכוני מוזיקה כלליים', menuTitle: 'עדכוני מוזיקה', dir: '/11/3/1', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_t3_index.json', priority: 1.5, firstPerChannel: 10, maxAgeDays: 30, firstKey: 'v3', everyMin: 10, channels: MUSIC_UPDATE_CHANNELS.filter(c => c.type !== 'gdrive') },
-  'T3': { title: 'סינגלים וקליפים', dir: '/11/3/2', parent: '3', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_T3_index.json', priority: 1.5, firstPerChannel: 10, maxAgeDays: 30, firstKey: 'v3', everyMin: 10, channels: MUSIC_UPDATE_CHANNELS.filter(c => c.type === 'gdrive') },
+  '3': { title: 'חדשות המוזיקה מאתר המנגן', menuTitle: 'עדכוני מוזיקה', dir: '/11/3/1', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_t3_index.json', priority: 1.5, firstPerChannel: 10, maxAgeDays: 30, firstKey: 'v3', everyMin: 10, channels: MUSIC_UPDATE_CHANNELS.filter(c => c.type !== 'gdrive') },
+  'T3': { title: 'סינגלים וקליפים פרוג', dir: '/11/3/2', parent: '3', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_T3_index.json', priority: 1.5, firstPerChannel: 10, maxAgeDays: 30, firstKey: 'v3', everyMin: 10, channels: MUSIC_UPDATE_CHANNELS.filter(c => c.type === 'gdrive') },
   '4': { title: 'עדכוני חדשות 12', menuTitle: 'עדכוני חדשות 12', dir: '/11/4', news: true, kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t4n12_index.json', priority: 0.2, firstKey: 'n12', maxAgeDays: 1, everyMin: 2, channels: N12_SITE_CHANNELS },
   // The technology topic (off) keeps its files, set aside in 11/4_old.
   'T4': { title: 'טכנולוגיה', dir: '/11/4_old', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t4_index.json', priority: 2, firstPerChannel: 2, maxAgeDays: 14, everyMin: 15, channels: TECH_CHANNELS },
@@ -259,6 +259,11 @@ const topicOf = q => TOPICS[q?.topic] ? String(q.topic) : '1';
 // ---- Yemot settings ----
 export function playIni(publicUrl, dir, title) {
   const keys = { ...PLAY_KEYS };
+  // Owner, 9.12: extension 11 plays with this server down too - 4 / 6 are
+  // Yemot's own keys (4 = the older file before it, 6 = the newer one), not
+  // the server's jump. Highest number = newest = played first (start=max).
+  keys.control_play4 = 'minus';
+  keys.control_play6 = 'plus';
   keys.control_play2 = 'send_api'; // delete this file (asks 1 / 2 first)
   keys.control_play0 = 'go_to_folder';
   keys.playfile_control_play_0_goto = NEWS_ROOT;
@@ -267,6 +272,34 @@ export function playIni(publicUrl, dir, title) {
   return ['type=playfile', 'title=' + title, 'start=max', 'save_last_play=yes',
     'api_link=' + String(publicUrl || '').replace(/\/$/, '') + '/yemot-media',
     ...Object.entries(keys).map(([k, v]) => k + '=' + v), NEWS_MARK].join('\n') + '\n';
+}
+// Owner, 9.12: the menus of extension 11 are Yemot's own menus (type=menu, the
+// spoken menu as M1000.wav in the folder), so the whole of extension 11 opens
+// and plays with this server down; only the files are added by the server.
+// A topic with one part opens straight into its folder; 0 goes back (a folder
+// "0" that leads one level up, to the main menu from 11 itself).
+// Returns [{ dir, ini, text }] - text is the spoken menu (null: no menu).
+export function nativeMenuLayout() {
+  const digitOf = k => topicDir(k).split('/')[2];
+  const top = menuTopics().filter(k => /^[1-9]$/.test(digitOf(k))).sort((a, b) => digitOf(a) - digitOf(b));
+  const out = [];
+  const sayTop = 'ערוצים אונליין. ' + top.map(k => 'ל' + (TOPICS[k].menuTitle || TOPICS[k].title) + ' הקישו ' + digitOf(k)).join('. ') + '. לתפריט הראשי הקישו אפס.';
+  out.push({ dir: NEWS_ROOT, ini: ['type=menu', 'title=ערוצים אונליין', NEWS_MARK].join('\n') + '\n', text: sayTop });
+  out.push({ dir: NEWS_ROOT + '/0', ini: ['type=go_to_folder', 'go_to_folder=/', 'title=לתפריט הראשי', NEWS_MARK].join('\n') + '\n', text: null });
+  for (const k of top) {
+    const d = NEWS_ROOT + '/' + digitOf(k);
+    const kids = childTopics(k);
+    if (kids.length > 1) {
+      const nums = kids.map(c => topicDir(c).slice(d.length + 1));
+      if (!nums.every(n => /^[1-9]$/.test(n))) continue;
+      const say = (TOPICS[k].menuTitle || TOPICS[k].title) + '. ' + kids.map((c, i) => 'ל' + TOPICS[c].title + ' הקישו ' + nums[i]).join('. ') + '. לחזרה הקישו אפס.';
+      out.push({ dir: d, ini: ['type=menu', 'title=' + (TOPICS[k].menuTitle || TOPICS[k].title), NEWS_MARK].join('\n') + '\n', text: say });
+      out.push({ dir: d + '/0', ini: ['type=go_to_folder', 'go_to_folder=' + NEWS_ROOT, 'title=חזרה', NEWS_MARK].join('\n') + '\n', text: null });
+    } else if (topicDir(k) !== d) {
+      out.push({ dir: d, ini: ['type=go_to_folder', 'go_to_folder=' + topicDir(k), 'title=' + (TOPICS[k].menuTitle || TOPICS[k].title), NEWS_MARK].join('\n') + '\n', text: null });
+    }
+  }
+  return out;
 }
 // 11/1: asks which part (1 main channels, 2 other channels).
 export function partMenuIni(publicUrl, parent) {
@@ -501,26 +534,29 @@ export function setAsideTech(io) {
     return n;
   });
 }
-// Owner, 8.12 (request 66): the music folders (11/3/1, 11/3/2) are put in the site's order once: oldest post = lowest
-// number, newest = highest (played first). Files are moved, never deleted: first into <folder>_sort under their new
-// number (the list is saved with a marker), then back; a start after a cut finishes it.
+// Owner, 8.12 (request 66) and 9.12 ("exactly as on the site, always"): a music folder (11/3/1, 11/3/2) is kept in
+// the site's order: older post = lower number, newest = highest (played first; 4 = the older one, 6 = the newer one).
+// Checked every round, not once: a song that arrives late (a retry, a post dated earlier) is put in its place.
+// Only the files whose place changes are moved, and they keep the numbers the folder already uses (no renumbering of
+// the rest). Files are moved, never deleted: first into <folder>_sort under their new number (the plan is saved
+// first), then back; a start after a cut finishes it. Files without a known post date are left where they are.
 export const MUSIC_SORT_ID = 'by-date-8.12';
+export function siteOrderPlan(items) {
+  const dated = items.filter(([, e]) => Number.isFinite(Date.parse(e.published)));
+  const byDate = [...dated].sort((a, b) => (Date.parse(a[1].published) - Date.parse(b[1].published)) || (Number(a[1].file) - Number(b[1].file)));
+  const slots = dated.map(([, e]) => Number(e.file)).sort((a, b) => a - b);
+  return byDate.map(([v, e], i) => ({ v, from: e.file, to: file3(slots[i]) })).filter(x => x.from !== x.to);
+}
 export function sortMusicByDate(io, t) {
   return serial(async () => {
     const idx = await readIndex(io, t);
-    if ((idx.moves || []).includes(MUSIC_SORT_ID) || !io.list) return 0;
+    if (!io.list) return 0;
     const dir = topicDir(t), tmp = dir + '_sort';
     if (!idx.sorting) {
-      const items = Object.entries(idx.items || {}).filter(([, e]) => e.dir === dir)
-        .sort((a, b) => ((Date.parse(a[1].published) || 0) - (Date.parse(b[1].published) || 0)) || (Number(a[1].file) - Number(b[1].file)));
-      const names = await io.list('ivr2:' + dir);
-      if (!names) return 0;
-      if (!items.length) { idx.moves = [...(idx.moves || []), MUSIC_SORT_ID]; await io.writeJson(indexOf(t), idx); rememberIndex(t, idx); return 0; }
-      // Files in the folder the list does not know (if any) go above the sorted ones, in their order.
-      const known = new Set(items.map(([, e]) => e.file));
-      const extra = names.map(n => /^(\d{3})\.wav$/i.exec(n)?.[1]).filter(f => f && !known.has(f)).sort();
-      const plan = [...items.map(([v, e]) => ({ v, from: e.file })), ...extra.map(f => ({ v: null, from: f }))];
-      idx.sorting = plan.map((x, i) => ({ ...x, to: file3(i) }));
+      const items = Object.entries(idx.items || {}).filter(([, e]) => e.dir === dir && /^\d{3}$/.test(String(e.file)));
+      const plan = siteOrderPlan(items);
+      if (!plan.length) { (status.musicOrder ||= {})[t] = { at: new Date().toISOString(), inOrder: true, files: items.length }; return 0; }
+      idx.sorting = plan;
       await io.writeJson(indexOf(t), idx); rememberIndex(t, idx);
     }
     let n = 0;
@@ -537,11 +573,11 @@ export function sortMusicByDate(io, t) {
     // Back from the side folder; whatever is found there goes back (also after an earlier cut).
     const back = low(await io.list('ivr2:' + tmp));
     for (const x of idx.sorting) if (back.has(x.to + '.wav')) await io.move('ivr2:' + tmp + '/' + x.to + '.wav', 'ivr2:' + dir + '/' + x.to + '.wav');
-    for (const x of idx.sorting) if (x.v && idx.items[x.v]) idx.items[x.v].file = x.to;
-    idx.next = idx.sorting.length;
+    for (const x of idx.sorting) if (x.v && idx.items[x.v] && !x.missing) idx.items[x.v].file = x.to;
     delete idx.sorting;
-    idx.moves = [...(idx.moves || []), MUSIC_SORT_ID];
+    if (!(idx.moves || []).includes(MUSIC_SORT_ID)) idx.moves = [...(idx.moves || []), MUSIC_SORT_ID];
     await io.writeJson(indexOf(t), idx); rememberIndex(t, idx);
+    (status.musicOrder ||= {})[t] = { at: new Date().toISOString(), moved: n };
     note({ musicSorted: dir, files: n });
     return n;
   });
@@ -577,7 +613,6 @@ export function moveChannelFiles(io, st) {
 // 27.11: a channel taken out of a topic's list (it came out as the wrong
 // channel) has its files and queued videos removed, once per start.
 let droppedChecked = false;
-let musicSortDone = false;
 export async function removeDroppedChannels(io, st) {
   let removed = 0;
   for (const t of Object.keys(TOPICS)) {
@@ -611,7 +646,8 @@ export async function pollOnce(deps, now = Date.now()) {
   searchBudget.left = deps.searchesPerRound ?? 6;
   if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
   // The music sort is tried again at every round until both folders are done (a network error must not leave it half-way for good).
-  if (deps.io && !musicSortDone) { let ok = true; for (const mt of ['3', 'T3']) await sortMusicByDate(deps.io, mt).catch(e => { ok = false; note({ musicSortError: String(e?.message || e).slice(0, 120) }); }); musicSortDone = ok; }
+  // 9.12: every round (cheap when in order: the list is compared, nothing is moved).
+  if (deps.io) for (const mt of ['3', 'T3']) if (!topicOff(mt)) await sortMusicByDate(deps.io, mt).catch(e => note({ musicSortError: String(e?.message || e).slice(0, 120) }));
   st.seen ||= {}; st.queue ||= {}; st.ids ||= {}; st.topicStarted ||= {}; st.topicPolled ||= {};
   { const n = reviveGivenUp(st, now); if (n) note({ revived: n }); }
   if (!process.env.NODE_TEST_CONTEXT || deps.freshStart) freshStart(st, now);

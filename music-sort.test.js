@@ -41,3 +41,24 @@ test('a cut in the middle is finished by the next try, no file stays in the side
   assert.deepEqual(Object.keys(files).sort(), ['/11/3/2/000.wav', '/11/3/2/001.wav', '/11/3/2/002.wav', '/11/3/2/003.wav']);
   assert.deepEqual(Object.keys(files).sort().map(k => files[k]), ['f3', 'f2', 'f1', 'f0']);
 });
+
+test('9.12: a song that arrives late takes its place by date; only the files that change are moved', async () => {
+  const files = { '/11/3/1/000.wav': 'd1', '/11/3/1/001.wav': 'd3', '/11/3/1/002.wav': 'd4', '/11/3/1/003.wav': 'd2-late' };
+  const store = {}; let moves = 0;
+  const io = {
+    list: async d => { const p = d.replace('ivr2:', '') + '/'; return Object.keys(files).filter(f => f.startsWith(p)).map(f => f.slice(p.length)); },
+    move: async (a, b) => { moves++; a = a.replace('ivr2:', ''); b = b.replace('ivr2:', ''); files[b] = files[a]; delete files[a]; },
+    readJson: async () => store.idx ? JSON.parse(JSON.stringify(store.idx)) : null,
+    writeJson: async (_p, v) => { store.idx = JSON.parse(JSON.stringify(v)); },
+  };
+  store.idx = { next: 4, moves: ['by-date-8.12'], items: {
+    a: { dir: '/11/3/1', file: '000', published: '2026-12-01T10:00:00Z' },
+    c: { dir: '/11/3/1', file: '001', published: '2026-12-03T10:00:00Z' },
+    d: { dir: '/11/3/1', file: '002', published: '2026-12-04T10:00:00Z' },
+    b: { dir: '/11/3/1', file: '003', published: '2026-12-02T10:00:00Z' } } };
+  await sortMusicByDate(io, '3');
+  assert.deepEqual(Object.entries(files).sort().map(([k, v]) => k.split('/').pop() + ':' + v), ['000.wav:d1', '001.wav:d2-late', '002.wav:d3', '003.wav:d4']);
+  assert.equal(moves, 6); // 3 files out to the side folder and back; 000 untouched
+  assert.equal(store.idx.next, 4);
+  moves = 0; assert.equal(await sortMusicByDate(io, '3'), 0); assert.equal(moves, 0);
+});
