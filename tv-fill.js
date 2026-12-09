@@ -24,7 +24,10 @@ import path from 'node:path';
 import { streamOf, mediaPlaylist } from './tv-dvr.js';
 
 export const MARGIN_S = 2;
-export const MIN_GAP_S = 4;
+// 9.12: the recorder names a piece by the clock when it starts writing it, a
+// few seconds after its sound starts (pieces of 600 s named 16:00:04): gaps
+// under 8 s are naming, not missing sound.
+export const MIN_GAP_S = 8;
 const CBR_BYTES_PER_SEC = 64000 / 8; // the recorder writes MP3 at a constant 64 kbit/s
 
 // Asia/Jerusalem wall time <-> epoch ms.
@@ -158,8 +161,11 @@ export async function fillRange({ key, dir, recDir, from, to, bin, fetchImpl = f
     let stream = streamOf(key, recDir);
     if (!stream && !freshStream) return 0;
     const pieces = await piecesOf(dir, from, to, { now });
-    // Not the last 20 s: the recorder may simply not have written it yet.
-    const holes = missingRanges(pieces, from, Math.min(to, now - settleMs));
+    // A gap between two pieces is final at once (the next piece exists) - the
+    // channels that keep only 30-60 s need it fetched within seconds. After the
+    // last piece, settleMs: the recorder may simply not have written it yet.
+    const lastEnd = pieces.length ? pieces[pieces.length - 1].end : from;
+    const holes = missingRanges(pieces, from, Math.min(to, now)).map(([a, b]) => b >= Math.min(to, now) - 1000 && a >= lastEnd - 1000 ? [a, Math.min(b, now - settleMs)] : [a, b]).filter(([a, b]) => b - a >= MIN_GAP_S * 1000);
     if (!holes.length) return 0;
     for (const [k] of tries) if (Number(k.split('@')[1]) < now - 6 * 3600000) tries.delete(k);
     if ((noTimes.get(key) || 0) > now) return 0;

@@ -92,7 +92,7 @@ export async function dvrInfo(key, recDir, opts = {}) {
   if (!s) return { key, ok: false, why: 'no recorder address yet' };
   try {
     const p = await mediaPlaylist(s, opts);
-    if (!p.segs) return { key, ok: false, why: p.kind };
+    if (!p.segs) return { key, ok: false, why: p.kind, host: new URL(s.url).host, path: new URL(s.url).pathname.split('/').slice(0, 3).join('/') };
     return { key, ok: true, kind: p.kind, host: new URL(s.url).host, segments: p.segs.length, segSec: p.target, windowSec: p.windowSec,
       times: p.segs.some(x => x.at !== null), from: p.from ? new Date(p.from).toISOString() : null, to: p.to ? new Date(p.to).toISOString() : null, encrypted: p.key && p.key !== 'NONE' ? p.key : null };
   } catch (e) { return { key, ok: false, host: (() => { try { return new URL(s.url).host; } catch { return null; } })(), why: String(e?.message || e).slice(0, 120) }; }

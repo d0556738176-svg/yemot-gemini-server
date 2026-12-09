@@ -5862,7 +5862,7 @@ function tvFreshStreamMaker(TV) {
     got.set(key,{at:Date.now(),s}); return s;
   };
 }
-// Owner, 9.12 (full 60-minute replays): every minute, holes of the last two
+// Owner, 9.12 (full 60-minute replays): every 20 seconds, holes of the last two
 // hours are filled from the channels' stream windows while they are still
 // there - channels that keep only 30 s - 6 min (14, 16, i24 radio) need it
 // within minutes; the hour build fills again before it joins (tv-replay-folder.js).
@@ -5879,7 +5879,7 @@ setTimeout(()=>{ let on=false; const tick=async()=>{ if(on) return; on=true; try
     await F.fillRange({ key:ch.key, dir:pth.join(REC.REC_DIR,ch.key), recDir:REC.REC_DIR, from, to:Math.min(to,now), bin, log:console, now, settleMs:90000, freshStream:globalThis.tvFreshStream }).catch(()=>0);
   }
 } catch(e) { console.warn('[TV FILL] round skipped',{message:String(e?.message||e).slice(0,160)}); } finally { on=false; } };
-  tick(); setInterval(tick,60*1000).unref?.(); }, 2*60*1000).unref?.();
+  tick(); setInterval(tick,20*1000).unref?.(); }, 2*60*1000).unref?.(); // every 20 s: channel 14 keeps only 32 s
 // Replay quality check (read-only: nothing uploaded, nothing kept): makes the
 // first 2-minute phone piece of a recorded hour exactly as a call does, and
 // reports its format and levels.
