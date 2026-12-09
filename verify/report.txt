@@ -1,27 +1,12 @@
-log extract, last 1 h, units ext2, pattern TV 
+log extract, last 1 h, units ext2, pattern TV REPLAY|publishing round
 
-==== yemot-ext2: 92 entries ====
-2026-12-09T14:07:14+00:00 EM-208 node[3193899]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
-2026-12-09T14:07:14+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
-2026-12-09T14:07:34+00:00 EM-208 node[3193899]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150819:875KB:112s 151001:4688KB:600s 152002:4688KB:600s 153003:4688KB:600s 154002:4688KB:600s 155001:4657KB:596s' }
-2026-12-09T14:07:34+00:00 EM-208 node[3193899]: [TV REPLAY] short hour (a hole in the recording) { key: '***', id: '20261209-15', seconds: 3108, missingSec: 492 }
-2026-12-09T14:07:42+00:00 EM-208 node[3193899]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T14:08:09+00:00 EM-208 node[3193899]: [TV REC] hole in the recording, audio is back { key: '***', sec: 92 }
+==== yemot-ext2: 17 entries ====
 2026-12-09T14:09:07+00:00 EM-208 node[3193899]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
 2026-12-09T14:09:07+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
 2026-12-09T14:09:24+00:00 EM-208 node[3193899]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150004:4735KB:606s 151008:4641KB:594s 152002:4688KB:600s 153004:4688KB:600s 154003:4688KB:600s 155004:4688KB:600s' }
 2026-12-09T14:11:09+00:00 EM-208 node[3193899]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
 2026-12-09T14:11:09+00:00 EM-208 node[3193899]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
 2026-12-09T14:11:27+00:00 EM-208 node[3193899]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150001:4678KB:599s 151002:4777KB:611s 152011:4604KB:589s 153005:4690KB:600s 154003:4681KB:599s 155001:4688KB:600s' }
-2026-12-09T14:13:51+00:00 EM-208 node[3286555]: [TV REC] recorders starting { channels: 8, dir: '/root/yemot-tv-rec', engine: '/usr/bin/ffmpeg' }
-2026-12-09T14:14:11+00:00 EM-208 node[3286555]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:14:15+00:00 EM-208 node[3286555]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:14:19+00:00 EM-208 node[3286555]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:14:23+00:00 EM-208 node[3286555]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:14:27+00:00 EM-208 node[3286555]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:14:31+00:00 EM-208 node[3286555]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:14:35+00:00 EM-208 node[3286555]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:14:39+00:00 EM-208 node[3286555]: [TV REC] recorder already running (kept through a restart) { key: '***' }
 2026-12-09T14:17:52+00:00 EM-208 node[3286555]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150001:4678KB:599s 151002:4777KB:611s 152011:4604KB:589s 153005:4690KB:600s 154003:4681KB:599s 155001:4688KB:600s' }
 2026-12-09T14:20:40+00:00 EM-208 node[3286555]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
 2026-12-09T14:20:40+00:00 EM-208 node[3286555]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
@@ -29,69 +14,9 @@ log extract, last 1 h, units ext2, pattern TV
 2026-12-09T14:22:50+00:00 EM-208 node[3286555]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
 2026-12-09T14:22:50+00:00 EM-208 node[3286555]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '019' }
 2026-12-09T14:23:13+00:00 EM-208 node[3286555]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150002:4688KB:600s 151003:4688KB:600s 152001:4735KB:606s 153004:4672KB:598s 153959:4657KB:596s 155002:4688KB:600s' }
-2026-12-09T14:24:44+00:00 EM-208 node[3286555]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'exit unit' }
-2026-12-09T14:24:53+00:00 EM-208 node[3290462]: [TV REC] recorders starting { channels: 8, dir: '/root/yemot-tv-rec', engine: '/usr/bin/ffmpeg' }
-2026-12-09T14:25:13+00:00 EM-208 node[3290462]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:25:17+00:00 EM-208 node[3290462]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:25:21+00:00 EM-208 node[3290462]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:25:25+00:00 EM-208 node[3290462]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:25:29+00:00 EM-208 node[3290462]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:25:33+00:00 EM-208 node[3290462]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:25:37+00:00 EM-208 node[3290462]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:25:41+00:00 EM-208 node[3290462]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:26:50+00:00 EM-208 node[3290462]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160000', wantSec: 4, gotSec: 8 }
-2026-12-09T14:26:52+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
-2026-12-09T14:26:53+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-154955', wantSec: 7, why: 'not in the stream window' }
-2026-12-09T14:27:50+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
-2026-12-09T14:27:50+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-154955', wantSec: 7, why: 'not in the stream window' }
-2026-12-09T14:27:59+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-154955', wantSec: 7, why: 'not in the stream window' }
 2026-12-09T14:28:19+00:00 EM-208 node[3290462]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-15', pieces: '150002:4688KB:600s 151003:4688KB:600s 152001:4735KB:606s 153004:4672KB:598s 153959:4657KB:596s 155002:4688KB:600s' }
-2026-12-09T14:28:49+00:00 EM-208 node[3290462]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
 2026-12-09T14:30:22+00:00 EM-208 node[3290462]: [TV REPLAY] hour in Yemot; recordings deleted from the server { key: '***', id: '20261209-15', files: 6 }
 2026-12-09T14:30:22+00:00 EM-208 node[3290462]: [TV REPLAY] hour published { key: '***', id: '20261209-15', file: '012' }
-2026-12-09T14:31:50+00:00 EM-208 node[3290462]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-162957', wantSec: 6, gotSec: 10 }
-2026-12-09T14:36:54+00:00 EM-208 node[3294522]: [TV REC] recorders starting { channels: 8, dir: '/root/yemot-tv-rec', engine: '/usr/bin/ffmpeg' }
-2026-12-09T14:37:14+00:00 EM-208 node[3294522]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:37:18+00:00 EM-208 node[3294522]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:37:22+00:00 EM-208 node[3294522]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:37:26+00:00 EM-208 node[3294522]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:37:30+00:00 EM-208 node[3294522]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:37:34+00:00 EM-208 node[3294522]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:37:38+00:00 EM-208 node[3294522]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:37:42+00:00 EM-208 node[3294522]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:39:17+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160319', wantSec: 95, gotSec: 100 }
-2026-12-09T14:39:26+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160456', wantSec: 99, gotSec: 103 }
-2026-12-09T14:39:35+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160635', wantSec: 91, gotSec: 95 }
-2026-12-09T14:39:38+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-160946', wantSec: 15, gotSec: 19 }
-2026-12-09T14:39:40+00:00 EM-208 node[3294522]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
-2026-12-09T14:39:52+00:00 EM-208 node[3294522]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
-2026-12-09T14:40:51+00:00 EM-208 node[3294522]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
-2026-12-09T14:41:44+00:00 EM-208 node[3294522]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T14:42:04+00:00 EM-208 node[3294522]: [TV REC] hole in the recording, audio is back { key: '***', sec: 86 }
-2026-12-09T14:42:54+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-164037', wantSec: 42, gotSec: 46 }
-2026-12-09T14:43:09+00:00 EM-208 node[3294522]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T14:43:29+00:00 EM-208 node[3294522]: [TV REC] hole in the recording, audio is back { key: '***', sec: 84 }
-2026-12-09T14:43:54+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-164123', wantSec: 38, gotSec: 42 }
-2026-12-09T14:43:56+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-164202', wantSec: 19, gotSec: 23 }
-2026-12-09T14:44:58+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-164224', wantSec: 55, gotSec: 59 }
-2026-12-09T14:45:04+00:00 EM-208 node[3294522]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-09T14:45:23+00:00 EM-208 node[3294522]: [TV REC] hole in the recording, audio is back { key: '***', sec: 82 }
-2026-12-09T14:45:53+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-164357', wantSec: 22, gotSec: 26 }
-2026-12-09T14:46:55+00:00 EM-208 node[3294522]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-164423', wantSec: 56, gotSec: 60 }
-2026-12-09T14:52:33+00:00 EM-208 node[3294522]: [TV REC] hole in the recording, audio is back { key: '***', sec: 60 }
-2026-12-09T14:59:28+00:00 EM-208 node[3303801]: [TV REC] recorders starting { channels: 8, dir: '/root/yemot-tv-rec', engine: '/usr/bin/ffmpeg' }
-2026-12-09T14:59:48+00:00 EM-208 node[3303801]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:59:52+00:00 EM-208 node[3303801]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T14:59:56+00:00 EM-208 node[3303801]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T15:00:00+00:00 EM-208 node[3303801]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T15:00:04+00:00 EM-208 node[3303801]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T15:00:08+00:00 EM-208 node[3303801]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T15:00:12+00:00 EM-208 node[3303801]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T15:00:16+00:00 EM-208 node[3303801]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T15:01:27+00:00 EM-208 node[3303801]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-165940', wantSec: 13, gotSec: 18 }
-2026-12-09T15:01:29+00:00 EM-208 node[3303801]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
-2026-12-09T15:02:34+00:00 EM-208 node[3303801]: [TV FILL] hole filled from the stream window { key: '***', from: '20261209-170000', wantSec: 6, gotSec: 10 }
-2026-12-09T15:02:35+00:00 EM-208 node[3303801]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
-2026-12-09T15:03:25+00:00 EM-208 node[3303801]: [TV FILL] hole not filled { key: '***', from: '20261209-160000', wantSec: 4, why: 'not in the stream window' }
+2026-12-09T15:07:54+00:00 EM-208 node[3303801]: [TV REPLAY] pieces of the hour { key: '***', id: '20261209-16', pieces: '160000:4688KB:600s 161000:4688KB:600s 162000:4688KB:600s 163000:4688KB:600s 164000:4688KB:600s 165000:4688KB:600s' }
 
 exit=0
