@@ -5834,6 +5834,21 @@ setTimeout(async()=>{ try {
   startRecorders({ channels: TV.TV_CHANNELS, ffmpegPath: (await import('ffmpeg-static')).default, log: console,
     findSource: async (ch,{fresh}={}) => TV.findChannelSource(ch, await tvDeps(), { fresh }) });
 } catch(e) { console.warn('[TV REC] not started',{message:String(e?.message||e).slice(0,200)}); } }, 5000).unref?.();
+// A channel's current stream address and headers (when the recorder's kept one
+// has an expired token), looked up through the channel's page; kept 15 min.
+function tvFreshStreamMaker(TV) {
+  const got=new Map();
+  return async key => {
+    const g=got.get(key); if(g&&Date.now()-g.at<15*60000) return g.s;
+    const ch=TV.TV_CHANNELS.find(c=>c.key===key); if(!ch) return null;
+    const { resolveStreamInfo }=await import('./live-relay.js');
+    const src=await TV.findChannelSource(ch, await tvDeps(), { fresh:true }).catch(()=>null);
+    const info=src?.page?await resolveStreamInfo(src.page,{ impersonate:!!src.impersonate, referer:src.referer||null }).catch(()=>null):null;
+    if(!info?.url) return null;
+    const s={ url:info.url, headers:{ 'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', ...(src.referer?{Referer:src.referer}:{}), ...(info.headers||{}) } };
+    got.set(key,{at:Date.now(),s}); return s;
+  };
+}
 // Owner, 9.12 (full 60-minute replays): every minute, holes of the last two
 // hours are filled from the channels' stream windows while they are still
 // there - channels that keep only 30 s - 6 min (14, 16, i24 radio) need it
@@ -5843,11 +5858,12 @@ setTimeout(()=>{ let on=false; const tick=async()=>{ if(on) return; on=true; try
   const { SYSTEM_FFMPEG }=await import('./live-relay.js'); const { existsSync }=await import('node:fs'); const pth=await import('node:path');
   const bin=SYSTEM_FFMPEG.find(b=>existsSync(b))||'ffmpeg'; const now=Date.now();
   const RF=await import('./tv-replay-folder.js');
+  globalThis.tvFreshStream ||= tvFreshStreamMaker(TV);
   for(const ch of TV.TV_CHANNELS) for(const back of [1,0]) {
     const p=REC.israelParts(new Date(now-back*3600000)); const id=p.ymd+'-'+String(p.hour).padStart(2,'0');
     if(RF.hourDone(ch.key,id)) continue; // made already: its recordings may be gone
     const [from,to]=F.hourRange(id);
-    await F.fillRange({ key:ch.key, dir:pth.join(REC.REC_DIR,ch.key), recDir:REC.REC_DIR, from, to:Math.min(to,now), bin, log:console, now, settleMs:90000 }).catch(()=>0);
+    await F.fillRange({ key:ch.key, dir:pth.join(REC.REC_DIR,ch.key), recDir:REC.REC_DIR, from, to:Math.min(to,now), bin, log:console, now, settleMs:90000, freshStream:globalThis.tvFreshStream }).catch(()=>0);
   }
 } catch(e) { console.warn('[TV FILL] round skipped',{message:String(e?.message||e).slice(0,160)}); } finally { on=false; } };
   tick(); setInterval(tick,60*1000).unref?.(); }, 2*60*1000).unref?.();

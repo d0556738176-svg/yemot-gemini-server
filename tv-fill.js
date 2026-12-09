@@ -151,12 +151,12 @@ const noTimes = new Map(); // channels whose stream has no segment times: asked 
 const triesOf = new Map(); // hole start -> attempts (3 at most)
 
 // Fills what is missing of [from, to) for one channel. Returns the seconds filled.
-export async function fillRange({ key, dir, recDir, from, to, bin, fetchImpl = fetch, log = console, now = Date.now(), tries = triesOf, settleMs = 20000 }) {
+export async function fillRange({ key, dir, recDir, from, to, bin, fetchImpl = fetch, log = console, now = Date.now(), tries = triesOf, settleMs = 20000, freshStream = null }) {
   if (busy.has(key)) return 0; busy.add(key);
   let filled = 0;
   try {
-    const stream = streamOf(key, recDir);
-    if (!stream) return 0;
+    let stream = streamOf(key, recDir);
+    if (!stream && !freshStream) return 0;
     const pieces = await piecesOf(dir, from, to, { now });
     // Not the last 20 s: the recorder may simply not have written it yet.
     const holes = missingRanges(pieces, from, Math.min(to, now - settleMs));
@@ -164,7 +164,14 @@ export async function fillRange({ key, dir, recDir, from, to, bin, fetchImpl = f
     for (const [k] of tries) if (Number(k.split('@')[1]) < now - 6 * 3600000) tries.delete(k);
     if ((noTimes.get(key) || 0) > now) return 0;
     let live;
-    try { live = await mediaPlaylist(stream, { fetchImpl }); } catch (e) { note({ key, ok: false, why: 'playlist: ' + String(e?.message || e).slice(0, 80) }); return 0; }
+    // The recorder's address may hold an expired token (channel 12): a fresh one is looked up.
+    try { if (!stream) throw new Error('HTTP 403'); live = await mediaPlaylist(stream, { fetchImpl }); }
+    catch (e) {
+      if (freshStream && /HTTP 40[13]|HTTP 410/.test(String(e?.message || e))) {
+        try { stream = await freshStream(key); live = stream ? await mediaPlaylist(stream, { fetchImpl }) : null; } catch (e2) { e = e2; live = null; }
+      }
+      if (!live) { note({ key, ok: false, why: 'playlist: ' + String(e?.message || e).slice(0, 80) }); return 0; }
+    }
     if (!live.segs?.length || live.to === null) { noTimes.set(key, now + 30 * 60000); note({ key, ok: false, why: 'no times in the stream (' + (live.kind || '?') + ')' }); return 0; }
     const lagMs = Math.max(0, now - live.to) + 3 * (live.target || 6) * 1000;
     for (const [a0, b0] of holes) {

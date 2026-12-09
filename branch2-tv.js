@@ -100,6 +100,21 @@ export function pickOfficialLive(ch, list) {
 }
 
 const CACHE_MS = 20 * 60 * 1000;
+// Owner, 9.12 (channel 12's holes): its stream address carries a signed token
+// with the time it was given (JWT "timestamp", ms) that stops working after
+// ~45 min; a recorder restarted on an old address got stuck again and again
+// (4 restarts in a row, ~100 s hole each). The token's age, or null.
+export function tokenAgeMs(url, now = Date.now()) {
+  try {
+    const t = new URL(url).searchParams.get('token') || new URL(url).searchParams.get('hdnts') || '';
+    const part = t.split('.')[1]; if (!part) return null;
+    const j = JSON.parse(Buffer.from(part, 'base64url').toString());
+    let ts = Number(j.timestamp ?? j.iat ?? j.nbf); if (!Number.isFinite(ts)) return null;
+    if (ts < 1e12) ts *= 1000;
+    return Math.max(0, now - ts);
+  } catch { return null; }
+}
+export const TOKEN_FRESH_MS = 25 * 60 * 1000; // an address older than this is looked up again
 const cache = new Map(); // key -> { page, at, how }
 const lastCheck = new Map(); // key -> { ok, page, how, at, reason }
 
@@ -107,7 +122,7 @@ const lastCheck = new Map(); // key -> { ok, page, how, at, reason }
 // deps: { resolveStream(url,{impersonate}), youtubeLiveNow(q), overrides }
 export async function findChannelSource(ch, deps, { fresh = false } = {}) {
   const hit = cache.get(ch.key);
-  if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit;
+  if (!fresh && hit && Date.now() - hit.at < CACHE_MS && !((tokenAgeMs(hit.page) ?? 0) > TOKEN_FRESH_MS)) return hit;
   const tried = [];
   // The owner's own address (channels.txt) first, then the station's own
   // relay on radiomood by its number, then the station's own pages.

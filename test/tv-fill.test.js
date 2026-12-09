@@ -59,3 +59,10 @@ test('a hole is cut out of the stream window into its own piece', { timeout: 120
   const sec = statSync(path.join(dir, '20261209-150800.mp3')).size / 8000;
   assert.ok(got >= 90 && sec >= 90 && sec <= 97, 'filled ' + got + ' / ' + sec + ' s (lag ' + lag + ')');
 });
+
+test('the age of a signed stream token (channel 12)', async () => {
+  const { tokenAgeMs } = await import('../branch2-tv.js');
+  const tok = 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from(JSON.stringify({ path: '/k12dvr/master.m3u8', timestamp: 1796825184627 })).toString('base64url') + '.sig';
+  assert.equal(tokenAgeMs('https://cdn/k12dvr/master.m3u8?b-in-range=0-800&token=' + tok, 1796825184627 + 41 * 60000), 41 * 60000);
+  assert.equal(tokenAgeMs('https://cdn/live/p.m3u8'), null);
+});

@@ -11,6 +11,7 @@ import { promises as fs, existsSync, statfsSync, mkdirSync, readFileSync, writeF
 import os from 'node:os';
 import path from 'node:path';
 import { resolveStreamInfo, ffmpegHeaderArgs, SYSTEM_FFMPEG } from './live-relay.js';
+import { tokenAgeMs, TOKEN_FRESH_MS } from './branch2-tv.js';
 
 export const REC_DIR = process.env.TV_REC_DIR || path.join(os.homedir(), 'yemot-tv-rec');
 // Owner request 80: channel 12's hour kept coming out 49-50 minutes: its stream stalls again and again, and each stall cost 60 s of waiting plus the restart (66-141 s holes). Output is now flushed packet by packet (the file time moves every few seconds, not every 30-40 s), so a stall is seen after 25 s, checked every 5 s; ffmpeg also gives up a dead connection after 15 s on its own.
@@ -110,7 +111,7 @@ export function startRecorders(deps) {
     const dir = path.join(REC_DIR, ch.key);
     mkdirSync(dir, { recursive: true });
     const argsFile = path.join(REC_DIR, '.args-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-') + '.json'); // last working recorder command (holds the stream address: never logged)
-    let lastMt = 0, fails = 0, lastArgs = null, freshNext = false; st.holes = []; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
+    let lastMt = 0, fails = 0, lastArgs = null, freshNext = false, useCacheOnce = false; st.holes = []; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
     const useUnit = canDetach(), unit = 'yemot-rec-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-');
     const run = async () => {
       if (lowDisk) { st.state = 'paused: disk low'; return setTimeout(run, 10 * 60 * 1000).unref?.(); }
@@ -121,9 +122,14 @@ export function startRecorders(deps) {
       // reuses the last working address (also one kept in a file when the recorder was picked
       // up after a server restart); a fresh address only after a short run that failed again.
       if (!running && !lastArgs && !freshNext) { try { const a = JSON.parse(readFileSync(argsFile, 'utf8')); if (Array.isArray(a) && a.length > 4 && a.includes('-flush_packets')) lastArgs = a; } catch {} }
+      // 9.12: an address whose signed token is old is not reused (it expires ~45 min after it is given).
+      const lastAge = lastArgs ? tokenAgeMs(lastArgs[lastArgs.indexOf('-i') + 1]) : null;
+      if (lastAge !== null && lastAge > TOKEN_FRESH_MS && !useCacheOnce) freshNext = true;
+      if (useCacheOnce) lastArgs = null;
       if (!running && lastArgs && !freshNext) { args = lastArgs; }
       else if (!running) {
-      const src = await deps.findSource(ch, { fresh: st.restarts > 0 }).catch(() => ({ page: null }));
+      const src = await deps.findSource(ch, { fresh: !useCacheOnce && (st.restarts > 0 || freshNext) }).catch(() => ({ page: null }));
+      useCacheOnce = false;
       const info = src?.page ? await resolveStreamInfo(src.page, { impersonate: !!src.impersonate, referer: src.referer || null }).catch(() => null) : null;
       if (!info?.url) {
         st.state = 'no source'; st.error = info?.error || null;
@@ -191,13 +197,24 @@ export function startRecorders(deps) {
           if (lastMt && nf.t - lastMt > 55000) { const sec = Math.round((nf.t - lastMt) / 1000); st.holes.push({ at: new Date(lastMt).toISOString(), sec }); st.holes = st.holes.slice(-20); log.warn?.('[TV REC] hole in the recording, audio is back', { key: ch.key, sec }); }
           lastMt = nf.t;
         }
+        // 9.12: the running address's token is about to run out: restart now on a fresh
+        // one (a few seconds, filled from the stream window) instead of a stall later.
+        // The new address is looked up first (up to ~100 s through the channel's page)
+        // while the old one still records; then the switch takes only seconds.
+        let runArgs = args || lastArgs; if (!runArgs) { try { runArgs = JSON.parse(readFileSync(argsFile, 'utf8')); } catch {} }
+        const age = Array.isArray(runArgs) ? tokenAgeMs(runArgs[runArgs.indexOf('-i') + 1]) : null;
+        if (age !== null && age > 40 * 60000 && !st.renewing) {
+          st.renewing = true; log.info?.('[TV REC] address token is 40 min old; renewing', { key: ch.key });
+          deps.findSource(ch, { fresh: true }).then(src => { if (!src?.page) { st.renewing = false; return; } useCacheOnce = true; lastArgs = null; st.error = 'token renewal'; stop(); }).catch(() => { st.renewing = false; });
+        }
         if (Date.now() - t0 > STUCK_MS && (!nf || Date.now() - nf.t > STUCK_MS)) { st.error = 'stuck'; stop(); }
         else fails = 0;
       }, 5000);
       watch.unref?.();
       const onClose = () => {
         clearInterval(watch);
-        freshNext = Date.now() - t0 < 120000; // a short run: the address is probably bad, find a fresh one
+        freshNext = !useCacheOnce && Date.now() - t0 < 120000; // a short run: the address is probably bad, find a fresh one
+        st.renewing = false;
         st.restarts++; st.state = 'restarting'; st.error = st.error || (err.trim().split('\n').pop() || ('exit ' + (exited.sig || exited.code))).slice(0, 200);
         log.warn?.('[TV REC] recording stopped; restarting', { key: ch.key, code: exited.code, signal: exited.sig, err: st.error });
         fails++; setTimeout(run, fails <= 1 ? 3000 : Math.min(10, fails) * 15000).unref?.();

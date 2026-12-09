@@ -297,7 +297,7 @@ export async function publishPending(channels, io, now = Date.now()) {
         if (done[ch.key + '/' + id]) continue;
         const [from, to] = F.hourRange(id);
         if (now < to + 3 * 60000) continue;
-        await F.fillRange({ key: ch.key, dir: path.join(REC_DIR, ch.key), recDir: REC_DIR, from, to, bin, log: io.log || console, now }).catch(() => 0);
+        await F.fillRange({ key: ch.key, dir: path.join(REC_DIR, ch.key), recDir: REC_DIR, from, to, bin, log: io.log || console, now, freshStream: globalThis.tvFreshStream || null }).catch(() => 0);
       }
     }
     for (const item of await hoursToPublish(channels)) {
