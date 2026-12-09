@@ -222,7 +222,7 @@ export async function getMessage(id) {
     const j = await script({ op: 'get', id });
     return { id, threadId: j.threadId, labels: [], unread: !!j.unread, spam: !!j.spam, from: senderName(j.from), to: j.to || '', replyTo: j.replyTo || '',
       subject: j.subject || '', date: Number(j.date) || Date.now(), messageId: '', references: '', snippet: '', text: cutQuoted(j.text),
-      attachments: (j.atts || []).map(a => ({ name: a.name || 'קובץ', mime: a.mime || '', size: a.size || 0, index: a.index })) };
+      attachments: [...(j.atts || []).map(a => ({ name: a.name || 'קובץ', mime: a.mime || '', size: a.size || 0, index: a.index })), ...driveLinks(j.text)] };
   }
   const m = await gm('/messages/' + id, { query: { format: 'full' } });
   const { text, attachments } = bodyOf(m.payload);
@@ -234,7 +234,13 @@ export async function getMessage(id) {
     snippet: m.snippet || '', text, attachments,
   };
 }
+// 9.12: files sent as Google Drive links count as attachments too.
+export function driveLinks(text) {
+  const ids = [...new Set([...String(text || '').matchAll(/https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|(?:document|spreadsheets|presentation)\/d\/)([\w-]{20,})/g)].map(m => m[1]))];
+  return ids.slice(0, 5).map(driveId => ({ name: 'קובץ מגוגל דרייב', mime: '', size: 0, driveId }));
+}
 export async function attachmentBytes(msgId, a) {
+  if (a.driveId) { const j = await script({ op: 'dfile', fid: a.driveId }); a.name = j.name || a.name; a.mime = j.mime || ''; return Buffer.from(String(j.data || ''), 'base64'); }
   if (await viaScript()) return Buffer.from(String((await script({ op: 'att', id: msgId, index: a.index })).data || ''), 'base64');
   if (a.data) return b64(a.data);
   const j = await gm('/messages/' + msgId + '/attachments/' + a.attachmentId);
