@@ -21,7 +21,7 @@ import { spawn } from 'node:child_process';
 import { promises as fs, existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { streamOf, mediaPlaylist } from './tv-dvr.js';
+import { streamOf, mediaPlaylist, bestStream } from './tv-dvr.js';
 
 export const MARGIN_S = 2;
 // 9.12: the recorder names a piece by the clock when it starts writing it, a
@@ -154,12 +154,10 @@ const noTimes = new Map(); // channels whose stream has no segment times: asked 
 const triesOf = new Map(); // hole start -> attempts (3 at most)
 
 // Fills what is missing of [from, to) for one channel. Returns the seconds filled.
-export async function fillRange({ key, dir, recDir, from, to, bin, fetchImpl = fetch, log = console, now = Date.now(), tries = triesOf, settleMs = 20000, freshStream = null }) {
+export async function fillRange({ key, dir, recDir, from, to, bin, fetchImpl = fetch, log = console, now = Date.now(), tries = triesOf, settleMs = 20000, freshStream = null, extraUrls = [] }) {
   if (busy.has(key)) return 0; busy.add(key);
   let filled = 0;
   try {
-    let stream = streamOf(key, recDir);
-    if (!stream && !freshStream) return 0;
     const pieces = await piecesOf(dir, from, to, { now });
     // A gap between two pieces is final at once (the next piece exists) - the
     // channels that keep only 30-60 s need it fetched within seconds. After the
@@ -169,6 +167,8 @@ export async function fillRange({ key, dir, recDir, from, to, bin, fetchImpl = f
     if (!holes.length) return 0;
     for (const [k] of tries) if (Number(k.split('@')[1]) < now - 6 * 3600000) tries.delete(k);
     if ((noTimes.get(key) || 0) > now) return 0;
+    let stream = fetchImpl === fetch ? await bestStream(key, recDir, extraUrls).catch(() => streamOf(key, recDir)) : streamOf(key, recDir);
+    if (!stream && !freshStream) return 0;
     let live;
     // The recorder's address may hold an expired token (channel 12): a fresh one is looked up.
     try { if (!stream) throw new Error('HTTP 403'); live = await mediaPlaylist(stream, { fetchImpl }); }

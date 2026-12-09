@@ -5876,7 +5876,7 @@ setTimeout(()=>{ let on=false; const tick=async()=>{ if(on) return; on=true; try
     const p=REC.israelParts(new Date(now-back*3600000)); const id=p.ymd+'-'+String(p.hour).padStart(2,'0');
     if(RF.hourDone(ch.key,id)) continue; // made already: its recordings may be gone
     const [from,to]=F.hourRange(id);
-    await F.fillRange({ key:ch.key, dir:pth.join(REC.REC_DIR,ch.key), recDir:REC.REC_DIR, from, to:Math.min(to,now), bin, log:console, now, settleMs:90000, freshStream:globalThis.tvFreshStream }).catch(()=>0);
+    await F.fillRange({ key:ch.key, dir:pth.join(REC.REC_DIR,ch.key), recDir:REC.REC_DIR, from, to:Math.min(to,now), bin, log:console, now, settleMs:90000, freshStream:globalThis.tvFreshStream, extraUrls:TV.knownAddresses(ch.key) }).catch(()=>0);
   }
 } catch(e) { console.warn('[TV FILL] round skipped',{message:String(e?.message||e).slice(0,160)}); } finally { on=false; } };
   tick(); setInterval(tick,20*1000).unref?.(); }, 2*60*1000).unref?.(); // every 20 s: channel 14 keeps only 32 s
@@ -5892,7 +5892,7 @@ app.get('/tv-dvr-info', rateLimit(6, 60 * 1000, 'tv-dvr-info'), async (req,res)=
     for(const ch of TV.TV_CHANNELS) {
       const i=await D.dvrInfo(ch.key,REC.REC_DIR); i.title=ch.title;
       if(req.query.shift) i.shift=await D.shiftProbe(ch.key,REC.REC_DIR,Math.min(7200,Math.max(60,Number(req.query.shift)||1800)));
-      if(req.query.alt) i.alt=await D.altProbe(ch.key,REC.REC_DIR);
+      if(req.query.alt) i.alt=await D.altProbe(ch.key,REC.REC_DIR,{},[...TV.knownAddresses(ch.key),...(ch.pages||[]).filter(u=>/medonecdn|redge/.test(u))]);
       out.push(i);
     }
     res.json({at:new Date().toISOString(),channels:out});

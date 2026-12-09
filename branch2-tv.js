@@ -120,6 +120,8 @@ const lastCheck = new Map(); // key -> { ok, page, how, at, reason }
 
 // Finds a page/stream address that really plays now for a channel.
 // deps: { resolveStream(url,{impersonate}), youtubeLiveNow(q), overrides }
+// The station page/stream addresses last found for a channel (for the hole filler).
+export function knownAddresses(key) { const h = cache.get(key); return [h?.page, h?.from].filter(x => typeof x === 'string' && /^https?:/.test(x)); }
 export async function findChannelSource(ch, deps, { fresh = false } = {}) {
   const hit = cache.get(ch.key);
   if (!fresh && hit && Date.now() - hit.at < CACHE_MS && !((tokenAgeMs(hit.page) ?? 0) > TOKEN_FRESH_MS)) return hit;

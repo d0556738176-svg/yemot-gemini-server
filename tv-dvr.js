@@ -125,12 +125,29 @@ export function altUrls(url) {
   } catch {}
   return out;
 }
-export async function altProbe(key, recDir, opts = {}) {
+export async function altProbe(key, recDir, opts = {}, extra = []) {
   const s = streamOf(key, recDir); if (!s) return null;
   const out = [];
-  for (const u of altUrls(s.url)) {
+  for (const u of [...new Set([...altUrls(s.url), ...extra.flatMap(x => altUrls(x))])]) {
     try { const p = await mediaPlaylist({ ...s, url: u }, opts); out.push({ dvr: new URL(u).searchParams.get('dvr'), path: new URL(u).pathname, segments: p.segs?.length || 0, windowSec: p.windowSec || 0, times: !!p.segs?.some(x => x.at !== null), why: p.segs ? undefined : p.kind }); }
     catch (e) { out.push({ dvr: new URL(u).searchParams.get('dvr'), why: String(e?.message || e).slice(0, 80) }); }
   }
   return out;
+}
+
+// Owner, 9.12: the stream to fill holes from - the longest window there is.
+// Channel 14's recorder plays the live form (32 s kept); the same stream with
+// dvr= keeps 2 hours. Kan 11 records DASH through a Bezeq cache; its HLS form
+// on the station's own CDN is tried (extra: the station page addresses).
+const bestCache = new Map();
+export async function bestStream(key, recDir, extra = [], opts = {}) {
+  const rec = streamOf(key, recDir);
+  const c = bestCache.get(key); if (c && Date.now() - c.at < 30 * 60000) return c.s || rec;
+  const cands = [...new Set([...(rec ? altUrls(rec.url) : []), ...extra.flatMap(u => altUrls(u))])];
+  let pick = null;
+  for (const u of cands) {
+    try { const p = await mediaPlaylist({ url: u, headers: rec?.headers || { 'User-Agent': UA } }, opts); if (p.segs?.length && p.to !== null && p.windowSec >= 600) { pick = { url: u, headers: rec?.headers || { 'User-Agent': UA } }; break; } } catch {}
+  }
+  bestCache.set(key, { at: Date.now(), s: pick });
+  return pick || rec;
 }

@@ -231,6 +231,13 @@ export async function publishHour(item, io) {
       const ok = await io.exists(folder + '/' + number + '.wav').catch(() => false);
       if (ok) { let n = 0; for (const f of files) { if (await fs.unlink(f).then(() => true, () => false)) n++; } io.log?.info?.('[TV REPLAY] hour in Yemot; recordings deleted from the server', { key: ch.key, id, files: n }); }
     }
+    // Owner, 9.12: an hour shorter than 59 minutes is told to him at once (12 / 5), with what is missing.
+    if ((m?.durationSec || 0) < 3540) {
+      const min = Math.round((m?.durationSec || 0) / 60), h = Number(id.slice(9, 11)), d = id.slice(6, 8) + '.' + id.slice(4, 6);
+      const text = 'התראה מהשידורים החוזרים: השעה ' + h + ' של ' + ch.title + ', מתאריך ' + d + ', יצאה ' + min + ' דקות בלבד ולא שעה מלאה. ההקלטה ' + (stats.length ? 'הייתה חסרה, וההשלמה מהשידור השמור של הערוץ לא הצליחה להשלים הכול' : 'לא הייתה') + '.';
+      fetch('http://127.0.0.1:' + (process.env.MAIN_LOCAL_PORT || 3000) + '/owner12-alert', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(5000) }).catch(() => {});
+      io.log?.warn?.('[TV REPLAY] short hour told to the owner', { key: ch.key, id, minutes: min });
+    }
     note({ key: ch.key, hour: id, ok: true, file: number, minutes: Math.round((m?.durationSec || 0) / 60), ...(redo ? { redo: true } : {}), ...(m?.hissCut ? { hissCut: true } : {}) });
     io.log?.info?.('[TV REPLAY] hour published', { key: ch.key, id, file: number });
     return folder.replace(/^ivr2:/, '');
@@ -297,7 +304,7 @@ export async function publishPending(channels, io, now = Date.now()) {
         if (done[ch.key + '/' + id]) continue;
         const [from, to] = F.hourRange(id);
         if (now < to + 3 * 60000) continue;
-        await F.fillRange({ key: ch.key, dir: path.join(REC_DIR, ch.key), recDir: REC_DIR, from, to, bin, log: io.log || console, now, freshStream: globalThis.tvFreshStream || null }).catch(() => 0);
+        await F.fillRange({ key: ch.key, dir: path.join(REC_DIR, ch.key), recDir: REC_DIR, from, to, bin, log: io.log || console, now, freshStream: globalThis.tvFreshStream || null, extraUrls: (await import('./branch2-tv.js')).knownAddresses(ch.key) }).catch(() => 0);
       }
     }
     for (const item of await hoursToPublish(channels)) {
