@@ -7665,7 +7665,7 @@ async function configureYemotStructure() {
   }
   // Extension 13 (owner, 9.12): his Gmail by phone (his number only).
   if (process.env.BRANCH13_AUTO_CONFIGURE !== 'false') {
-    try { await updateExtension('ivr2:/13',{type:'api',api_link:publicUrl + '/yemot-mail',title:'מיילים',option_record:'4-1-180'}); console.log('[Yemot automatic setup] extension 13 set'); }
+    try { await updateExtension('ivr2:/13',{type:'api',api_link:publicUrl + '/yemot-mail',title:'מיילים',option_record:'3-1-60'}); console.log('[Yemot automatic setup] extension 13 set'); }
     catch(e) { try { await updateExtension('ivr2:/13',{type:'api',api_link:publicUrl + '/yemot-mail',title:'מיילים'}); } catch {} console.warn('[Yemot automatic setup] extension 13 full setting rejected',String(e?.message||e).slice(0,200)); }
   }
   // Extension 0 (owner, 6.12): free calls to any Israeli number, his phone only.
