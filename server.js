@@ -6537,6 +6537,33 @@ router.get('/yemot-ext0', async call => {
   console.log('[EXT0] owner opened the dialing extension',{mode:'free'});
   return call.go_to_folder('/0/9');
 });
+// Extension 13 (owner, 9.12): his Gmail by phone - every mail (spam too),
+// attachments heard / read / described, answers and new mails by speech.
+// Only his own number (and the whole line is his only anyway).
+const mailHandlerP=Promise.all([import('./mail-ext13.js'),import('./ffmpeg-path.js')]).then(([m,f])=>m.createMailHandler({
+  ownerPhone:OWNER_PHONE, getCallerNumber, sanitize:sanitizeForYemot, speechItems:branch1SpeechItems,
+  transcribe:buf=>transcribePhoneAudio(buf), downloadRecording:p=>downloadPhoneRecording(p,{timeoutMs:15000,attempts:3}),
+  isHangup:isCallerHangupError, ExitError, ffmpegPath:f.default||'ffmpeg', geminiKeys:()=>apiKeys, geminiModels:()=>configuredModelNames,
+  describeImage:describeImageIndependently, uploadToYemot:mailUpload, trimMedia:mailTrimMedia }));
+function mailToken() { const u=String(process.env.YEMOT_API_USERNAME||'').trim(), pw=String(process.env.YEMOT_API_PASSWORD||'').trim(); return String(process.env.YEMOT_TOKEN||'').trim()||(u&&pw?u+':'+pw:''); }
+async function mailUpload(file,remote) {
+  const { readFile }=await import('node:fs/promises');
+  const url=new URL('https://www.call2all.co.il/ym/api/UploadFile');
+  url.searchParams.set('token',mailToken()); url.searchParams.set('path',remote); url.searchParams.set('convertAudio','1'); url.searchParams.set('autoNumbering','false');
+  const form=new FormData(); form.append('file',new Blob([await readFile(file)],{type:'audio/wav'}),'a.wav');
+  const r=await fetch(url,{method:'POST',body:form,signal:AbortSignal.timeout(10*60*1000)});
+  const j=await r.json().catch(()=>null);
+  if(j?.responseStatus!=='OK') throw new Error('upload '+String(j?.message||r.status).slice(0,80));
+}
+// Played attachments stay in /13/media only for a while: the 10 newest are kept.
+async function mailTrimMedia() {
+  const api='https://www.call2all.co.il/ym/api/';
+  const j=await (await fetch(api+'GetIVR2Dir?'+new URLSearchParams({token:mailToken(),path:'ivr2:/13/media'}),{signal:AbortSignal.timeout(20000)})).json().catch(()=>null);
+  const names=(j?.files||[]).map(f=>String(f?.name||'')).filter(n=>/^m[0-9a-z]+\.wav$/.test(n)).sort();
+  for(const n of names.slice(0,Math.max(0,names.length-10)))
+    await fetch(api+'FileAction?'+new URLSearchParams({token:mailToken(),action:'delete',what:'ivr2:/13/media/'+n}),{signal:AbortSignal.timeout(20000)}).catch(()=>{});
+}
+router.get('/yemot-mail', async call => (await mailHandlerP)(call));
 // Extension 5: live internet broadcast channels, opened only when the owner turns them on.
 router.get('/yemot-live', liveBroadcastHandler);
 // Extension 4: AI song maker.
@@ -6883,6 +6910,38 @@ app.get('/owner12/login',async(req,res)=>{
 // 28.11: what really runs on the VPS, and any automatic roll-back (a new
 // version that did not answer /health in time) - read by the extension 12
 // runs to verify their own deploys. Versions only; no secrets.
+// Owner, 9.12: connecting his Gmail once (extension 13). The page takes the
+// Google client of his own Cloud project (only while nothing is connected),
+// then his approval at Google; only his own mailbox is accepted.
+const gmailBase=req=>(process.env.PUBLIC_BASE_URL||('https://'+req.get('host'))).replace(/\/$/,'');
+const gmailPage=(res,body)=>res.set('cache-control','no-store').type('html').send('<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>חיבור המייל</title><body style="font-family:Arial;max-width:640px;margin:30px auto;font-size:18px;line-height:1.6">'+body+'</body></html>');
+app.get('/gmail/setup',rateLimit(20,60*1000,'gmail-setup'),async(req,res)=>{
+  const G=await import('./gmail-client.js');
+  if(await G.isConnected()) return gmailPage(res,'<h2>תיבת המייל כבר מחוברת ✔</h2>');
+  gmailPage(res,'<h2>חיבור תיבת המייל לשלוחה 13</h2><form method="post"><p>מזהה הלקוח (Client ID):<br><input name="client_id" style="width:100%" autocomplete="off"></p><p>הסוד של הלקוח (Client secret):<br><input name="client_secret" type="password" style="width:100%" autocomplete="off"></p><p>כתובת החזרה שצריך להגדיר בגוגל:<br><code>'+G.redirectUri(gmailBase(req))+'</code></p><button>שמירה והמשך לאישור בגוגל</button></form>');
+});
+app.post('/gmail/setup',rateLimit(10,60*60*1000,'gmail-setup-post'),express.urlencoded({extended:false,limit:'4kb'}),async(req,res)=>{
+  try { const G=await import('./gmail-client.js'); await G.saveClient(req.body?.client_id,req.body?.client_secret); res.redirect('/gmail/connect'); }
+  catch(e) { gmailPage(res.status(400),'<h2>לא נשמר</h2><p>'+String(e?.message||e).replace(/[<>&]/g,'')+'</p>'); }
+});
+app.get('/gmail/connect',rateLimit(20,60*1000,'gmail-connect'),async(req,res)=>{
+  try { const G=await import('./gmail-client.js'); if(await G.isConnected()) return gmailPage(res,'<h2>תיבת המייל כבר מחוברת ✔</h2>'); res.redirect(await G.consentUrl(gmailBase(req))); }
+  catch(e) { gmailPage(res.status(400),'<h2>עוד אין לקוח של גוגל</h2><p><a href="/gmail/setup">להגדרה</a></p>'); }
+});
+app.get('/gmail/callback',rateLimit(20,60*1000,'gmail-callback'),async(req,res)=>{
+  try {
+    if(req.query.error) throw new Error('האישור בגוגל לא ניתן ('+String(req.query.error).slice(0,40)+')');
+    const G=await import('./gmail-client.js'); await G.finishConsent(gmailBase(req),String(req.query.code||''),String(req.query.state||''));
+    console.log('[MAIL13] Gmail connected');
+    gmailPage(res,'<h2>תיבת המייל חוברה בהצלחה ✔</h2><p>אפשר להתקשר ולהקיש 13.</p>');
+  } catch(e) { console.warn('[MAIL13] connect failed',{message:String(e?.message||e).slice(0,160)}); gmailPage(res.status(400),'<h2>החיבור לא הצליח</h2><p>'+String(e?.message||e).replace(/[<>&]/g,'')+'</p><p><a href="/gmail/connect">לנסות שוב</a></p>'); }
+});
+app.get('/gmail/status',rateLimit(20,60*1000,'gmail-status'),async(req,res)=>{
+  try { const G=await import('./gmail-client.js'); const connected=await G.isConnected(); let unread=null;
+    if(connected) unread=await G.countUnread().catch(e=>({error:String(e?.message||e).slice(0,100)}));
+    res.set('cache-control','no-store').json({connected,client:await G.hasClient(),unread,status:G.mailStatus,redirect:G.redirectUri(gmailBase(req))}); }
+  catch(e) { res.status(500).json({ok:false}); }
+});
 // Owner, 9.12: what the main menu greeting and the owner-only line are set to (read back from Yemot; no number shown).
 app.get('/owner-line-status',rateLimit(20,60*1000,'owner-line-status'),async(req,res)=>{ try { res.set('cache-control','no-store').json((await import('./owner-line.js')).ownerLineStatus); } catch(e) { res.status(500).json({ok:false}); } });
 app.get('/deploy-status',rateLimit(30,60*1000,'deploy-status'),async(req,res)=>{
@@ -7571,6 +7630,11 @@ async function configureYemotStructure() {
       try { await updateExtension('ivr2:/12',{type:'api',api_link:publicUrl + '/yemot-owner'}); } catch {}
       console.warn('[Yemot automatic setup] extension 12 full setting rejected',String(e?.message||e).slice(0,200));
     }
+  }
+  // Extension 13 (owner, 9.12): his Gmail by phone (his number only).
+  if (process.env.BRANCH13_AUTO_CONFIGURE !== 'false') {
+    try { await updateExtension('ivr2:/13',{type:'api',api_link:publicUrl + '/yemot-mail',title:'מיילים',option_record:'4-1-180'}); console.log('[Yemot automatic setup] extension 13 set'); }
+    catch(e) { try { await updateExtension('ivr2:/13',{type:'api',api_link:publicUrl + '/yemot-mail',title:'מיילים'}); } catch {} console.warn('[Yemot automatic setup] extension 13 full setting rejected',String(e?.message||e).slice(0,200)); }
   }
   // Extension 0 (owner, 6.12): free calls to any Israeli number, his phone only.
   if (process.env.BRANCH0_AUTO_CONFIGURE !== 'false') {

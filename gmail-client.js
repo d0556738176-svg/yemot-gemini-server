@@ -1,0 +1,221 @@
+// Owner, 9.12: his Gmail (d0556738176@gmail.com) for extension 13 - read every
+// mail that reaches him (all inboxes, spam too), the attachments, and send.
+// Google's own API with his one-time approval (OAuth); the server keeps only
+// the renewal key, on this machine (never in the code, never shown).
+// Scope gmail.modify: read, send, move to trash / spam (no permanent delete).
+import { readFile, writeFile, mkdir, chmod } from 'node:fs/promises';
+import crypto from 'node:crypto';
+
+const FILE = '/var/lib/yemot-data/gmail.json';
+export const OWNER_GMAIL = String(process.env.OWNER_GMAIL || 'd0556738176@gmail.com').trim().toLowerCase();
+const SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
+const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
+export const mailStatus = { connected: false, at: null, lastError: null };
+
+let cfg = null, access = null;
+async function load() {
+  if (cfg) return cfg;
+  cfg = JSON.parse(await readFile(FILE, 'utf8').catch(() => '{}') || '{}');
+  mailStatus.connected = !!cfg.refreshToken;
+  return cfg;
+}
+async function save(next) {
+  cfg = next;
+  await mkdir('/var/lib/yemot-data', { recursive: true });
+  await writeFile(FILE, JSON.stringify(next, null, 1), { mode: 0o600 });
+  await chmod(FILE, 0o600).catch(() => {});
+  mailStatus.connected = !!next.refreshToken;
+}
+export async function isConnected() { return !!(await load()).refreshToken; }
+
+// ---------- one-time connection (the owner approves once) ----------
+const states = new Map();
+export function redirectUri(base) { return String(base).replace(/\/$/, '') + '/gmail/callback'; }
+export async function hasClient() { const c = await load(); return !!(c.clientId && c.clientSecret); }
+export async function saveClient(clientId, clientSecret) {
+  const c = await load();
+  if (c.refreshToken) throw new Error('already connected');
+  const id = String(clientId || '').trim(), secret = String(clientSecret || '').trim();
+  if (!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(id) || secret.length < 10) throw new Error('not a Google OAuth client');
+  await save({ ...c, clientId: id, clientSecret: secret, clientAt: new Date().toISOString() });
+}
+export async function consentUrl(base) {
+  const c = await load();
+  if (!c.clientId) throw new Error('no client');
+  const state = crypto.randomBytes(16).toString('hex');
+  states.set(state, Date.now());
+  const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  for (const [k, v] of Object.entries({ client_id: c.clientId, redirect_uri: redirectUri(base), response_type: 'code', scope: SCOPE,
+    access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', login_hint: OWNER_GMAIL, state })) u.searchParams.set(k, v);
+  return u.toString();
+}
+export async function finishConsent(base, code, state) {
+  const t = states.get(String(state || ''));
+  if (!t || Date.now() - t > 30 * 60e3) throw new Error('the approval link expired - open it again');
+  states.delete(state);
+  const c = await load();
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', signal: AbortSignal.timeout(20000),
+    body: new URLSearchParams({ code, client_id: c.clientId, client_secret: c.clientSecret, redirect_uri: redirectUri(base), grant_type: 'authorization_code' }) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.refresh_token) throw new Error('Google gave no renewal key (' + (j.error || r.status) + ')');
+  const p = await (await fetch(API + '/profile', { headers: { authorization: 'Bearer ' + j.access_token }, signal: AbortSignal.timeout(20000) })).json().catch(() => ({}));
+  const email = String(p.emailAddress || '').toLowerCase();
+  if (email !== OWNER_GMAIL) throw new Error('this is not the owner\'s mailbox');
+  access = { token: j.access_token, until: Date.now() + (Number(j.expires_in) || 3000) * 1000 - 60e3 };
+  await save({ ...c, refreshToken: j.refresh_token, email, connectedAt: new Date().toISOString() });
+  return email;
+}
+
+// ---------- the API ----------
+async function token() {
+  if (access && access.until > Date.now()) return access.token;
+  const c = await load();
+  if (!c.refreshToken) throw Object.assign(new Error('Gmail is not connected'), { notConnected: true });
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', signal: AbortSignal.timeout(20000),
+    body: new URLSearchParams({ client_id: c.clientId, client_secret: c.clientSecret, refresh_token: c.refreshToken, grant_type: 'refresh_token' }) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) {
+    mailStatus.lastError = { at: new Date().toISOString(), error: 'renewal ' + (j.error || r.status) };
+    throw Object.assign(new Error('Gmail renewal failed: ' + (j.error || r.status)), { revoked: j.error === 'invalid_grant' });
+  }
+  access = { token: j.access_token, until: Date.now() + (Number(j.expires_in) || 3000) * 1000 - 60e3 };
+  return access.token;
+}
+async function gm(path, { method = 'GET', body, query } = {}) {
+  const u = new URL(API + path);
+  for (const [k, v] of Object.entries(query || {})) if (v !== undefined && v !== null) u.searchParams.set(k, String(v));
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(u, { method, headers: { authorization: 'Bearer ' + await token(), ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000) });
+    if (r.status === 401) { access = null; continue; }
+    if (r.status === 429 || r.status >= 500) { await new Promise(ok => setTimeout(ok, 800 * (i + 1))); continue; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('Gmail ' + r.status + ' ' + String(j?.error?.message || '').slice(0, 120));
+    mailStatus.at = new Date().toISOString(); mailStatus.lastError = null;
+    return j;
+  }
+  throw new Error('Gmail busy');
+}
+
+// Lists (newest first). kind: unread | all | spam | sent
+export const QUERIES = {
+  unread: { q: 'is:unread -in:trash -in:sent -in:drafts', includeSpamTrash: true },
+  all: { q: '-in:trash -in:sent -in:drafts', includeSpamTrash: true },
+  spam: { q: 'in:spam', includeSpamTrash: true },
+  sent: { q: 'in:sent', includeSpamTrash: false },
+};
+export async function listIds(kind, pageToken) {
+  const k = QUERIES[kind] || QUERIES.all;
+  const j = await gm('/messages', { query: { q: k.q, includeSpamTrash: k.includeSpamTrash, maxResults: 50, pageToken } });
+  return { ids: (j.messages || []).map(m => m.id), next: j.nextPageToken || null, estimate: j.resultSizeEstimate || 0 };
+}
+export async function countUnread() {
+  let n = 0, pageToken;
+  for (let i = 0; i < 4; i++) { const r = await listIds('unread', pageToken); n += r.ids.length; if (!r.next) return { n, more: false }; pageToken = r.next; }
+  return { n, more: true };
+}
+
+const b64 = s => Buffer.from(String(s || '').replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+const header = (m, name) => (m.payload?.headers || []).find(h => h.name.toLowerCase() === name.toLowerCase())?.value || '';
+function decodeWords(s) { // =?UTF-8?B?...?= etc. (Gmail usually decodes already)
+  return String(s || '').replace(/=\?([^?]+)\?([bq])\?([^?]*)\?=/gi, (_, cs, enc, txt) => {
+    try {
+      const buf = enc.toLowerCase() === 'b' ? Buffer.from(txt, 'base64') : Buffer.from(txt.replace(/_/g, ' ').replace(/=([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))), 'latin1');
+      return new TextDecoder(cs.toLowerCase()).decode(buf);
+    } catch { return txt; }
+  });
+}
+function charsetOf(part) {
+  const ct = (part.headers || []).find(h => h.name.toLowerCase() === 'content-type')?.value || '';
+  return (/charset="?([^";]+)/i.exec(ct)?.[1] || 'utf-8').toLowerCase();
+}
+function decodeText(part) {
+  const buf = b64(part.body?.data);
+  try { return new TextDecoder(charsetOf(part)).decode(buf); } catch { return buf.toString('utf8'); }
+}
+export function htmlToText(html) {
+  return String(html || '')
+    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>|<\/(p|div|tr|li|h[1-6])>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n\s*\n+/g, '\n').trim();
+}
+// The text of a mail: plain text when there is one, otherwise the HTML as text.
+// Quoted earlier messages ("On ... wrote:") are cut off.
+export function bodyOf(payload) {
+  let plain = '', html = '';
+  const attachments = [];
+  const walk = p => {
+    if (!p) return;
+    const mt = String(p.mimeType || '').toLowerCase();
+    if (p.filename && (p.body?.attachmentId || p.body?.data)) {
+      attachments.push({ name: p.filename, mime: mt, size: Number(p.body?.size) || 0, attachmentId: p.body?.attachmentId || null, data: p.body?.attachmentId ? null : p.body?.data || null });
+      return;
+    }
+    if (mt === 'text/plain' && p.body?.data && !plain) plain = decodeText(p);
+    else if (mt === 'text/html' && p.body?.data && !html) html = decodeText(p);
+    for (const c of p.parts || []) walk(c);
+  };
+  walk(payload);
+  let text = plain || htmlToText(html);
+  text = text.replace(/\r/g, '');
+  const cut = text.search(/\n(?:On .{5,200}wrote:|ב.{5,200}כתב(?:ה)?:|-----Original Message-----|________________________________)/);
+  if (cut > 0) text = text.slice(0, cut);
+  text = text.split('\n').filter(l => !/^\s*>/.test(l)).join('\n').trim();
+  return { text, attachments };
+}
+export function senderName(from) {
+  const s = decodeWords(from);
+  const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>/.exec(s);
+  return { name: (m?.[1] || '').trim() || (m?.[2] || s).split('@')[0], address: (m?.[2] || s).trim() };
+}
+export async function getMessage(id) {
+  const m = await gm('/messages/' + id, { query: { format: 'full' } });
+  const { text, attachments } = bodyOf(m.payload);
+  return {
+    id, threadId: m.threadId, labels: m.labelIds || [], unread: (m.labelIds || []).includes('UNREAD'), spam: (m.labelIds || []).includes('SPAM'),
+    from: senderName(header(m, 'From')), to: decodeWords(header(m, 'To')), replyTo: header(m, 'Reply-To'),
+    subject: decodeWords(header(m, 'Subject')), date: Number(m.internalDate) || Date.parse(header(m, 'Date')) || Date.now(),
+    messageId: header(m, 'Message-ID') || header(m, 'Message-Id'), references: header(m, 'References'),
+    snippet: m.snippet || '', text, attachments,
+  };
+}
+export async function attachmentBytes(msgId, a) {
+  if (a.data) return b64(a.data);
+  const j = await gm('/messages/' + msgId + '/attachments/' + a.attachmentId);
+  return b64(j.data);
+}
+export const markRead = id => gm('/messages/' + id + '/modify', { method: 'POST', body: { removeLabelIds: ['UNREAD'] } });
+export const trash = id => gm('/messages/' + id + '/trash', { method: 'POST' });
+export const setSpam = (id, on) => gm('/messages/' + id + '/modify', { method: 'POST', body: on ? { addLabelIds: ['SPAM'], removeLabelIds: ['INBOX'] } : { addLabelIds: ['INBOX'], removeLabelIds: ['SPAM'] } });
+
+const encWord = s => /^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + Buffer.from(s, 'utf8').toString('base64') + '?=';
+export function buildRaw({ to, subject, text, inReplyTo, references }) {
+  const lines = [
+    'To: ' + to, 'Subject: ' + encWord(subject || ''), 'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64',
+    ...(inReplyTo ? ['In-Reply-To: ' + inReplyTo, 'References: ' + [references, inReplyTo].filter(Boolean).join(' ')] : []),
+    '', Buffer.from(String(text || ''), 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n'),
+  ];
+  return Buffer.from(lines.join('\r\n'), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export async function send({ to, subject, text, reply }) {
+  const raw = buildRaw({ to, subject, text, inReplyTo: reply?.messageId, references: reply?.references });
+  return gm('/messages/send', { method: 'POST', body: { raw, ...(reply?.threadId ? { threadId: reply.threadId } : {}) } });
+}
+// People who wrote to him lately (for a new mail: choose by number).
+export async function recentSenders(limit = 9) {
+  const { ids } = await listIds('all');
+  const out = [], seen = new Set([OWNER_GMAIL]);
+  for (const id of ids.slice(0, 40)) {
+    const m = await gm('/messages/' + id, { query: { format: 'metadata', metadataHeaders: 'From' } });
+    const f = senderName(header(m, 'From'));
+    const a = f.address.toLowerCase();
+    if (!a.includes('@') || seen.has(a) || /no-?reply|mailer-daemon|notification/i.test(a)) continue;
+    seen.add(a); out.push(f);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
