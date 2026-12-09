@@ -240,7 +240,11 @@ export function driveLinks(text) {
   return ids.slice(0, 5).map(driveId => ({ name: 'קובץ מגוגל דרייב', mime: '', size: 0, driveId }));
 }
 export async function attachmentBytes(msgId, a) {
-  if (a.driveId) { const j = await script({ op: 'dfile', fid: a.driveId }); a.name = j.name || a.name; a.mime = j.mime || ''; return Buffer.from(String(j.data || ''), 'base64'); }
+  if (a.driveId) {
+    // His own Drive through the script when it can; a file shared by link (public) straight from Google.
+    try { const j = await script({ op: 'dfile', fid: a.driveId }); a.name = j.name || a.name; a.mime = j.mime || ''; return Buffer.from(String(j.data || ''), 'base64'); }
+    catch (e) { const r = await publicDrive(a.driveId); if (r) { a.name = r.name; a.mime = r.mime; return r.bytes; } throw e; }
+  }
   if (await viaScript()) return Buffer.from(String((await script({ op: 'att', id: msgId, index: a.index })).data || ''), 'base64');
   if (a.data) return b64(a.data);
   const j = await gm('/messages/' + msgId + '/attachments/' + a.attachmentId);
@@ -339,5 +343,27 @@ export function linksOf(text) {
     if (out.length >= 20) break;
   }
   return out;
+}
+// A Drive file anyone with the link can open (Docs / Sheets / Slides come as PDF).
+async function publicDrive(id) {
+  const tries = ['https://drive.google.com/uc?export=download&id=' + id, 'https://docs.google.com/document/d/' + id + '/export?format=pdf',
+    'https://docs.google.com/spreadsheets/d/' + id + '/export?format=pdf', 'https://docs.google.com/presentation/d/' + id + '/export/pdf'];
+  for (const url of tries) {
+    try {
+      let r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(60000) });
+      let type = String(r.headers.get('content-type') || '');
+      if (r.ok && /text\/html/.test(type)) { // the "too big to scan" page: its confirm link
+        const html = await r.text(); const m = /href="(\/uc\?export=download[^"]+)"|action="([^"]+)"/.exec(html);
+        if (!m) continue;
+        r = await fetch(m[1] ? 'https://drive.google.com' + m[1].replace(/&amp;/g, '&') : m[2].replace(/&amp;/g, '&') + '&id=' + id + '&confirm=t', { redirect: 'follow', signal: AbortSignal.timeout(120000) });
+        type = String(r.headers.get('content-type') || '');
+        if (/text\/html/.test(type)) continue;
+      }
+      if (!r.ok) continue;
+      const name = decodeURIComponent(/filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(r.headers.get('content-disposition') || '')?.[1] || 'קובץ מגוגל דרייב');
+      return { bytes: Buffer.from(await r.arrayBuffer()), name, mime: type.split(';')[0] };
+    } catch {}
+  }
+  return null;
 }
 
