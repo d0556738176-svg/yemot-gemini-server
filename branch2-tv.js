@@ -114,7 +114,7 @@ export function tokenAgeMs(url, now = Date.now()) {
     return Math.max(0, now - ts);
   } catch { return null; }
 }
-export const TOKEN_FRESH_MS = 25 * 60 * 1000; // an address older than this is looked up again
+export const TOKEN_FRESH_MS = 15 * 60 * 1000; // an address older than this is looked up again
 const cache = new Map(); // key -> { page, at, how }
 const lastCheck = new Map(); // key -> { ok, page, how, at, reason }
 

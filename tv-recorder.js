@@ -203,8 +203,8 @@ export function startRecorders(deps) {
         // while the old one still records; then the switch takes only seconds.
         let runArgs = args || lastArgs; if (!runArgs) { try { runArgs = JSON.parse(readFileSync(argsFile, 'utf8')); } catch {} }
         const age = Array.isArray(runArgs) ? tokenAgeMs(runArgs[runArgs.indexOf('-i') + 1]) : null;
-        if (age !== null && age > 40 * 60000 && !st.renewing) {
-          st.renewing = true; log.info?.('[TV REC] address token is 40 min old; renewing', { key: ch.key });
+        if (age !== null && age > 22 * 60000 && !st.renewing) { // 9.12 measured: stuck ~30 min after the token was given
+          st.renewing = true; log.info?.('[TV REC] address token is 22 min old; renewing', { key: ch.key });
           deps.findSource(ch, { fresh: true }).then(src => { if (!src?.page) { st.renewing = false; return; } useCacheOnce = true; lastArgs = null; st.error = 'token renewal'; stop(); }).catch(() => { st.renewing = false; });
         }
         if (Date.now() - t0 > STUCK_MS && (!nf || Date.now() - nf.t > STUCK_MS)) { st.error = 'stuck'; stop(); }
