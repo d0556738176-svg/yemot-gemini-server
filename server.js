@@ -5411,7 +5411,7 @@ async function callHandler(call) {
           const id=await owner12AddRequest(a.scheduled?'הודעה לצ\'אט המתוזמן (מקש 8, התשובה נשמעת במקש 5; דוד מבקש טיפול מלא כמו בצ\'אט: לבדוק, לתקן במערכת, לאמת בשרת החי ולדווח): '+said
             :a.chat?'הודעה לצ\'אט (מקש 7, דוד מבקש טיפול מלא כמו בצ\'אט: לבדוק, לתקן במערכת, לאמת בשרת החי ולדווח): '+said
             :(a.request?'תגובה לבקשה מספר '+a.request+' שכבר טופלה':'תגובה לתשובה מהצ\'אט'+(a.when?' ('+a.when+')':''))+'. התשובה: "'+String(a.text).replace(/\s+/g,' ').slice(0,700)+'". התגובה שלי: '+said).catch(()=>0);
-          replyText=id&&a.scheduled?'שמרתי את ההודעה שלך לצ\'אט המתוזמן, מספר '+id+'. הוא מתחיל לטפל בה עכשיו, והתשובה תחכה לך במקש 5 בתוך שלוחה 12. אפשר להמשיך לדבר.':id?(a.chat?'שמרתי את ההודעה שלך לצ\'אט, מספר '+id+'. מתחילים לטפל בה עכשיו. כשהיא תיפתר, התשובה תחכה לך במקש 8, ועד אז אפשר לשמוע מה המצב במקש 4. רוצה להוסיף עוד הודעה? הקש 7 בשיחה הבאה, או המשך לדבר.':'רשמתי את התגובה שלך, בקשה מספר '+id+'. אני מטפלת בה עכשיו, והתשובה תחכה לך במקש 4. אפשר להמשיך לדבר.'):'לא הצלחתי לרשום. נסה שוב.';
+          replyText=id&&a.scheduled?'שמרתי את ההודעה שלך לצ\'אט המתוזמן, מספר '+id+'. הוא מתחיל לטפל בה עכשיו, והתשובה תחכה לך במקש 5 בתוך שלוחה 12. אפשר להמשיך לדבר.':id?(a.chat?'שמרתי את ההודעה שלך לצ\'אט, מספר '+id+'. מתחילים לטפל בה עכשיו. התשובה תחכה לך במקש 5, וכשהיא תיפתר גם במקש 9. רוצה להוסיף עוד הודעה? הקש 7 בשיחה הבאה, או המשך לדבר.':'רשמתי את התגובה שלך, בקשה מספר '+id+'. אני מטפלת בה עכשיו, והתשובה תחכה לך במקש 4. אפשר להמשיך לדבר.'):'לא הצלחתי לרשום. נסה שוב.';
           ext3Done=true; turnContext.noThreadSave=true;
         }
         if(!ext3Done&&callPersona.getStore()?.owner) {
@@ -6659,8 +6659,32 @@ async function owner12Write(data){ const { writeFile, mkdir }=await import('node
 async function owner12Requests(){
   const d=await owner12Read(OWNER12_FILE,{requests:[]});
   const ans=await owner12Read(OWNER12_ANSWERS,{answers:{}});
-  for(const r of d.requests||[]) { const a=ans.answers?.[r.id]; if(a) { r.answer=a.text; r.status=a.status||'done'; } }
+  for(const r of d.requests||[]) { const a=ans.answers?.[r.id]; if(a) { r.answer=a.text; r.status=a.status||'done'; r.answerAt=a.at||''; } }
   return d;
+}
+// 9.12 (owner: "error in reading" in keys 4 and 9): the answers are written
+// by Claude and hold marks ('(' ')' ':' ';' '/' '"' ...) that broke Yemot's
+// reading. Every text of extension 12 goes to the phone as letters, digits,
+// spaces and pauses only.
+function owner12Safe(t){
+  return sanitizeForYemot(String(t||'').replace(/(\d)\s*\/\s*(?=\d)/g,'$1 ').replace(/([צגזת])['׳]/g,'$1')
+    .replace(/(\d{1,2}:\d{2})\s*[-\u2010-\u2015]\s*(\d{1,2}:\d{2})/g,'$1 עד $2')    .replace(/\b(\d{1,2}):00\b/g,'$1').replace(/\b(\d{1,2}):(\d{2})\b/g,'$1 ו $2')).normalize('NFC')
+    .replace(/[^\p{L}\p{N}\s,?!¶]/gu,' ').replace(/\s+/g,' ').trim();
+}
+function owner12Items(t){ return branch1SpeechItems(owner12Safe(t)); }
+// The request as he said it, without the note the server adds before it.
+function owner12Said(t){ return String(t||'').replace(/^הודעה לצ'אט(?: המתוזמן)? \((?:[^()]|\([^()]*\))*\):\s*/,''); }
+// 9.12 (owner): a message he left on key 7 or key 8 is answered on key 5
+// (the Claude chat answers): each answer, and each later update of it, comes
+// there as a new answer.
+async function owner12MessageAnswers(){
+  const d=await owner12Requests();
+  return (d.requests||[]).filter(r=>r.answer&&/^הודעה לצ'אט/.test(String(r.text||''))).map(r=>{
+    let h=0; for(const c of String(r.answer)) h=(h*31+c.charCodeAt(0))>>>0;
+    const by8=/^הודעה לצ'אט המתוזמן/.test(r.text);
+    return {id:'r'+r.id+'-'+h.toString(36),at:r.answerAt||r.at,
+      text:'תשובה להודעה מספר '+r.id+' שהשארת במקש '+(by8?'8':'7')+'. ביקשת: '+owner12Said(r.text).slice(0,200)+'. '+r.answer+(r.status==='in_progress'?' הטיפול בזה עדיין נמשך, ועדכון יגיע לכאן.':r.status==='needs_confirmation'?' זה מחכה לאישור שלך בצ\'אט.':'')};
+  });
 }
 // 28.11 (owner): extension 12, key 4 - the answers, newest first, one at a
 // time: 1 next, 2 again, 3 back to the conversation. Each heard answer is
@@ -6673,13 +6697,13 @@ async function owner12AnswersMenu(call){
   let i=0, intro=(fresh?'יש '+fresh+' תשובות חדשות. ':'')+'התשובות מהחדשה לישנה. ';
   while(i<rs.length){
     const r=rs[i];
-    const say=intro+'בקשה מספר '+r.id+': '+String(r.text||'').slice(0,200)+'. '+(r.answer?(r.status==='in_progress'?'עדיין בטיפול. עד עכשיו: ':r.status==='needs_confirmation'?'מחכה לאישור שלך בצ\'אט. ':'התשובה: ')+r.answer:'עדיין בטיפול, אין עדיין תשובה.')+
+    const say=intro+'בקשה מספר '+r.id+': '+owner12Said(r.text).slice(0,200)+'. '+(r.answer?(r.status==='in_progress'?'עדיין בטיפול. עד עכשיו: ':r.status==='needs_confirmation'?'מחכה לאישור שלך בצ\'אט. ':'התשובה: ')+r.answer:'עדיין בטיפול, אין עדיין תשובה.')+
       ' לתשובה הבאה הקש 1. לשמיעה חוזרת הקש 2. לחזרה לשיחה הקש 3.';
     intro='';
     if(r.answer&&!r.heard) { try { const raw=await owner12Read(OWNER12_FILE,{requests:[]}); for(const x of raw.requests||[]) if(x.id===r.id) x.heard=true; await owner12Write(raw); } catch {} }
     let k='';
     try {
-      k=String(await call.read(branch1SpeechItems(say),'tap',{max_digits:1,min_digits:1,sec_wait:10,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:['1','2','3','*'],timeout:10*60*1000})||'').trim();
+      k=String(await call.read(owner12Items(say),'tap',{max_digits:1,min_digits:1,sec_wait:10,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:['1','2','3','*'],timeout:10*60*1000})||'').trim();
     } catch(e) { if(isCallerHangupError(e)) return {hangup:true}; if(e instanceof ExitError) throw e; return {}; }
     if(k==='3'||k==='*') return {};
     if(k==='2') continue;
@@ -6699,14 +6723,14 @@ const OWNER12_CHAT_HEARD='/var/lib/yemot-data/owner12-chat-heard.json';
 async function owner12ChatMenu(call){
   const d=await owner12Read(OWNER12_CHAT,{items:[]});
   // 9.12 (owner): the system's own alerts (a replay hour that came out short) are heard here too.
-  const al=await owner12Read(OWNER12_ALERTS,{items:[]}); d.items=[...(d.items||[]),...(al.items||[])];
+  const al=await owner12Read(OWNER12_ALERTS,{items:[]}); d.items=[...(d.items||[]),...(al.items||[]),...(await owner12MessageAnswers().catch(()=>[]))];
   const num=x=>Number(String(x.id||'').replace(/\D/g,''))||0;
   const all=(d.items||[]).slice().sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0)||num(a)-num(b));
   const heard=await owner12Read(OWNER12_CHAT_HEARD,{ids:null});
   // First run: the answers from before 3.12 were already played to him.
   const heardSet=new Set(heard.ids||all.filter(x=>(Date.parse(x.at)||0)<Date.parse('2026-12-03T00:00:00Z')).map(x=>String(x.id)));
   const markHeard=async id=>{ if(heardSet.has(id)) return; heardSet.add(id); try { const { writeFile }=await import('node:fs/promises'); await writeFile(OWNER12_CHAT_HEARD,JSON.stringify({ids:[...heardSet].slice(-500)})); } catch {} };
-  const say=async(text,allowed,wait=10)=>String(await call.read(branch1SpeechItems(text),'tap',{max_digits:1,min_digits:1,sec_wait:wait,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:allowed,timeout:10*60*1000})||'').trim();
+  const say=async(text,allowed,wait=10)=>String(await call.read(owner12Items(text),'tap',{max_digits:1,min_digits:1,sec_wait:wait,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:allowed,timeout:10*60*1000})||'').trim();
   try {
     if(!all.length) { await say('אין עדיין תשובות מהצ\'אט. חוזרים לשיחה.',['1'],1); return {}; }
     let items=all.filter(x=>!heardSet.has(String(x.id)));
@@ -6738,7 +6762,7 @@ async function owner12ChatMenu(call){
 async function owner12SolvedMenu(call){
   const d=await owner12Requests();
   const done=(d.requests||[]).filter(r=>r.answer&&(!r.status||r.status==='done')).slice().reverse();
-  const say=async(text,allowed,wait=10)=>String(await call.read(branch1SpeechItems(text),'tap',{max_digits:1,min_digits:1,sec_wait:wait,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:allowed,timeout:10*60*1000})||'').trim();
+  const say=async(text,allowed,wait=10)=>String(await call.read(owner12Items(text),'tap',{max_digits:1,min_digits:1,sec_wait:wait,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:allowed,timeout:10*60*1000})||'').trim();
   try {
     if(!done.length) { await say('עדיין אין בקשות שנפתרו. חוזרים לשיחה.',['1'],1); return {}; }
     const fresh=done.filter(r=>!r.heard).length;
@@ -6747,7 +6771,7 @@ async function owner12SolvedMenu(call){
       const r=done[i];
       const when=(()=>{ try { return new Date(r.at).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}); } catch { return ''; } })();
       if(!r.heard) { try { const raw=await owner12Read(OWNER12_FILE,{requests:[]}); for(const x of raw.requests||[]) if(x.id===r.id) x.heard=true; await owner12Write(raw); } catch {} }
-      const k=await say(intro+'בקשה מספר '+r.id+(when?', מ '+when:'')+'. ביקשת: '+String(r.text||'').replace(/^הודעה לצ'אט \([^)]*\): /,'').slice(0,240)+'. מה נעשה: '+r.answer+' לבקשה הבאה הקש 1. לשמיעה חוזרת הקש 2. לחזרה לשיחה הקש 3. להגיב על הבקשה הזאת הקש 4.',['1','2','3','4','*']);
+      const k=await say(intro+'בקשה מספר '+r.id+(when?', מ '+when:'')+'. ביקשת: '+owner12Said(r.text).slice(0,240)+'. מה נעשה: '+r.answer+' לבקשה הבאה הקש 1. לשמיעה חוזרת הקש 2. לחזרה לשיחה הקש 3. להגיב על הבקשה הזאת הקש 4.',['1','2','3','4','*']);
       intro='';
       if(k==='4') return {reply:{text:String(r.answer||''),request:r.id}};
       if(k==='3'||k==='*') return {};
