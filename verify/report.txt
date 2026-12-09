@@ -1,32 +1,18 @@
-log extract, last 1 h, units ext2, pattern short hour|hour published|kept through
+log extract, last 2 h, units ext2, pattern short hour|hour published
 
-==== yemot-ext2: 27 entries ====
-2026-12-09T17:00:01+00:00 EM-208 node[3404688]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:00:05+00:00 EM-208 node[3404688]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:00:09+00:00 EM-208 node[3404688]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:00:13+00:00 EM-208 node[3404688]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:00:17+00:00 EM-208 node[3404688]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:00:21+00:00 EM-208 node[3404688]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:00:25+00:00 EM-208 node[3404688]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:00:29+00:00 EM-208 node[3404688]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:08:05+00:00 EM-208 node[3408930]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:08:09+00:00 EM-208 node[3408930]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:08:13+00:00 EM-208 node[3408930]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:08:17+00:00 EM-208 node[3408930]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:08:21+00:00 EM-208 node[3408930]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:08:25+00:00 EM-208 node[3408930]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:08:29+00:00 EM-208 node[3408930]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:08:33+00:00 EM-208 node[3408930]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+==== yemot-ext2: 13 entries ====
+2026-12-09T15:32:22+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '019' }
+2026-12-09T15:34:22+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-16', file: '012' }
+2026-12-09T16:05:10+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:07:38+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:10:20+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:14:19+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:16:34+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:19:13+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:21:10+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '019' }
+2026-12-09T16:23:09+00:00 EM-208 node[3370884]: [TV REPLAY] hour published { key: '***', id: '20261209-17', file: '012' }
 2026-12-09T17:13:21+00:00 EM-208 node[3408930]: [TV REPLAY] hour published { key: '***', id: '20261209-18', file: '019' }
 2026-12-09T17:15:21+00:00 EM-208 node[3408930]: [TV REPLAY] hour published { key: '***', id: '20261209-18', file: '019' }
 2026-12-09T17:17:19+00:00 EM-208 node[3408930]: [TV REPLAY] hour published { key: '***', id: '20261209-18', file: '019' }
-2026-12-09T17:20:09+00:00 EM-208 node[3413147]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:20:13+00:00 EM-208 node[3413147]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:20:17+00:00 EM-208 node[3413147]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:20:21+00:00 EM-208 node[3413147]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:20:25+00:00 EM-208 node[3413147]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:20:29+00:00 EM-208 node[3413147]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:20:33+00:00 EM-208 node[3413147]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-09T17:20:37+00:00 EM-208 node[3413147]: [TV REC] recorder already running (kept through a restart) { key: '***' }
 
 exit=0
