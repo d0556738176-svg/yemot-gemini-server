@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bodyOf, buildRaw, senderName, htmlToText } from '../gmail-client.js';
 import { officeText, kindOf } from '../mail-attachments.js';
-import { pages, spokenWhen, forSpeech } from '../mail-ext13.js';
+import { pages, toLines, spokenWhen, forSpeech, phoneSafe } from '../mail-ext13.js';
+import { spokenEmail, linksOf, matchContacts } from '../gmail-client.js';
 const enc = s => Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
 
 test('9.12 mail: text, html and attachments of a Gmail message', () => {
@@ -27,8 +28,19 @@ test('9.12 mail: Word text, kinds, pages, spoken dates', () => {
   assert.equal(kindOf('a.MP4', ''), 'video'); assert.equal(kindOf('x', 'audio/ogg'), 'audio'); assert.equal(kindOf('d.xlsx', ''), 'office'); assert.equal(kindOf('p.pdf', ''), 'pdf'); assert.equal(kindOf('i.HEIC', ''), 'image');
   const long = 'משפט ארוך מאוד. '.repeat(400);
   const pg = pages(long); assert.ok(pg.length > 2); assert.equal(pg.join(' ').replace(/\s+/g, ' ').trim(), long.trim());
+  assert.equal(pages(Array.from({ length: 20 }, (_, i) => 'שורה ' + i).join('\n')).length, 3); // 9 lines a part
+  assert.ok(toLines(long).every(l => l.length <= 181));
   const now = Date.parse('2026-12-09T12:00:00Z');
   assert.match(spokenWhen(Date.parse('2026-12-09T08:05:00Z'), now), /^היום בשעה 10:05$/);
   assert.match(spokenWhen(Date.parse('2026-12-08T08:05:00Z'), now), /^אתמול בשעה/);
   assert.match(forSpeech('כתבו ל a.b@c.com או https://x.y/z'), /שטרודל.*קישור/);
+});
+
+test('9.12 mail: nothing that breaks Yemot\'s answer reaches the phone; addresses, links, contacts', () => {
+  assert.equal(phoneSafe('a=b & c "d" <e> [f] {g} 50%'), 'a b c d e f g 50');
+  assert.equal(spokenEmail('Moshe שטרודל ג׳ימייל נקודה קום'), 'moshe@gmail.com');
+  const L = linksOf('קובץ: https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWx/view ומייל https://mail.google.com/mail/u/0/#inbox/18c2f0a1b2c3d4e5 ואתר https://www.kikar.co.il/x ו https://x.com/unsubscribe?a=1');
+  assert.deepEqual(L.map(l => l.kind), ['drive', 'gmail', 'web']);
+  assert.equal(L[1].threadId, '18c2f0a1b2c3d4e5');
+  assert.equal(matchContacts([{ name: 'משה כהן', emails: ['m@x.com'] }, { name: 'דוד לוי', emails: [] }], 'כהן')[0].name, 'משה כהן');
 });

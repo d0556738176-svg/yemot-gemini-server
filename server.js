@@ -6544,7 +6544,37 @@ const mailHandlerP=Promise.all([import('./mail-ext13.js'),import('./ffmpeg-path.
   ownerPhone:OWNER_PHONE, getCallerNumber, sanitize:sanitizeForYemot, speechItems:branch1SpeechItems,
   transcribe:buf=>transcribePhoneAudio(buf), downloadRecording:p=>downloadPhoneRecording(p,{timeoutMs:15000,attempts:3}),
   isHangup:isCallerHangupError, ExitError, ffmpegPath:f.default||'ffmpeg', geminiKeys:()=>apiKeys, geminiModels:()=>configuredModelNames,
-  describeImage:describeImageIndependently, uploadToYemot:mailUpload, trimMedia:mailTrimMedia }));
+  describeImage:describeImageIndependently, uploadToYemot:mailUpload, trimMedia:mailTrimMedia, fetchLink:mailFetchLink, translate:mailTranslate }));
+// A link in a mail: a web page as text, or a file (PDF, sound, video...) as bytes. Public addresses only.
+async function mailFetchLink(url) {
+  const u=new URL(url);
+  if(!/^https?:$/.test(u.protocol)||/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[?::1|169\.254\.)/i.test(u.hostname)||/sslip\.io$/i.test(u.hostname)) throw new Error('not a public address');
+  const r=await fetch(u,{redirect:'follow',signal:AbortSignal.timeout(30000),headers:{'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36','accept-language':'he,en;q=0.8'}});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const type=String(r.headers.get('content-type')||'').toLowerCase();
+  const buf=Buffer.from(await r.arrayBuffer());
+  if(buf.length>40e6) throw new Error('too big');
+  if(/text\/html|xhtml/.test(type)||(!type&&/<html/i.test(buf.subarray(0,500).toString()))) {
+    const html=buf.toString('utf8');
+    const title=(/<title[^>]*>([^<]{1,200})/i.exec(html)?.[1]||'').trim();
+    const main=/<(article|main)[\s\S]*?<\/\1>/i.exec(html)?.[0]||html;
+    const { htmlToText }=await import('./gmail-client.js');
+    return { title, text:htmlToText(main.replace(/<(nav|header|footer|aside|form)[\s\S]*?<\/\1>/gi,' ')).slice(0,40000) };
+  }
+  const name=decodeURIComponent(u.pathname.split('/').pop()||'file');
+  return { bytes:buf, name, mime:type.split(';')[0] };
+}
+// Translate a mail (owner, 9.12): Groq first, then Gemini.
+async function mailTranslate(text,toLang) {
+  const prompt='Translate the following email into '+toLang+'. Keep the meaning exactly, keep names and numbers. Output only the translation, as plain text for reading aloud on the phone.\n\n'+String(text||'');
+  const key=(process.env.GROQ_API_KEY||'').trim();
+  if(key) { try { const a=await callCompatibleChatCompletion({provider:'Groq',baseUrl:'https://api.groq.com/openai/v1',apiKey:key,model:(process.env.GROQ_ACCURATE_MODEL||'openai/gpt-oss-120b').trim(),messages:[{role:'user',content:prompt}],timeoutMs:40000,maxTokens:6000}); if(String(a||'').trim()) return String(a).trim(); } catch(e) { console.warn('[MAIL13] Groq translation failed',{status:geminiErrorStatus(e)}); } }
+  for(const model of configuredModelNames) for(const k of apiKeys) {
+    try { const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(60000),body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}]})});
+      const j=await r.json().catch(()=>({})); const t=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim(); if(t) return t; } catch {}
+  }
+  throw new Error('no translation');
+}
 function mailToken() { const u=String(process.env.YEMOT_API_USERNAME||'').trim(), pw=String(process.env.YEMOT_API_PASSWORD||'').trim(); return String(process.env.YEMOT_TOKEN||'').trim()||(u&&pw?u+':'+pw:''); }
 async function mailUpload(file,remote) {
   const { readFile }=await import('node:fs/promises');

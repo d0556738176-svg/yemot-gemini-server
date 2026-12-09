@@ -222,7 +222,7 @@ export async function getMessage(id) {
     const j = await script({ op: 'get', id });
     return { id, threadId: j.threadId, labels: [], unread: !!j.unread, spam: !!j.spam, from: senderName(j.from), to: j.to || '', replyTo: j.replyTo || '',
       subject: j.subject || '', date: Number(j.date) || Date.now(), messageId: '', references: '', snippet: '', text: cutQuoted(j.text),
-      attachments: [...(j.atts || []).map(a => ({ name: a.name || 'קובץ', mime: a.mime || '', size: a.size || 0, index: a.index })), ...driveLinks(j.text)] };
+      attachments: (j.atts || []).map(a => ({ name: a.name || 'קובץ', mime: a.mime || '', size: a.size || 0, index: a.index })), links: linksOf(j.text) };
   }
   const m = await gm('/messages/' + id, { query: { format: 'full' } });
   const { text, attachments } = bodyOf(m.payload);
@@ -287,3 +287,57 @@ export async function recentSenders(limit = 9) {
   }
   return out;
 }
+
+// ---- 9.12 (owner): more for extension 13 ----
+export const markUnread = async id => script({ op: 'unread', id });
+export const forward = async (id, to) => script({ op: 'forward', id, to });
+export async function threadMessage(tid) { return String((await script({ op: 'thread', tid })).id || ''); }
+let contactsCache = null;
+// His saved Google contacts (name, emails, phones), kept 10 minutes.
+export async function contacts() {
+  if (contactsCache && contactsCache.at > Date.now() - 10 * 60e3) return contactsCache.list;
+  const j = await script({ op: 'contacts' });
+  const list = (j.contacts || []).filter(c => c.name || (c.emails || []).length).map(c => ({ name: String(c.name || c.emails[0] || ''), emails: c.emails || [], phones: c.phones || [] }));
+  list.sort((a, b) => a.name.localeCompare(b.name, 'he'));
+  contactsCache = { at: Date.now(), list };
+  return list;
+}
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0591-\u05C7]/g, '').toLowerCase().replace(/[^\p{L}\p{N}@. ]/gu, ' ').replace(/\s+/g, ' ').trim();
+// Contacts that fit a spoken or typed name (best first).
+export function matchContacts(list, query, max = 6) {
+  const q = norm(query); if (!q) return [];
+  const words = q.split(' ');
+  return list.map(c => {
+    const n = norm(c.name + ' ' + c.emails.join(' '));
+    let score = n.includes(q) ? 100 : 0;
+    for (const w of words) if (w.length > 1 && n.includes(w)) score += 10;
+    if (n.startsWith(q)) score += 5;
+    return { c, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, max).map(x => x.c);
+}
+// A mail address said aloud ("david שטרודל gmail נקודה com") as an address.
+export function spokenEmail(text) {
+  const W = { 'שטרודל': '@', 'כרוכית': '@', 'at': '@', 'אט': '@', 'נקודה': '.', 'דוט': '.', 'dot': '.', 'point': '.', 'מקף': '-', 'dash': '-', 'underscore': '_',
+    'קום': 'com', 'נט': 'net', 'אורג': 'org', 'גימייל': 'gmail', "ג'ימייל": 'gmail', 'ג׳ימייל': 'gmail', 'גמייל': 'gmail', 'יאהו': 'yahoo', 'הוטמייל': 'hotmail', 'אאוטלוק': 'outlook', 'וואלה': 'walla' };
+  const t = String(text || '').toLowerCase().replace(/קו תחתון/g, ' underscore ').replace(/[,]/g, ' ').split(/\s+/).filter(Boolean)
+    .map(w => w.replace(/[.?!]+$/, '')).map(w => W[w] ?? w).join('').replace(/\.+$/, '');
+  return /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(t) ? t : '';
+}
+// Links in a mail: Google Drive files, other Gmail mails, any web page.
+export function linksOf(text) {
+  const out = [], seen = new Set();
+  const t = String(text || '');
+  for (const m of t.matchAll(/https?:\/\/[^\s<>"'\])]+/g)) {
+    const url = m[0].replace(/[.,;:!?]+$/, '');
+    if (seen.has(url) || /unsubscribe|\/track|click\.|list-manage|\.(png|gif)(\?|$)/i.test(url)) continue;
+    seen.add(url);
+    const before = t.slice(Math.max(0, m.index - 80), m.index).replace(/https?:\/\/\S+/g, ' ').split('\n').pop().replace(/[<\[(:]+\s*$/, '').trim().split(/\s+/).slice(-6).join(' ');
+    const drive = /https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|(?:document|spreadsheets|presentation)\/d\/)([\w-]{20,})/.exec(url)?.[1];
+    const gmail = /mail\.google\.com\/mail\/[^#]*#[^/]+\/([0-9a-f]{16})\b/i.exec(url)?.[1];
+    let host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+    out.push({ url, label: before, kind: drive ? 'drive' : gmail ? 'gmail' : 'web', driveId: drive || null, threadId: gmail || null, host });
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
