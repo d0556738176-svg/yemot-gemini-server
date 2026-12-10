@@ -15,6 +15,7 @@ import { ytdlpPath } from './youtube-direct.js';
 export const SEG_SEC = 20;
 // Owner, 19.11: no time limit on a live broadcast (it still stops a few
 // minutes after the last caller leaves). LIVE_MAX_HOURS can set one again.
+export const UPLOAD_TRIES = 5;
 const IDLE_MS = 3 * 60 * 1000, MAX_MS = (Number(process.env.LIVE_MAX_HOURS) || 0) * 3600 * 1000, KEEP = 12;
 const relays = new Map();
 export const SYSTEM_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'];
@@ -123,7 +124,7 @@ export function startRelay(item, deps) {
       if (!src) { r.error = 'no_stream'; r.note('no stream', { reason: info?.error || null }); if (++restarts >= 3) break; await new Promise(x => setTimeout(x, 5000)); continue; }
       let host = ''; try { host = new URL(src).host; } catch {}
       r.note('stream found', { host, live: info.live ?? null, headers: Object.keys(info.headers || {}) });
-      const startNo = r.next;
+      const startNo = r.next, t0 = Date.now();
       // The broadcaster's own request headers (its player page, its user agent).
       const hdr = ffmpegHeaderArgs({ 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', ...(item.referer ? { Referer: item.referer } : {}), ...(info.headers || {}) });
       const args = ['-hide_banner', '-loglevel', 'error', '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10',
@@ -146,14 +147,17 @@ export function startRelay(item, deps) {
         });
       });
       if (r.engineSwitched) { r.engineSwitched = false; r.note('switched audio engine', { engine: bins[binIdx] }); continue; }
-      restarts++;
+      // A run that held for a minute or more was healthy: the limit of 6 drops
+      // counts failures in a row, not drops over a whole evening's broadcast.
+      if (Date.now() - t0 > 60000 && r.next > startNo) restarts = 0; else restarts++;
       if (!r.stopped) await new Promise(x => setTimeout(x, 3000));
     }
     r.stop(r.error || 'stream_ended');
   })().catch(e => { r.error = 'relay_failed'; log.warn?.('[LIVE] relay failed', { id, message: String(e?.message || e).slice(0, 160) }); r.stop('relay_failed'); });
 
   // A piece is finished when the next one has started: then it is uploaded.
-  let busy = false, beat = Date.now();
+  let busy = false, beat = Date.now(), retryAt = 0;
+  const tries = new Map();
   r.timer = setInterval(async () => {
     if (busy || r.stopped) return;
     // A log line every minute while callers listen: the server's updater
@@ -161,6 +165,7 @@ export function startRelay(item, deps) {
     if (Date.now() - beat > 60000) { beat = Date.now(); log.info?.('[LIVE] relay on air', { id, pieces: r.next }); }
     if (Date.now() - r.lastSeen > IDLE_MS) return r.stop('no_listeners');
     if (MAX_MS && Date.now() - r.startedAt > MAX_MS) return r.stop('time_limit');
+    if (Date.now() < retryAt) return;
     busy = true;
     try {
       const names = (await fs.readdir(dir).catch(() => [])).filter(n => /^\d{3}\.wav$/.test(n)).sort();
@@ -171,8 +176,19 @@ export function startRelay(item, deps) {
         // refuses it ("File upload expected") and it would only be silence.
         const size = (await fs.stat(file).catch(() => null))?.size || 0;
         if (size < 4000) { r.note('empty piece skipped', { no, bytes: size }); r.next = Math.max(r.next, no + 1); await fs.rm(file, { force: true }).catch(() => {}); continue; }
-        try { await deps.upload(file, remote); r.pieces.push({ no, remote, play: piecePath(id, tag, n).replace(/\.wav$/, '') }); r.next = Math.max(r.next, no + 1); }
-        catch (e) { log.warn?.('[LIVE] upload failed', { id, no, message: String(e?.message || e).slice(0, 120) }); r.note('upload failed', { no, message: String(e?.message || e).slice(0, 120) }); }
+        // 10.12 (owner: the live broadcast stopped several times in two hours):
+        // a piece Yemot refused once ("Invalid WS request", a timeout) used to
+        // be deleted, so the caller waited for a piece that never came and gave
+        // up. Now the same piece is tried again (in order, next round) and only
+        // dropped after UPLOAD_TRIES failures, so a short Yemot hiccup is a
+        // short delay and not a gap.
+        try { await deps.upload(file, remote); r.pieces.push({ no, remote, play: piecePath(id, tag, n).replace(/\.wav$/, '') }); r.next = Math.max(r.next, no + 1); tries.delete(no); }
+        catch (e) {
+          const t = (tries.get(no) || 0) + 1; tries.set(no, t);
+          log.warn?.('[LIVE] upload failed', { id, no, attempt: t, message: String(e?.message || e).slice(0, 120) }); r.note('upload failed', { no, attempt: t, message: String(e?.message || e).slice(0, 120) });
+          if (t < UPLOAD_TRIES) { retryAt = Date.now() + 1500 * t; break; }
+          tries.delete(no); r.next = Math.max(r.next, no + 1);
+        }
         await fs.rm(file, { force: true }).catch(() => {});
       }
       while (r.pieces.length > KEEP) { const p = r.pieces.shift(); deps.del?.(p.remote)?.catch?.(() => {}); }
