@@ -140,3 +140,17 @@ test("a site's own live channel is not the answer to a search that did not ask f
     inspect: async c => c.url.includes('hidabroot') ? { id: 'L', live: true, title: 'ערוץ' } : { id: 'R', live: false, title: 'שיעור' } });
   assert.deepEqual(r.items.map(x => x.id), ['R']);
 });
+
+test('a list page (a rabbi on Hidabroot) is not opened: its matching lecture pages are checked first', async () => {
+  const html = `<div><a href="https://www.hidabroot.org/video/227705"><h3>הרה"ג זמיר כהן בשיעורו השבועי: "האור שבפנים מול הסערה שבחוץ"</h3></a>
+    <a href="/video/111"><h3>שיעור במנהיגות מספר משלי</h3></a><a href="vod/lecturer/56998">מרן</a></div>`;
+  const opened = [];
+  const r = await searchWebMedia('האור שבפנים מול הסערה שבחוץ זמיר כהן', { expand: true,
+    candidates: [{ url: 'https://example.org/x', title: 'x' }, { url: 'https://www.hidabroot.org/vod/lecturer/10', title: 'הרב זמיר כהן' }],
+    expandFetch: async () => ({ ok: true, url: 'https://www.hidabroot.org/vod/lecturer/10', text: async () => html }),
+    inspect: async c => { opened.push(c.url); return c.url.endsWith('227705') ? { id: 'L1', title: 'האור שבפנים' } : null; } });
+  assert.equal(opened[0], 'https://www.hidabroot.org/video/227705');
+  assert.ok(!opened.includes('https://www.hidabroot.org/vod/lecturer/10'));
+  assert.ok(!opened.includes('https://www.hidabroot.org/video/111'));
+  assert.deepEqual(r.items.map(x => x.id), ['L1']);
+});

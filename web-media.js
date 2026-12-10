@@ -351,12 +351,59 @@ export const LIVE_WORDS = /(?:שידור חי|שידורים חיים|בשידו
 // 10.12 (owner: "searches and finds nothing in time"): at most a minute; it
 // stops by itself once 8 recordings are found (after 25 seconds), or when the
 // caller asks for what was found so far (shouldStop).
+// 10.12 (owner, Hidabroot: a free lecture was not found because the engines
+// gave the rabbi's list page, which has no player, and the lecture page itself
+// was never reached in time). A list page (a lecturer, program, category, tag
+// or series page) is not opened in the browser: its own links to single
+// video pages are read (one quick fetch) and the ones that match the search
+// words are checked instead, before anything else from that site.
+const LISTING = /\/(?:vod\/)?(?:lecturer|lecturers|program|programs|category|categories|tag|tags|subject|topics?|series|playlist|section|channel)(?:\/|$)|\/vod\/?$/i;
+const DETAIL = /\/(?:video|videos|watch|movie|movies\/item|item|shiur|lesson|clip|episode|audio_stories\/item)\/[\w-]*\d[\w-]*\/?(?:[?#]|$)/i;
+const words = t => String(t || '').toLowerCase().replace(/["'״׳]/g, '').split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 1);
+export function isListingPage(url) { try { const u = new URL(url); return LISTING.test(u.pathname) && !DETAIL.test(u.pathname); } catch { return false; } }
+export function isDetailPage(url) { try { return DETAIL.test(new URL(url).pathname); } catch { return false; } }
+export function detailLinksIn(html, base, q, max = 5) {
+  const want = new Set(words(q)), out = new Map();
+  let host = ''; try { host = new URL(base).hostname.replace(/^www\./, ''); } catch { return []; }
+  for (const m of String(html || '').matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]{0,1500}?)<\/a>/gi)) {
+    let url; try { url = new URL(m[1].replace(/&amp;/g, '&'), base).href; } catch { continue; }
+    let h = ''; try { h = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+    if (h !== host || !isDetailPage(url) || out.has(url)) continue;
+    const title = (m[0].match(/title=["']([^"']{3,300})["']/i)?.[1] || m[2].replace(/<[^>]+>/g, ' ')).replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+    if (!title) continue;
+    const score = words(title).filter(w => want.has(w) || [...want].some(x => x.length > 2 && (w.includes(x) || x.includes(w)))).length;
+    const prev = out.get(url);
+    if (!prev || prev.score < score) out.set(url, { url, title: title.slice(0, 200), score });
+  }
+  return [...out.values()].filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, max);
+}
+export async function expandListings(list, q, { fetchImpl = fetch, timeoutMs = 8000, maxPages = 4 } = {}) {
+  const pages = list.filter(c => isListingPage(c.url)).slice(0, maxPages);
+  if (!pages.length) return list;
+  const found = await Promise.all(pages.map(async c => {
+    try {
+      const r = await fetchImpl(c.url, { headers: { 'user-agent': UA, 'accept-language': 'he,en;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+      if (!r.ok) return [];
+      return detailLinksIn((await r.text()).slice(0, 3e6), r.url || c.url, q).map(x => ({ url: x.url, title: x.title, snippet: c.snippet || '', site: c.site || hostOf(x.url), source: c.source || null, fromListing: c.url }));
+    } catch { return []; }
+  }));
+  const seen = new Set(list.map(c => c.url)), extra = [];
+  for (const x of found.flat()) if (!seen.has(x.url)) { seen.add(x.url); extra.push(x); }
+  const listing = new Set(pages.map(c => c.url));
+  // The single pages first (they are what the caller asked for), the list
+  // pages that were read are dropped, the rest keep their order.
+  const rest = list.filter(c => !listing.has(c.url));
+  const details = rest.filter(c => isDetailPage(c.url)), others = rest.filter(c => !isDetailPage(c.url));
+  return [...extra, ...details, ...others];
+}
+
 export const SUBSCRIBERS_ONLY = /^https?:\/\/kids\.hidabroot\.org\/(?:movies?(?:\/item)?|series(?:\/item)?)\/\d+/i;
 
-export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 8, enoughAfterMs = 25000 } = {}) {
+export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 8, enoughAfterMs = 25000, expand = false, expandFetch = null } = {}) {
   const started = Date.now();
   const liveNow = live && !candidates ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
-  const list = (candidates || await webCandidates(q, { env })).slice(0, 100).map(c => ({ ...c, url: unwrapRedirect(c.url) }));
+  let list = (candidates || await webCandidates(q, { env })).slice(0, 100).map(c => ({ ...c, url: unwrapRedirect(c.url) }));
+  if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
   onProgress({ stage: 'checking', total: list.length, done: 0, found: 0 });
   const found = [], youtube = [], unavailable = [];
   let next = 0, done = 0;
