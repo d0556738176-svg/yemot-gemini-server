@@ -404,6 +404,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, l
   const liveNow = live && !candidates ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
   let list = (candidates || await webCandidates(q, { env })).slice(0, 100).map(c => ({ ...c, url: unwrapRedirect(c.url) }));
   if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
+  if (!candidates) try { const hosts = {}; for (const c of list) { const h = hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; } console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
   onProgress({ stage: 'checking', total: list.length, done: 0, found: 0 });
   const found = [], youtube = [], unavailable = [];
   let next = 0, done = 0;
@@ -413,8 +414,12 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, l
       // Live search: YouTube links are opened too, to find the ones broadcasting now.
       if (YT.test(c.url) && !live) { youtube.push(c); done++; continue; }
       const left = budgetMs - (Date.now() - started);
-      const it = left > 3000 ? await inspect(c, { timeoutMs: Math.min(25000, left), shouldStop, browserDeadline: started + budgetMs - 1000, onFailure: failure => unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }) }).catch(() => null) : null;
+      const t0 = Date.now(); let why = null;
+      const it = left > 3000 ? await inspect(c, { timeoutMs: Math.min(25000, left), shouldStop, browserDeadline: started + budgetMs - 1000, onFailure: failure => { why = failure.reason; unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }); } }).catch(e => { why = 'error ' + String(e?.message || e).slice(0, 60); return null; }) : null;
       done++;
+      // 10.12 (owner: "check every site one by one"): each link checked is logged
+      // (address without its query, found or why not, seconds), to see which sites fail.
+      try { console.info('[WEB_MEDIA] checked', { url: String(c.url).replace(/[?#].*/, '').slice(0, 140), ok: !!it, youtube: !!it?.youtube, live: !!it?.live, why: it ? null : (why || (left > 3000 ? 'no media' : 'no time')), sec: Math.round((Date.now() - t0) / 100) / 10 }); } catch {}
       // 10.12 (owner, Hidabroot kids films): some are free, some only for paying
       // subscribers (the player gets no stream). A kids film that gave nothing
       // is counted so the caller hears it is probably for subscribers only.
