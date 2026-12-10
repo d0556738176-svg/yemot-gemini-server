@@ -74,3 +74,21 @@ export function noResultsText(found, q) {
   if (failures.some(x => x.reason === 'timeout')) return 'החיפוש עבור ' + q + ' מצא קישורים, אבל בדיקת המדיה לא הסתיימה בזמן. אפשר לנסות שוב.';
   return 'לא מצאתי באתרים הקלטה או סרטון שאפשר להוריד עבור ' + q + '. אפשר לנסות במילים אחרות.';
 }
+
+// 10.12 (owner: "it doesn't find on Hidabroot"): a site named in the request
+// ("... הידברות" / "בהידברות" / "מהידברות") -> its address.
+export function namedSiteOf(q) {
+  const words = String(q || '').split(/\s+/);
+  for (const [host, name] of Object.entries(SITES)) {
+    if (name.length < 3 || /^(?:יוטיוב|כאן|מאיר)$/.test(name)) continue;
+    if (words.some(w => w.replace(/^[בממו]/, '') === name || w === name)) return host;
+  }
+  return null;
+}
+// When the named site had nothing open to hear, the caller is told so before
+// the results from the other sites and YouTube.
+export function namedSiteNote(results, q) {
+  const host = namedSiteOf(q);
+  if (!host || (results || []).some(x => String(x.site || '').toLowerCase().replace(/^www\./, '').endsWith(host))) return '';
+  return 'באתר ' + siteName(host) + ' לא נמצא קובץ פתוח לשמיעה בנושא הזה. ייתכן שהוא נעול למנויים בלבד. ';
+}

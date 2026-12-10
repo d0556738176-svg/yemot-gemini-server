@@ -109,3 +109,12 @@ test('live results are read first and marked as live', () => {
   assert.equal(r[0].live, true);
   assert.match(resultsPageText(r, 0, 5), /^1, כותל, מאתר יוטיוב, שידור חי עכשיו\./);
 });
+
+test('10.12 a named site with nothing open to hear is said before the other results', async () => {
+  const { namedSiteOf, namedSiteNote } = await import('./branch2-web-flow.js');
+  assert.equal(namedSiteOf('חבורת תריג הידברות'), 'hidabroot.org');
+  assert.equal(namedSiteOf('חבורת תריג בהידברות'), 'hidabroot.org');
+  assert.equal(namedSiteOf('שיר חנוכה'), null);
+  assert.match(namedSiteNote([{ site: 'youtube.com' }], 'חבורת תריג הידברות'), /^באתר הידברות לא נמצא קובץ פתוח לשמיעה/);
+  assert.equal(namedSiteNote([{ site: 'www.hidabroot.org' }], 'חבורת תריג הידברות'), '');
+});
