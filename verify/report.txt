@@ -1,11 +1,8 @@
-log extract, last 1 h, units ext2, pattern automatic setup|listening|rollback|Rollback|9adfc9b|started on
+log extract, last 40 h, units main, pattern OWNER12\] request
 
-==== yemot-ext2: 6 entries ====
-2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/2
-2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/7
-2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/8
-2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/אודיו
-2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/וידאו
-2026-12-10T14:38:35+00:00 EM-208 node[3866176]: [Yemot automatic setup] branch-2-only mode; extensions 1 and 3 were left untouched
+==== yemot-main: 3 entries ====
+2026-12-08T23:45:00+00:00 EM-208 node[2802420]: [OWNER12] request { id: 79, text: 'בשלוחה 5 תאמת ותיבדוק שידור חוזר ערוץ 12 יהא באורך 60 דקקות מלאות תעבוד על זה בכל הכוח' }
+2026-12-09T07:38:46+00:00 EM-208 node[2802420]: [OWNER12] request { id: 80, text: 'בשלוחה 5 תהק ותאמת שבשידור חוזר ערוק 12 יעלה תמיד קובץ מלא של 60 דקות ללא תקלות כלל' }
+2026-12-09T09:53:17+00:00 EM-208 node[2802420]: [OWNER12] request { id: 82, text: "הודעה לצ'אט המתוזמן (מקש 8, התשובה נשמעת במקש 5; דוד מבקש טיפול מלא כמו בצ'אט: לבדוק, לתקן במערכת, לאמת בשרת החי ולדווח): משלוחה 5 בשידורים החוזרים אין יש בעיה, לא לשעה שלמה, במיוחד בערוץ 12, תתקן את זה ביסודיות בכל הכוח ¶ אני מאשר לעשות הכול" }
 
 exit=0
