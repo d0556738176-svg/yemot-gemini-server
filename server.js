@@ -4363,7 +4363,7 @@ async function youtubeCallHandler(call) {
       // it the caller heard silence while the pieces were ready (19.11).
       upload:async(f,r)=>{
         // TV channels (owner's spec, 18.11): every piece mastered like the downloads.
-        if(item.master) { const m=f.replace(/\.wav$/,'')+'.m.wav'; try { await (await import('./tv-recorder.js')).masterSpeech(f,m); await p.uploadToYemot(m,r,undefined,{convertAudio:true,single:true}); return; } catch(e) { console.warn('[LIVE] mastering skipped',{message:String(e?.message||e).slice(0,120)}); } finally { (await import('node:fs')).promises.unlink(m).catch(()=>{}); } }
+        if(item.master) { const m=f.replace(/\.wav$/,'')+'.m.wav'; let mastered=false; try { await (await import('./tv-recorder.js')).masterSpeech(f,m); mastered=true; } catch(e) { console.warn('[LIVE] mastering skipped',{message:String(e?.message||e).slice(0,120)}); } if(mastered) { try { return await p.uploadToYemot(m,r,undefined,{convertAudio:true,single:true}); } finally { (await import('node:fs')).promises.unlink(m).catch(()=>{}); } } }
         return p.uploadToYemot(f,r,undefined,{convertAudio:true,single:true});
       },
       del:async remote=>{ const x=new URL(p.YEMOT_API_BASE+'/FileAction'); x.searchParams.set('token',p.yemotApiKey()); x.searchParams.set('action','delete'); x.searchParams.set('what',remote); await fetch(x,{signal:AbortSignal.timeout(8000)}).catch(()=>{}); }});
@@ -4379,7 +4379,7 @@ async function youtubeCallHandler(call) {
       if(!piece) {
         if(relay.stopped) return {say:last===null?'לא הצלחתי להתחבר לשידור החי הזה. אפשר לבחור תוצאה אחרת. ':'השידור החי הסתיים או נקטע. '};
         if(last===null&&Date.now()-startedAt>150000) { relay.stop('no_pieces'); return {say:'השידור החי לא מגיע כרגע. אפשר לנסות שוב בעוד רגע. '}; }
-        if(last!==null&&++waited>20) return {say:'השידור החי נקטע. '};
+        if(last!==null&&++waited>40) return {say:'השידור החי נקטע. '};
         const keysText=item.backKey?'בזמן השידור, '+(item.backText||'לחזרה לרשימת הערוצים')+' הקישו אפס, ולתפריט הראשי סולמית.':'בזמן השידור, לעצירה הקש סולמית, ולתפריט הראשי כוכבית.';
         const k=String(await call.read([{type:'text',data:sanitizeForYemot(said?'ממשיך להתחבר לשידור, נא להמתין.':'מתחבר לשידור החי של '+it.title+'. ההשמעה תתחיל בעוד כדקה. '+keysText)}],'tap',
           {max_digits:1,min_digits:1,sec_wait:said?5:2,allow_empty:true,empty_val:'None',typing_playback_mode:'No',val_name:'lw'+(++tapNo),timeout:10*60*1000})||'None').trim();

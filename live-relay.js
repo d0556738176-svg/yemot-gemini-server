@@ -16,6 +16,12 @@ export const SEG_SEC = 20;
 // Owner, 19.11: no time limit on a live broadcast (it still stops a few
 // minutes after the last caller leaves). LIVE_MAX_HOURS can set one again.
 export const UPLOAD_TRIES = 5;
+// 11.12 (owner: the live broadcast stopped again): Yemot refused every upload
+// for several minutes ("Invalid WS request" after a timeout) and five quick
+// tries were over in 30 seconds, so pieces were dropped and the caller heard
+// gaps. A piece is now kept and retried (backoff, in order) for this long;
+// when Yemot answers again the backlog goes up in seconds.
+export const UPLOAD_GIVE_UP_MS = 8 * 60 * 1000;
 const IDLE_MS = 3 * 60 * 1000, MAX_MS = (Number(process.env.LIVE_MAX_HOURS) || 0) * 3600 * 1000, KEEP = 12;
 const relays = new Map();
 export const SYSTEM_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'];
@@ -157,7 +163,7 @@ export function startRelay(item, deps) {
 
   // A piece is finished when the next one has started: then it is uploaded.
   let busy = false, beat = Date.now(), retryAt = 0;
-  const tries = new Map();
+  const tries = new Map(), firstFail = new Map();
   r.timer = setInterval(async () => {
     if (busy || r.stopped) return;
     // A log line every minute while callers listen: the server's updater
@@ -182,12 +188,13 @@ export function startRelay(item, deps) {
         // up. Now the same piece is tried again (in order, next round) and only
         // dropped after UPLOAD_TRIES failures, so a short Yemot hiccup is a
         // short delay and not a gap.
-        try { await deps.upload(file, remote); r.pieces.push({ no, remote, play: piecePath(id, tag, n).replace(/\.wav$/, '') }); r.next = Math.max(r.next, no + 1); tries.delete(no); }
+        try { await deps.upload(file, remote); r.pieces.push({ no, remote, play: piecePath(id, tag, n).replace(/\.wav$/, '') }); r.next = Math.max(r.next, no + 1); tries.delete(no); firstFail.delete(no); }
         catch (e) {
           const t = (tries.get(no) || 0) + 1; tries.set(no, t);
           log.warn?.('[LIVE] upload failed', { id, no, attempt: t, message: String(e?.message || e).slice(0, 120) }); r.note('upload failed', { no, attempt: t, message: String(e?.message || e).slice(0, 120) });
-          if (t < UPLOAD_TRIES) { retryAt = Date.now() + 1500 * t; break; }
-          tries.delete(no); r.next = Math.max(r.next, no + 1);
+          if (!firstFail.has(no)) firstFail.set(no, Date.now());
+          if (t < UPLOAD_TRIES || Date.now() - firstFail.get(no) < UPLOAD_GIVE_UP_MS) { retryAt = Date.now() + Math.min(1500 * t, 10000); break; }
+          tries.delete(no); firstFail.delete(no); r.next = Math.max(r.next, no + 1);
         }
         await fs.rm(file, { force: true }).catch(() => {});
       }
