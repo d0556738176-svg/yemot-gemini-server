@@ -6816,10 +6816,11 @@ async function buildMorningReport({daily=false}={}){
     const base=(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'');
     const ext2Port=process.env.EXT2_LOCAL_PORT||3001;
     // In parallel, short waits: key 6 may build it while he is on the line.
-    let [ext2,ext1,units]=await Promise.all([get('http://127.0.0.1:'+ext2Port+'/owner-digest',daily?60000:20000),
-      base?get(base.replace('://main.','://ext1.')+'/health',8000):Promise.resolve(undefined),yemotUnits()]);
+    // Extension 1 runs inside this main server (there is no separate ext1
+    // host: asking one always failed and raised a false 'not answering').
+    let [ext2,units]=await Promise.all([get('http://127.0.0.1:'+ext2Port+'/owner-digest',daily?60000:20000),yemotUnits()]);
     if(ext2&&!ext2.replays) ext2=null;
-    const ext1Ok=ext1===undefined?undefined:!!ext1;
+    const ext1Ok=true; // served by this very process
     const rollbacks=[]; const { readFile, writeFile, rename }=await import('node:fs/promises');
     for(const [n,he] of [['main','השרת הראשי'],['ext2','שרת שלוחה 2']]) {
       try { const rb=JSON.parse(await readFile('/var/lib/yemot-data/rollback-'+n+'.json','utf8')); if(rb&&Date.now()-Date.parse(rb.at)<24*3600e3) rollbacks.push({name:he,at:rb.at,commit:rb.failed||rb.commit||null}); } catch {}
@@ -6877,10 +6878,10 @@ async function owner12MorningMenu(call){
 async function ownerStatus(){
   const parts=[];
   const base=(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'');
-  const ext2=base.replace('://main.','://ext2.'), ext1=base.replace('://main.','://ext1.');
+  const ext2=base.replace('://main.','://ext2.');
   const get=async u=>{ try { const r=await fetch(u,{signal:AbortSignal.timeout(15000)}); return r.ok?await r.json().catch(()=>({})):null; } catch { return null; } };
   parts.push('השרת הראשי, שלוחות 1, 3 ו 4, עובד.');
-  const e1=await get(ext1+'/health'); parts.push(e1?'שרת השלוחה הראשונה עובד.':'שרת השלוחה הראשונה לא עונה.');
+  parts.push('שלוחה 1 רצה באותו שרת ראשי, והיא עובדת.');
   const n=await get(ext2+'/news-status');
   if(!n) parts.push('שרת שלוחה 2, שבו גם שלוחות 5, 7 ו 11, לא עונה.');
   else {
