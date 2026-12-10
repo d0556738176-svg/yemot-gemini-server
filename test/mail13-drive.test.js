@@ -40,3 +40,71 @@ test('10.12 extension 13 key 8: recent Drive files and folders are read out', as
   assert.match(all, /התיקייה מסמכים פריט אחד 1, מסמך גוגל סיכום/);
   assert.ok(ops.includes('drecent') && ops.filter(o => o === 'dlist').length === 2);
 });
+
+test('10.12 links behind pictures in a newsletter, through a click-counting address, are found', async () => {
+  const { mailLinks } = await import('../gmail-client.js');
+  const html = '<p>שיר חדש</p><a href="https://click.news.example/c?u=1&amp;url=https%3A%2F%2Fdrive.google.com%2Ffile%2Fd%2F1AbCdEfGhIjKlMnOpQrStUvWxYz123%2Fview"><img src="x.jpg" alt="מכל הלב - שיר חדש"></a>'
+    + '<a href="https://www.example.org/song">לשמיעה באתר</a><a href="https://news.example/unsubscribe?x=1">הסרה</a>';
+  const L = mailLinks('', html);
+  assert.equal(L.length, 2);
+  assert.deepEqual([L[0].kind, L[0].driveId, L[0].image, L[0].label], ['drive', '1AbCdEfGhIjKlMnOpQrStUvWxYz123', true, 'מכל הלב - שיר חדש']);
+  assert.deepEqual([L[1].kind, L[1].label, L[1].host], ['web', 'לשמיעה באתר', 'example.org']);
+});
+
+test('10.12 links inside a PDF are found', async () => {
+  const { pdfLinks } = await import('../mail-attachments.js');
+  assert.deepEqual(pdfLinks(Buffer.from('<< /A << /S /URI /URI (https://drive.google.com/file/d/abc) >> >> /URI (mailto:x)')), ['https://drive.google.com/file/d/abc']);
+});
+
+test('10.12 a sound file plays at once in parts; 5 pauses and 5 goes on from the same place', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const mp3 = join(dir, 'a.mp3');
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=300', '-ac', '1', mp3]);
+  const { readFileSync } = await import('node:fs');
+  const data = readFileSync(mp3).toString('base64');
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, o) => {
+    const b = JSON.parse(o.body);
+    const reply = b.op === 'dlist' ? { name: '', folders: [], files: [{ id: 'aud1', name: 'שיעור.mp3', mime: 'audio/mpeg', size: 1, t: 1 }] }
+      : b.op === 'dfile' ? { name: 'שיעור.mp3', mime: 'audio/mpeg', data } : b.op === 'count' ? { n: 0 } : { error: 'op' };
+    return { ok: true, status: 200, json: async () => reply };
+  };
+  (await import('../gmail-client.js')).clearDriveCache();
+  const ups = [];
+  const h = createMailHandler({ ownerPhone: '1', getCallerNumber: () => '1', sanitize: s => s, speechItems: t => [{ type: 'text', data: t }], isHangup: () => false, ExitError: Exit,
+    geminiKeys: () => [], geminiModels: () => [], ffmpegPath: 'ffmpeg', trimMedia: async () => {},
+    uploadToYemot: async (file, remote) => { const { statSync } = await import('node:fs'); ups.push([remote, statSync(file).size]); } });
+  const keys = ['8', '2', '1'];
+  const said = [];
+  let playReads = 0;
+  const c = { id_list_message() {}, go_to_folder() { throw new Exit(); }, read: async msg => {
+    said.push(msg.map(m => m.type === 'file' ? '[' + m.data + ']' : m.data).join(' '));
+    if (msg[0]?.type === 'file') { playReads++; if (playReads === 1) { await new Promise(r => setTimeout(r, 6000)); return '5'; } if (playReads === 2) return '0'; }
+    if (/מושהית/.test(said.at(-1))) return '5';
+    if (/^(רגע|עוד רגע)/.test(said.at(-1))) return 'None'; // a long step keeps the call alive
+    if (!keys.length) throw new Exit();
+    return keys.shift();
+  } };
+  await assert.rejects(h(c), Exit);
+  globalThis.fetch = prev;
+  const plays = said.filter(s => s.startsWith('['));
+  if (process.env.DBG) console.log(said, ups);
+  assert.match(plays[0], /^\[\/13\/media\/m[0-9a-z]+_0\]/);           // first part straight away
+  assert.match(said.join('\n'), /השמעה מושהית/);
+  assert.match(plays[1], /^\[\/13\/media\/m[0-9a-z]+_r1\]/);          // went on from the middle
+  assert.ok(ups[0][1] > 1.9e6 && ups[0][1] < 1.93e6, 'a part is 2 minutes at 8000 per second: ' + ups[0][1]);
+  const r1 = ups.find(u => /_r1\.wav$/.test(u[0]));
+  assert.ok(r1 && r1[1] > 1.8e6 && r1[1] < 1.9e6, 'went on about 2 seconds in: ' + (r1 && r1[1]));
+});
+
+test('10.12 key 9: search in all the mails by typing', async () => {
+  const qs = [];
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { const b = JSON.parse(o.body); if (b.op === 'list') qs.push(b.q);
+    return { ok: true, status: 200, json: async () => (b.op === 'count' ? { n: 0 } : b.op === 'list' ? { ids: [], more: false } : { error: 'op' }) }; };
+  const c = fakeCall(['9', '2', 'מכל הלב']);
+  await assert.rejects(handler(c), Exit);
+  globalThis.fetch = prev;
+  assert.match(qs[0], /^מכל הלב -in:trash -in:drafts$/);
+  assert.match(c.said.join('\n'), /אין מיילים בתוצאות החיפוש מכל הלב/);
+});

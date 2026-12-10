@@ -1,7 +1,8 @@
 // Extension 13 (owner, 9.12): his Gmail by phone. Only his own number.
 // Menu:  1 new (unread)   2 all, newest first   3 spam   4 a new mail
 //        5 mails he sent   6 his contacts   7 Gmail folders/labels
-//        8 his Google Drive (recent, folders, search; files heard/read)   * main
+//        8 his Google Drive (recent, folders, search; files heard/read)
+//        9 search in all the mails (speech or typing)   * main
 // Inside a mail (read 9 lines at a time, going on by itself):
 //   1 nine lines on        3 nine lines back      4 the older mail  6 the newer
 //   9 the attachments (heard / read / described)  8 the links in it (Drive,
@@ -10,8 +11,18 @@
 //           4 mark as unread, 5 from the start, 6 all the keys
 //   0 back to the mail menu.  Sending always waits for 1.
 import * as G from './gmail-client.js';
-import { readAttachment, kindOf, KIND_WORD } from './mail-attachments.js';
-import { stat } from 'node:fs/promises';
+import { readAttachment, kindOf, KIND_WORD, mediaSource, mediaPart, PART } from './mail-attachments.js';
+import { stat, rm } from 'node:fs/promises';
+import path from 'node:path';
+
+// Sound files made ready for the phone stay ready for a while (last 3), so
+// opening the same file again plays at once.
+const media = new Map();
+function rememberMedia(key, M) {
+  if (!key) return;
+  media.set(key, M);
+  while (media.size > 3) { const [k, old] = media.entries().next().value; media.delete(k); void old.src.cleanup().catch(() => {}); }
+}
 
 const log = (...a) => console.info('[MAIL13]', ...a);
 const LINES = 9;
@@ -89,14 +100,17 @@ export function createMailHandler(d) {
 
     // Reads text 9 lines at a time; 1 / 3 move 9 lines; with no key it goes
     // on. Returns the key that ends the reading (or 'end' after the last part).
-    async function reader(text, { head = '', endText = '', keys = [], firstPage = 0 } = {}) {
+    async function reader(text, { head = '', endText = '', keys = [], firstPage = 0, pos = {}, jump = false } = {}) {
       const pg = pages(text);
       if (!pg.length) pg.push('אין כאן טקסט.');
       let i = Math.min(firstPage, pg.length - 1), first = true;
       for (;;) {
         const last = i >= pg.length - 1;
-        const k = await tap((first ? head : '') + pg[i] + (last ? ' ' + endText : ''), ['1', '3', ...keys], { wait: last ? 8 : 1 });
+        pos.i = i;
+        const k = await tap((first ? head : '') + pg[i] + (last ? ' ' + endText : ''), ['1', '3', ...(jump ? ['4', '6'] : []), ...keys], { wait: last ? 8 : 1 });
         first = false;
+        if (jump && k === '6') { if (last) await say('זה סוף הטקסט.'); i = Math.min(pg.length - 1, i + 5); continue; }
+        if (jump && k === '4') { i = Math.max(0, i - 5); continue; }
         if (k === '1') { if (!last) i++; else await say('זה סוף הטקסט.'); continue; }
         if (k === '3') { i = Math.max(0, i - 1); continue; }
         if (k === 'None') { if (!last) { i++; continue; } return 'end'; }
@@ -121,13 +135,14 @@ export function createMailHandler(d) {
           said = u ? (u.n === 0 ? 'אין מיילים חדשים. ' : u.n === 1 ? 'יש לך מייל חדש אחד. ' : 'יש לך ' + (u.more ? 'יותר מ ' : '') + u.n + ' מיילים חדשים. ') : '';
           first = false;
         }
-        const c = await tap(said + 'לשמיעת המיילים החדשים הקש 1. לכל המיילים מהחדש לישן הקש 2. לתיקיית הספאם הקש 3. לשליחת מייל חדש הקש 4. למיילים ששלחת הקש 5. לאנשי הקשר שלך הקש 6. לתיקיות ולתוויות של גימייל הקש 7. לגוגל דרייב שלך הקש 8. לתפריט הראשי הקש כוכבית.',
-          ['1', '2', '3', '4', '5', '6', '7', '8', '*'], { wait: 8 });
+        const c = await tap(said + 'לשמיעת המיילים החדשים הקש 1. לכל המיילים מהחדש לישן הקש 2. לתיקיית הספאם הקש 3. לשליחת מייל חדש הקש 4. למיילים ששלחת הקש 5. לאנשי הקשר שלך הקש 6. לתיקיות ולתוויות של גימייל הקש 7. לגוגל דרייב שלך הקש 8. לחיפוש במיילים הקש 9. לתפריט הראשי הקש כוכבית.',
+          ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*'], { wait: 8 });
         if (c === '*') return call.go_to_folder('/');
         if (c === 'None') continue;
         if (c === '4') { await compose(); continue; }
         if (c === '6') { await contactsMenu(); continue; }
         if (c === '8') { if ((await driveMenu()) === 'main') return call.go_to_folder('/'); continue; }
+        if (c === '9') { const f = await searchAsk(); if (!f) continue; const r = await browse(f); if (r === 'main') return call.go_to_folder('/'); continue; }
         if (c === '7') { const f = await foldersMenu(); if (!f) continue; const r = await browse(f); if (r === 'main') return call.go_to_folder('/'); continue; }
         const r = await browse({ 1: 'unread', 2: 'all', 3: 'spam', 5: 'sent' }[c]);
         if (r === 'main') return call.go_to_folder('/');
@@ -164,7 +179,7 @@ export function createMailHandler(d) {
           if (k === '*') return 'main';
           if (k === '0') return;
           if (k === '9') { await attachments(m); continue; }
-          if (k === '8') { await linksMenu(m); continue; }
+          if (k === '8') { if ((await linksMenu(m.links)) === 'main') return 'main'; continue; }
           if (k === '7' && !isSent(kind)) { await reply(m); continue; }
           if (k === '2') {
             const y = await tap('למחיקת המייל הזה הקש 1. לביטול הקש 2.', ['1', '2'], { wait: 8 });
@@ -196,77 +211,191 @@ export function createMailHandler(d) {
     }
 
     // ---- attachments and links ----
+    // 10.12: lists of 8 at a time (9 more, 7 back), for attachments and links alike.
+    async function pick(list, sayItem, { title = '', back = 'למייל' } = {}) {
+      let i = 0;
+      for (;;) {
+        const part = list.slice(i, i + 8);
+        const k = await tap((i === 0 && title ? title + '. ' : '') + part.map((x, j) => (j + 1) + ', ' + sayItem(x) + '.').join(' ')
+          + (i + 8 < list.length ? ' לעוד הקש 9.' : '') + (i ? ' לקודמים הקש 7.' : '') + ' לחזרה ' + back + ' הקש 0.',
+          ['0', '7', '9', ...part.map((_, j) => String(j + 1))], { wait: 8 });
+        if (k === '0') return null;
+        if (k === 'None') { if (i + 8 < list.length) { i += 8; continue; } return null; }
+        if (k === '9') { if (i + 8 < list.length) i += 8; else await say('זה סוף הרשימה.'); continue; }
+        if (k === '7') { i = Math.max(0, i - 8); continue; }
+        const x = part[Number(k) - 1]; if (x) return x;
+      }
+    }
     async function attachments(m) {
       if (!m.attachments.length) { await say('אין במייל קבצים מצורפים.'); return; }
       for (;;) {
-        let a = m.attachments[0];
-        if (m.attachments.length > 1) {
-          const list = m.attachments.slice(0, 9).map((x, j) => 'ל' + KIND_WORD[kindOf(x.name, x.mime)] + ' ' + x.name.replace(/\.[a-z0-9]{1,5}$/i, '') + ' הקש ' + (j + 1) + '.').join(' ');
-          const k = await tap(list + ' לחזרה למייל הקש 0.', ['0', ...m.attachments.slice(0, 9).map((_, j) => String(j + 1))], { wait: 10 });
-          if (k === '0' || k === 'None') return;
-          a = m.attachments[Number(k) - 1];
-        }
-        const r = await openBytes(() => G.attachmentBytes(m.id, a), a);
+        const a = m.attachments.length === 1 ? m.attachments[0]
+          : await pick(m.attachments, x => KIND_WORD[kindOf(x.name, x.mime)] + ' ' + spokenName(x.name), { title: 'יש ' + m.attachments.length + ' קבצים מצורפים' });
+        if (!a) return;
+        const r = await openBytes(() => G.attachmentBytes(m.id, a), { ...a, key: 'att:' + m.id + ':' + a.index });
         if (r !== 'other' || m.attachments.length === 1) return;
       }
     }
-    async function linksMenu(m) {
-      if (!m.links.length) { await say('אין במייל קישורים.'); return; }
+    const spokenName = n => String(n || '').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_.]+/g, ' ').trim() || 'ללא שם';
+    function linkWord(l) {
+      if (l.kind === 'drive') return (l.meta ? (/google-apps\.(document|spreadsheet|presentation)/.test(l.meta.mime) ? 'מסמך בדרייב' : /folder/.test(l.meta.mime) ? 'תיקייה בדרייב' : KIND_WORD[kindOf(l.meta.name, l.meta.mime)] + ' בדרייב') : 'קובץ בגוגל דרייב')
+        + (l.meta ? ', ' + spokenName(l.meta.name) : '');
+      if (l.kind === 'gmail') return 'מייל בגימייל';
+      return (l.image ? 'תמונה עם קישור' : 'קישור') + (l.host ? ' לאתר ' + l.host.replace(/\./g, ' נקודה ') : '');
+    }
+    // Links of a mail or of a document. Drive files get their names first.
+    async function linksMenu(links, back = 'למייל') {
+      if (!links.length) { await say('אין כאן קישורים.'); return; }
+      const ids = links.filter(l => l.driveId).map(l => l.driveId);
+      if (ids.length) { const meta = await Promise.race([G.driveMeta(ids), new Promise(ok => setTimeout(() => ok({}), 6000))]); for (const l of links) if (l.driveId) l.meta = meta[l.driveId] || l.meta || null; }
       for (;;) {
-        let L = m.links[0];
-        if (m.links.length > 1) {
-          const word = l => l.kind === 'drive' ? 'קובץ בגוגל דרייב' : l.kind === 'gmail' ? 'מייל בגימייל' : 'אתר ' + l.host.replace(/\./g, ' נקודה ');
-          const list = m.links.slice(0, 9).map((l, j) => 'ל' + word(l) + (l.label ? ', ' + l.label : '') + ', הקש ' + (j + 1) + '.').join(' ');
-          const k = await tap(list + ' לחזרה למייל הקש 0.', ['0', ...m.links.slice(0, 9).map((_, j) => String(j + 1))], { wait: 10 });
-          if (k === '0' || k === 'None') return;
-          L = m.links[Number(k) - 1];
-        }
-        let r;
-        if (L.kind === 'drive') r = await openBytes(() => G.attachmentBytes(m.id, { driveId: L.driveId, name: 'קובץ מגוגל דרייב', mime: '' }).then(b => b), { name: 'קובץ מגוגל דרייב', mime: '', driveId: L.driveId });
-        else if (L.kind === 'gmail') {
-          try { const id = await waitFor(G.threadMessage(L.threadId), 'רגע, אני פותח את המייל.'); const x = await G.getMessage(id);
-            const k = await reader(x.text, { head: 'מאת ' + x.from.name + '. הנושא: ' + x.subject + '. ', endText: 'סוף המייל המקושר. לקישור אחר הקש 8, לחזרה הקש 0.', keys: ['0', '8'] }); r = k === '8' ? 'other' : 'back'; }
-          catch { await say('לא הצלחתי לפתוח את המייל המקושר.', 2); r = 'back'; }
-        } else r = await openWeb(L);
-        if (r !== 'other' || m.links.length === 1) return;
+        const L = links.length === 1 ? links[0]
+          : await pick(links, l => linkWord(l) + (l.label && !(l.meta && l.label === l.meta.name) ? ', ' + l.label : ''), { title: 'יש ' + links.length + ' קישורים', back });
+        if (!L) return;
+        const r = await openLink(L);
+        if (r === 'main') return 'main';
+        if (r !== 'other' || links.length === 1) return;
       }
+    }
+    async function openLink(L) {
+      // A click-counting address: where it really leads (a Drive file is opened with his own access).
+      if (L.kind === 'web') {
+        const to = await waitFor(G.resolveLink(L.url), 'רגע, אני פותח את הקישור.').catch(() => L.url);
+        const id = G.driveIdOf(to);
+        if (id) L = { ...L, kind: 'drive', driveId: id };
+        else if (to !== L.url) L = { ...L, url: to };
+      }
+      if (L.kind === 'drive') {
+        if (/folder/.test(L.meta?.mime || '') || /drive\/folders\//.test(L.url)) { const r = await driveFolder(L.driveId, 'התיקייה ' + spokenName(L.meta?.name || '')); return r === 'main' ? 'main' : 'other'; }
+        const a = { name: L.meta?.name || 'קובץ מגוגל דרייב', mime: L.meta?.mime || '', driveId: L.driveId, key: 'drive:' + L.driveId, back: 'לקישורים' };
+        if (/google-apps/.test(a.mime)) a.mime = 'application/pdf';
+        return openBytes(() => G.attachmentBytes(null, a), a);
+      }
+      if (L.kind === 'gmail') {
+        try { const id = await waitFor(G.threadMessage(L.threadId), 'רגע, אני פותח את המייל.'); const x = await G.getMessage(id);
+          const k = await reader(x.text, { head: 'מאת ' + x.from.name + '. הנושא: ' + x.subject + '. ', endText: 'סוף המייל המקושר. לקישור אחר הקש 9, לחזרה הקש 0.', keys: ['0', '9'] }); return k === '9' ? 'other' : 'back'; }
+        catch { await say('לא הצלחתי לפתוח את המייל המקושר.', 2); return 'back'; }
+      }
+      return openWeb(L);
     }
     async function openWeb(L) {
       let got;
       try { got = await waitFor(d.fetchLink(L.url), 'רגע, אני פותח את ' + L.host.replace(/\./g, ' נקודה ') + '.'); }
       catch (e) { log('link failed', { host: L.host, message: String(e?.message || e).slice(0, 120) }); await say('לא הצלחתי לפתוח את הקישור הזה.', 2); return 'back'; }
-      if (got.bytes) return openBytes(async () => got.bytes, { name: got.name, mime: got.mime });
-      const k = await reader(got.text, { head: (got.title ? got.title + '. ' : ''), endText: 'סוף הדף. לקישור אחר הקש 8, לחזרה למייל הקש 0.', keys: ['0', '8'] });
-      return k === '8' ? 'other' : 'back';
+      if (got.bytes) return openBytes(async () => got.bytes, { name: got.name, mime: got.mime, key: 'url:' + L.url, back: 'לקישורים' });
+      return readDoc(got.text, { head: got.title ? got.title + '. ' : '', links: G.linksOf((got.links || []).join('\n')), back: 'לקישורים' });
+    }
+    // A document read out: 1 / 3 nine lines on / back, 6 / 4 five screens on / back,
+    // 8 the links in it, 9 another file, 0 back.
+    async function readDoc(text, { head = '', links = [], back = 'למייל' } = {}) {
+      let at = 0, first = true;
+      for (;;) {
+        const pos = {};
+        const k = await reader(text, { head: first ? head : '', firstPage: at, pos, jump: true,
+          endText: 'סוף הקובץ. ' + (links.length ? 'לקישורים שבו הקש 8. ' : '') + 'לקובץ אחר הקש 9. לחזרה ' + back + ' הקש 0.', keys: ['0', '9', '8'] });
+        first = false; at = pos.i || 0;
+        if (k === '8') { if ((await linksMenu(links, 'לקובץ')) === 'main') return 'back'; continue; }
+        return k === '9' ? 'other' : 'back';
+      }
     }
     // A file of any kind: sound and video are played, the rest read or described.
     async function openBytes(getBytes, a) {
-      let got;
-      try {
-        got = await waitFor((async () => { const bytes = await getBytes(); return readAttachment(bytes, a.name, a.mime,
-          { ffmpegPath: d.ffmpegPath, geminiKeys: d.geminiKeys(), geminiModels: d.geminiModels(), describeImage: d.describeImage }); })(),
-          'רגע, אני פותח את ה' + KIND_WORD[kindOf(a.name, a.mime)] + '.');
-      } catch (e) {
-        log('file failed', { kind: kindOf(a.name, a.mime), drive: !!a.driveId, message: String(e?.message || e).slice(0, 160) });
-        await say(a.driveId && /Drive|permission|access|not found/i.test(String(e?.message)) ? 'לא הצלחתי לפתוח את הקובץ בגוגל דרייב.' : 'לא הצלחתי לפתוח את הקובץ הזה.', 2);
+      const kind = kindOf(a.name, a.mime);
+      let bytes;
+      try { bytes = await waitFor(getBytes(), 'רגע, אני מביא את ה' + KIND_WORD[kind] + '.'); }
+      catch (e) {
+        log('file failed', { kind, drive: !!a.driveId, message: String(e?.message || e).slice(0, 160) });
+        await say(/big/.test(String(e?.message)) ? 'הקובץ גדול מדי לפתיחה בטלפון.' : a.driveId ? 'לא הצלחתי לפתוח את הקובץ בגוגל דרייב.' : 'לא הצלחתי לפתוח את הקובץ הזה.', 2);
         return 'back';
       }
-      if (got.play) {
-        const name = 'm' + Date.now().toString(36);
-        let secs = 600;
-        try {
-          secs = Math.ceil((await stat(got.play.file)).size / 32000) + 30;
-          await waitFor(d.uploadToYemot(got.play.file, 'ivr2:/13/media/' + name + '.wav'), 'עוד רגע, הקובץ עולה.');
-        } finally { await got.play.cleanup(); }
-        void d.trimMedia(name).catch(() => {});
-        for (;;) {
-          const k = await tap([{ type: 'file', data: '/13/media/' + name }, ...items('הקובץ הסתיים. לשמיעה חוזרת הקש 1. לקובץ אחר הקש 3. לחזרה ' + (a.back || 'למייל') + ' הקש 0.')], ['0', '1', '3'], { wait: 8, timeout: secs * 1000 + 30 * 60e3 });
-          if (k === '1') continue;
+      const k2 = kindOf(a.name, a.mime); // the real name and kind come with the file (Drive)
+      if (k2 === 'audio' || k2 === 'video') return playMedia(bytes, a);
+      let got;
+      try {
+        got = await waitFor(readAttachment(bytes, a.name, a.mime, { ffmpegPath: d.ffmpegPath, geminiKeys: d.geminiKeys(), geminiModels: d.geminiModels(), describeImage: d.describeImage }),
+          k2 === 'image' ? 'רגע, אני מתאר את התמונה.' : 'רגע, אני קורא את ה' + KIND_WORD[k2] + '.');
+      } catch (e) {
+        log('file failed', { kind: k2, drive: !!a.driveId, message: String(e?.message || e).slice(0, 160) });
+        await say('לא הצלחתי לקרוא את הקובץ הזה.', 2);
+        return 'back';
+      }
+      return readDoc(got.text, { links: G.linksOf((got.links || []).join('\n')), back: a.back || 'למייל' });
+    }
+
+    // ---- 10.12: the player. Starts as soon as the first 2 minutes are up;
+    // 5 pause / go on, 4 / 6 thirty seconds back / on, 1 from the start,
+    // 3 another file, 0 back. The rest goes up while he listens.
+    async function playMedia(bytes, a) {
+      let M = media.get(a.key);
+      if (!M) {
+        let src;
+        try { src = await waitFor(mediaSource(bytes, a.name, d.ffmpegPath), 'רגע, אני מכין את הקובץ.'); }
+        catch (e) { log('media failed', { message: String(e?.message || e).slice(0, 160) }); await say('לא הצלחתי להשמיע את הקובץ הזה.', 2); return 'back'; }
+        M = { id: 'm' + Date.now().toString(36), src, dur: src.duration || 0, parts: new Map(), done: new Set(), n: 0 };
+        M.count = M.dur ? Math.ceil(M.dur / PART) : 999;
+        rememberMedia(a.key, M);
+        void d.trimMedia(M.id).catch(() => {});
+      }
+      const part = idx => {
+        if (!M.parts.has(idx)) M.parts.set(idx, (async () => {
+          const out = path.join(M.src.dir, 'p' + idx + '.wav');
+          await mediaPart(d.ffmpegPath, M.src, idx * PART, PART, out);
+          const sz = (await stat(out)).size;
+          if (sz < 2000) { await rm(out, { force: true }); M.count = Math.min(M.count, idx); if (!M.dur) M.dur = idx * PART; return null; }
+          if (!M.dur && sz < PART * 16000) { M.count = idx + 1; M.dur = idx * PART + (sz - 44) / 16000; }
+          await d.uploadToYemot(out, 'ivr2:/13/media/' + M.id + '_' + idx + '.wav');
+          await rm(out, { force: true });
+          M.done.add(idx);
+          return '/13/media/' + M.id + '_' + idx;
+        })().catch(e => { M.parts.delete(idx); throw e; }));
+        return M.parts.get(idx);
+      };
+      // Everything after the start goes up in the background, two at a time.
+      const ahead = from => { if (M.pump) return; M.pump = (async () => { for (let i = from; i < M.count; i++) { try { await part(i); } catch { break; } } M.pump = null; })(); };
+      let pos = 0, paused = false;
+      for (;;) {
+        if (M.dur && pos >= M.dur - 1) {
+          const k = await tap('הקובץ הסתיים. לשמיעה חוזרת הקש 1. לחזרה של 30 שניות הקש 4. לקובץ אחר הקש 3. לחזרה ' + (a.back || 'למייל') + ' הקש 0.', ['0', '1', '3', '4'], { wait: 10 });
+          if (k === '1') { pos = 0; continue; }
+          if (k === '4') { pos = Math.max(0, M.dur - 30); continue; }
           return k === '3' ? 'other' : 'back';
         }
+        const idx = Math.floor(pos / PART), off = pos - idx * PART;
+        const files = [];
+        let end;
+        try {
+          if (off > 1.5) {
+            // From the middle of a part (after a pause or a jump): only that piece is made and sent.
+            const out = path.join(M.src.dir, 'r' + (++M.n) + '.wav');
+            await waitFor(mediaPart(d.ffmpegPath, M.src, pos, (idx + 1) * PART - pos, out).then(() => d.uploadToYemot(out, 'ivr2:/13/media/' + M.id + '_r' + M.n + '.wav')).finally(() => rm(out, { force: true })), 'רגע.');
+            files.push('/13/media/' + M.id + '_r' + M.n);
+          } else {
+            const f = await waitFor(part(idx), 'רגע, הקובץ עולה.');
+            if (!f) { pos = M.dur || pos; continue; }
+            files.push(f);
+          }
+          end = Math.min((idx + 1) * PART, M.dur || Infinity);
+          for (let j = idx + 1; j < M.count && M.done.has(j) && files.length < 30; j++) { files.push('/13/media/' + M.id + '_' + j); end = Math.min((j + 1) * PART, M.dur || Infinity); }
+          ahead(idx + 1);
+        } catch (e) { log('media failed', { message: String(e?.message || e).slice(0, 160) }); await say('לא הצלחתי להשמיע את הקובץ הזה.', 2); return 'back'; }
+        if (end === Infinity) end = pos + PART * files.length;
+        const sent = Date.now();
+        const k = await tap(files.map(f => ({ type: 'file', data: f })), ['0', '1', '3', '4', '5', '6'], { wait: 1, timeout: (end - pos) * 1000 + 10 * 60e3 });
+        const now = Math.min(end, pos + Math.max(0, (Date.now() - sent) / 1000 - 1));
+        if (k === 'None') { pos = end; continue; }
+        if (k === '0') return 'back';
+        if (k === '3') return 'other';
+        if (k === '1') { pos = 0; continue; }
+        if (k === '4') { pos = Math.max(0, now - 30); continue; }
+        if (k === '6') { pos = M.dur ? Math.min(M.dur - 1, now + 30) : now + 30; continue; }
+        if (k === '5') {
+          let w = 0, k5;
+          do { k5 = await tap(w++ ? 'מושהה.' : 'השמעה מושהית. להמשך הקש 5. לחזרה הקש 0.', ['5', '0', '1', '3', '4', '6'], { wait: 60 }); } while (k5 === 'None' && w < 30);
+          if (k5 === '0' || k5 === 'None') return 'back';
+          if (k5 === '3') return 'other';
+          pos = k5 === '1' ? 0 : k5 === '4' ? Math.max(0, now - 30) : k5 === '6' ? now + 30 : Math.max(0, now - 2);
+        }
       }
-      const k = await reader(got.text, { endText: 'סוף הקובץ. לקובץ אחר הקש 9, לחזרה ' + (a.back || 'למייל') + ' הקש 0.', keys: ['0', '9', '8'] });
-      return k === '9' || k === '8' ? 'other' : 'back';
     }
 
     // ---- translate, forward, answer, send ----
@@ -358,6 +487,15 @@ export function createMailHandler(d) {
       return null;
     }
 
+    // ---- 10.12: search in all the mails (key 9) ----
+    async function searchAsk() {
+      const k = await tap('חיפוש במיילים. לחיפוש בדיבור הקש 1. לחיפוש בהקלדה הקש 2. לחזרה הקש 0.', ['0', '1', '2'], { wait: 8 });
+      if (k !== '1' && k !== '2') return null;
+      const q = (k === '1' ? await record('אמור מה לחפש: שם, מילה מהמייל או נושא, אחרי הצליל.') : await typeHebrew('הקלד מה לחפש במקלדת העברית, והקש סולמית אחרי כל אות.')).trim();
+      if (!q) return null;
+      return { name: 'תוצאות החיפוש ' + q, q: q.replace(/["\\]/g, ' ') + ' -in:trash -in:drafts' };
+    }
+
     // ---- his Google Drive (key 8): recent files, folders, search ----
     function fileWord(f) {
       const GDOC = { document: 'מסמך גוגל', spreadsheet: 'גיליון גוגל', presentation: 'מצגת גוגל', form: 'טופס גוגל', drawing: 'ציור גוגל' };
@@ -409,9 +547,10 @@ export function createMailHandler(d) {
         if (k === '7') { i = Math.max(0, i - 8); continue; }
         const f = part[Number(k) - 1]; if (!f) continue;
         if (f.folder) { const r = await driveFolder(f.id, 'התיקייה ' + fileName(f)); if (r === 'main') return 'main'; continue; }
-        const a = { name: f.name, mime: /google-apps/.test(f.mime) ? 'application/pdf' : f.mime, driveId: f.id, back: 'לרשימה' };
+        const a = { name: f.name, mime: /google-apps/.test(f.mime) ? 'application/pdf' : f.mime, driveId: f.id, back: 'לרשימה', key: 'drive:' + f.id };
         log('drive open', { kind: kindOf(a.name, a.mime), size: f.size });
-        await openBytes(() => G.attachmentBytes(null, { ...a }), a);
+        const r = await openBytes(() => G.attachmentBytes(null, a), a);
+        if (r === 'main') return 'main';
       }
     }
 

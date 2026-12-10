@@ -6589,8 +6589,11 @@ async function mailUpload(file,remote) {
 async function mailTrimMedia() {
   const api='https://www.call2all.co.il/ym/api/';
   const j=await (await fetch(api+'GetIVR2Dir?'+new URLSearchParams({token:mailToken(),path:'ivr2:/13/media'}),{signal:AbortSignal.timeout(20000)})).json().catch(()=>null);
-  const names=(j?.files||[]).map(f=>String(f?.name||'')).filter(n=>/^m[0-9a-z]+\.wav$/.test(n)).sort();
-  for(const n of names.slice(0,Math.max(0,names.length-10)))
+  // 10.12: a file is played in parts (m<id>_<n>.wav): the parts of the 3 newest files stay.
+  const names=(j?.files||[]).map(f=>String(f?.name||'')).filter(n=>/^m[0-9a-z]+(_r?\d+)?\.wav$/.test(n));
+  const ids=[...new Set(names.map(n=>n.split(/[_.]/)[0]))].sort((a,b)=>a.length-b.length||(a<b?-1:1));
+  const keep=new Set(ids.slice(-3));
+  for(const n of names.filter(n=>!keep.has(n.split(/[_.]/)[0])))
     await fetch(api+'FileAction?'+new URLSearchParams({token:mailToken(),action:'delete',what:'ivr2:/13/media/'+n}),{signal:AbortSignal.timeout(20000)}).catch(()=>{});
 }
 router.get('/yemot-mail', async call => (await mailHandlerP)(call));

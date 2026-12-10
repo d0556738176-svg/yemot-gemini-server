@@ -226,10 +226,10 @@ export function cutQuoted(text) {
 }
 export async function getMessage(id) {
   if (await viaScript()) {
-    const j = await script({ op: 'get', id });
+    const j = await script({ op: 'get', id, html: true });
     return { id, threadId: j.threadId, labels: [], unread: !!j.unread, spam: !!j.spam, from: senderName(j.from), to: j.to || '', replyTo: j.replyTo || '',
       subject: j.subject || '', date: Number(j.date) || Date.now(), messageId: '', references: '', snippet: '', text: cutQuoted(j.text),
-      attachments: (j.atts || []).map(a => ({ name: a.name || 'קובץ', mime: a.mime || '', size: a.size || 0, index: a.index })), links: linksOf(j.text) };
+      attachments: (j.atts || []).map(a => ({ name: a.name || 'קובץ', mime: a.mime || '', size: a.size || 0, index: a.index })), links: mailLinks(j.text, j.html) };
   }
   const m = await gm('/messages/' + id, { query: { format: 'full' } });
   const { text, attachments } = bodyOf(m.payload);
@@ -395,3 +395,57 @@ export async function driveSearch(q) {
 }
 export async function driveRecent() { return ((await driveOp({ op: 'drecent', days: 90, max: 60 }, 60e3)).files || []).map(fileItem); }
 export async function driveReady() { try { await driveOp({ op: 'dlist' }, 30e3); return true; } catch { return false; } }
+
+
+// ---- 10.12: every link of a mail, also the ones behind pictures ----
+// A newsletter's pictures are links (often through a click-counting address
+// that leads on to the real file, many times a private Drive file). The HTML
+// gives them all, in order, with the words or the picture's name on them.
+const SKIP = /unsubscribe|optout|opt-out|manage.?preferences|view.?in.?browser|\.(png|gif|jpe?g)(\?|$)/i;
+function linkItem(url, label, image) {
+  url = String(url || '').replace(/&amp;/g, '&').trim();
+  const inner = (() => { try { const u = new URL(url); for (const v of u.searchParams.values()) if (/^https?:\/\//.test(v)) return v; } catch {} return ''; })();
+  const drive = DRIVE_ID(url) || DRIVE_ID(inner);
+  const gmail = /mail\.google\.com\/mail\/[^#]*#[^/]+\/([0-9a-f]{16})\b/i.exec(url)?.[1];
+  let host = ''; try { host = new URL(inner || url).hostname.replace(/^www\./, ''); } catch {}
+  return { url, label: String(label || '').replace(/\s+/g, ' ').trim().slice(0, 120), image: !!image, kind: drive ? 'drive' : gmail ? 'gmail' : 'web', driveId: drive || null, threadId: gmail || null, host };
+}
+function DRIVE_ID(url) { return /https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|(?:document|spreadsheets|presentation|forms)\/d\/|drive\/folders\/)([\w-]{20,})/.exec(String(url || ''))?.[1] || null; }
+export function mailLinks(text, html) {
+  const out = [], seen = new Set();
+  const add = l => { const k = l.driveId || l.url; if (!/^https?:/i.test(l.url) || SKIP.test(l.url) && !l.driveId || seen.has(k)) return; seen.add(k); out.push(l); };
+  for (const m of String(html || '').matchAll(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const inner = m[2], img = /<img\b/i.test(inner);
+    let label = htmlToText(inner).trim();
+    if (!label && img) label = (/\balt\s*=\s*["']([^"']*)["']/i.exec(inner)?.[1] || /\btitle\s*=\s*["']([^"']*)["']/i.exec(inner)?.[1] || '').trim();
+    add(linkItem(m[1], label, img));
+    if (out.length >= 60) return out;
+  }
+  for (const l of linksOf(text)) { add(linkItem(l.url, l.label)); if (out.length >= 60) break; }
+  return out;
+}
+// Where a click-counting address really leads (only the first few hops).
+export async function resolveLink(url) {
+  let u = url;
+  for (let i = 0; i < 6; i++) {
+    if (DRIVE_ID(u)) return u;
+    let r;
+    try { r = await fetch(u, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(12000), headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131 Safari/537.36' } }); } catch { return u; }
+    const loc = r.headers.get('location');
+    try { r.body?.cancel?.(); } catch {}
+    if (!(r.status >= 300 && r.status < 400 && loc)) return u;
+    u = new URL(loc, u).toString();
+  }
+  return u;
+}
+export const driveIdOf = DRIVE_ID;
+// Names of Drive files (for the links menu), cached.
+const metaCache = new Map();
+export async function driveMeta(ids) {
+  const want = [...new Set(ids)].filter(id => id && !metaCache.has(id)).slice(0, 40);
+  if (want.length) {
+    try { for (const f of (await script({ op: 'dmeta', ids: want })).files || []) metaCache.set(f.id, f.error ? null : { name: String(f.name || ''), mime: String(f.mime || ''), size: Number(f.size) || 0 }); } catch {}
+  }
+  return Object.fromEntries(ids.map(id => [id, metaCache.get(id) || null]));
+}
+export function clearDriveCache() { driveCache.clear(); metaCache.clear(); }
