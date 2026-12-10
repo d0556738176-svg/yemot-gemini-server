@@ -65,7 +65,7 @@ test('site file: details, then 8 and 1 saves the video from the site with subtit
   assert.equal(started[0].subtitles, true);
   assert.equal(started[0].page, site.page);
   assert.match(r1, /הורדת הסרטון מהאתר התחילה עם כתובית בעברית/);
-  assert.match(r1, /go_to_folder_and_play=\/11\/1\/1,981,5000$/);
+  assert.match(r1, /=after88,no,1,1,1,No,no,no,,,1,Ok,None,$/); // 10.12: any key goes back at once
   await handleMediaKey({ ...w, PressKey: '8', skip8: '8', vid_sub: '2' }, d, {});
   assert.equal(started[1].subtitles, false);
 });
@@ -90,7 +90,7 @@ test('8, 8 and 3: the sound to the audio folder, for a YouTube file and a site f
   const r3 = await handleMediaKey({ ...w, skip8: '8', vid_sub: '3' }, d(yt), {});
   assert.equal(asked[0].videoId, 'abcdefghijk');
   assert.match(r3, /ההורדה לתיקיית חדשים התחילה/);
-  assert.match(r3, /go_to_folder_and_play=\/11\/1\/1,900,2000$/);
+  assert.match(r3, /=after88,no,1,1,1,No,no,no,,,1,Ok,None,$/); // 10.12: any key goes back at once
   const site = { videoId: null, url: 'https://cdn.example/v.mp4', page: 'https://www.kikar.co.il/videos/x', site: true, title: 'כתבה', channel: 'כיכר השבת' };
   await handleMediaKey({ ...w, skip8: '8', vid_sub: '3' }, d(site), {});
   assert.equal(asked[1].page, site.page);

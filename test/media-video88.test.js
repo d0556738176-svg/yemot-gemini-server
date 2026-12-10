@@ -31,7 +31,14 @@ test('1 = with subtitles, 2 = without; the job starts and playback goes on', asy
     const { deps, started } = mk();
     const out = await handleMediaKey(q({ PressKey: '8', skip8: '8', vid_sub: k }), deps, { info() {} });
     assert.equal(started.length, 1); assert.equal(started[0].subtitles, subs); assert.equal(started[0].videoId, 'abc123def45');
-    assert.match(out, /הורדת הסרטון התחילה/); assert.match(out, /go_to_folder_and_play=\/11\/1\/2,005,9000$/);
+    assert.match(out, /הורדת הסרטון התחילה/);
+    // 10.12: the message takes any key (stops it), then back to the same place.
+    assert.match(out, /^read=.*=after88,no,1,1,1,No,no,no,,,1,Ok,None,$/);
+    for (const press of ['1', '5', '*', '#', 'None']) {
+      const back = await handleMediaKey(q({ PressKey: '8', skip8: '8', vid_sub: k, after88: press }), deps, { info() {} });
+      assert.equal(back, 'go_to_folder_and_play=/11/1/2,005,9000');
+    }
+    assert.equal(started.length, 1, 'the press that skips the message does not start a second download');
   }
   const { deps, started } = mk();
   const cancel = await handleMediaKey(q({ PressKey: '8', skip8: '8', vid_sub: '0' }), deps, { info() {} });
@@ -50,4 +57,14 @@ test('outside extension 11 the second 8 does nothing new', async () => {
   const { deps } = mk({ lookup: async () => ({ videoId: 'x', title: 't' }) });
   const out = await handleMediaKey({ what: 'ivr2:/7/003.wav', PlayStop: '1000', PressKey: '8', skip8: '8' }, deps, { info() {} });
   assert.match(out, /^go_to_folder_and_play=\/7,003,1000$/);
+});
+
+test('10.12: the audio copy (3) and the paid-engine answer also go back at any key', async () => {
+  const { deps } = mk({ startAudioCopy: async () => ({ status: 'running' }) });
+  const out = await handleMediaKey(q({ PressKey: '8', skip8: '8', vid_sub: '3' }), deps, { info() {} });
+  assert.match(out, /ההורדה לתיקיית חדשים התחילה.*=after88,/);
+  assert.equal(await handleMediaKey(q({ PressKey: '8', skip8: '8', vid_sub: '3', after88: '2' }), deps, { info() {} }), 'go_to_folder_and_play=/11/1/2,005,9000');
+  const { deps: d2 } = mk();
+  const paid = await handleMediaKey(q({ PressKey: '8', skip8: '8', vid_sub: '2', vid_ok: '1' }), d2, { info() {} });
+  assert.match(paid, /=after88,/);
 });

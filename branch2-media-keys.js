@@ -27,6 +27,11 @@ export function backTo(what, playStop) {
 // incl. * and #, one try, empty allowed.)
 export const skippable = lines => 'read=' + [...lines, 'ממשיכים בהשמעה'].filter(Boolean).map(t => 't-' + clean(t)).join('.') + '=skip8,no,1,1,1,No,no,no,,,1,Ok,None,';
 const say = (...parts) => 'id_list_message=' + parts.filter(Boolean).map(t => 't-' + clean(t)).join('.');
+// Owner, 10.12: after he picks the download type (8, 8, then 1/2/3), the
+// message about the download is read as a question that takes ANY key, like
+// the details: a press stops it and playback goes on at once from where it
+// stopped; with no press, playback goes on one second after the last word.
+export const sayThenPlay = (...parts) => 'read=' + parts.filter(Boolean).map(t => 't-' + clean(t)).join('.') + '=after88,no,1,1,1,No,no,no,,,1,Ok,None,';
 
 // deps: lookup(dir, file) -> { videoId, title, dub } | null;
 //       details(videoId, title) -> [sentences]; dubStatus(videoId) -> {state, file}
@@ -34,8 +39,8 @@ const say = (...parts) => 'id_list_message=' + parts.filter(Boolean).map(t => 't
 function startVideoSay(v, deps, log) {
   const st = deps.startVideo(v);
   log.info?.('[VIDEO88] requested from a playing file', { videoId: v.videoId, subtitles: v.subtitles, status: st?.status || null });
-  if (st?.status === 'ready') return say('הסרטון הזה כבר שמור בתיקיית חדשים', 'ממשיכים בהשמעה');
-  return say('הורדת הסרטון התחילה' + (v.subtitles ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית חדשים באיכות הטובה ביותר, גם אם הוא ארוך', 'אין צורך להמתין', 'ממשיכים בהשמעה');
+  if (st?.status === 'ready') return sayThenPlay('הסרטון הזה כבר שמור בתיקיית חדשים', 'ממשיכים בהשמעה');
+  return sayThenPlay('הורדת הסרטון התחילה' + (v.subtitles ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית חדשים באיכות הטובה ביותר, גם אם הוא ארוך', 'אין צורך להמתין', 'ממשיכים בהשמעה');
 }
 
 export async function handleMediaKey(q, deps, log = console) {
@@ -60,6 +65,8 @@ export async function handleMediaKey(q, deps, log = console) {
     const lines = await Promise.resolve(deps.replayDetails(p.dir, p.file)).catch(() => null);
     return skippable(lines?.length ? lines : ['אין לי פרטים על השידור הזה']);
   }
+  // The answer of the download message (any key, or none): back to the file.
+  if (q.after88 !== undefined) return back;
   const item = p ? await deps.lookup(p.dir, p.file).catch(() => null) : null;
 
   // Owner, 27.11 (extension 11, every folder in it): 8 and 8 again = save the
@@ -74,28 +81,28 @@ export async function handleMediaKey(q, deps, log = console) {
   if (q.vid_sub !== undefined && q.vid_sub !== '' && q.vid_ok === undefined) {
     if (String(q.vid_sub) === '3' && (videoOk || siteOk) && deps.startAudioCopy) {
       const st = await deps.startAudioCopy(item).catch(e => { log.warn?.('[AUDIO88] audio copy not started', { what, message: String(e?.message || e).slice(0, 120) }); return null; });
-      if (!st) return say('לא הצלחתי להתחיל את ההורדה לתיקיית חדשים. ממשיכים בהשמעה') + '&' + back;
+      if (!st) return sayThenPlay('לא הצלחתי להתחיל את ההורדה לתיקיית חדשים. ממשיכים בהשמעה');
       log.info?.('[AUDIO88] audio copy requested', { what, videoId: item.videoId || null, page: item.page || null, status: st.status || null });
-      if (st.status === 'ready') return say('הקובץ הזה כבר שמור בתיקיית חדשים', 'ממשיכים בהשמעה') + '&' + back;
-      return say('ההורדה לתיקיית חדשים התחילה', 'הקובץ יישמר באיכות השמע הטובה ביותר, עם התמונה וכל הפרטים, כמו בשלוחה 2', 'אין צורך להמתין', 'ממשיכים בהשמעה') + '&' + back;
+      if (st.status === 'ready') return sayThenPlay('הקובץ הזה כבר שמור בתיקיית חדשים', 'ממשיכים בהשמעה');
+      return sayThenPlay('ההורדה לתיקיית חדשים התחילה', 'הקובץ יישמר באיכות השמע הטובה ביותר, עם התמונה וכל הפרטים, כמו בשלוחה 2', 'אין צורך להמתין', 'ממשיכים בהשמעה');
     }
     if (['1', '2'].includes(String(q.vid_sub)) && siteOk) {
       const st = await deps.startSiteVideo({ ...item, subtitles: String(q.vid_sub) === '1' }).catch(e => { log.warn?.('[VIDEO88] site video not started', { what, message: String(e?.message || e).slice(0, 120) }); return null; });
-      if (!st) return say('לא הצלחתי להתחיל את הורדת הסרטון מהאתר. ממשיכים בהשמעה') + '&' + back;
+      if (!st) return sayThenPlay('לא הצלחתי להתחיל את הורדת הסרטון מהאתר. ממשיכים בהשמעה');
       log.info?.('[VIDEO88] site video requested', { what, page: item.page || null, subtitles: String(q.vid_sub) === '1', status: st.status || null });
-      if (st.status === 'ready') return say('הסרטון הזה כבר שמור בתיקיית חדשים', 'ממשיכים בהשמעה') + '&' + back;
-      return say('הורדת הסרטון מהאתר התחילה' + (String(q.vid_sub) === '1' ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית חדשים באיכות הטובה ביותר שהאתר נותן, עם כל הפרטים והתמונה', 'אין צורך להמתין', 'ממשיכים בהשמעה') + '&' + back;
+      if (st.status === 'ready') return sayThenPlay('הסרטון הזה כבר שמור בתיקיית חדשים', 'ממשיכים בהשמעה');
+      return sayThenPlay('הורדת הסרטון מהאתר התחילה' + (String(q.vid_sub) === '1' ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית חדשים באיכות הטובה ביותר שהאתר נותן, עם כל הפרטים והתמונה', 'אין צורך להמתין', 'ממשיכים בהשמעה');
     }
-    if (!['1', '2'].includes(String(q.vid_sub)) || !videoOk) return say('בוטל. ממשיכים בהשמעה') + '&' + back;
+    if (!['1', '2'].includes(String(q.vid_sub)) || !videoOk) return sayThenPlay('בוטל. ממשיכים בהשמעה');
     const v = { videoId: item.videoId, title: item.title, channelTitle: item.channel || '', subtitles: String(q.vid_sub) === '1' };
     const gate = deps.videoGate ? await deps.videoGate(v).catch(() => null) : null;
     if (gate) return 'read=' + 't-' + clean(gate.prompt) + '=vid_ok,no,1,1,10,No,no,no,,1.2,1,Ok,2,';
-    return startVideoSay(v, deps, log) + '&' + back;
+    return startVideoSay(v, deps, log);
   }
   if (q.vid_ok !== undefined && q.vid_ok !== '') {
-    if (String(q.vid_ok) !== '1' || !videoOk || !['1', '2'].includes(String(q.vid_sub))) return say('בוטל. ממשיכים בהשמעה') + '&' + back;
+    if (String(q.vid_ok) !== '1' || !videoOk || !['1', '2'].includes(String(q.vid_sub))) return sayThenPlay('בוטל. ממשיכים בהשמעה');
     const v = { videoId: item.videoId, title: item.title, channelTitle: item.channel || '', subtitles: String(q.vid_sub) === '1', paidConsent: true, redoConsent: true };
-    return startVideoSay(v, deps, log) + '&' + back;
+    return startVideoSay(v, deps, log);
   }
   if (q.skip8 !== undefined) {
     if (String(q.skip8) === '8' && p && deps.canVideo?.(p.dir)) {
