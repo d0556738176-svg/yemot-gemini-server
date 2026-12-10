@@ -54,7 +54,9 @@ export function composeReport(d, now = new Date()) {
         if (r.missing.length) bits.push(r.missing.length === 1 ? 'שעה אחת לא עלתה, בשעה ' + hourOf(r.missing[0]) : r.missing.length + ' שעות לא עלו, ' + hoursText(r.missing));
         parts.push('ב' + r.title + ': ' + bits.join(', ו') + '.');
         if (r.missing.length) problems.push('replay channel ' + r.key + ' (' + r.title + '): hours not published ' + r.missing.join(' '));
-        if (r.short.length) problems.push('replay channel ' + r.key + ' (' + r.title + '): short hours ' + r.short.map(x => x.id + '=' + x.minutes + 'min').join(' '));
+        // A single hour a few minutes short is mostly the channel's own gap (told at once on key 5);
+        // the chat gets it when it repeats or is big.
+        if (r.short.length >= 3 || r.short.some(x => x.minutes < 45)) problems.push('replay channel ' + r.key + ' (' + r.title + '): short hours ' + r.short.map(x => x.id + '=' + x.minutes + 'min').join(' '));
       }
     }
     if (filled) fixes.push(cnt(filled, 'חור אחד', 'חורים') + ' בהקלטות השידורים החוזרים הושלמו מהשידור השמור של הערוצים' + (filledMin ? ', בערך ' + cnt(filledMin, 'דקה אחת', 'דקות') : ''));

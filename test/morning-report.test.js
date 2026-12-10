@@ -23,7 +23,8 @@ test('fixes made by itself are told; problems go to the chat', () => {
     ext1Ok: false, units: 12, rollbacks: [{ name: 'השרת הראשי', at: 'x', commit: 'abc' }], fixes: ['הגדרות כל השלוחות נכתבו מחדש'], owner12: { open: 1, unheard: 2 }, escalated: true }, now);
   for (const re of [/שרת שלוחה 1 לא עונה/, /חזרה לבד לגרסה התקינה/, /בערוץ 12: שעה אחת קצרה, בשעה 2, 52 דקות/, /בערוץ 13: שעה אחת לא עלתה, בשעה 23/, /5 חורים בהקלטות.*הושלמו.*7 דקות/, /הופעלו מחדש 2 פעמים/,
     /לא נכנס קובץ חדש כבר 8 שעות/, /יוטיוב חוסם/, /רק 12 יחידות/, /2 תשובות שלא שמעת/, /בקשה אחת שלך/, /הועבר לטיפול מלא של הצאט/]) assert.match(r.text, re);
-  assert.ok(r.problems.length >= 6, r.problems.join('\n'));
+  assert.ok(r.problems.length >= 5, r.problems.join('\n'));
+  assert.ok(!r.problems.some(p => /short hours/.test(p)), 'one hour 52 minutes is reported, not escalated');
   assert.ok(r.problems.some(p => /hours not published 20261209-23/.test(p)));
 });
 
