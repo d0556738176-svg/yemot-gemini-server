@@ -40,8 +40,17 @@ export function youtubeIdOf(url) {
 
 // The results of one search as one list: the downloadable recordings found on
 // other sites first, then YouTube links the search found (not repeated).
+// Titles from search engines often carry HTML codes (&quot; &#39; &amp;);
+// left as they are, the phone reads "quot" and "39" aloud.
+export function cleanTitle(t) {
+  return String(t || '')
+    .replace(/&(?:quot|#34|#x22);/gi, '"').replace(/&(?:#39|#x27|apos|rsquo|lsquo);/gi, "'")
+    .replace(/&(?:amp|#38);/gi, '&').replace(/&nbsp;|&#160;/gi, ' ').replace(/&(?:lt|gt);/gi, ' ')
+    .replace(/&#(\d{2,5});/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]{2,5});/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/\s+/g, ' ').trim();
+}
 export function mergeResults(found) {
-  const out = (found?.items || []).map(x => ({ videoId: x.id, title: x.title, site: x.site, durationSeconds: x.durationSec || null, hasVideo: !!x.hasVideo, web: true, live: !!x.live }));
+  const out = (found?.items || []).map(x => ({ videoId: x.id, title: cleanTitle(x.title), site: x.site, durationSeconds: x.durationSec || null, hasVideo: !!x.hasVideo, web: true, live: !!x.live }));
   // Live broadcasts first when the caller asked for one.
   out.sort((a, b) => Number(b.live) - Number(a.live));
   const seen = new Set();
@@ -49,7 +58,7 @@ export function mergeResults(found) {
     const id = youtubeIdOf(c.url);
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    out.push({ videoId: id, title: String(c.title || '').replace(/\s*-\s*YouTube\s*$/i, '').trim() || 'סרטון ביוטיוב', site: 'youtube.com', durationSeconds: null, hasVideo: true, web: false });
+    out.push({ videoId: id, title: cleanTitle(c.title).replace(/\s*-\s*YouTube\s*$/i, '').trim() || 'סרטון ביוטיוב', site: 'youtube.com', durationSeconds: null, hasVideo: true, web: false });
   }
   return out;
 }
@@ -87,8 +96,11 @@ export function namedSiteOf(q) {
 }
 // When the named site had nothing open to hear, the caller is told so before
 // the results from the other sites and YouTube.
-export function namedSiteNote(results, q) {
+export function namedSiteNote(results, q, unavailable = []) {
   const host = namedSiteOf(q);
   if (!host || (results || []).some(x => String(x.site || '').toLowerCase().replace(/^www\./, '').endsWith(host))) return '';
-  return 'באתר ' + siteName(host) + ' לא נמצא קובץ פתוח לשמיעה בנושא הזה. ייתכן שהוא נעול למנויים בלבד. ';
+  const locked = (unavailable || []).some(x => x?.reason === 'subscribers' && String(x.site || '').toLowerCase().endsWith(host));
+  return locked
+    ? 'באתר ' + siteName(host) + ' הסרטונים בנושא הזה פתוחים רק למנויים בתשלום, ולכן אי אפשר להשמיע אותם. '
+    : 'באתר ' + siteName(host) + ' לא נמצא קובץ פתוח לשמיעה בנושא הזה. ייתכן שהוא נעול למנויים בלבד. ';
 }

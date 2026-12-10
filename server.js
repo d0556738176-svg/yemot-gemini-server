@@ -4505,8 +4505,8 @@ async function youtubeCallHandler(call) {
     const results=W.mergeResults(found);
     console.info('[WEB_SEARCH] done',{q:q.slice(0,80),candidates:found.candidates||0,checked:found.checked||0,web:(found.items||[]).length,youtube:(found.youtube||[]).length,ytDirect:ytFound.length,sec:Math.round((Date.now()-startedAt)/1000)});
     void addToHistory(callerPhone,q,branch2Store,{results:results.length,kind:'web'});
-    if(!results.length) return {say:W.namedSiteNote([],q)+W.noResultsText(found,q)};
-    let start=0, note=W.namedSiteNote(results,q)+'נמצאו '+results.length+' תוצאות'+(W.namedSiteOf(q)&&W.namedSiteNote(results,q)?' באתרים אחרים וביוטיוב':'')+'. ', withList=true, empty=0;
+    if(!results.length) return {say:W.namedSiteNote([],q,found.unavailable)+W.noResultsText(found,q)};
+    let start=0, note=W.namedSiteNote(results,q,found.unavailable)+'נמצאו '+results.length+' תוצאות'+(W.namedSiteOf(q)&&W.namedSiteNote(results,q)?' באתרים אחרים וביוטיוב':'')+'. ', withList=true, empty=0;
     while(true) {
       const more=start+W.WEB_PAGE_SIZE<results.length;
       const list=withList?W.resultsPageText(results,start,W.WEB_PAGE_SIZE,{spoken:sanitizeForYemot})+' ':'';

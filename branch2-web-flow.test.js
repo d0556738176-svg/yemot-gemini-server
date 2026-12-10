@@ -118,3 +118,24 @@ test('10.12 a named site with nothing open to hear is said before the other resu
   assert.match(namedSiteNote([{ site: 'youtube.com' }], 'חבורת תריג הידברות'), /^באתר הידברות לא נמצא קובץ פתוח לשמיעה/);
   assert.equal(namedSiteNote([{ site: 'www.hidabroot.org' }], 'חבורת תריג הידברות'), '');
 });
+
+test('result titles: HTML codes are decoded, never read aloud as "quot" or "39"', () => {
+  const r = mergeResults({ items: [{ id: 'a', title: 'חבורת תרי&quot;ג &#39;תריגניק&#39; &amp; עוד', site: 'x.org' }], youtube: [{ url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'מופע &quot;בין הזמנים&quot; - YouTube' }] });
+  assert.equal(r[0].title, "חבורת תרי\"ג 'תריגניק' & עוד");
+  assert.equal(r[1].title, 'מופע "בין הזמנים"');
+});
+
+test('Hidabroot subscribers-only films: said plainly, and never opened (no 25-second wait each)', async () => {
+  const { namedSiteNote } = await import('./branch2-web-flow.js');
+  assert.match(namedSiteNote([], 'חבורת תריג הידברות', [{ site: 'kids.hidabroot.org', reason: 'subscribers' }]), /רק למנויים בתשלום/);
+  let opened = 0;
+  const r = await searchWebMedia('חבורת תריג', { candidates: [{ url: 'https://kids.hidabroot.org/movies/item/27798', title: 'x' }], inspect: async () => { opened++; return null; } });
+  assert.equal(opened, 0);
+  assert.equal(r.unavailable[0].reason, 'subscribers');
+});
+
+test("a site's own live channel is not the answer to a search that did not ask for live", async () => {
+  const r = await searchWebMedia('הרב זמיר כהן', { live: false, candidates: [{ url: 'https://www.hidabroot.org/article/1', title: 'a' }, { url: 'https://example.org/b', title: 'b' }],
+    inspect: async c => c.url.includes('hidabroot') ? { id: 'L', live: true, title: 'ערוץ' } : { id: 'R', live: false, title: 'שיעור' } });
+  assert.deepEqual(r.items.map(x => x.id), ['R']);
+});

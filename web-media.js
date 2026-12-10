@@ -351,6 +351,8 @@ export const LIVE_WORDS = /(?:שידור חי|שידורים חיים|בשידו
 // 10.12 (owner: "searches and finds nothing in time"): at most a minute; it
 // stops by itself once 8 recordings are found (after 25 seconds), or when the
 // caller asks for what was found so far (shouldStop).
+export const SUBSCRIBERS_ONLY = /^https?:\/\/kids\.hidabroot\.org\/(?:movies?|series)\//i;
+
 export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 8, enoughAfterMs = 25000 } = {}) {
   const started = Date.now();
   const liveNow = live && !candidates ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
@@ -363,9 +365,17 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, l
       const c = list[next++];
       // Live search: YouTube links are opened too, to find the ones broadcasting now.
       if (YT.test(c.url) && !live) { youtube.push(c); done++; continue; }
+      // 10.12 (owner, Hidabroot): pages whose films open only to paying
+      // subscribers are not opened (25 seconds each, never playable); they are
+      // counted so the caller hears that the site keeps them for subscribers.
+      if (SUBSCRIBERS_ONLY.test(c.url)) { unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: 'subscribers' }); done++; continue; }
       const left = budgetMs - (Date.now() - started);
       const it = left > 3000 ? await inspect(c, { timeoutMs: Math.min(25000, left), shouldStop, browserDeadline: started + budgetMs - 1000, onFailure: failure => unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }) }).catch(() => null) : null;
       done++;
+      // A site's own live channel, embedded in every article page, is not an
+      // answer to a search that did not ask for a live broadcast (10.12: every
+      // Hidabroot page gave its live channel as "the result").
+      if (it && !it.youtube && it.live && !live) { done++; onProgress({ stage: 'checking', total: list.length, done, found: found.length, items: found, youtube }); continue; }
       if (it?.youtube) youtube.push({ url: it.youtube, title: it.title || c.title });
       else if (it && !found.some(x => x.id === it.id)) found.push(it);
       onProgress({ stage: 'checking', total: list.length, done, found: found.length, items: found, youtube });
