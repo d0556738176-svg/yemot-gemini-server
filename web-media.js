@@ -348,7 +348,10 @@ export function youtubeLiveNow(q, { bin = ytdlpPath(), timeoutMs = 40000, max = 
   });
 }
 export const LIVE_WORDS = /(?:שידור חי|שידורים חיים|בשידור חי|בלייב|לייב|\blive\b|ערוץ חי|רדיו)/iu;
-export async function searchWebMedia(q, { env = process.env, budgetMs = 90000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)) } = {}) {
+// 10.12 (owner: "searches and finds nothing in time"): at most a minute; it
+// stops by itself once 8 recordings are found (after 25 seconds), or when the
+// caller asks for what was found so far (shouldStop).
+export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 8, enoughAfterMs = 25000 } = {}) {
   const started = Date.now();
   const liveNow = live && !candidates ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
   const list = (candidates || await webCandidates(q, { env })).slice(0, 100).map(c => ({ ...c, url: unwrapRedirect(c.url) }));
@@ -356,16 +359,16 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 90000, l
   const found = [], youtube = [], unavailable = [];
   let next = 0, done = 0;
   const worker = async () => {
-    while (next < list.length && found.length < limit && Date.now() - started < budgetMs) {
+    while (next < list.length && found.length < limit && Date.now() - started < budgetMs && !shouldStop() && !(found.length >= enough && Date.now() - started > enoughAfterMs)) {
       const c = list[next++];
       // Live search: YouTube links are opened too, to find the ones broadcasting now.
       if (YT.test(c.url) && !live) { youtube.push(c); done++; continue; }
       const left = budgetMs - (Date.now() - started);
-      const it = left > 3000 ? await inspect(c, { timeoutMs: Math.min(30000, left), browserDeadline: started + budgetMs - 1000, onFailure: failure => unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }) }).catch(() => null) : null;
+      const it = left > 3000 ? await inspect(c, { timeoutMs: Math.min(25000, left), shouldStop, browserDeadline: started + budgetMs - 1000, onFailure: failure => unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }) }).catch(() => null) : null;
       done++;
       if (it?.youtube) youtube.push({ url: it.youtube, title: it.title || c.title });
       else if (it && !found.some(x => x.id === it.id)) found.push(it);
-      onProgress({ stage: 'checking', total: list.length, done, found: found.length });
+      onProgress({ stage: 'checking', total: list.length, done, found: found.length, items: found, youtube });
     }
   };
   await Promise.all([worker(), worker(), worker(), worker(), worker()]);

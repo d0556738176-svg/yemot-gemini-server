@@ -63,8 +63,8 @@ export function resultsPageText(items, start, size, { spoken = x => x } = {}) {
 
 // What is said while the search runs.
 export function searchProgressText(p, q, first) {
-  if (first) return 'מחפש עכשיו בכל האתרים באינטרנט את ' + q + '. כל קישור נפתח ונבדק אם אפשר להוריד ממנו, וזה יכול לקחת עד דקה וחצי. לחזרה לתפריט הקש כוכבית.';
-  if (p?.stage === 'checking' && p.total) return 'נבדקו ' + p.done + ' מתוך ' + p.total + ' קישורים. נמצאו עד עכשיו ' + p.found + ' הקלטות שאפשר להוריד. ממשיך לחפש, נא להמתין.';
+  if (first) return 'מחפש עכשיו בכל האתרים וביוטיוב את ' + q + '. זה לוקח עד דקה. לשמיעת מה שנמצא עד עכשיו הקש 1. לחזרה לתפריט הקש כוכבית.';
+  if (p?.stage === 'checking' && p.total) return 'נבדקו ' + p.done + ' מתוך ' + p.total + ' קישורים. נמצאו עד עכשיו ' + ((p.found || 0) + (p.yt || 0)) + ' תוצאות. לשמיעת מה שנמצא הקש 1.';
   return 'מחפש באתרים, נא להמתין.';
 }
 

@@ -4478,19 +4478,32 @@ async function youtubeCallHandler(call) {
     // The search runs in the background; the caller hears how far it got.
     const progress={};
     const startedAt=Date.now();
-    const job=searchWebMedia(q,{env:process.env,onProgress:p=>Object.assign(progress,p)}).then(r=>({r}),e=>({e}));
+    // 10.12 (owner): YouTube is searched directly at the same time, so a
+    // search in all the sites always has YouTube results too (before, only the
+    // links an engine happened to return; "חבורת תריג הידברות" gave none).
+    let stopNow=false;
+    const ytJob=(async()=>{ try { const { smartYouTubeSearch }=await import('./youtube-smart-search.js');
+      const r=await Promise.race([smartYouTubeSearch(q,{apiKey:process.env.YOUTUBE_API_KEY,regionCode:process.env.YOUTUBE_REGION_CODE||'IL',timeoutMs:REQUEST_TIMEOUT_MS}),new Promise(ok=>setTimeout(()=>ok([]),25000))]);
+      const list=(Array.isArray(r)?r:[]).filter(v=>v&&v.videoId).slice(0,8); progress.yt=list.length; return list; }
+      catch(e) { console.warn('[WEB_SEARCH] youtube part failed',{message:String(e?.message||e).slice(0,120)}); return []; } })();
+    const job=searchWebMedia(q,{env:process.env,onProgress:p=>Object.assign(progress,p),shouldStop:()=>stopNow}).then(r=>({r}),e=>({e}));
     let outcome=null, first=true;
     job.then(x=>{outcome=x;});
     while(!outcome) {
       const k=await tap(W.searchProgressText(progress,q,first),{sec_wait:first?2:6});
       first=false;
-      if(k.includes('*')) return {exit:true};
-      await Promise.race([job,new Promise(r=>setTimeout(r,200))]);
+      if(k.includes('*')) { stopNow=true; return {exit:true}; }
+      if(k==='1') { stopNow=true; console.info('[WEB_SEARCH] caller asked for the results so far',{found:progress.found||0,yt:progress.yt||0}); }
+      await Promise.race([job,new Promise(r=>setTimeout(r,stopNow?3000:200))]);
+      if(stopNow&&!outcome) await Promise.race([job,new Promise(r=>setTimeout(r,4000))]);
+      if(stopNow&&!outcome) outcome={r:{items:[...(progress.items||[])],youtube:[...(progress.youtube||[])],candidates:progress.total||0,checked:progress.done||0,partial:true}};
     }
     if(outcome.e) console.warn('[WEB_SEARCH] failed',{message:String(outcome.e?.message||outcome.e).slice(0,160)});
     const found=outcome.r||{items:[],youtube:[]};
+    const ytFound=await ytJob;
+    found.youtube=[...ytFound.map(v=>({url:'https://www.youtube.com/watch?v='+v.videoId,title:v.title})),...(found.youtube||[])];
     const results=W.mergeResults(found);
-    console.info('[WEB_SEARCH] done',{q:q.slice(0,80),candidates:found.candidates||0,checked:found.checked||0,web:(found.items||[]).length,youtube:(found.youtube||[]).length,sec:Math.round((Date.now()-startedAt)/1000)});
+    console.info('[WEB_SEARCH] done',{q:q.slice(0,80),candidates:found.candidates||0,checked:found.checked||0,web:(found.items||[]).length,youtube:(found.youtube||[]).length,ytDirect:ytFound.length,sec:Math.round((Date.now()-startedAt)/1000)});
     void addToHistory(callerPhone,q,branch2Store,{results:results.length,kind:'web'});
     if(!results.length) return {say:W.noResultsText(found,q)};
     let start=0, note='נמצאו '+results.length+' תוצאות. ', withList=true, empty=0;
