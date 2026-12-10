@@ -71,10 +71,12 @@ function idleClose() {
   idleTimer = setTimeout(() => { const b = browser; browser = null; closing = b?.close().catch(() => {}) || null; }, 90000);
   idleTimer.unref?.();
 }
-async function slot(fn) {
+async function slot(fn, first = false) {
   // 23.11: one page at a time on a 2-core server (each page is a whole browser tab).
+  // 10.12: a page a caller is waiting for (a search) goes before the
+  // background ones (TV channel checks), which otherwise held the browser.
   const max = Math.max(1, Number(process.env.BROWSER_PAGES) || (os.cpus().length <= 2 ? 1 : 2));
-  if (busy >= max) await new Promise(r => waiting.push(r));
+  if (busy >= max) await new Promise(r => first ? waiting.unshift(r) : waiting.push(r));
   busy++;
   try { return await fn(); } finally { busy--; waiting.shift()?.(); idleClose(); }
 }
@@ -82,7 +84,7 @@ async function slot(fn) {
 // Opens the page, starts its player and returns what it played:
 // { media: [{url, type, length, headers}], title, image, durationSec }.
 // `deadline` (a time) stops a page that waited for its turn too long.
-export function sniffPage(pageUrl, { timeoutMs = 25000, deadline = Infinity, env = process.env, log = console } = {}) {
+export function sniffPage(pageUrl, { timeoutMs = 25000, deadline = Infinity, env = process.env, log = console, first = false } = {}) {
   if (!/^https?:\/\//i.test(String(pageUrl || '')) || !browserAvailable(env)) return Promise.resolve(null);
   return slot(() => {
     const t0 = Date.now(), limit = Math.min(timeoutMs, deadline - t0);
@@ -97,7 +99,7 @@ export function sniffPage(pageUrl, { timeoutMs = 25000, deadline = Infinity, env
       if (r === 'timeout') { log.warn?.('[BROWSER] page hard timeout', { ms: Date.now() - t0 }); await work.ctx?.close().catch(() => {}); return work.partial?.() || null; }
       return r;
     });
-  });
+  }, first);
 }
 
 async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx) {

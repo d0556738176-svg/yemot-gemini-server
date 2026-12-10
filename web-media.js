@@ -140,7 +140,7 @@ export async function viaBrowser(c, opts = {}) {
   // Streamlink's site plugins first (quick), then the page in a real browser.
   const sl = (opts.streamlinkOn ?? !!streamlinkPath()) ? await (opts.streamlink || streamlinkResolve)(c.url).catch(() => null) : null;
   const s = sl ? { media: [{ url: sl.url, headers: sl.headers, cookie: null }], title: null, image: null, durationSec: null }
-    : (opts.browserOn ?? browserAvailable()) ? await (opts.sniff || sniffPage)(c.url, { timeoutMs: opts.browserMs ?? 25000, deadline: opts.browserDeadline ?? Infinity }) : null;
+    : (opts.browserOn ?? browserAvailable()) ? await (opts.sniff || sniffPage)(c.url, { timeoutMs: opts.browserMs ?? 25000, deadline: opts.browserDeadline ?? Infinity, first: true }) : null;
   for (const m of s?.media || []) {
     if (YT.test(m.url)) continue;
     const tracks = await (opts.probeStreams || probeMediaStreams)(m.url, { timeoutMs: 10000, headers: m.headers, cookie: m.cookie });
