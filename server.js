@@ -6440,6 +6440,24 @@ app.get('/tv-probe', rateLimit(10, 60 * 1000, 'tv-probe'), async (req,res)=>{
   }
   res.json(tvProbe);
 });
+// 10.12 (owner: "check every site one by one"): what one page gives - the
+// quick check (download tool / page text) and the browser's player sniff -
+// with timings. Public https pages only (no addresses, no local names);
+// nothing is downloaded or saved. 4 a minute.
+app.get('/web-inspect', rateLimit(4, 60 * 1000, 'web-inspect'), async (req,res)=>{
+  const u=String(req.query.u||'');
+  let url; try { url=new URL(u); } catch { return res.status(400).json({ok:false}); }
+  if(url.protocol!=='https:'||url.username||url.password||/^(?:\d+\.){3}\d+$|^\[|^localhost$|\.local$|\.internal$/i.test(url.hostname)||!url.hostname.includes('.')) return res.status(400).json({ok:false});
+  const out={url:url.href.replace(/[?#].*/,''),at:new Date().toISOString()};
+  try {
+    const WM=await import('./web-media.js');
+    let t=Date.now(); let why=null;
+    const it=await Promise.race([WM.inspectLink({url:url.href,title:'',site:url.hostname},{timeoutMs:40000,onFailure:f=>{why=f?.reason||null;}}).catch(e=>({error:String(e?.message||e).slice(0,120)})),new Promise(r=>setTimeout(()=>r({error:'timeout 45s'}),45000))]);
+    out.inspect={sec:Math.round((Date.now()-t)/100)/10,found:!!(it&&!it.error),why,error:it?.error||null,title:it?.title||null,durationSec:it?.durationSec||null,live:!!it?.live,youtube:it?.youtube||null,media:it?.url?String(it.url).replace(/[?#].*/,'').slice(0,200):null};
+    if(req.query.sniff==='1'){ const B=await import('./browser-media.js'); t=Date.now(); const s=await B.sniffPage(url.href,{timeoutMs:35000}).catch(()=>null); out.sniff={sec:Math.round((Date.now()-t)/100)/10,title:s?.title||null,durationSec:s?.durationSec||null,media:(s?.media||[]).map(m=>({url:String(m.url).replace(/[?#].*/,'').slice(0,200),type:m.type,length:m.length}))}; }
+  } catch(e) { out.error=String(e?.message||e).slice(0,160); }
+  res.set('cache-control','no-store').json(out);
+});
 app.get('/tv-check', rateLimit(4, 60 * 1000, 'tv-check'), async (req,res)=>{
   const TV=await import('./branch2-tv.js');
   res.json({ channels: await TV.checkAllChannels(await tvDeps()) });
