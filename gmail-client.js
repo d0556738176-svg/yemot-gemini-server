@@ -374,3 +374,24 @@ async function publicDrive(id) {
   return null;
 }
 
+
+// ---- his own Google Drive (through the script) ----
+const driveCache = new Map(); // short cache so paging back and forth is instant
+async function driveOp(body, ttl = 120e3) {
+  const k = JSON.stringify(body); const hit = driveCache.get(k);
+  if (hit && Date.now() - hit.at < ttl) return hit.v;
+  const v = await script(body); if (v && v.error) throw new Error('Drive: ' + v.error);
+  driveCache.set(k, { at: Date.now(), v }); if (driveCache.size > 60) driveCache.delete(driveCache.keys().next().value);
+  return v;
+}
+const fileItem = f => ({ id: String(f.id), name: String(f.name || 'קובץ'), mime: String(f.mime || ''), size: Number(f.size) || 0, at: Number(f.t) || 0, folder: !!f.folder });
+export async function driveList(folderId = '') {
+  const j = await driveOp({ op: 'dlist', fid: folderId || undefined });
+  return { name: String(j.name || ''), items: [...(j.folders || []).map(x => fileItem({ ...x, folder: 1 })), ...(j.files || []).map(fileItem)] };
+}
+export async function driveSearch(q) {
+  const j = await driveOp({ op: 'dsearch', q: String(q || '').trim().slice(0, 80) });
+  return [...(j.folders || []).map(x => fileItem({ ...x, folder: 1 })), ...(j.files || []).map(fileItem)];
+}
+export async function driveRecent() { return ((await driveOp({ op: 'drecent', days: 90, max: 60 }, 60e3)).files || []).map(fileItem); }
+export async function driveReady() { try { await driveOp({ op: 'dlist' }, 30e3); return true; } catch { return false; } }

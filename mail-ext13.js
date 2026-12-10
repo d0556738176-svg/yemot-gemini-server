@@ -1,6 +1,7 @@
 // Extension 13 (owner, 9.12): his Gmail by phone. Only his own number.
 // Menu:  1 new (unread)   2 all, newest first   3 spam   4 a new mail
-//        5 mails he sent   6 his contacts         * main menu
+//        5 mails he sent   6 his contacts   7 Gmail folders/labels
+//        8 his Google Drive (recent, folders, search; files heard/read)   * main
 // Inside a mail (read 9 lines at a time, going on by itself):
 //   1 nine lines on        3 nine lines back      4 the older mail  6 the newer
 //   9 the attachments (heard / read / described)  8 the links in it (Drive,
@@ -120,12 +121,13 @@ export function createMailHandler(d) {
           said = u ? (u.n === 0 ? 'אין מיילים חדשים. ' : u.n === 1 ? 'יש לך מייל חדש אחד. ' : 'יש לך ' + (u.more ? 'יותר מ ' : '') + u.n + ' מיילים חדשים. ') : '';
           first = false;
         }
-        const c = await tap(said + 'לשמיעת המיילים החדשים הקש 1. לכל המיילים מהחדש לישן הקש 2. לתיקיית הספאם הקש 3. לשליחת מייל חדש הקש 4. למיילים ששלחת הקש 5. לאנשי הקשר שלך הקש 6. לתיקיות ולתוויות של גימייל הקש 7. לתפריט הראשי הקש כוכבית.',
-          ['1', '2', '3', '4', '5', '6', '7', '*'], { wait: 8 });
+        const c = await tap(said + 'לשמיעת המיילים החדשים הקש 1. לכל המיילים מהחדש לישן הקש 2. לתיקיית הספאם הקש 3. לשליחת מייל חדש הקש 4. למיילים ששלחת הקש 5. לאנשי הקשר שלך הקש 6. לתיקיות ולתוויות של גימייל הקש 7. לגוגל דרייב שלך הקש 8. לתפריט הראשי הקש כוכבית.',
+          ['1', '2', '3', '4', '5', '6', '7', '8', '*'], { wait: 8 });
         if (c === '*') return call.go_to_folder('/');
         if (c === 'None') continue;
         if (c === '4') { await compose(); continue; }
         if (c === '6') { await contactsMenu(); continue; }
+        if (c === '8') { if ((await driveMenu()) === 'main') return call.go_to_folder('/'); continue; }
         if (c === '7') { const f = await foldersMenu(); if (!f) continue; const r = await browse(f); if (r === 'main') return call.go_to_folder('/'); continue; }
         const r = await browse({ 1: 'unread', 2: 'all', 3: 'spam', 5: 'sent' }[c]);
         if (r === 'main') return call.go_to_folder('/');
@@ -258,12 +260,12 @@ export function createMailHandler(d) {
         } finally { await got.play.cleanup(); }
         void d.trimMedia(name).catch(() => {});
         for (;;) {
-          const k = await tap([{ type: 'file', data: '/13/media/' + name }, ...items('הקובץ הסתיים. לשמיעה חוזרת הקש 1. לקובץ אחר הקש 3. לחזרה למייל הקש 0.')], ['0', '1', '3'], { wait: 8, timeout: secs * 1000 + 30 * 60e3 });
+          const k = await tap([{ type: 'file', data: '/13/media/' + name }, ...items('הקובץ הסתיים. לשמיעה חוזרת הקש 1. לקובץ אחר הקש 3. לחזרה ' + (a.back || 'למייל') + ' הקש 0.')], ['0', '1', '3'], { wait: 8, timeout: secs * 1000 + 30 * 60e3 });
           if (k === '1') continue;
           return k === '3' ? 'other' : 'back';
         }
       }
-      const k = await reader(got.text, { endText: 'סוף הקובץ. לקובץ אחר הקש 9, לחזרה למייל הקש 0.', keys: ['0', '9', '8'] });
+      const k = await reader(got.text, { endText: 'סוף הקובץ. לקובץ אחר הקש 9, לחזרה ' + (a.back || 'למייל') + ' הקש 0.', keys: ['0', '9', '8'] });
       return k === '9' || k === '8' ? 'other' : 'back';
     }
 
@@ -354,6 +356,60 @@ export function createMailHandler(d) {
         if (k === 'None') return null;
       }
       return null;
+    }
+
+    // ---- his Google Drive (key 8): recent files, folders, search ----
+    const GDOC = { document: 'מסמך גוגל', spreadsheet: 'גיליון גוגל', presentation: 'מצגת גוגל', form: 'טופס גוגל', drawing: 'ציור גוגל' };
+    const fileWord = f => f.folder ? 'תיקייה' : GDOC[(/google-apps\.(\w+)/.exec(f.mime) || [])[1]] || KIND_WORD[kindOf(f.name, f.mime)] || 'קובץ';
+    const fileName = f => String(f.name).replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_.]+/g, ' ').trim() || 'ללא שם';
+    async function driveMenu() {
+      for (;;) {
+        const k = await tap('גוגל דרייב. לקבצים האחרונים הקש 1. לתיקיות ולקבצים בדרייב שלך הקש 2. לחיפוש קובץ בדיבור הקש 3. לחיפוש בהקלדה הקש 4. לחזרה הקש 0. לתפריט הראשי הקש כוכבית.', ['0', '1', '2', '3', '4', '*'], { wait: 8 });
+        if (k === '*') return 'main';
+        if (k === '0' || k === 'None') return;
+        let r;
+        try {
+          if (k === '1') r = await driveItems(await waitFor(G.driveRecent(), 'רגע, אני מביא את הקבצים האחרונים.'), 'הקבצים האחרונים');
+          else if (k === '2') r = await driveFolder('', 'הדרייב שלך');
+          else {
+            const q = k === '3' ? await record('אמור את שם הקובץ או מילה מתוכו, אחרי הצליל.') : await typeHebrew('הקלד את שם הקובץ במקלדת העברית, והקש סולמית אחרי כל אות.');
+            if (!q) continue;
+            const got = await waitFor(G.driveSearch(q), 'רגע, אני מחפש ' + q + '.');
+            r = got.length ? await driveItems(got, 'תוצאות החיפוש') : (await say('לא מצאתי בדרייב קובץ בשם ' + q + '.', 2), null);
+          }
+        } catch (e) {
+          log('drive failed', { message: String(e?.message || e).slice(0, 160) });
+          await say(/op'?|Drive|permission|אין לך הרשאה|authoriz/i.test(String(e?.message)) ? 'הגישה לדרייב עוד לא הופעלה. ננסה שוב אחרי העדכון.' : 'לא הצלחתי להגיע לדרייב כרגע.', 2);
+          continue;
+        }
+        if (r === 'main') return 'main';
+      }
+    }
+    async function driveFolder(id, title) {
+      const f = await waitFor(G.driveList(id), 'רגע, אני פותח את ה' + (id ? 'תיקייה' : 'דרייב') + '.');
+      if (!f.items.length) { await say('התיקייה ' + title + ' ריקה.', 2); return; }
+      return driveItems(f.items, title);
+    }
+    // 8 a page: 1-8 open, 9 more, 7 the page before, 0 back, * main.
+    async function driveItems(list, title) {
+      let i = 0;
+      for (;;) {
+        const part = list.slice(i, i + 8);
+        const head = i === 0 ? title + ': ' + (list.length === 1 ? 'פריט אחד. ' : list.length + ' פריטים. ') : '';
+        const k = await tap(head + part.map((f, j) => (j + 1) + ', ' + fileWord(f) + ' ' + fileName(f) + '.').join(' ')
+          + (i + 8 < list.length ? ' לעוד הקש 9.' : '') + (i ? ' לקודמים הקש 7.' : '') + ' לחזרה הקש 0.',
+          ['0', '7', '9', '*', ...part.map((_, j) => String(j + 1))], { wait: 8 });
+        if (k === '*') return 'main';
+        if (k === '0') return;
+        if (k === 'None') { if (i + 8 < list.length) i += 8; else return; continue; }
+        if (k === '9') { if (i + 8 < list.length) i += 8; else await say('זה סוף הרשימה.'); continue; }
+        if (k === '7') { i = Math.max(0, i - 8); continue; }
+        const f = part[Number(k) - 1]; if (!f) continue;
+        if (f.folder) { const r = await driveFolder(f.id, 'התיקייה ' + fileName(f)); if (r === 'main') return 'main'; continue; }
+        const a = { name: f.name, mime: /google-apps/.test(f.mime) ? 'application/pdf' : f.mime, driveId: f.id, back: 'לרשימה' };
+        log('drive open', { kind: kindOf(a.name, a.mime), size: f.size });
+        await openBytes(() => G.attachmentBytes(null, { ...a }), a);
+      }
     }
 
     // ---- contacts (key 6) ----
