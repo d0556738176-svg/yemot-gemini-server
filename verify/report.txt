@@ -1,18 +1,11 @@
-log extract, last 1 h, units main, pattern automatic setup\] UpdateExtension OK path=ivr2:\/12|new call|rollback
+log extract, last 1 h, units ext2, pattern automatic setup|listening|rollback|Rollback|9adfc9b|started on
 
-==== yemot-main: 13 entries ====
-2026-12-09T17:46:52+00:00 EM-208 node[3426058]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
-2026-12-09T17:50:56+00:00 EM-208 node[3429105]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
-2026-12-09T17:51:40+00:00 EM-208 node[3429105]: [mail-check-0912b]: 📞 new call - from 0556738176
-2026-12-09T17:55:54+00:00 EM-208 node[3432286]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
-2026-12-09T17:56:22+00:00 EM-208 node[3432286]: [mail-check-0912c]: 📞 new call - from 0556738176
-2026-12-09T17:56:37+00:00 EM-208 node[3432286]: [mail-t1]: 📞 new call - from 0556738176
-2026-12-09T17:57:10+00:00 EM-208 node[3432286]: [mail-check-0912d]: 📞 new call - from 0556738176
-2026-12-09T17:57:46+00:00 EM-208 node[3432286]: [mail-check-0912e]: 📞 new call - from 0556738176
-2026-12-09T17:59:07+00:00 EM-208 node[3432286]: [mail-check-0912f]: 📞 new call - from 0556738176
-2026-12-09T17:59:32+00:00 EM-208 node[3432286]: [mail-check-0912g]: 📞 new call - from 0556738176
-2026-12-09T18:08:46+00:00 EM-208 node[3432286]: [9476…]: 📞 new call - from 0556738176
-2026-12-09T18:13:50+00:00 EM-208 node[3432286]: [170f…]: 📞 new call - from 0556738176
-2026-12-09T18:29:02+00:00 EM-208 node[3445777]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
+==== yemot-ext2: 6 entries ====
+2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/2
+2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/7
+2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/8
+2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/אודיו
+2026-12-10T14:38:29+00:00 EM-208 node[3866176]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/וידאו
+2026-12-10T14:38:35+00:00 EM-208 node[3866176]: [Yemot automatic setup] branch-2-only mode; extensions 1 and 3 were left untouched
 
 exit=0
