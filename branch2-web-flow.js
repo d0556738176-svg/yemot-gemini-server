@@ -101,6 +101,6 @@ export function namedSiteNote(results, q, unavailable = []) {
   if (!host || (results || []).some(x => String(x.site || '').toLowerCase().replace(/^www\./, '').endsWith(host))) return '';
   const locked = (unavailable || []).some(x => x?.reason === 'subscribers' && String(x.site || '').toLowerCase().endsWith(host));
   return locked
-    ? 'באתר ' + siteName(host) + ' הסרטונים בנושא הזה פתוחים רק למנויים בתשלום, ולכן אי אפשר להשמיע אותם. '
+    ? 'באתר ' + siteName(host) + ' הסרטונים שנמצאו בנושא הזה נעולים, כנראה פתוחים רק למנויים בתשלום, ולכן אי אפשר להשמיע אותם. '
     : 'באתר ' + siteName(host) + ' לא נמצא קובץ פתוח לשמיעה בנושא הזה. ייתכן שהוא נעול למנויים בלבד. ';
 }

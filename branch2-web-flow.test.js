@@ -125,12 +125,13 @@ test('result titles: HTML codes are decoded, never read aloud as "quot" or "39"'
   assert.equal(r[1].title, 'מופע "בין הזמנים"');
 });
 
-test('Hidabroot subscribers-only films: said plainly, and never opened (no 25-second wait each)', async () => {
+test('Hidabroot kids films: free ones are opened as usual, a locked one is reported as for subscribers', async () => {
   const { namedSiteNote } = await import('./branch2-web-flow.js');
-  assert.match(namedSiteNote([], 'חבורת תריג הידברות', [{ site: 'kids.hidabroot.org', reason: 'subscribers' }]), /רק למנויים בתשלום/);
-  let opened = 0;
-  const r = await searchWebMedia('חבורת תריג', { candidates: [{ url: 'https://kids.hidabroot.org/movies/item/27798', title: 'x' }], inspect: async () => { opened++; return null; } });
-  assert.equal(opened, 0);
+  assert.match(namedSiteNote([], 'חבורת תריג הידברות', [{ site: 'kids.hidabroot.org', reason: 'subscribers' }]), /למנויים בתשלום/);
+  const r = await searchWebMedia('חבורת תריג', { candidates: [{ url: 'https://kids.hidabroot.org/movies/item/27798', title: 'x' }, { url: 'https://kids.hidabroot.org/movie/27439', title: 'free' }],
+    inspect: async c => c.url.endsWith('27439') ? { id: 'F', title: 'קאקאפו' } : null });
+  assert.deepEqual(r.items.map(x => x.id), ['F']);
+  assert.equal(r.unavailable.length, 1);
   assert.equal(r.unavailable[0].reason, 'subscribers');
 });
 
