@@ -1,8 +1,17 @@
-log extract, last 40 h, units main, pattern OWNER12\] request
+log extract, last 1 h, units main,ext2, pattern MORNING|UpdateExtension OK path=ivr2:\/12|rollback|follow-up|branch-2-only
 
-==== yemot-main: 3 entries ====
-2026-12-08T23:45:00+00:00 EM-208 node[2802420]: [OWNER12] request { id: 79, text: 'בשלוחה 5 תאמת ותיבדוק שידור חוזר ערוץ 12 יהא באורך 60 דקקות מלאות תעבוד על זה בכל הכוח' }
-2026-12-09T07:38:46+00:00 EM-208 node[2802420]: [OWNER12] request { id: 80, text: 'בשלוחה 5 תהק ותאמת שבשידור חוזר ערוק 12 יעלה תמיד קובץ מלא של 60 דקות ללא תקלות כלל' }
-2026-12-09T09:53:17+00:00 EM-208 node[2802420]: [OWNER12] request { id: 82, text: "הודעה לצ'אט המתוזמן (מקש 8, התשובה נשמעת במקש 5; דוד מבקש טיפול מלא כמו בצ'אט: לבדוק, לתקן במערכת, לאמת בשרת החי ולדווח): משלוחה 5 בשידורים החוזרים אין יש בעיה, לא לשעה שלמה, במיוחד בערוץ 12, תתקן את זה ביסודיות בכל הכוח ¶ אני מאשר לעשות הכול" }
+==== yemot-main: 8 entries ====
+2026-12-10T14:28:25+00:00 EM-208 node[3861528]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
+2026-12-10T14:52:29+00:00 EM-208 node[3870884]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
+2026-12-10T15:00:34+00:00 EM-208 node[3874932]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
+2026-12-10T15:03:35+00:00 EM-208 node[3877486]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
+2026-12-10T15:04:46+00:00 EM-208 node[3879397]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
+2026-12-10T15:08:53+00:00 EM-208 node[3879397]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
+2026-12-10T15:08:54+00:00 EM-208 node[3879397]: [MORNING] report built { daily: true, problems: 2, fixes: 1, escalatedId: 83 }
+2026-12-10T15:10:52+00:00 EM-208 node[3883134]: [Yemot automatic setup] UpdateExtension OK path=ivr2:/12
+
+==== yemot-ext2: 2 entries ====
+2026-12-10T14:38:35+00:00 EM-208 node[3866176]: [Yemot automatic setup] branch-2-only mode; extensions 1 and 3 were left untouched
+2026-12-10T15:04:22+00:00 EM-208 node[3879216]: [Yemot automatic setup] branch-2-only mode; extensions 1 and 3 were left untouched
 
 exit=0
