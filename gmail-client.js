@@ -248,9 +248,14 @@ export function driveLinks(text) {
 }
 export async function attachmentBytes(msgId, a) {
   if (a.driveId) {
-    // His own Drive through the script when it can; a file shared by link (public) straight from Google.
-    try { const j = await script({ op: 'dfile', fid: a.driveId }); a.name = j.name || a.name; a.mime = j.mime || ''; return Buffer.from(String(j.data || ''), 'base64'); }
-    catch (e) { const r = await publicDrive(a.driveId); if (r) { a.name = r.name; a.mime = r.mime; return r.bytes; } throw e; }
+    // 10.12 speed: a file shared by link comes straight from Google (many times
+    // faster than through the script, which sends it as text); his private
+    // files, and Google Docs, through the script.
+    if (!/google-apps|folder/.test(a.mime || '')) {
+      const r = await publicDrive(a.driveId, true).catch(() => null);
+      if (r && r.bytes.length > 1000) { if (!a.name || /^קובץ מגוגל/.test(a.name)) a.name = r.name; if (!a.mime || a.mime === 'application/octet-stream') a.mime = r.mime; return r.bytes; }
+    }
+    const j = await script({ op: 'dfile', fid: a.driveId }); a.name = j.name || a.name; a.mime = j.mime || ''; return Buffer.from(String(j.data || ''), 'base64');
   }
   if (await viaScript()) return Buffer.from(String((await script({ op: 'att', id: msgId, index: a.index })).data || ''), 'base64');
   if (a.data) return b64(a.data);
@@ -352,9 +357,9 @@ export function linksOf(text) {
   return out;
 }
 // A Drive file anyone with the link can open (Docs / Sheets / Slides come as PDF).
-async function publicDrive(id) {
-  const tries = ['https://drive.google.com/uc?export=download&id=' + id, 'https://docs.google.com/document/d/' + id + '/export?format=pdf',
-    'https://docs.google.com/spreadsheets/d/' + id + '/export?format=pdf', 'https://docs.google.com/presentation/d/' + id + '/export/pdf'];
+async function publicDrive(id, fileOnly = false) {
+  const tries = ['https://drive.google.com/uc?export=download&id=' + id, ...(fileOnly ? [] : ['https://docs.google.com/document/d/' + id + '/export?format=pdf',
+    'https://docs.google.com/spreadsheets/d/' + id + '/export?format=pdf', 'https://docs.google.com/presentation/d/' + id + '/export/pdf'])];
   for (const url of tries) {
     try {
       let r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(60000) });

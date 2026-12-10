@@ -236,6 +236,7 @@ export function createMailHandler(d) {
         if (r !== 'other' || m.attachments.length === 1) return;
       }
     }
+    function theWord(k) { return { audio: 'קובץ השמע', video: 'הסרטון', image: 'התמונה', pdf: 'המסמך', office: 'המסמך', html: 'הדף', text: 'קובץ הטקסט' }[k] || 'הקובץ'; }
     function spokenName(n) { return String(n || '').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_.]+/g, ' ').trim() || 'ללא שם'; }
     function linkWord(l) {
       if (l.kind === 'drive') return (l.meta ? (/google-apps\.(document|spreadsheet|presentation)/.test(l.meta.mime) ? 'מסמך בדרייב' : /folder/.test(l.meta.mime) ? 'תיקייה בדרייב' : KIND_WORD[kindOf(l.meta.name, l.meta.mime)] + ' בדרייב') : 'קובץ בגוגל דרייב')
@@ -302,7 +303,7 @@ export function createMailHandler(d) {
     async function openBytes(getBytes, a) {
       const kind = kindOf(a.name, a.mime);
       let bytes;
-      try { bytes = await waitFor(getBytes(), 'רגע, אני מביא את ה' + KIND_WORD[kind] + '.'); }
+      try { bytes = await waitFor(getBytes(), 'רגע, אני מביא את ' + theWord(kind) + '.'); }
       catch (e) {
         log('file failed', { kind, drive: !!a.driveId, message: String(e?.message || e).slice(0, 160) });
         await say(/big/.test(String(e?.message)) ? 'הקובץ גדול מדי לפתיחה בטלפון.' : a.driveId ? 'לא הצלחתי לפתוח את הקובץ בגוגל דרייב.' : 'לא הצלחתי לפתוח את הקובץ הזה.', 2);
@@ -313,7 +314,7 @@ export function createMailHandler(d) {
       let got;
       try {
         got = await waitFor(readAttachment(bytes, a.name, a.mime, { ffmpegPath: d.ffmpegPath, geminiKeys: d.geminiKeys(), geminiModels: d.geminiModels(), describeImage: d.describeImage }),
-          k2 === 'image' ? 'רגע, אני מתאר את התמונה.' : 'רגע, אני קורא את ה' + KIND_WORD[k2] + '.');
+          k2 === 'image' ? 'רגע, אני מתאר את התמונה.' : 'רגע, אני קורא את ' + theWord(k2) + '.');
       } catch (e) {
         log('file failed', { kind: k2, drive: !!a.driveId, message: String(e?.message || e).slice(0, 160) });
         await say('לא הצלחתי לקרוא את הקובץ הזה.', 2);
