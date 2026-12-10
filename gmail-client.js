@@ -417,7 +417,7 @@ export function mailLinks(text, html) {
   for (const m of String(html || '').matchAll(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const inner = m[2], img = /<img\b/i.test(inner);
     let label = htmlToText(inner).trim();
-    if (!label && img) label = (/\balt\s*=\s*["']([^"']*)["']/i.exec(inner)?.[1] || /\btitle\s*=\s*["']([^"']*)["']/i.exec(inner)?.[1] || '').trim();
+    if (!label && img) label = htmlToText(/\balt\s*=\s*["']([^"']*)["']/i.exec(inner)?.[1] || /\btitle\s*=\s*["']([^"']*)["']/i.exec(inner)?.[1] || '').replace(/\.(jpe?g|png|gif|webp|bmp)$/i, '').replace(/^image$/i, '').trim();
     add(linkItem(m[1], label, img));
     if (out.length >= 60) return out;
   }

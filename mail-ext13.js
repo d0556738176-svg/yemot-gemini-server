@@ -236,7 +236,7 @@ export function createMailHandler(d) {
         if (r !== 'other' || m.attachments.length === 1) return;
       }
     }
-    const spokenName = n => String(n || '').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_.]+/g, ' ').trim() || 'ללא שם';
+    function spokenName(n) { return String(n || '').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_.]+/g, ' ').trim() || 'ללא שם'; }
     function linkWord(l) {
       if (l.kind === 'drive') return (l.meta ? (/google-apps\.(document|spreadsheet|presentation)/.test(l.meta.mime) ? 'מסמך בדרייב' : /folder/.test(l.meta.mime) ? 'תיקייה בדרייב' : KIND_WORD[kindOf(l.meta.name, l.meta.mime)] + ' בדרייב') : 'קובץ בגוגל דרייב')
         + (l.meta ? ', ' + spokenName(l.meta.name) : '');

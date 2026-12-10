@@ -111,3 +111,31 @@ test('10.12 key 9: search in all the mails by typing', async () => {
   assert.match(qs[0], /^מכל הלב -in:trash -in:drafts$/);
   assert.match(c.said.join('\n'), /אין מיילים בתוצאות החיפוש מכל הלב/);
 });
+
+// 10.12: twice a helper written as "const x = ..." after the main menu was
+// called before its line ran ("Cannot access ... before initialization").
+// Helpers after the start of the call must be function declarations.
+test('10.12 no "const" helpers after the call starts in extension 13', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../mail-ext13.js', import.meta.url), 'utf8').split('\n');
+  const start = src.findIndex(l => /^ {4}try \{/.test(l));
+  const bad = src.map((l, i) => [i + 1, l]).filter(([i, l]) => i > start && /^ {4}(const|let) [A-Za-z_$]+\s*=/.test(l));
+  assert.deepEqual(bad, []);
+});
+
+test('10.12 in a mail, key 8 says its links, Drive files by their names', async () => {
+  (await import('../gmail-client.js')).clearDriveCache();
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { const b = JSON.parse(o.body);
+    const reply = b.op === 'count' ? { n: 1 } : b.op === 'list' ? { ids: ['m1'], more: false }
+      : b.op === 'get' ? { id: 'm1', threadId: 't1', from: 'מוזיקה <x@y.z>', subject: 'שירים', date: Date.now(), text: 'שלום', atts: [],
+          html: '<a href="https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWx/view"><img alt="סאפרין.jpg"></a><a href="https://www.example.org/a">לאתר</a>' }
+      : b.op === 'dmeta' ? { files: [{ id: '1AbCdEfGhIjKlMnOpQrStUvWx', name: 'לעכטיגע נחת.mp3', mime: 'audio/mpeg' }] }
+      : b.op === 'read' ? { ok: 1 } : { error: 'op' };
+    return { ok: true, status: 200, json: async () => reply }; };
+  const c = fakeCall(['2', '8']);
+  await assert.rejects(handler(c), Exit);
+  globalThis.fetch = prev;
+  const all = c.said.join('\n');
+  assert.match(all, /יש 2 קישורים 1, קובץ שמע בדרייב, לעכטיגע נחת, סאפרין 2, קישור לאתר example נקודה org, לאתר/);
+});
