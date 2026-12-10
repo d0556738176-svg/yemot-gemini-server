@@ -49,6 +49,9 @@ test('10.12 links behind pictures in a newsletter, through a click-counting addr
   assert.equal(L.length, 2);
   assert.deepEqual([L[0].kind, L[0].driveId, L[0].image, L[0].label], ['drive', '1AbCdEfGhIjKlMnOpQrStUvWxYz123', true, 'מכל הלב - שיר חדש']);
   assert.deepEqual([L[1].kind, L[1].label, L[1].host], ['web', 'לשמיעה באתר', 'example.org']);
+  // The real "music from the heart" mail: a Drive folder of another account (u/2) and JUMBOmail shares.
+  const M = mailLinks('', '<a href="https://drive.google.com/drive/u/2/folders/11rmSok_0HbAM2AfX9UOFQ-FEOd-nXCr6">להורדה דרך גוגל-דרייב לחצו כאן</a><a href="https://www.jumbomail.me/j/PCc6jO1-NUmsajU">השירים של היום דרך גמבומייל לחצו כאן</a><a href="mailto:a@b.c">x</a>');
+  assert.deepEqual(M.map(l => [l.kind, l.driveId, l.host]), [['drive', '11rmSok_0HbAM2AfX9UOFQ-FEOd-nXCr6', 'drive.google.com'], ['web', null, 'jumbomail.me']]);
 });
 
 test('10.12 links inside a PDF are found', async () => {

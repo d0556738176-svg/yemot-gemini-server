@@ -266,7 +266,7 @@ export function createMailHandler(d) {
         else if (to !== L.url) L = { ...L, url: to };
       }
       if (L.kind === 'drive') {
-        if (/folder/.test(L.meta?.mime || '') || /drive\/folders\//.test(L.url)) { const r = await driveFolder(L.driveId, 'התיקייה ' + spokenName(L.meta?.name || '')); return r === 'main' ? 'main' : 'other'; }
+        if (/folder/.test(L.meta?.mime || '') || /drive\/(u\/\d+\/)?folders\//.test(L.url)) { const r = await driveFolder(L.driveId, 'התיקייה ' + spokenName(L.meta?.name || '')); return r === 'main' ? 'main' : 'other'; }
         const a = { name: L.meta?.name || 'קובץ מגוגל דרייב', mime: L.meta?.mime || '', driveId: L.driveId, key: 'drive:' + L.driveId, back: 'לקישורים' };
         if (/google-apps/.test(a.mime)) a.mime = 'application/pdf';
         return openBytes(() => G.attachmentBytes(null, a), a);

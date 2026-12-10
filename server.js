@@ -6549,11 +6549,11 @@ const mailHandlerP=Promise.all([import('./mail-ext13.js'),import('./ffmpeg-path.
 async function mailFetchLink(url) {
   const u=new URL(url);
   if(!/^https?:$/.test(u.protocol)||/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[?::1|169\.254\.)/i.test(u.hostname)||/sslip\.io$/i.test(u.hostname)) throw new Error('not a public address');
-  const r=await fetch(u,{redirect:'follow',signal:AbortSignal.timeout(30000),headers:{'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36','accept-language':'he,en;q=0.8'}});
+  const r=await fetch(u,{redirect:'follow',signal:AbortSignal.timeout(180000),headers:{'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36','accept-language':'he,en;q=0.8'}});
   if(!r.ok) throw new Error('HTTP '+r.status);
   const type=String(r.headers.get('content-type')||'').toLowerCase();
   const buf=Buffer.from(await r.arrayBuffer());
-  if(buf.length>40e6) throw new Error('too big');
+  if(buf.length>150e6) throw new Error('too big');
   if(/text\/html|xhtml/.test(type)||(!type&&/<html/i.test(buf.subarray(0,500).toString()))) {
     const html=buf.toString('utf8');
     const title=(/<title[^>]*>([^<]{1,200})/i.exec(html)?.[1]||'').trim();

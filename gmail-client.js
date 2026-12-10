@@ -410,7 +410,7 @@ function linkItem(url, label, image) {
   let host = ''; try { host = new URL(inner || url).hostname.replace(/^www\./, ''); } catch {}
   return { url, label: String(label || '').replace(/\s+/g, ' ').trim().slice(0, 120), image: !!image, kind: drive ? 'drive' : gmail ? 'gmail' : 'web', driveId: drive || null, threadId: gmail || null, host };
 }
-function DRIVE_ID(url) { return /https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|(?:document|spreadsheets|presentation|forms)\/d\/|drive\/folders\/)([\w-]{20,})/.exec(String(url || ''))?.[1] || null; }
+function DRIVE_ID(url) { return /https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|(?:document|spreadsheets|presentation|forms)\/d\/|drive\/(?:u\/\d+\/)?folders\/)([\w-]{20,})/.exec(String(url || ''))?.[1] || null; }
 export function mailLinks(text, html) {
   const out = [], seen = new Set();
   const add = l => { const k = l.driveId || l.url; if (!/^https?:/i.test(l.url) || SKIP.test(l.url) && !l.driveId || seen.has(k)) return; seen.add(k); out.push(l); };
