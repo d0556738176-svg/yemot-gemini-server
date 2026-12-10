@@ -15,7 +15,7 @@ const body = source.slice(start, end)
   .replace("await import('./web-media.js')", 'deps.media')
   .replace("await import('./branch2-search-history.js')", 'deps.history');
 const run = new Function('deps', `
- const {call,callerPhone,branch2Store,sanitizeForYemot,playSelected,startYouTubeVideoJob,videoStartGate,liveListen}=deps;
+ const {call,callerPhone,branch2Store,sanitizeForYemot,playSelected,startYouTubeVideoJob,videoStartGate,liveListen,youtubeLengths}=deps;
  let tapNo=0;
  const console={info(){},warn(){}};
  class ExitError extends Error{}
@@ -36,7 +36,7 @@ function harness(keys, choice, { hasVideo = true } = {}) {
       if(text.includes('להוספת כתובית בעברית')) return '2';
       return 'None';
     }},playSelected:async(_call,it)=>{audio.push(it);return 'played';},startYouTubeVideoJob:it=>{video.push(it);return {status:'running'};},
-    videoStartGate:async()=>{throw Error('web result must not enter paid YouTube gate');},liveListen:async()=>({})
+    videoStartGate:async()=>{throw Error('web result must not enter paid YouTube gate');},liveListen:async()=>({}),youtubeLengths:async()=>{}
   };
   return {deps,reads,audio,video};
 }

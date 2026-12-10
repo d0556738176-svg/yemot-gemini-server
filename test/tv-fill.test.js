@@ -30,7 +30,14 @@ test('playlist segments get their wall-clock times', () => {
   assert.equal(p.segs[1].at - p.segs[0].at, 6000); assert.equal(p.segs[0].map, 'https://cdn/x/init.mp4'); assert.equal(p.windowSec, 12);
 });
 
-test('a hole is cut out of the stream window into its own piece', { timeout: 120000 }, async () => {
+// Some ffmpeg-static builds crash decoding MPEG-TS on certain machines (a CI sandbox): then the test cannot say anything about our code.
+const canDecodeTs = (() => {
+  const t = path.join(os.tmpdir(), 'tsprobe-' + process.pid + '.ts');
+  const a = spawnSync(ffmpeg, ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=duration=1', '-c:a', 'aac', '-f', 'mpegts', t]);
+  const b = spawnSync(ffmpeg, ['-loglevel', 'error', '-y', '-i', t, '-f', 'null', '-']);
+  return a.status === 0 && b.status === 0;
+})();
+test('a hole is cut out of the stream window into its own piece', { timeout: 120000, skip: !canDecodeTs && 'this ffmpeg cannot decode MPEG-TS here' }, async () => {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'fill-'));
   const rec = path.join(tmp, 'rec'), dir = path.join(rec, '2'); spawnSync('mkdir', ['-p', dir]);
   // The stream: 40 segments of 6 s, newest ending "now" (CDN time).
