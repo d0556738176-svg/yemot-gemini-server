@@ -154,3 +154,13 @@ test('a list page (a rabbi on Hidabroot) is not opened: its matching lecture pag
   assert.ok(!opened.includes('https://www.hidabroot.org/video/111'));
   assert.deepEqual(r.items.map(x => x.id), ['L1']);
 });
+
+test('a page that plays a short clip before the lecture: the longest recording is the item', async () => {
+  const { viaBrowser } = await import('./web-media.js');
+  const it = await viaBrowser({ url: 'https://www.hidabroot.org/video/227705', title: 'האור שבפנים' }, { streamlinkOn: false, browserOn: true,
+    sniff: async () => ({ title: 'שיעור', media: [{ url: 'https://x.stream/preroll.m3u8', headers: {} }, { url: 'https://go2.shidur.net/2017/lesson.mp4', headers: {} }] }),
+    probeStreams: async u => ({ streams: [{ codec_type: 'audio' }, { codec_type: 'video' }], format: { duration: u.includes('preroll') ? 38 : 2830 } }),
+    isLive: async () => false });
+  assert.equal(it.durationSec, 2830);
+  assert.match(it.url, /lesson\.mp4/);
+});

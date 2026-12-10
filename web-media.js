@@ -141,7 +141,12 @@ export async function viaBrowser(c, opts = {}) {
   const sl = (opts.streamlinkOn ?? !!streamlinkPath()) ? await (opts.streamlink || streamlinkResolve)(c.url).catch(() => null) : null;
   const s = sl ? { media: [{ url: sl.url, headers: sl.headers, cookie: null }], title: null, image: null, durationSec: null }
     : (opts.browserOn ?? browserAvailable()) ? await (opts.sniff || sniffPage)(c.url, { timeoutMs: opts.browserMs ?? 25000, deadline: opts.browserDeadline ?? Infinity, first: true }) : null;
-  for (const m of s?.media || []) {
+  // 10.12 (owner: a 47-minute Hidabroot lecture was offered as "38 seconds"):
+  // the page also played a short clip (a pre-roll) - every media the page
+  // played is measured (up to 4) and the longest recording is the item; a live
+  // broadcast is taken as soon as it is found.
+  let best = null;
+  for (const m of (s?.media || []).slice(0, 4)) {
     if (YT.test(m.url)) continue;
     const tracks = await (opts.probeStreams || probeMediaStreams)(m.url, { timeoutMs: 10000, headers: m.headers, cookie: m.cookie });
     const streams = tracks?.streams || [];
@@ -150,16 +155,19 @@ export async function viaBrowser(c, opts = {}) {
     const live = await (opts.isLive || hlsIsLive)(m.url, { headers: m.headers, cookie: m.cookie });
     const dur = live ? null : Number(tracks?.format?.duration) || Number(s.durationSec) || null;
     if (!live && dur && dur < 5) continue;
-    const item = {
-      url: m.url, page: c.url, referer: m.headers?.Referer || c.url, browser: true,
-      title: pickTitle(s.title, c.title) || hostOf(c.url),
-      site: hostOf(c.url) || c.site, siteName: null, uploader: c.source || null, description: String(c.snippet || '').slice(0, 4000),
-      thumbnail: s.image || c.image || null, durationSec: live ? null : dur, uploadDate: null, views: null, tags: null,
-      hasVideo: live ? false : hasVideo, hasAudio, impersonate: false, live, httpHeaders: mediaRequestHeaders(m.headers),
-    };
-    return { ...item, id: registerWebItem(item) };
+    if (live) { best = { m, live, dur, hasAudio, hasVideo }; break; }
+    if (!best || (dur || 0) > (best.dur || 0)) best = { m, live, dur, hasAudio, hasVideo };
   }
-  return null;
+  if (!best) return null;
+  const { m, live, dur, hasAudio, hasVideo } = best;
+  const item = {
+    url: m.url, page: c.url, referer: m.headers?.Referer || c.url, browser: true,
+    title: pickTitle(s.title, c.title) || hostOf(c.url),
+    site: hostOf(c.url) || c.site, siteName: null, uploader: c.source || null, description: String(c.snippet || '').slice(0, 4000),
+    thumbnail: s.image || c.image || null, durationSec: live ? null : dur, uploadDate: null, views: null, tags: null,
+    hasVideo: live ? false : hasVideo, hasAudio, impersonate: false, live, httpHeaders: mediaRequestHeaders(m.headers),
+  };
+  return { ...item, id: registerWebItem(item) };
 }
 
 // One link -> a playable item, a YouTube link ({youtube}), or null.
