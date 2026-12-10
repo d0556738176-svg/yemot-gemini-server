@@ -6,7 +6,7 @@
 import { readFile, writeFile, mkdir, chmod } from 'node:fs/promises';
 import crypto from 'node:crypto';
 
-const FILE = '/var/lib/yemot-data/gmail.json';
+const FILE = process.env.GMAIL_CONFIG_FILE || '/var/lib/yemot-data/gmail.json';
 export const OWNER_GMAIL = String(process.env.OWNER_GMAIL || 'd0556738176@gmail.com').trim().toLowerCase();
 const SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';

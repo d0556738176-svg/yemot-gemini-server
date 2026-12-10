@@ -359,9 +359,11 @@ export function createMailHandler(d) {
     }
 
     // ---- his Google Drive (key 8): recent files, folders, search ----
-    const GDOC = { document: 'מסמך גוגל', spreadsheet: 'גיליון גוגל', presentation: 'מצגת גוגל', form: 'טופס גוגל', drawing: 'ציור גוגל' };
-    const fileWord = f => f.folder ? 'תיקייה' : GDOC[(/google-apps\.(\w+)/.exec(f.mime) || [])[1]] || KIND_WORD[kindOf(f.name, f.mime)] || 'קובץ';
-    const fileName = f => String(f.name).replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_.]+/g, ' ').trim() || 'ללא שם';
+    function fileWord(f) {
+      const GDOC = { document: 'מסמך גוגל', spreadsheet: 'גיליון גוגל', presentation: 'מצגת גוגל', form: 'טופס גוגל', drawing: 'ציור גוגל' };
+      return f.folder ? 'תיקייה' : GDOC[(/google-apps\.(\w+)/.exec(f.mime) || [])[1]] || KIND_WORD[kindOf(f.name, f.mime)] || 'קובץ';
+    }
+    function fileName(f) { return String(f.name).replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_.]+/g, ' ').trim() || 'ללא שם'; }
     async function driveMenu() {
       for (;;) {
         const k = await tap('גוגל דרייב. לקבצים האחרונים הקש 1. לתיקיות ולקבצים בדרייב שלך הקש 2. לחיפוש קובץ בדיבור הקש 3. לחיפוש בהקלדה הקש 4. לחזרה הקש 0. לתפריט הראשי הקש כוכבית.', ['0', '1', '2', '3', '4', '*'], { wait: 8 });
@@ -378,6 +380,7 @@ export function createMailHandler(d) {
             r = got.length ? await driveItems(got, 'תוצאות החיפוש') : (await say('לא מצאתי בדרייב קובץ בשם ' + q + '.', 2), null);
           }
         } catch (e) {
+          if (d.isHangup(e) || e instanceof d.ExitError) throw e;
           log('drive failed', { message: String(e?.message || e).slice(0, 160) });
           await say(/op'?|Drive|permission|אין לך הרשאה|authoriz/i.test(String(e?.message)) ? 'הגישה לדרייב עוד לא הופעלה. ננסה שוב אחרי העדכון.' : 'לא הצלחתי להגיע לדרייב כרגע.', 2);
           continue;
