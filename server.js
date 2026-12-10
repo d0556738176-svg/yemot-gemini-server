@@ -4503,6 +4503,9 @@ async function youtubeCallHandler(call) {
     const ytFound=await ytJob;
     found.youtube=[...ytFound.map(v=>({url:'https://www.youtube.com/watch?v='+v.videoId,title:v.title})),...(found.youtube||[])];
     const results=W.mergeResults(found);
+    // 10.12: every YouTube result is read with its length too (one request to
+    // Google for all of them; 4 seconds at most, the list is read without it otherwise).
+    await youtubeLengths(results).catch(()=>{});
     console.info('[WEB_SEARCH] done',{q:q.slice(0,80),candidates:found.candidates||0,checked:found.checked||0,web:(found.items||[]).length,youtube:(found.youtube||[]).length,ytDirect:ytFound.length,sec:Math.round((Date.now()-startedAt)/1000)});
     void addToHistory(callerPhone,q,branch2Store,{results:results.length,kind:'web'});
     if(!results.length) return {say:W.namedSiteNote([],q,found.unavailable)+W.noResultsText(found,q)};
@@ -4530,6 +4533,10 @@ async function youtubeCallHandler(call) {
         if(l.exit) return {exit:true};
         note=l.say||''; continue;
       }
+      // 10.12 (owner: "when I pick a video it does not say its length"): a
+      // YouTube result found by the search has no length yet - it is asked
+      // for now (Google's details, then the server's yt-dlp), 6 seconds at most.
+      if(!it.durationSeconds) it.durationSeconds=await resultLength(it).catch(()=>null);
       // Confirmation before any download (owner, 18.11), as with YouTube.
       const about='בחרת את '+it.title+', מאתר '+W.siteName(it.site)+(W.lengthText(it.durationSeconds)?', '+W.lengthText(it.durationSeconds):'')+'. ';
       // 19.11: a recording already saved is said so, and plays at once.
@@ -7307,4 +7314,25 @@ app.listen(port,async()=>{
   if(process.env.BRANCH2_SEGMENT_TEST==='1') void import('./segmented-player.js').then(m=>m.ensureTestSource()).catch(e=>logDetailedError('Branch 2 test source',e));
 });
 
+// The length of one search result, for the confirmation (owner, 10.12).
+async function resultLength(it,{timeoutMs=6000}={}){
+  const cap=p=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),timeoutMs))]);
+  if(it?.web){ try { const w=await cap((await import('./web-items.js')).webItem(it.videoId)); const d=Number(w?.durationSec)||0; return d||null; } catch { return null; } }
+  if(!/^[A-Za-z0-9_-]{11}$/.test(String(it?.videoId||''))) return null;
+  try { const { fetchVideoDurationSeconds }=await import('./youtube-engine-select.js'); const d=await cap(fetchVideoDurationSeconds(it.videoId)); if(d) return d; } catch {}
+  return cap(new Promise(resolve=>{ import('node:child_process').then(({execFile})=>{
+    execFile(process.env.YTDLP_BIN||'/usr/local/bin/yt-dlp',['--no-warnings','--skip-download','--print','duration','--socket-timeout','5','https://www.youtube.com/watch?v='+it.videoId],{timeout:timeoutMs},(e,out)=>{ const n=Number(String(out||'').trim()); resolve(Number.isFinite(n)&&n>0?Math.round(n):null); });
+  }).catch(()=>resolve(null)); }));
+}
 
+// Lengths of many YouTube results at once (one Google request, 50 ids).
+async function youtubeLengths(items,{timeoutMs=4000}={}){
+  const key=String(process.env.YOUTUBE_API_KEY||'').trim();
+  const need=(items||[]).filter(x=>!x.web&&!x.durationSeconds&&/^[A-Za-z0-9_-]{11}$/.test(String(x.videoId||''))).slice(0,50);
+  if(!key||!need.length) return;
+  const u=new URL('https://www.googleapis.com/youtube/v3/videos'); u.searchParams.set('part','contentDetails'); u.searchParams.set('id',need.map(x=>x.videoId).join(',')); u.searchParams.set('key',key);
+  const r=await fetch(u,{signal:AbortSignal.timeout(timeoutMs)}); if(!r.ok) return;
+  const { parseIsoDurationSeconds }=await import('./youtube-engine-select.js');
+  const by=new Map(((await r.json())?.items||[]).map(v=>[v.id,parseIsoDurationSeconds(v.contentDetails?.duration)]));
+  for(const x of need) { const d=by.get(x.videoId); if(d) x.durationSeconds=d; }
+}
