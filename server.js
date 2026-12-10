@@ -5198,11 +5198,16 @@ async function callHandler(call) {
       const withHistory=typeof brainBranch==='function'&&!!brainBranch()&&callerPhone!=='לא מזוהה';
       // 28.11 (owner): in extension 12, 4 = hear the answers to his requests.
       const isOwner12=!!callPersona.getStore()?.owner;
-      const choice=String(await call.read([{type:'text',data:'לשיחה בדיבור הקש 1. להקלדה במקשי הטלפון הקש 2.'+(withHistory?' להיסטוריית השיחות הקש 3.':'')+(isOwner12?' לשמיעת התשובות על הבקשות שלך הקש 4. לתשובות מהצ\'אט של קלוד הקש 5. להשארת הודעה לצ\'אט, על תקלה, תיקון או שאלה, הקש 7. להשארת הודעה לצ\'אט המתוזמן, שעושה כל מה שתבקש ועונה לך במקש 5, הקש 8. לבקשות שכבר טופלו ונפתרו הקש 9.':'')}],'tap',
+      const choice=String(await call.read([{type:'text',data:'לשיחה בדיבור הקש 1. להקלדה במקשי הטלפון הקש 2.'+(withHistory?' להיסטוריית השיחות הקש 3.':'')+(isOwner12?' לשמיעת התשובות על הבקשות שלך הקש 4. לתשובות מהצ\'אט של קלוד הקש 5. להשארת הודעה לצ\'אט, על תקלה, תיקון או שאלה, הקש 7. להשארת הודעה לצ\'אט המתוזמן, שעושה כל מה שתבקש ועונה לך במקש 5, הקש 8. לבקשות שכבר טופלו ונפתרו הקש 9. לדוח הבוקר של המערכת הקש 6.':'')}],'tap',
         {max_digits:1,min_digits:1,sec_wait:5,typing_playback_mode:'No',allow_empty:true,empty_val:'None',
-         digits_allowed:[...(withHistory?['1','2','3']:['1','2']),...(isOwner12?['4','5','7','8','9']:[]),'*'],timeout:10*60*1000})||'').trim();
+         digits_allowed:[...(withHistory?['1','2','3']:['1','2']),...(isOwner12?['4','5','6','7','8','9']:[]),'*'],timeout:10*60*1000})||'').trim();
       if(choice==='4'&&isOwner12) {
         const r=await owner12AnswersMenu(call);
+        if(r?.hangup) { activeCalls.delete(activeKey); return; }
+      }
+      // 10.12 (owner): 6 = the morning report (what was checked, what was fixed by itself).
+      if(choice==='6'&&isOwner12) {
+        const r=await owner12MorningMenu(call);
         if(r?.hangup) { activeCalls.delete(activeKey); return; }
       }
       if(choice==='5'&&isOwner12) {
@@ -6676,15 +6681,16 @@ function owner12Safe(t){
 }
 function owner12Items(t){ return branch1SpeechItems(owner12Safe(t)); }
 // The request as he said it, without the note the server adds before it.
-function owner12Said(t){ return String(t||'').replace(/^הודעה לצ'אט(?: המתוזמן)? \((?:[^()]|\([^()]*\))*\):\s*/,''); }
+function owner12Said(t){ return String(t||'').replace(/^(?:הודעה לצ'אט(?: המתוזמן)?|דוח בוקר אוטומטי) \((?:[^()]|\([^()]*\))*\):\s*/,''); }
 // 9.12 (owner): a message he left on key 7 or key 8 is answered on key 5
 // (the Claude chat answers): each answer, and each later update of it, comes
 // there as a new answer.
 async function owner12MessageAnswers(){
   const d=await owner12Requests();
-  return (d.requests||[]).filter(r=>r.answer&&/^הודעה לצ'אט/.test(String(r.text||''))).map(r=>{
+  return (d.requests||[]).filter(r=>r.answer&&/^(?:הודעה לצ'אט|דוח בוקר אוטומטי)/.test(String(r.text||''))).map(r=>{
     let h=0; for(const c of String(r.answer)) h=(h*31+c.charCodeAt(0))>>>0;
     const by8=/^הודעה לצ'אט המתוזמן/.test(r.text);
+    if(/^דוח בוקר אוטומטי/.test(r.text)) return {id:'r'+r.id+'-'+h.toString(36),at:r.answerAt||r.at,text:'תשובה על התקלות שנמצאו בבדיקת הבוקר, מספר '+r.id+'. '+r.answer+(r.status==='in_progress'?' הטיפול בזה עדיין נמשך, ועדכון יגיע לכאן.':'')};
     return {id:'r'+r.id+'-'+h.toString(36),at:r.answerAt||r.at,
       text:'תשובה להודעה מספר '+r.id+' שהשארת במקש '+(by8?'8':'7')+'. ביקשת: '+owner12Said(r.text).slice(0,200)+'. '+r.answer+(r.status==='in_progress'?' הטיפול בזה עדיין נמשך, ועדכון יגיע לכאן.':r.status==='needs_confirmation'?' זה מחכה לאישור שלך בצ\'אט.':'')};
   });
@@ -6785,6 +6791,89 @@ async function owner12SolvedMenu(call){
   } catch(e) { if(isCallerHangupError(e)) return {hangup:true}; if(e instanceof ExitError) throw e; }
   return {};
 }
+// 10.12 (owner): extension 12, key 6 - the morning report (morning-report.js).
+// Built every day at 06:00 Israel (and at start, when today's is missing:
+// a power cut must not skip it); key 6 plays the newest one.
+const MORNING_FILE='/var/lib/yemot-data/morning-report.json';
+async function owner12ChatUnheard(){
+  const d=await owner12Read(OWNER12_CHAT,{items:[]}); const al=await owner12Read(OWNER12_ALERTS,{items:[]});
+  const all=[...(d.items||[]),...(al.items||[]),...(await owner12MessageAnswers().catch(()=>[]))];
+  const heard=await owner12Read(OWNER12_CHAT_HEARD,{ids:null}); if(!heard.ids) return 0;
+  const h=new Set(heard.ids.map(String)); return all.filter(x=>!h.has(String(x.id))).length;
+}
+async function yemotUnits(){
+  const u=String(process.env.YEMOT_API_USERNAME||'').trim(), pw=String(process.env.YEMOT_API_PASSWORD||'').trim();
+  const token=String(process.env.YEMOT_TOKEN||'').trim()||(u&&pw?u+':'+pw:''); if(!token) return null;
+  try { const j=await (await fetch('https://www.call2all.co.il/ym/api/GetSession?'+new URLSearchParams({token}),{signal:AbortSignal.timeout(10000)})).json();
+    const v=Number(j?.units); return Number.isFinite(v)?v:null; } catch { return null; }
+}
+let morningBusy=null;
+async function buildMorningReport({daily=false}={}){
+  if(morningBusy) return morningBusy;
+  morningBusy=(async()=>{
+    const M=await import('./morning-report.js');
+    const get=async(u,ms=15000)=>{ try { const r=await fetch(u,{signal:AbortSignal.timeout(ms)}); return r.ok?await r.json().catch(()=>({})):null; } catch { return null; } };
+    const base=(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'');
+    const ext2Port=process.env.EXT2_LOCAL_PORT||3001;
+    // In parallel, short waits: key 6 may build it while he is on the line.
+    let [ext2,ext1,units]=await Promise.all([get('http://127.0.0.1:'+ext2Port+'/owner-digest',daily?60000:20000),
+      base?get(base.replace('://main.','://ext1.')+'/health',8000):Promise.resolve(undefined),yemotUnits()]);
+    if(ext2&&!ext2.replays) ext2=null;
+    const ext1Ok=ext1===undefined?undefined:!!ext1;
+    const rollbacks=[]; const { readFile, writeFile, rename }=await import('node:fs/promises');
+    for(const [n,he] of [['main','השרת הראשי'],['ext2','שרת שלוחה 2']]) {
+      try { const rb=JSON.parse(await readFile('/var/lib/yemot-data/rollback-'+n+'.json','utf8')); if(rb&&Date.now()-Date.parse(rb.at)<24*3600e3) rollbacks.push({name:he,at:rb.at,commit:rb.failed||rb.commit||null}); } catch {}
+    }
+    const fixes=[];
+    // Every morning the settings of every extension are written to Yemot again
+    // (what a change by hand or a lost setting broke comes back by itself).
+    if(daily) { try { await configureYemotStructure(); fixes.push('הגדרות כל השלוחות נכתבו מחדש לימות, כך שהגדרה שנפגעה חזרה לבד'); } catch(e) { console.warn('[MORNING] settings not rewritten',{message:String(e?.message||e).slice(0,120)}); } }
+    const d=await owner12Requests().catch(()=>({requests:[]}));
+    const open=(d.requests||[]).filter(r=>!r.answer||r.status==='in_progress').filter(r=>Date.now()-Date.parse(r.at)<7*24*3600e3).length;
+    const data={ext2,ext1Ok,rollbacks,units,fixes,owner12:{open,unheard:await owner12ChatUnheard().catch(()=>0)}};
+    let rep=M.composeReport(data);
+    let escalatedId=null;
+    const last=JSON.parse(await readFile(MORNING_FILE,'utf8').catch(()=>'null'));
+    // What was not fixed by itself goes, once a day, to the Claude run of
+    // extension 12 (like a key 8 message); its answer comes on key 5.
+    if(daily&&rep.problems.length&&!(last?.escalatedId&&M.israelDay(new Date(last.escalatedAt||0)).day===M.israelDay().day)) {
+      escalatedId=await owner12AddRequest("דוח בוקר אוטומטי (המערכת מצאה בבדיקת הבוקר דברים שלא תוקנו לבד; דוד ביקש שהצ'אט יטפל בהם עד השורש, יאמת בשרת החי וידווח במקש 5. בעיה שנובעת מהערוץ או מהאתר עצמו - רק לדווח): "+rep.problems.join('; ')).catch(()=>null);
+      if(escalatedId) rep=M.composeReport({...data,escalated:true});
+    }
+    const out={at:new Date().toISOString(),daily,text:rep.text,problems:rep.problems,fixes:rep.fixes,
+      escalatedId:escalatedId||(daily?null:last?.escalatedId||null),escalatedAt:escalatedId?new Date().toISOString():(last?.escalatedAt||null),
+      lastDaily:daily?new Date().toISOString():(last?.lastDaily||null)};
+    await writeFile(MORNING_FILE+'.tmp',JSON.stringify(out)); await rename(MORNING_FILE+'.tmp',MORNING_FILE);
+    console.info('[MORNING] report built',{daily,problems:rep.problems.length,fixes:rep.fixes.length,escalatedId});
+    return out;
+  })().finally(()=>{ morningBusy=null; });
+  return morningBusy;
+}
+setTimeout(()=>{ const tick=async()=>{ try {
+  const M=await import('./morning-report.js'); const { readFile }=await import('node:fs/promises');
+  const last=JSON.parse(await readFile(MORNING_FILE,'utf8').catch(()=>'null'));
+  if(M.dueToday(last?.lastDaily)) await buildMorningReport({daily:true});
+} catch(e) { console.warn('[MORNING] tick failed',{message:String(e?.message||e).slice(0,160)}); } };
+  tick(); setInterval(tick,5*60*1000).unref?.(); },4*60*1000).unref?.();
+async function owner12MorningMenu(call){
+  const { readFile }=await import('node:fs/promises');
+  const say=async(text,allowed,wait=10)=>String(await call.read(owner12Items(text),'tap',{max_digits:1,min_digits:1,sec_wait:wait,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:allowed,timeout:10*60*1000})||'').trim();
+  try {
+    let r=JSON.parse(await readFile(MORNING_FILE,'utf8').catch(()=>'null'));
+    if(!r||Date.now()-Date.parse(r.at)>26*3600e3) r=await buildMorningReport();
+    for(;;){
+      const k=await say(r.text+' לשמיעה חוזרת הקש 1. לבדיקה עדכנית של המערכת עכשיו הקש 2. לחזרה לתפריט הקש 3.',['1','2','3','*']);
+      if(k==='1') continue;
+      if(k==='2') { r=await buildMorningReport(); continue; }
+      return {};
+    }
+  } catch(e) {
+    if(isCallerHangupError(e)) return {hangup:true}; if(e instanceof ExitError) throw e;
+    console.warn('[MORNING] key 6 failed',{message:String(e?.message||e).slice(0,160)});
+    await say('לא הצלחתי להשמיע את הדוח כרגע. חוזרים לתפריט.',['1'],1).catch(()=>{});
+    return {};
+  }
+}
 async function ownerStatus(){
   const parts=[];
   const base=(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'');
@@ -6832,6 +6921,31 @@ async function owner12Wake(id){
   console.info('[OWNER12] wake',{id,status:r.status});
   return r.ok;
 }
+// 10.12 (owner: "the scheduled chat must really do everything"): an answer
+// that says the work is still going on ("in_progress") used to wait for the
+// next request that happened to come. Now the Claude run is started again
+// for it by itself: 2 hours after that answer, up to 3 times, within 3 days.
+// A request with no answer at all 30 minutes after it was left (the run did
+// not start, or stopped) is started again the same way.
+async function owner12FollowUp(now=Date.now()){
+  const d=await owner12Requests(); const raw=await owner12Read(OWNER12_FILE,{requests:[]});
+  let changed=false, woke=0;
+  for(const r of d.requests||[]){
+    // Only requests left from this change on (the older ones were already followed in the chat).
+    if(now-Date.parse(r.at)>3*24*3600e3||Date.parse(r.at)<Date.parse('2026-12-10T15:00:00Z')) continue;
+    const x=(raw.requests||[]).find(q=>q.id===r.id); if(!x) continue;
+    const n=Number(x.followups)||0; if(n>=3) continue;
+    const lastTry=Date.parse(x.followedAt||r.at)||0;
+    const due=r.answer?(r.status==='in_progress'&&now-(Date.parse(r.answerAt)||0)>2*3600e3&&now-lastTry>2*3600e3)
+                      :(now-Date.parse(r.at)>30*60e3&&now-lastTry>30*60e3);
+    if(!due||woke) continue; // one at a time (the run takes every open request, oldest first)
+    x.followups=n+1; x.followedAt=new Date(now).toISOString(); changed=true; woke++;
+    console.info('[OWNER12] follow-up run',{id:r.id,try:x.followups,answered:!!r.answer,status:r.status||null});
+    void owner12Wake(r.id).catch(()=>{});
+  }
+  if(changed) await owner12Write(raw);
+}
+setTimeout(()=>{ const t=()=>owner12FollowUp().catch(e=>console.warn('[OWNER12] follow-up failed',{message:String(e?.message||e).slice(0,120)})); t(); setInterval(t,10*60*1000).unref?.(); },6*60*1000).unref?.();
 async function owner12AddRequest(t){
   const raw=await owner12Read(OWNER12_FILE,{requests:[]});
   const id=(raw.requests||[]).reduce((m,r)=>Math.max(m,r.id),0)+1;
