@@ -1,6 +1,7 @@
 log extract, last 1 h, units ext2, pattern branch-2-only mode|rollback|Rollback
 
-==== yemot-ext2: 1 entries ====
+==== yemot-ext2: 2 entries ====
 2026-12-10T16:39:31+00:00 EM-208 node[3920270]: [Yemot automatic setup] branch-2-only mode; extensions 1 and 3 were left untouched
+2026-12-10T17:11:59+00:00 EM-208 node[3935331]: [Yemot automatic setup] branch-2-only mode; extensions 1 and 3 were left untouched
 
 exit=0
