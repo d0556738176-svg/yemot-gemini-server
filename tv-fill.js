@@ -148,7 +148,13 @@ async function cutRange({ stream, a, b, lagMs, out, bin, fetchImpl, log, key, li
 }
 
 export const fillLog = []; // last fills, for the status page
-const note = x => { fillLog.unshift({ at: new Date().toISOString(), ...x }); fillLog.length = Math.min(fillLog.length, 60); };
+// 10.12 (owner's morning report): every successful fill of the last day.
+export const fillHistory = [];
+const note = x => {
+  const at = new Date().toISOString();
+  fillLog.unshift({ at, ...x }); fillLog.length = Math.min(fillLog.length, 60);
+  if (x.ok) { fillHistory.push({ at, key: x.key, sec: Number(x.gotSec) || 0 }); const cut = Date.now() - 26 * 3600e3; while (fillHistory.length && (Date.parse(fillHistory[0].at) < cut || fillHistory.length > 5000)) fillHistory.shift(); }
+};
 const busy = new Set();
 const noTimes = new Map(); // channels whose stream has no segment times: asked again after 30 min
 const triesOf = new Map(); // hole start -> attempts (3 at most)

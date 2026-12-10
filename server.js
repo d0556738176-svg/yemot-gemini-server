@@ -6382,6 +6382,23 @@ app.get('/tv-status', rateLimit(30, 60 * 1000, 'tv-status'), async (req,res)=>{
     live: [..._relays.values()].filter(r=>!r.stopped).map(r=>({ title:r.title, site:host(r.url), pieces:r.next, inYemot:r.pieces.length, error:r.error, events:r.events.slice(-12) })),
     stopped: relayHistory().map(r=>({ ...r, url:undefined, site:host(r.url) })) });
 });
+// 10.12 (owner): extension 12's morning report - the last 24 hours of the
+// replays and extension 11 (local only; the main server reads it).
+app.get('/owner-digest',async(req,res)=>{
+  const ip=String(req.socket?.remoteAddress||'');
+  if(!/^(?:::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ip)) return res.status(403).json({error:'local only'});
+  try {
+    const D=await import('./owner-digest.js'); const TV=await import('./branch2-tv.js'); const RF=await import('./tv-replay-folder.js');
+    const { recStatus, diskInfo }=await import('./tv-recorder.js'); const { fillHistory }=await import('./tv-fill.js');
+    const replays=D.replaySummary(TV.TV_CHANNELS, RF.doneHours(), RF.replayLog, recStatus, fillHistory);
+    let news=null;
+    try { const N=await import('./news-ext11.js'); const io=await newsIo(); const items={};
+      for(const k of Object.keys(N.TOPICS)) { const ti=await N.readIndexForLookup(io,k).catch(()=>({})); items[k]=Object.values(ti.items||{}); }
+      news=D.newsSummary(N.TOPICS, items, N.status); } catch(e) { news={error:String(e?.message||e).slice(0,120)}; }
+    let route=null; try { const Y=await import('./yt-route.js'); const r=Y.youtubeRoutes(); route={ways:r.map(x=>x.via),warp:!!Y.warpProxy()}; } catch {}
+    res.json({ at:new Date().toISOString(), replays, news, youtubeRoute:route, disk:diskInfo() });
+  } catch(e) { res.status(500).json({error:String(e?.message||e).slice(0,160)}); }
+});
 // Plays 8 seconds of every channel through the relay's engine, to nowhere
 // (read-only: no call, no upload, nothing kept). One at a time.
 let tvProbe={status:'idle',at:null,channels:[]};

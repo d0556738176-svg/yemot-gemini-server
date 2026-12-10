@@ -91,6 +91,9 @@ export function replayDetails(dir, file, channels, now = new Date(), st = loadSt
 // 9.12: an hour already made (its recordings may be gone - never fill it again).
 export function hourDone(key, id) { return !!(loadState().done || {})[key + '/' + id]; }
 
+// 10.12: the published hours with their length, for the owner's morning report.
+export function doneHours() { return loadState().done || {}; }
+
 export function publishedHours(key) {
   const st = loadState();
   const out = new Set();
