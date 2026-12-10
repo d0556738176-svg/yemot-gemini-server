@@ -28,7 +28,12 @@ for n in main ext2; do
   if [ -n "$st" ]; then
     calls=$(printf '%s' "$st" | sed -n 's/.*"calls":\([0-9]*\).*/\1/p'); dls=$(printf '%s' "$st" | sed -n 's/.*"downloads":\([0-9]*\).*/\1/p')
     if [ "${calls:-0}" -gt 0 ] && [ $waited -lt 1800 ]; then continue; fi
-    if [ "${dls:-0}" -gt 0 ] && [ $waited -lt 3600 ]; then continue; fi
+    # 10.12 (owner waited 30+ minutes for a fix): only the owner's own
+    # downloads hold a new version for up to 60 minutes; the automatic ones
+    # (extension 11's news and replays run all day) hold it 10 minutes at most.
+    usr=$(printf '%s' "$st" | sed -n 's/.*"user":\([0-9]*\).*/\1/p')
+    if [ "${usr:-0}" -gt 0 ] && [ $waited -lt 3600 ]; then continue; fi
+    if [ "${dls:-0}" -gt 0 ] && [ $waited -lt 600 ]; then continue; fi
   else
     busy=$(journalctl -u yemot-$n --since -90s -q -o cat 2>/dev/null | grep -c . || true)
     if [ "${busy:-0}" -gt 0 ] && [ $waited -lt 1800 ]; then continue; fi
