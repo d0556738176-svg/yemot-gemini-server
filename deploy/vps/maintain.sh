@@ -26,6 +26,8 @@ systemctl enable --now yemot-clean.timer
 # Disk guard (23.11): every 10 minutes, old temporary files go when the disk
 # is getting full (files still open are kept).
 install -m 755 /opt/yemot/main/deploy/vps/disk-guard.sh /usr/local/bin/yemot-disk-guard
+# 10.12: the updater itself follows the repository (a fix to its waiting rules takes effect without a manual setup run).
+install -m 755 /opt/yemot/main/deploy/vps/update.sh /usr/local/bin/yemot-update
 cat > /etc/systemd/system/yemot-disk.service <<'UNIT'
 [Unit]
 Description=Keep the disk from filling with temporary files
