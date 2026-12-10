@@ -80,7 +80,7 @@ export function argsFor(videoId, output, { mode = 'audio', height, client = '', 
     // file (opus ~50-70 kbit/s or m4a 48k) - 2-3 times fewer bytes, the same
     // phone sound, and no extra requests. The owner's downloads keep the best.
     '-f', target && mode !== 'video' ? 'bestaudio/best/best*' : (mode === 'audio' && isBg() ? BG_AUDIO_FORMAT : formatFor(mode, height)), '-o', output,
-    '--print', 'after_move:TITLE:%(title)s', '--no-simulate', '--progress'];
+    '--print', 'after_move:TITLE:%(title)s', '--print', 'after_move:FMT:%(format_id)s|%(height)s|%(abr)s', '--no-simulate', '--progress'];
   if (mode === 'video') a.push('--merge-output-format', 'mp4');
   if (ffmpegPath) a.push('--ffmpeg-location', ffmpegPath);
   const ytArgs = [client ? 'player_client=' + client : '', par ? 'formats=dashy' : ''].filter(Boolean);
@@ -100,6 +100,32 @@ export function argsFor(videoId, output, { mode = 'audio', height, client = '', 
   return a;
 }
 
+// 10.12 (owner: "Tatte Tetaher" to הנבחרים came out in low quality): YouTube
+// now hands some player types (mweb first of all) only its old 360p file
+// (format 18: small picture, ~96k sound) for both video and sound. yt-dlp then
+// falls back to it without any error, so the download "succeeded" at 360p.
+// Every download now tells what it got; a low one is kept aside, the next
+// player type is tried, and the best one wins.
+export function parseFormat(t) {
+  const [id = '', h = '', abr = ''] = String(t || '').trim().split('|');
+  const num = x => (/^\d+(\.\d+)?$/.test(x) ? Number(x) : null);
+  return { id, height: num(h), abr: num(abr) };
+}
+// 0 = as good as asked; otherwise how good (to keep the best of the low ones).
+export function lowScore(fmt, mode, height) {
+  if (!fmt) return 0; // unknown: trusted as before
+  const ids = String(fmt.id).split('+');
+  if (mode === 'video') {
+    const want = Math.min(Number(height) || 720, 720);
+    if (fmt.height != null && fmt.height >= want) return 0;
+    if (fmt.height == null && !ids.includes('18')) return 0;
+    return 1 + (fmt.height || 0);
+  }
+  if (isBg()) return 0; // extension 11 asks for the small sound on purpose
+  if (ids.includes('18') || (fmt.abr != null && fmt.abr < 100)) return 1 + (fmt.abr || 0);
+  return 0;
+}
+
 // "[download]  42.0% of   10.05MiB at ..." -> { done, total } in bytes
 export function parseProgress(line) {
   const m = /\[download\]\s+([\d.]+)% of\s+~?\s*([\d.]+)\s*(KiB|MiB|GiB|B)\b/.exec(line);
@@ -109,7 +135,7 @@ export function parseProgress(line) {
   return { done: Math.round(total * Number(m[1]) / 100), total };
 }
 
-function runOnce(bin, args, { signal, stallMs, onProgress }) {
+function runOnce(bin, args, { signal, stallMs, onProgress, onFormat }) {
   return new Promise((resolve, reject) => {
     const p = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PATH: (process.env.PATH || '') + ':/usr/local/bin:/usr/bin' } });
     let title = null, err = '', timer;
@@ -121,6 +147,7 @@ function runOnce(bin, args, { signal, stallMs, onProgress }) {
       stall();
       for (const line of String(d).split('\n')) {
         if (line.startsWith('TITLE:')) title = line.slice(6).trim();
+        if (line.startsWith('FMT:')) onFormat?.(parseFormat(line.slice(4)));
         const pr = parseProgress(line);
         if (pr) onProgress?.(pr);
       }
@@ -225,6 +252,17 @@ async function directDownloadPlain(videoId, output, opts = {}) {
   const release = background.getStore() ? () => {} : userDownloadStarted();
   try { return await directDownloadInner(videoId, output, opts); } finally { release(); }
 }
+// Captions (owner, 15.11): fetched separately, never able to fail the download.
+async function finishDirect({ videoId, output, mode, client, title, withCaptions, bin, log, proxy, target, web, ffmpegPath }) {
+  let captions = [];
+  if (withCaptions) {
+    captions = await directCaptions(videoId, output, { bin, client, log, proxy, target, impersonate: !!web?.impersonate, referer: web?.referer, httpHeaders: web?.httpHeaders }).catch(() => []);
+    if (captions.length && mode === 'video' && ffmpegPath) await embedCaptions(output, captions, ffmpegPath).catch(e => log.warn?.('[DIRECT] captions not embedded', { videoId, message: String(e?.message || e).slice(0, 120) }));
+    if (captions.length && mode !== 'video') await fs.writeFile(output + '.lyrics.txt', lyricsText(captions)).catch(() => {});
+  }
+  return { bytes: (await fs.stat(output)).size, title, client, captions: captions.map(c => c.lang) };
+}
+
 async function directDownloadInner(videoId, output, { mode = 'audio', height, ffmpegPath: ffmpegGiven, signal, onProgress, log = console, maxBytes = Infinity, stallMs = 60000, clients = null, bin = ytdlpPath(), withCaptions = true, webOverride = null } = {}) {
   clients ||= await clientsNow();
   const ffmpegPath = (process.env.DOWNLOAD_FFMPEG_PATH && existsSync(process.env.DOWNLOAD_FFMPEG_PATH) ? process.env.DOWNLOAD_FFMPEG_PATH : null) || SERVER_FFMPEG || ffmpegGiven;
@@ -247,6 +285,8 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
     }
   }
   let last = null;
+  let kept = null; // the best low-quality result so far (10.12)
+  const keptPath = output + '.low';
   // 29.11 (owner): YouTube is reached by the way yt-route.js picks (the
   // server's own address, else the WARP proxy); a "not a bot" answer stops
   // that way at once - the other player types would only knock again.
@@ -261,28 +301,33 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   // player gives the sound-only file - 7.9 MB in 55 s - where mweb gave 28.1 MB
   // in 184 s for the same talk. So through WARP the default player goes first.
   const parallel = !web && route.via === 'warp' && !isBg() ? Math.max(1, Number(process.env.BRANCH2_WARP_PARALLEL ?? 1) || 1) : 1;
-  const order = !web && route.via === 'warp' && mode !== 'video' && clients.includes('') ? ['', ...clients.filter(c => c !== '')] : clients;
+  // 10.12: for a video the default player goes first everywhere - mweb now gets
+  // only YouTube's old 360p file, so starting with it cost a whole download.
+  const order = web ? clients
+    : mode === 'video' ? [...clients.filter(c => c !== 'mweb'), ...clients.filter(c => c === 'mweb')].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0))
+    : route.via === 'warp' && clients.includes('') ? ['', ...clients.filter(c => c !== '')] : clients;
   for (const [attempt, client] of order.entries()) {
     if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     const t0 = Date.now();
     try {
       await fs.rm(output, { force: true });
       if (!web) await backgroundPace();
-      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy, parallel }), { signal, stallMs, onProgress });
+      let fmt = null;
+      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy, parallel }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } });
       const { size } = await fs.stat(output);
       if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });
       if (size > maxBytes) { await fs.rm(output, { force: true }); throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' }); }
       if (!web) noteResult(route.via, true);
       const secs = Math.max(1, (Date.now() - t0) / 1000);
-      log.info?.('[DIRECT] downloaded straight from YouTube', { videoId, mode, client: client || 'default', via: route.via, parallel, bytes: size, seconds: Math.round(secs), mbit: Math.round(size * 8 / secs / 1e5) / 10 });
-      // Captions (owner, 15.11): fetched separately, never able to fail the download.
-      let captions = [];
-      if (withCaptions) {
-        captions = await directCaptions(videoId, output, { bin, client, log, proxy, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer, httpHeaders: web?.httpHeaders }).catch(() => []);
-        if (captions.length && mode === 'video' && ffmpegPath) await embedCaptions(output, captions, ffmpegPath).catch(e => log.warn?.('[DIRECT] captions not embedded', { videoId, message: String(e?.message || e).slice(0, 120) }));
-        if (captions.length && mode !== 'video') await fs.writeFile(output + '.lyrics.txt', lyricsText(captions)).catch(() => {});
+      log.info?.('[DIRECT] downloaded straight from YouTube', { videoId, mode, client: client || 'default', via: route.via, parallel, bytes: size, seconds: Math.round(secs), mbit: Math.round(size * 8 / secs / 1e5) / 10, format: fmt?.id || null, height: fmt?.height ?? null, abr: fmt?.abr ?? null });
+      const low = web ? 0 : lowScore(fmt, mode, height);
+      if (low) {
+        log.warn?.('[DIRECT] lower quality than asked; trying the next player type', { videoId, mode, client: client || 'default', format: fmt?.id, height: fmt?.height ?? null, abr: fmt?.abr ?? null });
+        if (!kept || low > kept.low) { await fs.rename(output, keptPath); kept = { low, title, client, fmt }; } else await fs.rm(output, { force: true });
+        continue;
       }
-      return { bytes: (await fs.stat(output)).size, title, client, captions: captions.map(c => c.lang) };
+      await fs.rm(keptPath, { force: true }).catch(() => {});
+      return await finishDirect({ videoId, output, mode, client, title, withCaptions, bin, log, proxy, target: targets[attempt], web, ffmpegPath });
     } catch (e) {
       if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
       last = e;
@@ -303,6 +348,12 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       if (!web && e?.code === 'direct_stalled') { noteStall(route.via); if (++stalls >= 2) break; }
     }
   }
+  }
+  // No player type gave better: the best of what came is used (the video may simply have no more).
+  if (kept) {
+    await fs.rename(keptPath, output);
+    log.info?.('[DIRECT] kept the best quality YouTube gave', { videoId, mode, client: kept.client || 'default', format: kept.fmt?.id, height: kept.fmt?.height ?? null, abr: kept.fmt?.abr ?? null });
+    return await finishDirect({ videoId, output, mode, client: kept.client, title: kept.title, withCaptions, bin, log, proxy: null, target: undefined, web, ffmpegPath });
   }
   await fs.rm(output, { force: true }).catch(() => {});
   // 19.11: the reason of the stream tool too, so a failed site can be fixed.

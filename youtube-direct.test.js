@@ -75,3 +75,40 @@ while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; exit 
   assert.ok(warpCall.includes('--concurrent-fragments 1') && !warpCall.includes('dashy'));
   R._setWarp(null); R._reset?.();
 });
+
+test('10.12 (owner): YouTube gave only its old 360p file -> the next player type is tried; the best wins', async () => {
+  const fs = await import('node:fs');
+  const { lowScore, parseFormat } = await import('./youtube-direct.js');
+  assert.deepEqual(parseFormat('18|360|96'), { id: '18', height: 360, abr: 96 });
+  assert.equal(lowScore(parseFormat('18|360|96'), 'video', 1080) > 0, true);
+  assert.equal(lowScore(parseFormat('137+140|1080|129'), 'video', 1080), 0);
+  assert.equal(lowScore(parseFormat('251|NA|135'), 'audio'), 0);
+  assert.equal(lowScore(parseFormat('18|360|96'), 'audio') > 0, true);
+  assert.equal(lowScore(null, 'video', 1080), 0, 'no format line (other sites): trusted as before');
+
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp?.(null);
+  const log = '/tmp/fake-ytdlp-q' + process.pid + '.log', bin = '/tmp/fake-ytdlp-q' + process.pid + '.sh';
+  // the default player: 360p only; tv: 1080p
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+F="18|360|96"; case "$*" in *player_client=tv*) F="137+140|1080|129";; esac
+while [ "$1" != "-o" ]; do shift; done; echo "$F" > "$2"; echo "TITLE:ok"; echo "FMT:$F"; exit 0
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  const out = '/tmp/direct-q-' + process.pid;
+  const r = await directDownload('jNQXAC9IVRw', out, { bin, mode: 'video', height: 1080, clients: ['mweb', '', 'tv,web_safari', 'android_vr'], withCaptions: false, log: {} });
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  assert.ok(!calls[0].includes('player_client'), 'a video asks the default player first');
+  assert.equal(r.client, 'tv,web_safari');
+  assert.equal(fs.readFileSync(out, 'utf8').trim(), '137+140|1080|129');
+  assert.equal(calls.length, 2, 'stops at the first good one');
+  assert.ok(!fs.existsSync(out + '.low'));
+
+  // every player gives 360p (the video has no more): the 360p file is used, not a failure
+  fs.writeFileSync(bin, `#!/bin/sh
+while [ "$1" != "-o" ]; do shift; done; echo low > "$2"; echo "TITLE:ok"; echo "FMT:18|360|96"; exit 0
+`, { mode: 0o755 });
+  const r2 = await directDownload('jNQXAC9IVRw', out, { bin, mode: 'video', height: 1080, clients: ['', 'tv'], withCaptions: false, log: {} });
+  assert.equal(fs.readFileSync(out, 'utf8').trim(), 'low'); assert.ok(r2.bytes > 0);
+  R._reset?.();
+});
