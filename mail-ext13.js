@@ -496,7 +496,7 @@ export function createMailHandler(d) {
         const q = (k === '1' ? await record('אמור מה לחפש: שם, מילה מהמייל או נושא, אחרי הצליל.') : await typeHebrew('הקלד מה לחפש במקלדת העברית, והקש סולמית אחרי כל אות.')).trim();
         if (!q) { await say('לא שמעתי מה לחפש.'); continue; }
         const r = await waitFor(G.searchMails(q), 'רגע, אני מחפש.');
-        log('search', { words: q.split(/\s+/).length, found: r.ids.length, any: r.any });
+        log('search', { by: k === '1' ? 'voice' : 'typed', heard: q.slice(0, 120), words: q.split(/\s+/).length, found: r.ids.length, any: r.any }); // 10.12 (owner: words were skipped): what was heard is kept, to see exactly which words came through
         if (!r.ids.length) {
           const y = await tap('חיפשתי: ' + q + '. לא נמצאו מיילים. לחיפוש אחר הקש 1. לחזרה הקש 0.', ['0', '1'], { wait: 8 });
           if (y === '1') continue;
