@@ -135,15 +135,27 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   if (!q0) return { items: [] };
   const named = namedSite(q0);
   if (named) {
-    const r = await searchWebVideos(named.words + ' site:' + named.site, { env, fetchImpl, timeoutMs, max });
-    const only = (r.items || []).filter(x => hostOf(x.url).endsWith(named.site));
-    return { items: only.length ? only : r.items, engines: { ...r.engines, onlySite: named.site } };
+    // 10.12 (owner: "it doesn't search all the sites"): the named site first,
+    // and all the other sites (and YouTube) after it in the same search, so a
+    // site that has the page but no open recording (Hidabroot's children's
+    // shows are for subscribers) still leaves something to hear.
+    const [r, all] = await Promise.all([
+      searchWebVideos(named.words + ' site:' + named.site, { env, fetchImpl, timeoutMs, max }),
+      searchWebVideos(named.words, { env, fetchImpl, timeoutMs, max }),
+    ]);
+    const site = (r.items || []).filter(x => hostOf(x.url).endsWith(named.site));
+    const seen = new Set(site.map(x => x.url));
+    const rest = [...(r.items || []), ...(all.items || [])].filter(x => !seen.has(x.url) && (seen.add(x.url), true));
+    return { items: [...site, ...rest].slice(0, max), engines: { ...r.engines, onlySite: named.site, siteItems: site.length, otherItems: rest.length } };
   }
   const q = q0;
   const base = { gl: 'il', hl: 'iw' };
+  // 10.12: Google's video search answers 400 to the "site:" word (every
+  // search that named a site lost its video results); it gets the words alone.
+  const qv = q.replace(/\s*\bsite:\S+/gi, ' ').replace(/\s+/g, ' ').trim() || q;
   const [vids, vidsEn, web, webVideo, webLesson, webDownload, webRecording, tv] = await Promise.all([
-    serper('videos', { q, ...base, num: 20 }, env, fetchImpl, timeoutMs),
-    serper('videos', { q, num: 10 }, env, fetchImpl, timeoutMs),
+    serper('videos', { q: qv, ...base, num: 20 }, env, fetchImpl, timeoutMs),
+    serper('videos', { q: qv, num: 10 }, env, fetchImpl, timeoutMs),
     serper('search', { q, ...base, num: 20 }, env, fetchImpl, timeoutMs),
     serper('search', { q: q + ' וידאו', ...base, num: 10 }, env, fetchImpl, timeoutMs),
     serper('search', { q: q + ' שיעור להאזנה', ...base, num: 10 }, env, fetchImpl, timeoutMs),

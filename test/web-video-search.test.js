@@ -56,7 +56,7 @@ test('the backup search also looks inside the social networks (21.11)', async ()
   assert.equal(r.engines.backups.social, 1);
 });
 
-test('a network named in the request searches only that network (21.11)', async () => {
+test('a site named in the request comes first, and all the other sites are searched too (21.11, owner 10.12)', async () => {
   const { namedSite } = await import('../web-video-search.js');
   assert.deepEqual(namedSite('שיר אמונה פייסבוק'), { site: 'facebook.com', words: 'שיר אמונה' });
   assert.deepEqual(namedSite('ניגון בטיקטוק'), { site: 'tiktok.com', words: 'ניגון' });
@@ -69,6 +69,14 @@ test('a network named in the request searches only that network (21.11)', async 
     return { ok: false, status: 500, json: async () => ({}) };
   };
   const r = await searchWebVideos('שיר אמונה פייסבוק', { env: { SERPER_API_KEY: 'k', LANGSEARCH_API_KEY: 'l' }, fetchImpl });
-  assert.ok(asked.every(q => /site:facebook\.com/.test(q) && !/פייסבוק/.test(q)));
-  assert.deepEqual(r.items.map(x => x.url), ['https://www.facebook.com/watch/?v=1']);
+  assert.ok(asked.some(q => /site:facebook\.com/.test(q)) && asked.some(q => !/site:/.test(q)) && asked.every(q => !/פייסבוק/.test(q)));
+  assert.deepEqual(r.items.map(x => x.url), ['https://www.facebook.com/watch/?v=1', 'https://naijagospel.org/x']);
+  assert.deepEqual([r.engines.onlySite, r.engines.siteItems], ['facebook.com', 1]);
+});
+
+test('10.12 Google video search gets the words without "site:" (it answered 400 to it)', async () => {
+  const sent = [];
+  const fetchImpl = async (url, o) => { if (/serper\.dev\/videos/.test(url)) sent.push(JSON.parse(o.body).q); return { ok: true, status: 200, json: async () => ({}) }; };
+  await searchWebVideos('חבורת תריג הידברות', { env: { SERPER_API_KEY: 'k' }, fetchImpl });
+  assert.ok(sent.length && sent.every(q => !/site:/.test(q) && /חבורת תריג/.test(q)), JSON.stringify(sent));
 });
