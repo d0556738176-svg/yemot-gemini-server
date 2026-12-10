@@ -108,8 +108,8 @@ test('10.12 key 9: search in all the mails by typing', async () => {
   const c = fakeCall(['9', '2', 'מכל הלב']);
   await assert.rejects(handler(c), Exit);
   globalThis.fetch = prev;
-  assert.match(qs[0], /^מכל הלב -in:trash -in:drafts$/);
-  assert.match(c.said.join('\n'), /אין מיילים בתוצאות החיפוש מכל הלב/);
+  assert.match(qs[0], /^מכל הלב -in:trash -in:drafts$/); assert.match(qs[1], /^\{מכל הלב\} -in:trash -in:drafts$/);
+  assert.match(c.said.join('\n'), /חיפשתי מכל הלב לא נמצאו מיילים/);
 });
 
 // 10.12: twice a helper written as "const x = ..." after the main menu was
@@ -138,4 +138,15 @@ test('10.12 in a mail, key 8 says its links, Drive files by their names', async 
   globalThis.fetch = prev;
   const all = c.said.join('\n');
   assert.match(all, /יש 2 קישורים 1, קובץ שמע בדרייב, לעכטיגע נחת, סאפרין 2, קישור לאתר example נקודה org, לאתר/);
+});
+
+test('10.12 a Drive search with a word too many still finds the file (each word on its own)', async () => {
+  const G = await import('../gmail-client.js'); G.clearDriveCache();
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { const b = JSON.parse(o.body);
+    const files = b.q === 'סאפרין' ? [{ id: 'a', name: 'שמוליק סאפרין - לעכטיגע נחת.mp3', t: 2 }] : b.q === 'נחת' ? [{ id: 'a', name: 'שמוליק סאפרין - לעכטיגע נחת.mp3', t: 2 }, { id: 'b', name: 'נחת.mp3', t: 1 }] : [];
+    return { ok: true, status: 200, json: async () => ({ folders: [], files }) }; };
+  const got = await G.driveSearch('השיר של סאפרין נחת');
+  globalThis.fetch = prev;
+  assert.deepEqual(got.map(f => f.id), ['a', 'b']);
 });

@@ -389,9 +389,28 @@ export async function driveList(folderId = '') {
   const j = await driveOp({ op: 'dlist', fid: folderId || undefined });
   return { name: String(j.name || ''), items: [...(j.folders || []).map(x => fileItem({ ...x, folder: 1 })), ...(j.files || []).map(fileItem)] };
 }
+// 10.12: the whole phrase first; when it finds little, every word on its own
+// (a spoken search often has a word more or less), best matches first.
 export async function driveSearch(q) {
-  const j = await driveOp({ op: 'dsearch', q: String(q || '').trim().slice(0, 80) });
-  return [...(j.folders || []).map(x => fileItem({ ...x, folder: 1 })), ...(j.files || []).map(fileItem)];
+  q = String(q || '').replace(/[^\p{L}\p{N}\s'"-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const one = async p => { const j = await driveOp({ op: 'dsearch', q: p }); return [...(j.folders || []).map(x => fileItem({ ...x, folder: 1 })), ...(j.files || []).map(fileItem)]; };
+  const all = await one(q);
+  const words = q.split(' ').filter(w => w.length > 1).sort((a, b) => b.length - a.length).slice(0, 4);
+  if (all.length >= 3 || words.length < 2) return all;
+  const seen = new Map(all.map(f => [f.id, { f, n: 99 }]));
+  for (const list of await Promise.all(words.map(w => one(w).catch(() => []))))
+    for (const f of list) { const e = seen.get(f.id); if (e) e.n++; else seen.set(f.id, { f, n: 1 }); }
+  return [...seen.values()].sort((a, b) => b.n - a.n || b.f.at - a.f.at).map(e => e.f).slice(0, 60);
+}
+// Mail search: all the words; when nothing has them all, any of them.
+export async function searchMails(q) {
+  const clean = String(q || '').replace(/["\\{}()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const base = ' -in:trash -in:drafts';
+  const first = await listIds({ name: '', q: clean + base });
+  const words = clean.split(' ').filter(w => w.length > 1);
+  if (first.ids.length || words.length < 2) return { q: clean + base, ids: first.ids, any: false };
+  const q2 = '{' + words.join(' ') + '}' + base;
+  return { q: q2, ids: (await listIds({ name: '', q: q2 })).ids, any: true };
 }
 export async function driveRecent() { return ((await driveOp({ op: 'drecent', days: 90, max: 60 }, 60e3)).files || []).map(fileItem); }
 export async function driveReady() { try { await driveOp({ op: 'dlist' }, 30e3); return true; } catch { return false; } }

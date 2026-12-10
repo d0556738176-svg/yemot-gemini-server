@@ -489,11 +489,22 @@ export function createMailHandler(d) {
 
     // ---- 10.12: search in all the mails (key 9) ----
     async function searchAsk() {
-      const k = await tap('חיפוש במיילים. לחיפוש בדיבור הקש 1. לחיפוש בהקלדה הקש 2. לחזרה הקש 0.', ['0', '1', '2'], { wait: 8 });
-      if (k !== '1' && k !== '2') return null;
-      const q = (k === '1' ? await record('אמור מה לחפש: שם, מילה מהמייל או נושא, אחרי הצליל.') : await typeHebrew('הקלד מה לחפש במקלדת העברית, והקש סולמית אחרי כל אות.')).trim();
-      if (!q) return null;
-      return { name: 'תוצאות החיפוש ' + q, q: q.replace(/["\\]/g, ' ') + ' -in:trash -in:drafts' };
+      for (;;) {
+        const k = await tap('חיפוש במיילים. לחיפוש בדיבור הקש 1. לחיפוש בהקלדה הקש 2. לחזרה הקש 0.', ['0', '1', '2'], { wait: 8 });
+        if (k !== '1' && k !== '2') return null;
+        const q = (k === '1' ? await record('אמור מה לחפש: שם, מילה מהמייל או נושא, אחרי הצליל.') : await typeHebrew('הקלד מה לחפש במקלדת העברית, והקש סולמית אחרי כל אות.')).trim();
+        if (!q) { await say('לא שמעתי מה לחפש.'); continue; }
+        const r = await waitFor(G.searchMails(q), 'רגע, אני מחפש.');
+        log('search', { words: q.split(/\s+/).length, found: r.ids.length, any: r.any });
+        if (!r.ids.length) {
+          const y = await tap('חיפשתי: ' + q + '. לא נמצאו מיילים. לחיפוש אחר הקש 1. לחזרה הקש 0.', ['0', '1'], { wait: 8 });
+          if (y === '1') continue;
+          return null;
+        }
+        const n = r.ids.length >= 30 ? 'יותר מ 30 מיילים' : r.ids.length === 1 ? 'מייל אחד' : r.ids.length + ' מיילים';
+        await say('חיפשתי: ' + q + '. נמצאו ' + n + (r.any ? ', שיש בהם חלק מהמילים' : '') + '.', 1);
+        return { name: 'תוצאות החיפוש ' + q, q: r.q };
+      }
     }
 
     // ---- his Google Drive (key 8): recent files, folders, search ----
@@ -515,7 +526,8 @@ export function createMailHandler(d) {
             const q = k === '3' ? await record('אמור את שם הקובץ או מילה מתוכו, אחרי הצליל.') : await typeHebrew('הקלד את שם הקובץ במקלדת העברית, והקש סולמית אחרי כל אות.');
             if (!q) continue;
             const got = await waitFor(G.driveSearch(q), 'רגע, אני מחפש ' + q + '.');
-            r = got.length ? await driveItems(got, 'תוצאות החיפוש') : (await say('לא מצאתי בדרייב קובץ בשם ' + q + '.', 2), null);
+            log('drive search', { words: q.split(/\s+/).length, found: got.length });
+            r = got.length ? await driveItems(got, 'חיפשתי: ' + q + '. תוצאות') : (await say('חיפשתי: ' + q + '. לא מצאתי בדרייב קובץ כזה.', 2), null);
           }
         } catch (e) {
           if (d.isHangup(e) || e instanceof d.ExitError) throw e;
