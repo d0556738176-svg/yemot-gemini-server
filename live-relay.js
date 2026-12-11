@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { ytdlpPath } from './youtube-direct.js';
+import { tokenAgeMs, TOKEN_FRESH_MS } from './branch2-tv.js';
 
 export const SEG_SEC = 20;
 // Owner, 19.11: no time limit on a live broadcast (it still stops a few
@@ -29,6 +30,16 @@ export const UPLOAD_GIVE_UP_MS = 8 * 60 * 1000;
 // near-live when he falls more than LAG_MAX pieces behind.
 const IDLE_MS = 3 * 60 * 1000, MAX_MS = (Number(process.env.LIVE_MAX_HOURS) || 0) * 3600 * 1000, KEEP = 30;
 export const LAG_MAX = 6;
+// 11.12 (owner: at the end of every ~hour channel 12's live stopped and he had
+// to connect again): the stream address carries a signed token that stops
+// working ~45 min after it was given. ffmpeg then hangs or ends, the caller
+// waited, and a restart on the same old address failed again. Now (1) the
+// address is looked up again before it is used when its token is older than
+// TOKEN_FRESH_MS, (2) the relay itself switches to a fresh address BEFORE the
+// token dies (the caller's two-piece buffer covers the few seconds), and
+// (3) a recorder that gives no new sound for STALL_MS is restarted at once.
+export const SWITCH_AT_MS = 32 * 60 * 1000;
+export const STALL_MS = 60 * 1000;
 const relays = new Map();
 export const SYSTEM_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'];
 // The last relays that stopped, for the status page. Kept in a file too, so
@@ -129,10 +140,13 @@ export function startRelay(item, deps) {
     // crashes - SIGSEGV - on network streams, 18.11), the bundled one as backup.
     const bins = [...new Set([...SYSTEM_FFMPEG.filter(b => existsSync(b)), deps.ffmpegPath].filter(Boolean))];
     let binIdx = 0;
+    let forceRefresh = false;
     while (!r.stopped && restarts < 6) {
       // After a drop, a fresh source address (addresses with a time-limited
-      // token stop working; the channel's page gives a new one).
-      if (restarts > 0 && item.refresh) {
+      // token stop working; the channel's page gives a new one). Also when the
+      // token of the address is already old, or a planned switch/stall asks.
+      if ((restarts > 0 || forceRefresh || (tokenAgeMs(src0) ?? 0) > TOKEN_FRESH_MS) && item.refresh) {
+        forceRefresh = false;
         const fresh = await item.refresh().catch(() => null);
         if (fresh?.url) { src0 = fresh.url; ref0 = fresh.referer || ref0; r.note('source refreshed'); }
       }
@@ -148,9 +162,24 @@ export function startRelay(item, deps) {
         ...hdr, '-i', src, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-af', item.af || 'loudnorm=I=-16:TP=-2',
         '-f', 'segment', '-segment_time', String(SEG_SEC), '-segment_start_number', String(startNo), '-reset_timestamps', '1', path.join(dir, '%03d.wav')];
       log.info?.('[LIVE] relay listening', { id, restart: restarts });
+      let planned = false, stalled = false;
       await new Promise(res => {
         const bin = bins[binIdx];
         r.proc = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+        // Watch: a planned switch before the token dies; a stall (no new sound).
+        const ageAtStart = tokenAgeMs(src);
+        let sig = '', sigAt = Date.now();
+        const watch = setInterval(async () => {
+          if (r.stopped) return;
+          if (ageAtStart !== null && ageAtStart + (Date.now() - t0) > SWITCH_AT_MS) { planned = true; r.note('planned switch to a fresh address', { tokenMin: Math.round((ageAtStart + Date.now() - t0) / 60000) }); clearInterval(watch); try { r.proc.kill('SIGKILL'); } catch {} return; }
+          const names = (await fs.readdir(dir).catch(() => [])).filter(n => /^\d{3}\.wav$/.test(n)).sort();
+          const last = names[names.length - 1];
+          const size = last ? (await fs.stat(path.join(dir, last)).catch(() => null))?.size || 0 : 0;
+          const now = names.length + ':' + last + ':' + size;
+          if (now !== sig) { sig = now; sigAt = Date.now(); return; }
+          if (Date.now() - sigAt > STALL_MS) { stalled = true; r.note('no new sound, restarting', { seconds: Math.round((Date.now() - sigAt) / 1000) }); clearInterval(watch); try { r.proc.kill('SIGKILL'); } catch {} }
+        }, 5000);
+        r.proc.on('close', () => clearInterval(watch));
         let err = '', crashed = false;
         r.proc.stderr.on('data', d => { err = (err + d).slice(-300); });
         r.proc.on('error', e => { crashed = true; r.note('engine failed to start', { engine: bin, message: String(e?.message || e).slice(0, 120) }); });
@@ -164,6 +193,8 @@ export function startRelay(item, deps) {
         });
       });
       if (r.engineSwitched) { r.engineSwitched = false; r.note('switched audio engine', { engine: bins[binIdx] }); continue; }
+      if (planned) { restarts = 0; forceRefresh = true; continue; }
+      if (stalled) forceRefresh = true;
       // A run that held for a minute or more was healthy: the limit of 6 drops
       // counts failures in a row, not drops over a whole evening's broadcast.
       if (Date.now() - t0 > 60000 && r.next > startNo) restarts = 0; else restarts++;
