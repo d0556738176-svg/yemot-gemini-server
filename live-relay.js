@@ -22,7 +22,13 @@ export const UPLOAD_TRIES = 5;
 // gaps. A piece is now kept and retried (backoff, in order) for this long;
 // when Yemot answers again the backlog goes up in seconds.
 export const UPLOAD_GIVE_UP_MS = 8 * 60 * 1000;
-const IDLE_MS = 3 * 60 * 1000, MAX_MS = (Number(process.env.LIVE_MAX_HOURS) || 0) * 3600 * 1000, KEEP = 12;
+// KEEP: pieces kept in Yemot behind the newest. 11.12: after Yemot refused
+// uploads for minutes, the backlog went up in seconds and the pieces a caller
+// still had to hear were deleted under him (the playback came back at once
+// and was taken as '#'); 30 pieces = 10 minutes, and a caller is moved up to
+// near-live when he falls more than LAG_MAX pieces behind.
+const IDLE_MS = 3 * 60 * 1000, MAX_MS = (Number(process.env.LIVE_MAX_HOURS) || 0) * 3600 * 1000, KEEP = 30;
+export const LAG_MAX = 6;
 const relays = new Map();
 export const SYSTEM_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'];
 // The last relays that stopped, for the status page. Kept in a file too, so
@@ -79,7 +85,12 @@ export const runTag = (now = Date.now()) => String(now % 1000000).padStart(6, '0
 export const piecePath = (id, tag, n) => '/2/live/' + String(id).replace(/[^A-Za-z0-9]/g, '') + '/' + tag + '/' + n;
 // deps: { ffmpegPath, upload(file, remote), del(remote), log }
 export function startRelay(item, deps) {
-  const id = liveIdFor(item.url);
+  // 11.12 (owner: ext 5 live stopped again and again): channel 12's address
+  // carries a token that changes every half hour, so every new join made a
+  // NEW relay (a minute of "connecting" again), while the old one kept
+  // uploading for 3 more minutes - twice the requests to Yemot. A TV channel
+  // now has one relay by its key, whatever the address is.
+  const id = item.liveKey ? liveIdFor('channel:' + item.liveKey) : liveIdFor(item.url);
   const old = relays.get(id);
   if (old && !old.stopped) { old.touch(); return old; }
   const log = deps.log || console;
@@ -198,7 +209,8 @@ export function startRelay(item, deps) {
         }
         await fs.rm(file, { force: true }).catch(() => {});
       }
-      while (r.pieces.length > KEEP) { const p = r.pieces.shift(); deps.del?.(p.remote)?.catch?.(() => {}); }
+      // While Yemot refuses uploads, no deletes either (fewer requests until it answers again).
+      if (!tries.size) while (r.pieces.length > KEEP) { const p = r.pieces.shift(); deps.del?.(p.remote)?.catch?.(() => {}); }
     } finally { busy = false; }
   }, 2000);
   r.timer.unref?.();
@@ -210,6 +222,8 @@ export function startRelay(item, deps) {
 // piece is always ready before the one playing ends (no gaps).
 export function nextPiece(r, last = null, { buffer = 2 } = {}) {
   if (last === null) return r.pieces.length > buffer ? r.pieces[r.pieces.length - 1 - buffer] : null;
+  const newest = r.pieces[r.pieces.length - 1];
+  if (newest && newest.no - last > LAG_MAX) return r.pieces[Math.max(0, r.pieces.length - 1 - buffer)];
   return r.pieces.find(p => p.no > last) || null;
 }
 // The pieces after `first` that are already in Yemot, played together in one

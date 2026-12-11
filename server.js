@@ -4368,7 +4368,7 @@ async function youtubeCallHandler(call) {
       },
       del:async remote=>{ const x=new URL(p.YEMOT_API_BASE+'/FileAction'); x.searchParams.set('token',p.yemotApiKey()); x.searchParams.set('action','delete'); x.searchParams.set('what',remote); await fetch(x,{signal:AbortSignal.timeout(8000)}).catch(()=>{}); }});
     console.info('[LIVE] caller joined',{id:relay.id,title:String(it.title).slice(0,80)});
-    let last=null, waited=0, said=false;
+    let last=null, waited=0, said=false, quickFails=0;
     const startedAt=Date.now();
     while(true) {
       relay.touch();
@@ -4400,6 +4400,11 @@ async function youtubeCallHandler(call) {
         // Yemot sends nothing for # alone, so # is an empty answer that came
         // back well before the pieces could have finished playing.
         if(k===item.backKey) return {say:''};
+        // 11.12: a playback that comes back at once (under 1.5 s) is Yemot not
+        // finding/playing a piece, not '#' - he was thrown to the main menu
+        // in the middle of the broadcast. It is retried (from near-live).
+        if(k==='None'&&Date.now()-playStart<1500) { if(++quickFails>=4) return {say:'השידור החי נקטע. '}; await new Promise(x=>setTimeout(x,1500)); continue; }
+        quickFails=0;
         if(k==='None'&&Date.now()-playStart<batch.length*SEG_SEC*1000-4000) return {exit:true};
         continue;
       }
@@ -4429,7 +4434,7 @@ async function youtubeCallHandler(call) {
       const { noteCall }=await import('./live-relay.js');
       noteCall({what:'channel chosen',key:ch.key,title:ch.title,source:src.page?(()=>{try{return new URL(src.page).host;}catch{return null;}})():null,how:src.how||null});
       if(!src.page) { noteCall({what:'told: not available',key:ch.key}); note='השידור של '+ch.title+' אינו זמין כרגע. '; continue; }
-      const r=await liveListenItem({url:src.page,title:ch.title,impersonate:!!src.impersonate,referer:src.referer||null,af:'anull',master:true,
+      const r=await liveListenItem({url:src.page,title:ch.title,liveKey:'tv'+ch.key,impersonate:!!src.impersonate,referer:src.referer||null,af:'anull',master:true,
         refresh:async()=>{ TV.forget(ch.key); const f=await TV.findChannelSource(ch,await tvDeps(),{fresh:true}); return f.page?{url:f.page,referer:f.referer||null}:null; }});
       noteCall({what:'listening ended',key:ch.key,exit:!!r.exit,told:r.say||null});
       if(r.exit) return {exit:true};
@@ -4627,7 +4632,7 @@ async function youtubeCallHandler(call) {
         await tap('השידור של '+ch.title+' אינו זמין כרגע.',{sec_wait:2,digits_allowed:['0']});
         return call.go_to_folder('/10');
       }
-      const r=await liveListenItem({url:src.page,title:ch.title,impersonate:!!src.impersonate,referer:src.referer||null,af:'anull',master:true,backKey:'0',mainKey:'#',backText:'לחזרה לרשימת התחנות',
+      const r=await liveListenItem({url:src.page,title:ch.title,liveKey:'radio'+ch.key,impersonate:!!src.impersonate,referer:src.referer||null,af:'anull',master:true,backKey:'0',mainKey:'#',backText:'לחזרה לרשימת התחנות',
         refresh:async()=>{ TV.forget(ch.key); const f=await TV.findChannelSource(ch,await tvDeps(),{fresh:true}); return f.page?{url:f.page,referer:f.referer||null}:null; }});
       noteCall({what:'listening ended',key:ch.key,exit:!!r.exit,told:r.say||null});
       if(r.exit) return call.go_to_folder('/');
@@ -4647,7 +4652,7 @@ async function youtubeCallHandler(call) {
         await tap('השידור של '+ch.title+' אינו זמין כרגע.',{sec_wait:2,digits_allowed:['0']});
         return call.go_to_folder('/5');
       }
-      const r=await liveListenItem({url:src.page,title:ch.title,impersonate:!!src.impersonate,referer:src.referer||null,af:'anull',master:true,backKey:'0',mainKey:'#',
+      const r=await liveListenItem({url:src.page,title:ch.title,liveKey:'tv'+ch.key,impersonate:!!src.impersonate,referer:src.referer||null,af:'anull',master:true,backKey:'0',mainKey:'#',
         refresh:async()=>{ TV.forget(ch.key); const f=await TV.findChannelSource(ch,await tvDeps(),{fresh:true}); return f.page?{url:f.page,referer:f.referer||null}:null; }});
       noteCall({what:'listening ended',key:ch.key,exit:!!r.exit,told:r.say||null});
       if(r.exit) return call.go_to_folder('/');
