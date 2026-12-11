@@ -257,7 +257,12 @@ export async function inspectLink(c0, opts = {}) {
     if (b) return b;
   }
   let failure = null;
-  const r = await inspectLinkPlain(c, { ...opts, onFailure: f => { failure = f; } });
+  // 11.12 (owner, JDN music pages: the download tool used the whole 40 s and
+  // the browser, which opens the page in 25 s, got no time): with a browser at
+  // hand, the download tool gets at most 22 s, the rest is the browser's.
+  const browserOn = opts.browserOn ?? browserAvailable();
+  const plainMs = browserOn ? Math.min(opts.timeoutMs ?? 30000, 22000) : opts.timeoutMs;
+  const r = await inspectLinkPlain(c, { ...opts, ...(plainMs ? { timeoutMs: plainMs } : {}), onFailure: f => { failure = f; } });
   trace(opts, 'plain done', { found: !!r });
   if (r) return r;
   // Nothing the downloader could read: the page in a real browser (18.11).
@@ -291,7 +296,7 @@ async function inspectLinkPlain(c, opts = {}) {
   const early = !resolved?.media && !opts.scan && !opts.probe ? scanPage(c.url, { timeoutMs: Math.min(12000, remaining()) }).catch(() => null) : null;
   let r = resolved?.media ? { ok: false, err: 'resolved public source' } : await runProbe(c.url, { capMs: opts.firstProbeMs ?? 15000 }), impersonate = false;
   trace(opts, 'probe page', { ok: !!r.ok, err: String(r.err || '').slice(0, 160) });
-  if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '')) { r = await runProbe(c.url, { ...opts, impersonate: true }); impersonate = true; trace(opts, 'probe page impersonate', { ok: !!r.ok, err: String(r.err || '').slice(0, 160) }); }
+  if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '')) { r = await runProbe(c.url, { ...opts, impersonate: true, capMs: 12000 }); impersonate = true; trace(opts, 'probe page impersonate', { ok: !!r.ok, err: String(r.err || '').slice(0, 160) }); }
   let page = null;
   if (!r.ok || r.info?.extractor_key === 'Generic' && !(Number(r.info?.duration) > 0) && !(r.info?.formats || []).length) {
     // Deeper: the page's own HTML (owner, 18.11: "scan every page").
