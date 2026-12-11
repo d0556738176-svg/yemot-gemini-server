@@ -1,385 +1,6 @@
-log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload failed|Invalid WS|aborted due to timeout
+log extract, last 14 h, units ext2,main, pattern Invalid WS request|UploadFile accepted
 
-==== yemot-ext2: 1298 entries ====
-2026-12-10T04:09:46+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/05/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T04:11:47+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/05/018.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T04:13:45+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/05/018.wav', parts: 3, variant: 'urlencoded', bytes: 115192544 }
-2026-12-10T04:15:45+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/05/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T04:17:46+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/05/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T04:18:19+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/544.wav', convertedSize: 1553772, duration: 97.10800170898438 }
-2026-12-10T04:19:55+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/05/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T04:23:27+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/05/019.wav', parts: 3, variant: 'urlencoded', bytes: 115002464 }
-2026-12-10T04:25:40+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/05/012.wav', parts: 3, variant: 'urlencoded', bytes: 115001312 }
-2026-12-10T04:41:58+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/545.wav', convertedSize: 603898, duration: 37.740875244140625 }
-2026-12-10T05:09:44+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/06/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T05:11:49+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/06/018.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T05:12:13+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/546.wav', convertedSize: 1310458, duration: 81.90087127685547 }
-2026-12-10T05:13:53+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/06/018.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T05:15:54+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/06/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T05:17:55+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/06/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T05:19:52+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/06/019.wav', parts: 3, variant: 'urlencoded', bytes: 113595872 }
-2026-12-10T05:23:20+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/06/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T05:25:27+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/06/012.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T06:06:29+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/547.wav', convertedSize: 1014522, duration: 63.404876708984375 }
-2026-12-10T06:08:19+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/731.wav', convertedSize: 1018042, duration: 63.624874114990234 }
-2026-12-10T06:09:55+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/07/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T06:12:06+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/07/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T06:14:09+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/07/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T06:16:16+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/07/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T06:18:51+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/07/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T06:21:28+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/07/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T06:24:37+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/07/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T06:26:36+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/07/013.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T06:28:08+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/732.wav', convertedSize: 979364, duration: 61.20750045776367 }
-2026-12-10T06:29:02+00:00 EM-208 node[3413147]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/733.wav', convertedSize: 6617850, duration: 413.6128845214844 }
-2026-12-10T06:44:37+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/734.wav', convertedSize: 1576064, duration: 98.50125122070312 }
-2026-12-10T06:46:17+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/735.wav', convertedSize: 3399758, duration: 212.4821319580078 }
-2026-12-10T06:47:02+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/736.wav', convertedSize: 413950, duration: 25.869125366210938 }
-2026-12-10T06:47:53+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/737.wav', convertedSize: 3302884, duration: 206.42750549316406 }
-2026-12-10T06:58:21+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/738.wav', convertedSize: 4417956, duration: 276.1195068359375 }
-2026-12-10T07:06:18+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/08/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T07:07:27+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/123.wav', convertedSize: 229710, duration: 14.354125022888184 }
-2026-12-10T07:07:34+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/124.wav', convertedSize: 212046, duration: 13.25012493133545 }
-2026-12-10T07:08:30+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/08/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T07:10:36+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/08/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T07:13:53+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/08/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T07:16:38+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/08/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T07:18:38+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/08/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T07:20:40+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/08/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T07:22:40+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/08/013.wav', parts: 3, variant: 'urlencoded', bytes: 114518660 }
-2026-12-10T07:44:45+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/548.wav', convertedSize: 964686, duration: 60.29012680053711 }
-2026-12-10T07:45:19+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/739.wav', convertedSize: 11156900, duration: 697.3035278320312 }
-2026-12-10T07:45:36+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/549.wav', convertedSize: 1287930, duration: 80.49287414550781 }
-2026-12-10T07:45:56+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/740.wav', convertedSize: 494200, duration: 30.884750366210938 }
-2026-12-10T07:46:24+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/550.wav', convertedSize: 740888, duration: 46.30274963378906 }
-2026-12-10T07:47:26+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/551.wav', convertedSize: 1950554, duration: 121.90687561035156 }
-2026-12-10T07:47:28+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/741.wav', convertedSize: 6348538, duration: 396.7808837890625 }
-2026-12-10T07:48:05+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/552.wav', convertedSize: 829178, duration: 51.82087326049805 }
-2026-12-10T07:48:35+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/742.wav', convertedSize: 2663128, duration: 166.4427490234375 }
-2026-12-10T07:49:42+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/743.wav', convertedSize: 5686552, duration: 355.40673828125 }
-2026-12-10T07:53:37+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/744.wav', convertedSize: 426582, duration: 26.65862464904785 }
-2026-12-10T08:06:14+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/09/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T08:07:21+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/125.wav', convertedSize: 436302, duration: 27.266124725341797 }
-2026-12-10T08:07:46+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/126.wav', convertedSize: 519246, duration: 32.45012664794922 }
-2026-12-10T08:08:16+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/127.wav', convertedSize: 453582, duration: 28.34612464904785 }
-2026-12-10T08:08:16+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/09/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T08:08:50+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/128.wav', convertedSize: 528462, duration: 33.026126861572266 }
-2026-12-10T08:10:17+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/09/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T08:12:53+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/09/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T08:16:44+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/09/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T08:18:43+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/09/020.wav', parts: 3, variant: 'urlencoded', bytes: 115154528 }
-2026-12-10T08:19:36+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/553.wav', convertedSize: 1097918, duration: 68.61712646484375 }
-2026-12-10T08:20:57+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/09/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T08:22:54+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/09/013.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T09:06:12+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/10/020.wav', parts: 3, variant: 'urlencoded', bytes: 115065824 }
-2026-12-10T09:08:13+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/10/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T09:10:17+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/10/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T09:12:54+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/554.wav', convertedSize: 810404, duration: 50.647499084472656 }
-2026-12-10T09:12:56+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/745.wav', convertedSize: 1154126, duration: 72.130126953125 }
-2026-12-10T09:13:42+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/10/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T09:15:14+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/746.wav', convertedSize: 607142, duration: 37.943626403808594 }
-2026-12-10T09:15:52+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/555.wav', convertedSize: 564644, duration: 35.287498474121094 }
-2026-12-10T09:16:29+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/747.wav', convertedSize: 744974, duration: 46.55812454223633 }
-2026-12-10T09:17:06+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/556.wav', convertedSize: 877608, duration: 54.84775161743164 }
-2026-12-10T09:17:40+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/748.wav', convertedSize: 394318, duration: 24.64212417602539 }
-2026-12-10T09:18:12+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/10/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T09:18:48+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/749.wav', convertedSize: 2575098, duration: 160.9408721923828 }
-2026-12-10T09:20:38+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/557.wav', convertedSize: 4797878, duration: 299.8646240234375 }
-2026-12-10T09:20:46+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/750.wav', convertedSize: 9124942, duration: 570.30615234375 }
-2026-12-10T09:21:27+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/10/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T09:22:33+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/751.wav', convertedSize: 826338, duration: 51.643375396728516 }
-2026-12-10T09:23:57+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/10/020.wav', parts: 3, variant: 'urlencoded', bytes: 115001312 }
-2026-12-10T09:25:30+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/752.wav', convertedSize: 3864654, duration: 241.5381317138672 }
-2026-12-10T09:26:43+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/10/013.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T09:26:52+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/753.wav', convertedSize: 1330596, duration: 83.15950012207031 }
-2026-12-10T09:29:08+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/754.wav', convertedSize: 976974, duration: 61.05812454223633 }
-2026-12-10T09:29:57+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/755.wav', convertedSize: 2648484, duration: 165.52749633789062 }
-2026-12-10T09:33:02+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/756.wav', convertedSize: 1285536, duration: 80.34324645996094 }
-2026-12-10T09:37:53+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/558.wav', convertedSize: 519930, duration: 32.49287414550781 }
-2026-12-10T09:38:09+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/757.wav', convertedSize: 2938052, duration: 183.62550354003906 }
-2026-12-10T09:38:54+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/758.wav', convertedSize: 2930622, duration: 183.16111755371094 }
-2026-12-10T09:51:56+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/759.wav', convertedSize: 8852558, duration: 553.2821044921875 }
-2026-12-10T10:01:47+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/760.wav', convertedSize: 5983310, duration: 373.9541320800781 }
-2026-12-10T10:06:17+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/11/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T10:07:44+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/129.wav', convertedSize: 424398, duration: 26.522125244140625 }
-2026-12-10T10:08:19+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/11/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T10:10:22+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/11/020.wav', parts: 3, variant: 'urlencoded', bytes: 115001312 }
-2026-12-10T10:13:03+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/11/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T10:14:23+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/761.wav', convertedSize: 446274, duration: 27.889375686645508 }
-2026-12-10T10:16:30+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/11/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T10:18:30+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/11/020.wav', parts: 3, variant: 'urlencoded', bytes: 115156832 }
-2026-12-10T10:20:30+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/11/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T10:22:32+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/11/013.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T10:25:25+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/762.wav', convertedSize: 1389560, duration: 86.8447494506836 }
-2026-12-10T10:31:27+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/559.wav', convertedSize: 581134, duration: 36.3181266784668 }
-2026-12-10T10:32:04+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/560.wav', convertedSize: 806650, duration: 50.41287612915039 }
-2026-12-10T10:32:47+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/561.wav', convertedSize: 1102926, duration: 68.93012237548828 }
-2026-12-10T10:42:18+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/763.wav', convertedSize: 11357946, duration: 709.868896484375 }
-2026-12-10T10:47:32+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/764.wav', convertedSize: 2975948, duration: 185.99400329589844 }
-2026-12-10T10:48:56+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/765.wav', convertedSize: 7464644, duration: 466.5375061035156 }
-2026-12-10T10:49:27+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/562.wav', convertedSize: 1136184, duration: 71.00875091552734 }
-2026-12-10T11:06:33+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/12/020.wav', parts: 3, variant: 'urlencoded', bytes: 114937952 }
-2026-12-10T11:07:23+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/130.wav', convertedSize: 220494, duration: 13.778124809265137 }
-2026-12-10T11:08:01+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/563.wav', convertedSize: 997114, duration: 62.31687545776367 }
-2026-12-10T11:09:08+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/12/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T11:11:31+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/12/020.wav', parts: 3, variant: 'urlencoded', bytes: 115001312 }
-2026-12-10T11:15:00+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/12/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T11:17:11+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/12/020.wav', parts: 3, variant: 'urlencoded', bytes: 115001312 }
-2026-12-10T11:19:12+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/12/020.wav', parts: 3, variant: 'urlencoded', bytes: 115183328 }
-2026-12-10T11:21:13+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/12/020.wav', parts: 3, variant: 'urlencoded', bytes: 115001312 }
-2026-12-10T11:23:37+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/12/013.wav', parts: 3, variant: 'urlencoded', bytes: 115048544 }
-2026-12-10T11:30:35+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/766.wav', convertedSize: 15762510, duration: 985.1541137695312 }
-2026-12-10T11:39:45+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/767.wav', convertedSize: 4961358, duration: 310.0821228027344 }
-2026-12-10T11:40:27+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/768.wav', convertedSize: 1067770, duration: 66.73287200927734 }
-2026-12-10T11:44:07+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/564.wav', convertedSize: 348238, duration: 21.76212501525879 }
-2026-12-10T11:57:39+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/769.wav', convertedSize: 446644, duration: 27.912500381469727 }
-2026-12-10T12:01:41+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/770.wav', convertedSize: 4329892, duration: 270.6155090332031 }
-2026-12-10T12:03:27+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/771.wav', convertedSize: 1119310, duration: 69.9541244506836 }
-2026-12-10T12:06:18+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/13/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T12:07:15+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/131.wav', convertedSize: 425166, duration: 26.570125579833984 }
-2026-12-10T12:08:23+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/13/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T12:10:26+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/13/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T12:13:11+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/13/019.wav', parts: 3, variant: 'urlencoded', bytes: 115064672 }
-2026-12-10T12:16:23+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/13/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T12:18:26+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/13/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T12:20:26+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/13/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T12:22:27+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/13/012.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T12:29:39+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/772.wav', convertedSize: 2153404, duration: 134.5850067138672 }
-2026-12-10T12:31:00+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/773.wav', convertedSize: 6136910, duration: 383.55413818359375 }
-2026-12-10T12:31:47+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/565.wav', convertedSize: 2012238, duration: 125.76212310791016 }
-2026-12-10T12:31:56+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/774.wav', convertedSize: 1111802, duration: 69.48487854003906 }
-2026-12-10T12:32:45+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/775.wav', convertedSize: 1340148, duration: 83.75650024414062 }
-2026-12-10T12:47:28+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/776.wav', convertedSize: 801870, duration: 50.1141242980957 }
-2026-12-10T12:48:16+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/777.wav', convertedSize: 1613902, duration: 100.86612701416016 }
-2026-12-10T12:58:13+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/youtubeaudio/33744c355a31474646466b/פנה_לעלבון_קולי_שמע_ו_ר_א_ה_ד_מ_ע_ע_ינ_י_הרה_ח_ר_משה_גולדמן.wav', convertedSize: 4944628, duration: 309.0364990234375 }
-2026-12-10T12:58:16+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/7/217.wav', convertedSize: 4944628, duration: 309.0364990234375 }
-2026-12-10T12:58:49+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/אודיו/פנה_לעלבון_קולי_שמע_ו_ר_א_ה_ד_מ_ע_ע_ינ_י_הרה_ח_ר_משה_גולדמן_זצ_ל__Pa….mp3', convertedSize: null, duration: null }
-2026-12-10T13:01:29+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/566.wav', convertedSize: 1181774, duration: 73.85812377929688 }
-2026-12-10T13:05:05+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/132.wav', convertedSize: 255822, duration: 15.986124992370605 }
-2026-12-10T13:05:29+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/133.wav', convertedSize: 480462, duration: 30.026124954223633 }
-2026-12-10T13:06:19+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/14/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T13:08:33+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/14/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T13:09:48+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/778.wav', convertedSize: 1252098, duration: 78.25337219238281 }
-2026-12-10T13:11:02+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/14/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T13:14:31+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/14/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T13:16:45+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/14/019.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T13:18:44+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/14/019.wav', parts: 3, variant: 'urlencoded', bytes: 115185632 }
-2026-12-10T13:19:56+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/567.wav', convertedSize: 1027700, duration: 64.22850036621094 }
-2026-12-10T13:20:37+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/779.wav', convertedSize: 721568, duration: 45.09524917602539 }
-2026-12-10T13:21:38+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/14/019.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T13:21:43+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/780.wav', convertedSize: 752378, duration: 47.0208740234375 }
-2026-12-10T13:22:48+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/781.wav', convertedSize: 1949774, duration: 121.85812377929688 }
-2026-12-10T13:23:51+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/14/012.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T13:31:15+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/568.wav', convertedSize: 2131484, duration: 133.21499633789062 }
-2026-12-10T13:41:49+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/782.wav', convertedSize: 2397864, duration: 149.86375427246094 }
-2026-12-10T13:43:06+00:00 EM-208 node[3693435]: [NEWS11] folder check skipped { t: '1', message: 'The operation was aborted due to timeout' }
-2026-12-10T13:43:21+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/783.wav', convertedSize: 4230196, duration: 264.3844909667969 }
-2026-12-10T13:44:28+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/784.wav', convertedSize: 1291684, duration: 80.72750091552734 }
-2026-12-10T13:46:14+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/785.wav', convertedSize: 777296, duration: 48.578250885009766 }
-2026-12-10T13:49:34+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/569.wav', convertedSize: 582052, duration: 36.3754997253418 }
-2026-12-10T13:50:11+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/570.wav', convertedSize: 1015886, duration: 63.4901237487793 }
-2026-12-10T14:06:01+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/786.wav', convertedSize: 3838714, duration: 239.9168701171875 }
-2026-12-10T14:06:46+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/15/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T14:08:57+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/15/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T14:11:04+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/15/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T14:15:08+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/15/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T14:18:16+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/11/1/1/787.wav', parts: 3, variant: 'urlencoded', bytes: 112359468 }
-2026-12-10T14:18:21+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/571.wav', convertedSize: 96302, duration: 6.016125202178955 }
-2026-12-10T14:19:01+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/15/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T14:19:48+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/3/1/157.wav', convertedSize: 1266960, duration: 79.1822509765625 }
-2026-12-10T14:21:22+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/3/1/158.wav', convertedSize: 11382686, duration: 711.4151000976562 }
-2026-12-10T14:21:42+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/15/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T14:23:56+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/15/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T14:24:09+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/788.wav', convertedSize: 6075470, duration: 379.714111328125 }
-2026-12-10T14:26:03+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/15/013.wav', parts: 3, variant: 'urlencoded', bytes: 115001312 }
-2026-12-10T14:27:44+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/789.wav', convertedSize: 521294, duration: 32.578125 }
-2026-12-10T14:29:03+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/790.wav', convertedSize: 606286, duration: 37.8901252746582 }
-2026-12-10T14:37:34+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/572.wav', convertedSize: 1312164, duration: 82.00749969482422 }
-2026-12-10T14:38:17+00:00 EM-208 node[3693435]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/3/1/159.wav', convertedSize: 2123312, duration: 132.70425415039062 }
-2026-12-10T14:42:54+00:00 EM-208 node[3866176]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/791.wav', convertedSize: 249934, duration: 15.618124961853027 }
-2026-12-10T14:47:24+00:00 EM-208 node[3866176]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/792.wav', convertedSize: 2307214, duration: 144.1981201171875 }
-2026-12-10T14:48:52+00:00 EM-208 node[3866176]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/793.wav', convertedSize: 889252, duration: 55.57550048828125 }
-2026-12-10T14:49:30+00:00 EM-208 node[3866176]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/794.wav', convertedSize: 437326, duration: 27.33012580871582 }
-2026-12-10T14:52:15+00:00 EM-208 node[3866176]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/795.wav', convertedSize: 1660026, duration: 103.7488784790039 }
-2026-12-10T15:03:01+00:00 EM-208 node[3866176]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/796.wav', convertedSize: 3296198, duration: 206.00962829589844 }
-2026-12-10T15:04:04+00:00 EM-208 node[3866176]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/797.wav', convertedSize: 340046, duration: 21.250125885009766 }
-2026-12-10T15:10:41+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/16/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T15:11:54+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/798.wav', convertedSize: 11987706, duration: 749.2288818359375 }
-2026-12-10T15:13:01+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/799.wav', convertedSize: 1521060, duration: 95.0634994506836 }
-2026-12-10T15:13:58+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/16/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T15:16:59+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/16/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T15:19:09+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/573.wav', convertedSize: 1099172, duration: 68.69550323486328 }
-2026-12-10T15:20:26+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/16/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T15:21:27+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/800.wav', convertedSize: 707322, duration: 44.20487594604492 }
-2026-12-10T15:23:25+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/801.wav', convertedSize: 2660156, duration: 166.2570037841797 }
-2026-12-10T15:24:36+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/802.wav', convertedSize: 916616, duration: 57.28575134277344 }
-2026-12-10T15:26:19+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/11/2/1/574.wav', parts: 2, variant: 'urlencoded', bytes: 83302444 }
-2026-12-10T15:26:28+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/16/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T15:28:43+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/16/020.wav', parts: 3, variant: 'urlencoded', bytes: 114601568 }
-2026-12-10T15:30:58+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/16/020.wav', parts: 3, variant: 'urlencoded', bytes: 115001312 }
-2026-12-10T15:31:42+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/575.wav', convertedSize: 9984762, duration: 624.0448608398438 }
-2026-12-10T15:33:20+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/16/013.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T15:36:51+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/803.wav', convertedSize: 914852, duration: 57.175498962402344 }
-2026-12-10T15:38:35+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/804.wav', convertedSize: 460392, duration: 28.77174949645996 }
-2026-12-10T15:42:11+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/576.wav', convertedSize: 96302, duration: 6.016125202178955 }
-2026-12-10T15:46:41+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/805.wav', convertedSize: 211844, duration: 13.237500190734863 }
-2026-12-10T15:53:00+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/806.wav', convertedSize: 4025862, duration: 251.61363220214844 }
-2026-12-10T15:53:37+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/807.wav', convertedSize: 370854, duration: 23.17562484741211 }
-2026-12-10T15:54:25+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/808.wav', convertedSize: 919290, duration: 57.45287322998047 }
-2026-12-10T15:54:54+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/577.wav', convertedSize: 703226, duration: 43.948875427246094 }
-2026-12-10T15:55:05+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/809.wav', convertedSize: 1028444, duration: 64.2750015258789 }
-2026-12-10T15:56:19+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/810.wav', convertedSize: 184398, duration: 11.522125244140625 }
-2026-12-10T15:57:03+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/811.wav', convertedSize: 1131598, duration: 70.72212219238281 }
-2026-12-10T16:00:00+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/הנבחרים/אלייצור_טאטע_תטהר__Eleytzur_Tate_Tatahr.mp4', convertedSize: null, duration: null }
-2026-12-10T16:00:01+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/youtubeaudio/6e716a71713275506e7941/אלייצור_טאטע_תטהר_Ela….wav', convertedSize: 3022388, duration: 188.89649963378906 }
-2026-12-10T16:00:04+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/7/218.wav', convertedSize: 3022388, duration: 188.89649963378906 }
-2026-12-10T16:00:18+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/אודיו/אלייצור_טאטע_תטהר__Eleytzur_Tate_Tatahar.mp3', convertedSize: null, duration: null }
-2026-12-10T16:07:04+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/812.wav', convertedSize: 259492, duration: 16.215499877929688 }
-2026-12-10T16:07:28+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/134.wav', convertedSize: 398670, duration: 24.914125442504883 }
-2026-12-10T16:08:51+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/813.wav', convertedSize: 370854, duration: 23.17562484741211 }
-2026-12-10T16:09:45+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/17/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T16:10:52+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/814.wav', convertedSize: 374522, duration: 23.404874801635742 }
-2026-12-10T16:12:11+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/17/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T16:13:23+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/815.wav', convertedSize: 278718, duration: 17.417125701904297 }
-2026-12-10T16:14:39+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/17/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T16:18:10+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/11/2/1/578.wav', parts: 3, variant: 'urlencoded', bytes: 108100310 }
-2026-12-10T16:18:22+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/17/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T16:21:17+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/17/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T16:21:30+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/816.wav', convertedSize: 5899804, duration: 368.7349853515625 }
-2026-12-10T16:23:57+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/817.wav', convertedSize: 729000, duration: 45.559749603271484 }
-2026-12-10T16:25:59+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/579.wav', convertedSize: 1014522, duration: 63.404876708984375 }
-2026-12-10T16:27:13+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/580.wav', convertedSize: 1425486, duration: 89.09012603759766 }
-2026-12-10T16:27:55+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/17/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T16:29:57+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/17/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T16:31:57+00:00 EM-208 node[3879216]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/17/013.wav', parts: 3, variant: 'urlencoded', bytes: 113933950 }
-2026-12-10T16:41:55+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/818.wav', convertedSize: 1015204, duration: 63.4474983215332 }
-2026-12-10T16:43:14+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/819.wav', convertedSize: 4342522, duration: 271.4048767089844 }
-2026-12-10T16:44:47+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/820.wav', convertedSize: 980730, duration: 61.29287338256836 }
-2026-12-10T16:46:42+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/821.wav', convertedSize: 24307450, duration: 1519.212890625 }
-2026-12-10T16:50:22+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/822.wav', convertedSize: 1259598, duration: 78.72212219238281 }
-2026-12-10T16:50:38+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/823.wav', convertedSize: 24221092, duration: 1513.8155517578125 }
-2026-12-10T16:57:28+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/824.wav', convertedSize: 1693092, duration: 105.81549835205078 }
-2026-12-10T16:58:56+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/825.wav', convertedSize: 724388, duration: 45.27149963378906 }
-2026-12-10T16:59:54+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/826.wav', convertedSize: 30585934, duration: 1911.6181640625 }
-2026-12-10T17:00:34+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/827.wav', convertedSize: 433914, duration: 27.11687469482422 }
-2026-12-10T17:01:20+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/828.wav', convertedSize: 2862158, duration: 178.8821258544922 }
-2026-12-10T17:03:03+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/829.wav', convertedSize: 1635878, duration: 102.2396240234375 }
-2026-12-10T17:04:00+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/830.wav', convertedSize: 24243962, duration: 1515.244873046875 }
-2026-12-10T17:05:59+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/831.wav', convertedSize: 3808894, duration: 238.05313110351562 }
-2026-12-10T17:07:09+00:00 EM-208 node[3920270]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/832.wav', convertedSize: 1152532, duration: 72.03050231933594 }
-2026-12-10T17:15:32+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/833.wav', convertedSize: 950692, duration: 59.41550064086914 }
-2026-12-10T17:16:50+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/834.wav', convertedSize: 1112484, duration: 69.52749633789062 }
-2026-12-10T17:18:11+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/835.wav', convertedSize: 1396248, duration: 87.26274871826172 }
-2026-12-10T17:18:53+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/836.wav', convertedSize: 30272932, duration: 1892.0555419921875 }
-2026-12-10T17:19:47+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/837.wav', convertedSize: 1291480, duration: 80.71475219726562 }
-2026-12-10T17:21:01+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/18/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T17:21:26+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/838.wav', convertedSize: 1241324, duration: 77.58000183105469 }
-2026-12-10T17:23:08+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/11/2/1/581.wav', parts: 2, variant: 'urlencoded', bytes: 62762370 }
-2026-12-10T17:24:19+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/18/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T17:26:31+00:00 EM-208 node[3935331]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/18/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T17:37:58+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/18/020.wav', parts: 3, variant: 'urlencoded', bytes: 115064672 }
-2026-12-10T17:38:24+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/11/2/1/582.wav', parts: 3, variant: 'urlencoded', bytes: 104366124 }
-2026-12-10T17:39:12+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/839.wav', convertedSize: 486138, duration: 30.380874633789062 }
-2026-12-10T17:40:18+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/840.wav', convertedSize: 3852708, duration: 240.79150390625 }
-2026-12-10T17:40:58+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/18/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T17:41:51+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/841.wav', convertedSize: 3054670, duration: 190.91412353515625 }
-2026-12-10T17:42:09+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/842.wav', convertedSize: 30230606, duration: 1889.41015625 }
-2026-12-10T17:44:02+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/843.wav', convertedSize: 3257422, duration: 203.58612060546875 }
-2026-12-10T17:45:47+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/844.wav', convertedSize: 240378, duration: 15.020874977111816 }
-2026-12-10T17:47:34+00:00 EM-208 node[3943612]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/845.wav', convertedSize: 3679310, duration: 229.95413208007812 }
-2026-12-10T17:50:58+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/846.wav', convertedSize: 470050, duration: 29.375375747680664 }
-2026-12-10T17:51:07+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/583.wav', convertedSize: 588566, duration: 36.782623291015625 }
-2026-12-10T17:51:54+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/847.wav', convertedSize: 680698, duration: 42.54087448120117 }
-2026-12-10T17:53:38+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/584.wav', convertedSize: 11398290, duration: 712.390380859375 }
-2026-12-10T17:54:46+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/848.wav', convertedSize: 3982074, duration: 248.8768768310547 }
-2026-12-10T17:55:20+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/18/020.wav', parts: 3, variant: 'urlencoded', bytes: 114933344 }
-2026-12-10T17:57:01+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/849.wav', convertedSize: 5980580, duration: 373.78350830078125 }
-2026-12-10T17:58:22+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/850.wav', convertedSize: 582052, duration: 36.3754997253418 }
-2026-12-10T17:58:57+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/18/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T17:59:31+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/11/2/1/585.wav', parts: 3, variant: 'urlencoded', bytes: 104366124 }
-2026-12-10T17:59:47+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/851.wav', convertedSize: 3623674, duration: 226.47686767578125 }
-2026-12-10T18:00:47+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/586.wav', convertedSize: 1167098, duration: 72.94087219238281 }
-2026-12-10T18:01:40+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/18/013.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T18:03:27+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/852.wav', convertedSize: 5596580, duration: 349.78350830078125 }
-2026-12-10T18:04:21+00:00 EM-208 node[3950462]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/853.wav', convertedSize: 726770, duration: 45.42037582397461 }
-2026-12-10T18:07:14+00:00 EM-208 node[3958380]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/135.wav', convertedSize: 364494, duration: 22.778125762939453 }
-2026-12-10T18:11:49+00:00 EM-208 node[3958380]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/19/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T18:14:05+00:00 EM-208 node[3958380]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/19/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T18:16:21+00:00 EM-208 node[3958380]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/19/020.wav', parts: 3, variant: 'urlencoded', bytes: 115001312 }
-2026-12-10T18:19:42+00:00 EM-208 node[3958380]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/11/2/1/587.wav', parts: 4, variant: 'urlencoded', bytes: 130196866 }
-2026-12-10T18:20:04+00:00 EM-208 node[3958380]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/19/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T18:30:27+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/19/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T18:31:10+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/854.wav', convertedSize: 1229808, duration: 76.8602523803711 }
-2026-12-10T18:31:18+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/588.wav', convertedSize: 596730, duration: 37.29287338256836 }
-2026-12-10T18:32:15+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/855.wav', convertedSize: 3844174, duration: 240.25811767578125 }
-2026-12-10T18:33:25+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/856.wav', convertedSize: 855460, duration: 53.4635009765625 }
-2026-12-10T18:33:53+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/19/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T18:34:12+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/857.wav', convertedSize: 904612, duration: 56.535499572753906 }
-2026-12-10T18:35:19+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/858.wav', convertedSize: 1018958, duration: 63.682125091552734 }
-2026-12-10T18:36:19+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/859.wav', convertedSize: 514076, duration: 32.12699890136719 }
-2026-12-10T18:36:34+00:00 EM-208 node[3964579]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/19/020.wav', parts: 3, variant: 'urlencoded', bytes: 115070432 }
-2026-12-10T18:38:09+00:00 EM-208 node[3970724]: [Yemot automatic setup] extension 7 not configured { message: 'UpdateExtension failed path=ivr2:/8: Invalid WS request' }
-2026-12-10T18:38:25+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/3/M1000.wav', convertedSize: 218574, duration: 13.658124923706055 }
-2026-12-10T18:40:54+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/860.wav', convertedSize: 2526970, duration: 157.93287658691406 }
-2026-12-10T18:48:54+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/19/013.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T18:50:41+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/861.wav', convertedSize: 2427300, duration: 151.70350646972656 }
-2026-12-10T18:51:43+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/862.wav', convertedSize: 2491812, duration: 155.73550415039062 }
-2026-12-10T18:53:20+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/863.wav', convertedSize: 1007012, duration: 62.93550109863281 }
-2026-12-10T18:55:53+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/864.wav', convertedSize: 3337978, duration: 208.62088012695312 }
-2026-12-10T18:57:30+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/865.wav', convertedSize: 24609870, duration: 1538.1141357421875 }
-2026-12-10T19:07:03+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/866.wav', convertedSize: 3375866, duration: 210.98887634277344 }
-2026-12-10T19:07:43+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/589.wav', convertedSize: 866832, duration: 54.174251556396484 }
-2026-12-10T19:08:08+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/867.wav', convertedSize: 217788, duration: 13.609000205993652 }
-2026-12-10T19:09:28+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/1/20/020.wav', parts: 3, variant: 'urlencoded', bytes: 115193696 }
-2026-12-10T19:10:20+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/868.wav', convertedSize: 5355598, duration: 334.7221374511719 }
-2026-12-10T19:11:01+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/4/136.wav', convertedSize: 433230, duration: 27.074125289916992 }
-2026-12-10T19:13:19+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/2/20/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T19:15:27+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/3/20/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T19:16:48+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/000.wav', convertedSize: 320232, duration: 20.011749267578125 }
-2026-12-10T19:17:03+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/001.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:17:25+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/002.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:17:39+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/4/20/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T19:17:46+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/003.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:18:02+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/004.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:18:28+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/005.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:18:41+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/590.wav', convertedSize: 642064, duration: 40.126251220703125 }
-2026-12-10T19:18:47+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/006.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:19:08+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/007.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:19:26+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/008.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:19:46+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/009.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:19:47+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/591.wav', convertedSize: 640078, duration: 40.00212478637695 }
-2026-12-10T19:20:05+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/010.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:20:21+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/5/20/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T19:20:27+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/011.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:20:46+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/012.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:20:59+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/013.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:21:30+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/014.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:21:42+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/015.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:22:06+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/016.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:22:25+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/188794/017.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:22:32+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/6/20/020.wav', parts: 3, variant: 'urlencoded', bytes: 115179872 }
-2026-12-10T19:22:54+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/000.wav', convertedSize: 320232, duration: 20.011749267578125 }
-2026-12-10T19:23:14+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/001.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:23:35+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/002.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:23:50+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/003.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:24:11+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/004.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:24:36+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/005.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:24:45+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/006.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:25:07+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/007.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:25:24+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/7/20/020.wav', parts: 3, variant: 'urlencoded', bytes: 115200044 }
-2026-12-10T19:25:39+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/008.wav', convertedSize: 319906, duration: 19.991374969482422 }
-2026-12-10T19:25:56+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/009.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:26:13+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/010.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:26:31+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T19:26:33+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/011.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:26:52+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/012.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:27:10+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/013.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:27:33+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/014.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:27:51+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/015.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:28:10+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/016.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T19:28:30+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lba09bedd3f/562150/017.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T19:28:47+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/20/013.wav', parts: 3, variant: 'urlencoded', bytes: 115058912 }
-2026-12-10T19:30:36+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/592.wav', convertedSize: 1065722, duration: 66.60487365722656 }
+==== yemot-ext2: 897 entries ====
 2026-12-10T19:36:53+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/869.wav', convertedSize: 5791482, duration: 361.9648742675781 }
 2026-12-10T19:50:48+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/870.wav', convertedSize: 2191096, duration: 136.9407501220703 }
 2026-12-10T19:51:35+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/1/1/871.wav', convertedSize: 350286, duration: 21.890125274658203 }
@@ -725,7 +346,6 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T21:51:39+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l3e718b3f26/176207/016.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T21:52:06+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l3e718b3f26/176207/017.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T21:52:23+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l3e718b3f26/176207/018.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T21:53:03+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T21:53:03+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 19, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:53:05+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:53:05+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 20, message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -747,7 +367,6 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T21:55:42+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 28, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:56:05+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:56:05+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 29, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T21:56:45+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T21:56:55+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l3e718b3f26/176207/030.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T21:56:57+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l3e718b3f26/176207/031.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T21:57:01+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/000.wav', convertedSize: 320232, duration: 20.011749267578125 }
@@ -769,15 +388,11 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T22:00:00+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/009.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T22:00:19+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/010.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T22:00:43+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/011.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T22:01:22+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T22:01:23+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/012.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T22:01:25+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/013.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T22:01:45+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/014.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T22:02:03+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/015.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T22:02:21+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/016.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T22:02:59+00:00 EM-208 node[3970724]: [NEWS11] not published; tried again later { videoId: 'nROUfD-gd0A', topic: '1', message: 'list of 1 not readable: The operation was aborted due to timeout' }
-2026-12-10T22:03:00+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
-2026-12-10T22:03:20+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'lb680f61a02', no: 17, message: 'The operation was aborted due to timeout' }
 2026-12-10T22:03:43+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/018.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T22:03:45+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/019.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T22:03:48+00:00 EM-208 node[3970724]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lb680f61a02/811901/020.wav', convertedSize: 319908, duration: 19.991500854492188 }
@@ -823,9 +438,7 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T22:41:54+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lc8d0082fa1/161798/017.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T22:42:13+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lc8d0082fa1/161798/018.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T22:42:13+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l8d7e1acfec/432235/002.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T22:42:47+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T22:42:47+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'lc8d0082fa1', no: 19, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T22:42:49+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T22:42:49+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'l8d7e1acfec', no: 3, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T22:42:51+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T22:42:51+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'lc8d0082fa1', no: 19, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -837,7 +450,6 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T22:42:58+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'lc8d0082fa1', no: 19, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T22:43:06+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T22:43:06+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'l8d7e1acfec', no: 3, attempt: 4, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T22:43:26+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T22:43:30+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lc8d0082fa1/161798/019.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T22:43:31+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lc8d0082fa1/161798/020.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T22:43:33+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l8d7e1acfec/432235/003.wav', convertedSize: 320250, duration: 20.012874603271484 }
@@ -875,9 +487,7 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T22:58:31+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l8d7e1acfec/100219/020.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T22:58:52+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l8d7e1acfec/100219/021.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T22:59:08+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l8d7e1acfec/100219/022.wav', convertedSize: 319908, duration: 19.991500854492188 }
-2026-12-10T22:59:49+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T22:59:49+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'l8d7e1acfec', no: 23, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:00:13+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T23:00:20+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l8d7e1acfec/100219/023.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T23:00:22+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l8d7e1acfec/100219/024.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T23:00:26+00:00 EM-208 node[4062788]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/l8d7e1acfec/100219/025.wav', convertedSize: 320250, duration: 20.012874603271484 }
@@ -901,7 +511,6 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T23:29:00+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:29:02+00:00 EM-208 node[4077977]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lf2875b8ede/166159/008.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T23:29:19+00:00 EM-208 node[4077977]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lf2875b8ede/166159/009.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T23:29:59+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T23:29:59+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 10, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:30:04+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:30:04+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 10, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -937,8 +546,6 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T23:32:05+00:00 EM-208 node[4077977]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lf2875b8ede/166159/015.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T23:32:09+00:00 EM-208 node[4077977]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lf2875b8ede/166159/016.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T23:32:12+00:00 EM-208 node[4077977]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lf2875b8ede/166159/017.wav', convertedSize: 320250, duration: 20.012874603271484 }
-2026-12-10T23:32:37+00:00 EM-208 node[4077977]: [NEWS11] folder check skipped { t: '1', message: 'The operation was aborted due to timeout' }
-2026-12-10T23:32:40+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T23:32:40+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 18, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:32:47+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:32:47+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 18, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -969,12 +576,10 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T23:35:09+00:00 EM-208 node[4077977]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lc82946106d/651803/002.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T23:35:22+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:30+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:35:42+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 27, attempt: 1, message: 'The operation was aborted due to timeout' }
 2026-12-10T23:35:44+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:44+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 27, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:48+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:49+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 27, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:35:50+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 3, attempt: 1, message: 'The operation was aborted due to timeout' }
 2026-12-10T23:35:53+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:53+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 3, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:55+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -987,7 +592,6 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T23:36:10+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:36:10+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 3, attempt: 4, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:36:10+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 28, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:36:39+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T23:36:41+00:00 EM-208 node[4077977]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lc82946106d/651803/003.wav', convertedSize: 320250, duration: 20.012874603271484 }
 2026-12-10T23:36:42+00:00 EM-208 node[4077977]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lc82946106d/651803/004.wav', convertedSize: 319908, duration: 19.991500854492188 }
 2026-12-10T23:36:44+00:00 EM-208 node[4077977]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/live/lc82946106d/651803/005.wav', convertedSize: 320250, duration: 20.012874603271484 }
@@ -1022,11 +626,6 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-10T23:50:28+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/q3_001.wav', attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:50:33+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/q3_001.wav', attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:50:49+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/q3_001.wav', attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:56:43+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/3836654c6c2d5a59743441/סט_להיטים_מזרחי_לא_רמיקסים_מוזיקה_לרכב_סט_קיץ_2026_D_j_matan.wav', attempt: 1, message: 'Yemot part upload failed (1/3): {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"WS Communication problem"}' }
-2026-12-10T23:56:56+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/3836654c6c2d5a59743441/סט_להיטים_מזרחי_לא_רמיקסים_מוזיקה_לרכב_סט_קיץ_2026_D_j_matan.wav', attempt: 2, message: 'Yemot part upload failed (1/3): {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"WS Communication problem"}' }
-2026-12-10T23:57:19+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/3836654c6c2d5a59743441/סט_להיטים_מזרחי_לא_רמיקסים_מוזיקה_לרכב_סט_קיץ_2026_D_j_matan.wav', attempt: 3, message: 'Yemot part upload failed (1/3): {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"WS Communication problem"}' }
-2026-12-10T23:58:19+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/3836654c6c2d5a59743441/סט_להיטים_מזרחי_לא_רמיקסים_מוזיקה_לרכב_סט_קיץ_2026_D_j_matan.wav', attempt: 4, message: 'Yemot part upload failed (1/3): {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"WS Communication problem"}' }
-2026-12-10T23:58:19+00:00 EM-208 node[4097452]: [YouTube IVR] single full file not accepted; uploading in pieces instead { videoId: '86eLl-ZYt4A', bytes: 106302978, error: 'Yemot part upload failed (1/3): {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"WS Communication problem"}' }
 2026-12-11T00:02:31+00:00 EM-208 node[4097452]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/3/1/171.wav', convertedSize: 3639738, duration: 227.4808807373047 }
 2026-12-11T00:04:18+00:00 EM-208 node[4097452]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/selftest/subs/דבר_תורה_לפרשת_ויצא_חזק_ביותר__Da….mp4', convertedSize: null, duration: null }
 2026-12-11T00:04:18+00:00 EM-208 node[4097452]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/2/selftest/subs/דבר_תורה_לפרשת_ויצא_חזק_ביותר__Da….srt', convertedSize: null, duration: null }
@@ -1300,10 +899,6 @@ log extract, last 30 h, units ext2,main, pattern UploadFile accepted|upload fail
 2026-12-11T09:25:15+00:00 EM-208 node[4097452]: [YouTube IVR] playback step 7: Yemot UploadFile accepted (parts joined) { remotePath: 'ivr2:/5/9/8/10/014.wav', parts: 3, variant: 'urlencoded', bytes: 115048544 }
 2026-12-11T09:30:32+00:00 EM-208 node[4097452]: [YouTube IVR] playback step 7: Yemot UploadFile accepted { remotePath: 'ivr2:/11/2/1/613.wav', convertedSize: 732580, duration: 45.78350067138672 }
 
-==== yemot-main: 4 entries ====
-2026-12-10T15:04:10+00:00 EM-208 node[3877486]: [OWNER_LINE] {"at":"2026-12-10T15:04:10.035Z","greeting":"already set","whiteListError":"UploadTextFile ivr2:/ext.ini: Invalid WS request","mainMenu":[""],"list":["******8176","********8176"],"rootGreeting":["M1000_before.wav","M1000.wav"],"ext0":["type=api","api_link=(set)","title=חיוג לכל מספר"]}
-2026-12-10T15:04:46+00:00 EM-208 node[3879397]: [Yemot automatic setup] extension 3 voice rejected UpdateExtension failed path=ivr2:/3: Invalid WS request
-2026-12-10T15:04:46+00:00 EM-208 node[3879397]: [Yemot automatic setup] extension 0 rejected UpdateExtension failed path=ivr2:/0: Invalid WS request
-2026-12-10T17:01:18+00:00 EM-208 node[3925893]: [YouTube IVR] web hints provider failed { provider: 'serper', message: 'The operation was aborted due to timeout' }
+==== yemot-main: 0 entries ====
 
 exit=0
