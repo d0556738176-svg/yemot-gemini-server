@@ -272,7 +272,7 @@ async function inspectLinkPlain(c, opts = {}) {
   const until = Date.now() + (opts.timeoutMs ?? 30000);
   const remaining = () => Math.max(0, until - Date.now());
   const runProbe = (url, extra = {}) => remaining() > 0
-    ? (opts.probe || probe)(url, { ...opts, ...extra, timeoutMs: remaining() })
+    ? (opts.probe || probe)(url, { ...opts, ...extra, timeoutMs: Math.min(remaining(), extra.capMs ?? Infinity) })
     : Promise.resolve({ ok: false, err: 'timeout' });
   const unavailable = result => {
     opts.onFailure?.({ reason: /403|401|forbidden|access denied|captcha|challenge/i.test(result?.err || '') ? 'access_denied' : /timeout/i.test(result?.err || '') ? 'timeout' : 'unsupported' });
@@ -280,12 +280,17 @@ async function inspectLinkPlain(c, opts = {}) {
   };
   const resolved = isMakoEpisode(c.url) ? await (opts.resolveMako || resolveMakoPublic)(c.url, { timeoutMs: Math.min(15000, remaining()), ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}) }) : null;
   if (resolved?.reason === 'access_denied' && !resolved.media) return unavailable({ err: 'access denied' });
-  let r = resolved?.media ? { ok: false, err: 'resolved public source' } : await runProbe(c.url, opts), impersonate = false;
+  // 11.12 (owner, verified on the server: a music page on JDN held the whole
+  // 45 s in the download tool): the page's own HTML is read at the same time,
+  // and the download tool gets at most 15 s on the page itself, so a page with
+  // a plain player or a YouTube embed is answered in seconds.
+  const early = !resolved?.media && !opts.scan && !opts.probe ? scanPage(c.url, { timeoutMs: Math.min(12000, remaining()) }).catch(() => null) : null;
+  let r = resolved?.media ? { ok: false, err: 'resolved public source' } : await runProbe(c.url, { capMs: opts.firstProbeMs ?? 15000 }), impersonate = false;
   if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '')) { r = await runProbe(c.url, { ...opts, impersonate: true }); impersonate = true; }
   let page = null;
   if (!r.ok || r.info?.extractor_key === 'Generic' && !(Number(r.info?.duration) > 0) && !(r.info?.formats || []).length) {
     // Deeper: the page's own HTML (owner, 18.11: "scan every page").
-    const sc = resolved?.media ? resolved : remaining() > 0 ? await (opts.scan || scanPage)(c.url, { timeoutMs: Math.min(12000, remaining()) }) : null;
+    const sc = resolved?.media ? resolved : early ? await early : remaining() > 0 ? await (opts.scan || scanPage)(c.url, { timeoutMs: Math.min(12000, remaining()) }) : null;
     if (sc?.youtube) return { youtube: sc.youtube, title: sc.title || c.title };
     if (!sc?.media) return unavailable(r);
     page = { url: c.url, title: sc.title, image: sc.image, httpHeaders: sc.httpHeaders };
