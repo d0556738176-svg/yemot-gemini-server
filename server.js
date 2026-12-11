@@ -6456,9 +6456,9 @@ app.get('/web-inspect', rateLimit(4, 60 * 1000, 'web-inspect'), async (req,res)=
   const out={url:url.href.replace(/[?#].*/,''),at:new Date().toISOString()};
   try {
     const WM=await import('./web-media.js');
-    let t=Date.now(); let why=null;
-    const it=await Promise.race([WM.inspectLink({url:url.href,title:'',site:url.hostname},{timeoutMs:40000,onFailure:f=>{why=f?.reason||null;}}).catch(e=>({error:String(e?.message||e).slice(0,120)})),new Promise(r=>setTimeout(()=>r({error:'timeout 45s'}),45000))]);
-    out.inspect={sec:Math.round((Date.now()-t)/100)/10,found:!!(it&&!it.error),why,error:it?.error||null,title:it?.title||null,durationSec:it?.durationSec||null,live:!!it?.live,youtube:it?.youtube||null,media:it?.url?String(it.url).replace(/[?#].*/,'').slice(0,200):null};
+    let t=Date.now(); let why=null; const trace=[];
+    const it=await Promise.race([WM.inspectLink({url:url.href,title:'',site:url.hostname},{timeoutMs:40000,trace,traceStart:t,onFailure:f=>{why=f?.reason||null;}}).catch(e=>({error:String(e?.message||e).slice(0,120)})),new Promise(r=>setTimeout(()=>r({error:'timeout 45s'}),45000))]);
+    out.inspect={sec:Math.round((Date.now()-t)/100)/10,found:!!(it&&!it.error),why,error:it?.error||null,title:it?.title||null,durationSec:it?.durationSec||null,live:!!it?.live,youtube:it?.youtube||null,media:it?.url?String(it.url).replace(/[?#].*/,'').slice(0,200):null,trace};
     if(req.query.sniff==='1'){ const B=await import('./browser-media.js'); t=Date.now(); const s=await B.sniffPage(url.href,{timeoutMs:35000}).catch(()=>null); out.sniff={sec:Math.round((Date.now()-t)/100)/10,title:s?.title||null,durationSec:s?.durationSec||null,media:(s?.media||[]).map(m=>({url:String(m.url).replace(/[?#].*/,'').slice(0,200),type:m.type,length:m.length}))}; }
   } catch(e) { out.error=String(e?.message||e).slice(0,160); }
   res.set('cache-control','no-store').json(out);

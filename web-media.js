@@ -258,14 +258,18 @@ export async function inspectLink(c0, opts = {}) {
   }
   let failure = null;
   const r = await inspectLinkPlain(c, { ...opts, onFailure: f => { failure = f; } });
+  trace(opts, 'plain done', { found: !!r });
   if (r) return r;
   // Nothing the downloader could read: the page in a real browser (18.11).
   const b = await viaBrowser(c, opts).catch(() => null);
+  trace(opts, 'browser done', { found: !!b });
   if (b) return b;
   if (failure) opts.onFailure?.(failure);
   return null;
 }
 
+// 11.12: an optional step log (the /web-inspect check shows where the time went).
+const trace = (opts, step, data = {}) => { if (Array.isArray(opts?.trace)) opts.trace.push({ step, at: Date.now() - (opts.traceStart || 0), ...data }); };
 async function inspectLinkPlain(c, opts = {}) {
   // One deadline includes extraction, browser-transport retry and page scan.
   // Previously each retry received a fresh 30 seconds, overrunning the call.
@@ -286,11 +290,13 @@ async function inspectLinkPlain(c, opts = {}) {
   // a plain player or a YouTube embed is answered in seconds.
   const early = !resolved?.media && !opts.scan && !opts.probe ? scanPage(c.url, { timeoutMs: Math.min(12000, remaining()) }).catch(() => null) : null;
   let r = resolved?.media ? { ok: false, err: 'resolved public source' } : await runProbe(c.url, { capMs: opts.firstProbeMs ?? 15000 }), impersonate = false;
-  if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '')) { r = await runProbe(c.url, { ...opts, impersonate: true }); impersonate = true; }
+  trace(opts, 'probe page', { ok: !!r.ok, err: String(r.err || '').slice(0, 160) });
+  if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '')) { r = await runProbe(c.url, { ...opts, impersonate: true }); impersonate = true; trace(opts, 'probe page impersonate', { ok: !!r.ok, err: String(r.err || '').slice(0, 160) }); }
   let page = null;
   if (!r.ok || r.info?.extractor_key === 'Generic' && !(Number(r.info?.duration) > 0) && !(r.info?.formats || []).length) {
     // Deeper: the page's own HTML (owner, 18.11: "scan every page").
     const sc = resolved?.media ? resolved : early ? await early : remaining() > 0 ? await (opts.scan || scanPage)(c.url, { timeoutMs: Math.min(12000, remaining()) }) : null;
+    trace(opts, 'page html', { media: (sc?.mediaUrls || (sc?.media ? [sc.media] : [])).map(u => String(u).replace(/[?#].*/, '').slice(0, 160)), youtube: sc?.youtube || null });
     if (sc?.youtube) return { youtube: sc.youtube, title: sc.title || c.title };
     if (!sc?.media) return unavailable(r);
     page = { url: c.url, title: sc.title, image: sc.image, httpHeaders: sc.httpHeaders };
@@ -301,6 +307,7 @@ async function inspectLinkPlain(c, opts = {}) {
       if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '') && remaining() > 0) {
         r = await runProbe(media, { referer: sc.httpHeaders?.Referer || c.url, httpHeaders: sc.httpHeaders, impersonate: true }); impersonate = r.ok;
       }
+      trace(opts, 'probe media', { media: String(media).replace(/[?#].*/, '').slice(0, 160), ok: !!r.ok, err: String(r.err || '').slice(0, 160) });
       if (r.ok || remaining() <= 0) break;
     }
     if (!r.ok) return unavailable(r);
