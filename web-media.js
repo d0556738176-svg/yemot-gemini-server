@@ -156,7 +156,11 @@ export async function viaBrowser(c, opts = {}) {
     const dur = live ? null : Number(tracks?.format?.duration) || Number(s.durationSec) || null;
     if (!live && dur && dur < 5) continue;
     if (live) { best = { m, live, dur, hasAudio, hasVideo }; break; }
-    if (!best || (dur || 0) > (best.dur || 0)) best = { m, live, dur, hasAudio, hasVideo };
+    // Same recording as a playlist and as one big file: the playlist (its
+    // sound alone can be taken - a 47-minute lecture was a 525 MB mp4).
+    const same = best && dur && best.dur && Math.abs(dur - best.dur) <= Math.max(5, best.dur * 0.05);
+    if (same && /\.m3u8/i.test(m.url) && !/\.m3u8/i.test(best.m.url)) { best = { m, live, dur, hasAudio, hasVideo }; continue; }
+    if (!best || (!same && (dur || 0) > (best.dur || 0))) best = { m, live, dur, hasAudio, hasVideo };
   }
   if (!best) return null;
   const { m, live, dur, hasAudio, hasVideo } = best;
@@ -230,6 +234,8 @@ export async function followGoogleRedirect(url, { fetchImpl = fetch } = {}) {
   } catch { return url; }
 }
 
+export const BROWSER_FIRST = /^https?:\/\/(?:www\.)?hidabroot\.org\/video\/\d+/i;
+
 export async function inspectLink(c0, opts = {}) {
   const c = { ...c0, url: await (opts.followRedirect || followGoogleRedirect)(unwrapRedirect(c0.url)) };
   if (c.url !== c0.url) { c.site = hostOf(c.url); c.source = c.source && /google/i.test(c.source) ? null : c.source; }
@@ -242,6 +248,13 @@ export async function inspectLink(c0, opts = {}) {
         views: null, tags: null, hasVideo: tg.hasVideo, hasAudio: true, impersonate: false, live: false, httpHeaders: {} };
       return { ...item, id: registerWebItem(item) };
     }
+  }
+  // 11.12 (owner, verified on the server): Hidabroot's single video pages are
+  // read fastest through the browser (8 s against 18 s by the download tool,
+  // which held the search's few workers); they go to the browser first.
+  if ((opts.browserOn ?? browserAvailable()) && BROWSER_FIRST.test(c.url)) {
+    const b = await viaBrowser(c, opts).catch(() => null);
+    if (b) return b;
   }
   let failure = null;
   const r = await inspectLinkPlain(c, { ...opts, onFailure: f => { failure = f; } });

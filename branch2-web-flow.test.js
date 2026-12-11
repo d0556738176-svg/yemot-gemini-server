@@ -164,3 +164,11 @@ test('a page that plays a short clip before the lecture: the longest recording i
   assert.equal(it.durationSec, 2830);
   assert.match(it.url, /lesson\.mp4/);
 });
+
+test('the same lecture as a big mp4 and as a playlist: the playlist is taken', async () => {
+  const { viaBrowser } = await import('./web-media.js');
+  const it = await viaBrowser({ url: 'https://www.hidabroot.org/video/1', title: 'x' }, { streamlinkOn: false, browserOn: true,
+    sniff: async () => ({ title: 'שיעור', media: [{ url: 'https://go2.shidur.net/a.mp4', headers: {} }, { url: 'https://hidabroot.wizzo.stream/s/master.m3u8', headers: {} }] }),
+    probeStreams: async () => ({ streams: [{ codec_type: 'audio' }, { codec_type: 'video' }], format: { duration: 2830 } }), isLive: async () => false });
+  assert.match(it.url, /master\.m3u8/);
+});
