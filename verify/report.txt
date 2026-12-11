@@ -1,191 +1,33 @@
-log extract, last 30 h, units ext2, pattern \[LIVE\]
+log extract, last 30 h, units ext2,main, pattern Invalid WS request
 
-==== yemot-ext2: 380 entries ====
-2026-12-10T19:16:28+00:00 EM-208 node[3970724]: [LIVE] caller joined { id: 'lba09bedd3f', title: 'ערוץ 12' }
-2026-12-10T19:16:28+00:00 EM-208 node[3970724]: [LIVE] relay listening { id: 'lba09bedd3f', restart: 0 }
-2026-12-10T19:17:28+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 3 }
-2026-12-10T19:18:29+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 6 }
-2026-12-10T19:19:29+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 9 }
-2026-12-10T19:20:29+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 12 }
-2026-12-10T19:21:31+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 15 }
-2026-12-10T19:22:31+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 18 }
-2026-12-10T19:22:35+00:00 EM-208 node[3970724]: [LIVE] relay stopped { id: 'lba09bedd3f', why: 'no_listeners', pieces: 18 }
-2026-12-10T19:22:42+00:00 EM-208 node[3970724]: [LIVE] caller joined { id: 'lba09bedd3f', title: 'ערוץ 12' }
-2026-12-10T19:22:42+00:00 EM-208 node[3970724]: [LIVE] relay listening { id: 'lba09bedd3f', restart: 0 }
-2026-12-10T19:23:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 3 }
-2026-12-10T19:24:43+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 6 }
-2026-12-10T19:25:44+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 9 }
+==== yemot-ext2: 149 entries ====
+2026-12-10T18:38:09+00:00 EM-208 node[3970724]: [Yemot automatic setup] extension 7 not configured { message: 'UpdateExtension failed path=ivr2:/8: Invalid WS request' }
 2026-12-10T19:26:31+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T19:26:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 12 }
-2026-12-10T19:27:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lba09bedd3f', pieces: 15 }
-2026-12-10T19:28:41+00:00 EM-208 node[3970724]: [LIVE] relay stopped { id: 'lba09bedd3f', why: 'no_listeners', pieces: 18 }
-2026-12-10T20:18:38+00:00 EM-208 node[3970724]: [LIVE] caller joined { id: 'l3f4c153c7e', title: 'ערוץ 12' }
-2026-12-10T20:18:38+00:00 EM-208 node[3970724]: [LIVE] relay listening { id: 'l3f4c153c7e', restart: 0 }
-2026-12-10T20:19:38+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 3 }
-2026-12-10T20:20:38+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 6 }
-2026-12-10T20:21:38+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 9 }
-2026-12-10T20:22:38+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 12 }
-2026-12-10T20:23:39+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 15 }
-2026-12-10T20:24:39+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 18 }
-2026-12-10T20:25:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 21 }
-2026-12-10T20:26:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 24 }
-2026-12-10T20:27:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 27 }
-2026-12-10T20:28:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 30 }
-2026-12-10T20:29:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 33 }
-2026-12-10T20:30:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 36 }
-2026-12-10T20:31:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 39 }
-2026-12-10T20:32:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 42 }
-2026-12-10T20:33:42+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 45 }
-2026-12-10T20:34:43+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 48 }
-2026-12-10T20:35:43+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 51 }
-2026-12-10T20:36:43+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 54 }
-2026-12-10T20:37:43+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 57 }
-2026-12-10T20:38:43+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 60 }
-2026-12-10T20:39:44+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 63 }
-2026-12-10T20:40:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 66 }
-2026-12-10T20:41:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 69 }
-2026-12-10T20:42:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 72 }
-2026-12-10T20:43:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 75 }
-2026-12-10T20:44:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 78 }
-2026-12-10T20:45:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 81 }
-2026-12-10T20:46:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 85 }
-2026-12-10T20:47:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 87 }
-2026-12-10T20:48:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 90 }
-2026-12-10T20:49:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 93 }
-2026-12-10T20:50:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 96 }
-2026-12-10T20:51:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 99 }
-2026-12-10T20:52:45+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 102 }
-2026-12-10T20:53:47+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 103 }
-2026-12-10T20:54:47+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 106 }
-2026-12-10T20:55:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 109 }
-2026-12-10T20:56:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 112 }
-2026-12-10T20:57:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 115 }
-2026-12-10T20:58:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 118 }
-2026-12-10T20:59:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 121 }
-2026-12-10T21:00:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 124 }
-2026-12-10T21:01:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 127 }
-2026-12-10T21:02:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 130 }
-2026-12-10T21:03:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 133 }
-2026-12-10T21:04:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 136 }
-2026-12-10T21:05:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 139 }
-2026-12-10T21:06:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 142 }
-2026-12-10T21:07:49+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 145 }
-2026-12-10T21:08:50+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 148 }
-2026-12-10T21:09:51+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 151 }
-2026-12-10T21:10:36+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'fetch failed' }
-2026-12-10T21:10:52+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 154 }
-2026-12-10T21:11:52+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 157 }
-2026-12-10T21:12:53+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 160 }
-2026-12-10T21:13:53+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 163 }
-2026-12-10T21:14:53+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 166 }
-2026-12-10T21:15:53+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 169 }
-2026-12-10T21:16:53+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 172 }
-2026-12-10T21:17:54+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 175 }
-2026-12-10T21:18:54+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 178 }
-2026-12-10T21:19:05+00:00 EM-208 node[3970724]: [LIVE] caller joined { id: 'l2179368a6e', title: 'ערוץ 12' }
-2026-12-10T21:19:05+00:00 EM-208 node[3970724]: [LIVE] relay listening { id: 'l2179368a6e', restart: 0 }
-2026-12-10T21:19:54+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3f4c153c7e', pieces: 181 }
-2026-12-10T21:20:05+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 3 }
-2026-12-10T21:20:52+00:00 EM-208 node[3970724]: [LIVE] relay stopped { id: 'l3f4c153c7e', why: 'no_listeners', pieces: 184 }
-2026-12-10T21:21:05+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 6 }
-2026-12-10T21:22:05+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 9 }
-2026-12-10T21:23:05+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 12 }
-2026-12-10T21:24:06+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 15 }
-2026-12-10T21:25:07+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 18 }
-2026-12-10T21:26:08+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 21 }
-2026-12-10T21:27:09+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 24 }
-2026-12-10T21:28:09+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 27 }
-2026-12-10T21:29:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 30 }
-2026-12-10T21:30:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 33 }
-2026-12-10T21:31:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 34 }
-2026-12-10T21:32:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 37 }
-2026-12-10T21:33:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 40 }
-2026-12-10T21:34:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 43 }
-2026-12-10T21:35:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 46 }
-2026-12-10T21:36:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 49 }
-2026-12-10T21:37:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 52 }
-2026-12-10T21:38:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 55 }
-2026-12-10T21:39:10+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 58 }
-2026-12-10T21:40:12+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 61 }
-2026-12-10T21:41:12+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 64 }
-2026-12-10T21:42:12+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 67 }
-2026-12-10T21:43:12+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 70 }
-2026-12-10T21:44:12+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 73 }
-2026-12-10T21:45:12+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 76 }
-2026-12-10T21:46:12+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 79 }
-2026-12-10T21:46:16+00:00 EM-208 node[3970724]: [LIVE] caller joined { id: 'l3e718b3f26', title: 'ערוץ 12' }
-2026-12-10T21:46:16+00:00 EM-208 node[3970724]: [LIVE] relay listening { id: 'l3e718b3f26', restart: 0 }
-2026-12-10T21:47:12+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 82 }
-2026-12-10T21:47:16+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 3 }
-2026-12-10T21:48:12+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l2179368a6e', pieces: 85 }
-2026-12-10T21:48:16+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 6 }
-2026-12-10T21:48:36+00:00 EM-208 node[3970724]: [LIVE] relay stopped { id: 'l2179368a6e', why: 'no_listeners', pieces: 86 }
-2026-12-10T21:49:16+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 9 }
-2026-12-10T21:50:16+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 12 }
-2026-12-10T21:51:16+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 15 }
-2026-12-10T21:52:16+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 18 }
-2026-12-10T21:53:03+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T21:53:03+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 19, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:53:05+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:53:05+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 20, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T21:53:16+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 19 }
 2026-12-10T21:53:24+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:53:24+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 21, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:53:42+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:53:42+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 22, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:54:06+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:54:06+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 23, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T21:54:17+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 19 }
 2026-12-10T21:54:33+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:54:33+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 24, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:54:49+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:54:49+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 25, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:55:09+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:55:09+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 26, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T21:55:18+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 19 }
 2026-12-10T21:55:21+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:55:21+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 27, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:55:42+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:55:42+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 28, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:56:05+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T21:56:05+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'l3e718b3f26', no: 29, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T21:56:18+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 19 }
-2026-12-10T21:56:45+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
-2026-12-10T21:56:51+00:00 EM-208 node[3970724]: [LIVE] caller joined { id: 'lb680f61a02', title: 'ערוץ 12' }
-2026-12-10T21:56:51+00:00 EM-208 node[3970724]: [LIVE] relay listening { id: 'lb680f61a02', restart: 0 }
-2026-12-10T21:57:18+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 33 }
-2026-12-10T21:57:51+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lb680f61a02', pieces: 3 }
-2026-12-10T21:58:18+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 36 }
-2026-12-10T21:58:51+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lb680f61a02', pieces: 6 }
-2026-12-10T21:59:18+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'l3e718b3f26', pieces: 39 }
-2026-12-10T21:59:18+00:00 EM-208 node[3970724]: [LIVE] relay stopped { id: 'l3e718b3f26', why: 'no_listeners', pieces: 39 }
-2026-12-10T21:59:51+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lb680f61a02', pieces: 9 }
-2026-12-10T22:00:52+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lb680f61a02', pieces: 12 }
-2026-12-10T22:01:02+00:00 EM-208 node[3970724]: [LIVE] caller joined { id: 'lb680f61a02', title: 'ערוץ 12' }
-2026-12-10T22:01:22+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
-2026-12-10T22:01:52+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lb680f61a02', pieces: 15 }
-2026-12-10T22:03:00+00:00 EM-208 node[3970724]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
-2026-12-10T22:03:20+00:00 EM-208 node[3970724]: [LIVE] upload failed { id: 'lb680f61a02', no: 17, message: 'The operation was aborted due to timeout' }
-2026-12-10T22:03:22+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lb680f61a02', pieces: 17 }
-2026-12-10T22:04:22+00:00 EM-208 node[3970724]: [LIVE] relay on air { id: 'lb680f61a02', pieces: 23 }
-2026-12-10T22:04:34+00:00 EM-208 node[3970724]: [LIVE] relay stopped { id: 'lb680f61a02', why: 'no_listeners', pieces: 23 }
-2026-12-10T22:36:01+00:00 EM-208 node[4062788]: [LIVE] caller joined { id: 'lc8d0082fa1', title: 'ערוץ 12' }
-2026-12-10T22:36:01+00:00 EM-208 node[4062788]: [LIVE] relay listening { id: 'lc8d0082fa1', restart: 0 }
-2026-12-10T22:37:01+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'lc8d0082fa1', pieces: 3 }
-2026-12-10T22:38:01+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'lc8d0082fa1', pieces: 6 }
-2026-12-10T22:39:02+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'lc8d0082fa1', pieces: 9 }
-2026-12-10T22:40:02+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'lc8d0082fa1', pieces: 12 }
-2026-12-10T22:40:32+00:00 EM-208 node[4062788]: [LIVE] caller joined { id: 'l8d7e1acfec', title: 'ערוץ 12' }
-2026-12-10T22:40:32+00:00 EM-208 node[4062788]: [LIVE] relay listening { id: 'l8d7e1acfec', restart: 0 }
-2026-12-10T22:41:02+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'lc8d0082fa1', pieces: 15 }
-2026-12-10T22:41:32+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 1 }
+2026-12-10T22:22:34+00:00 EM-208 node[4062788]: [Yemot automatic setup] extension 7 not configured { message: 'UpdateExtension failed path=ivr2:/7: Invalid WS request' }
 2026-12-10T22:41:54+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T22:42:02+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'lc8d0082fa1', pieces: 18 }
-2026-12-10T22:42:47+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T22:42:47+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'lc8d0082fa1', no: 19, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T22:42:49+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T22:42:49+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'l8d7e1acfec', no: 3, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T22:42:50+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 3 }
 2026-12-10T22:42:51+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T22:42:51+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'lc8d0082fa1', no: 19, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T22:42:53+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -194,41 +36,15 @@ log extract, last 30 h, units ext2, pattern \[LIVE\]
 2026-12-10T22:42:58+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T22:42:58+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'l8d7e1acfec', no: 3, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T22:42:58+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'lc8d0082fa1', no: 19, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T22:43:02+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'lc8d0082fa1', pieces: 19 }
 2026-12-10T22:43:06+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T22:43:06+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'l8d7e1acfec', no: 3, attempt: 4, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T22:43:26+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
-2026-12-10T22:43:32+00:00 EM-208 node[4062788]: [LIVE] relay stopped { id: 'lc8d0082fa1', why: 'no_listeners', pieces: 21 }
-2026-12-10T22:43:50+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 7 }
-2026-12-10T22:44:50+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 10 }
-2026-12-10T22:45:18+00:00 EM-208 node[4062788]: [LIVE] relay stopped { id: 'l8d7e1acfec', why: 'no_listeners', pieces: 12 }
-2026-12-10T22:51:40+00:00 EM-208 node[4062788]: [LIVE] caller joined { id: 'l8d7e1acfec', title: 'ערוץ 12' }
-2026-12-10T22:51:40+00:00 EM-208 node[4062788]: [LIVE] relay listening { id: 'l8d7e1acfec', restart: 0 }
-2026-12-10T22:52:40+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 3 }
-2026-12-10T22:53:40+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 6 }
-2026-12-10T22:54:41+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 9 }
 2026-12-10T22:55:32+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T22:55:42+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 12 }
-2026-12-10T22:56:42+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 15 }
-2026-12-10T22:57:42+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 18 }
-2026-12-10T22:58:42+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 21 }
-2026-12-10T22:59:49+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T22:59:49+00:00 EM-208 node[4062788]: [LIVE] upload failed { id: 'l8d7e1acfec', no: 23, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T22:59:50+00:00 EM-208 node[4062788]: [LIVE] relay on air { id: 'l8d7e1acfec', pieces: 23 }
-2026-12-10T23:00:13+00:00 EM-208 node[4062788]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
-2026-12-10T23:00:43+00:00 EM-208 node[4062788]: [LIVE] stream ended { id: 'l8d7e1acfec', code: 255, signal: null, engine: '/usr/bin/ffmpeg', err: '' }
-2026-12-10T23:26:06+00:00 EM-208 node[4077977]: [LIVE] caller joined { id: 'lf2875b8ede', title: 'ערוץ 12' }
-2026-12-10T23:26:06+00:00 EM-208 node[4077977]: [LIVE] relay listening { id: 'lf2875b8ede', restart: 0 }
 2026-12-10T23:26:59+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:27:06+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lf2875b8ede', pieces: 3 }
-2026-12-10T23:28:06+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lf2875b8ede', pieces: 6 }
 2026-12-10T23:29:00+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:29:06+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lf2875b8ede', pieces: 9 }
-2026-12-10T23:29:59+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T23:29:59+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 10, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:30:04+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:30:04+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 10, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:30:06+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lf2875b8ede', pieces: 10 }
 2026-12-10T23:30:10+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:30:10+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 10, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:30:18+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -249,15 +65,12 @@ log extract, last 30 h, units ext2, pattern \[LIVE\]
 2026-12-10T23:31:03+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 12, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:31:07+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:31:07+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 12, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:31:09+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lf2875b8ede', pieces: 12 }
 2026-12-10T23:31:13+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:31:14+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 12, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:31:53+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:31:53+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 15, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:31:58+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:31:58+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 15, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:32:14+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lf2875b8ede', pieces: 18 }
-2026-12-10T23:32:40+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
 2026-12-10T23:32:40+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 18, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:32:47+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:32:47+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 18, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -265,30 +78,22 @@ log extract, last 30 h, units ext2, pattern \[LIVE\]
 2026-12-10T23:32:57+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 18, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:33:14+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:33:14+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 18, attempt: 4, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:33:17+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lf2875b8ede', pieces: 18 }
 2026-12-10T23:33:26+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:33:26+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 18, attempt: 5, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:33:31+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:33:32+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 19, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:33:39+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:33:39+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 19, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:34:11+00:00 EM-208 node[4077977]: [LIVE] caller joined { id: 'lc82946106d', title: 'ערוץ 12' }
-2026-12-10T23:34:11+00:00 EM-208 node[4077977]: [LIVE] relay listening { id: 'lc82946106d', restart: 0 }
-2026-12-10T23:34:17+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lf2875b8ede', pieces: 24 }
 2026-12-10T23:34:22+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:34:22+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 24, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:34:27+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:34:27+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 24, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:35:12+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lc82946106d', pieces: 3 }
-2026-12-10T23:35:17+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lf2875b8ede', pieces: 27 }
 2026-12-10T23:35:22+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:30+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:35:42+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 27, attempt: 1, message: 'The operation was aborted due to timeout' }
 2026-12-10T23:35:44+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:44+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 27, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:48+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:49+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 27, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:35:50+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 3, attempt: 1, message: 'The operation was aborted due to timeout' }
 2026-12-10T23:35:53+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:53+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 3, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:35:55+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -301,17 +106,11 @@ log extract, last 30 h, units ext2, pattern \[LIVE\]
 2026-12-10T23:36:10+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:36:10+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 3, attempt: 4, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:36:10+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lf2875b8ede', no: 28, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:36:12+00:00 EM-208 node[4077977]: [LIVE] relay stopped { id: 'lf2875b8ede', why: 'no_listeners', pieces: 28 }
-2026-12-10T23:36:12+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lc82946106d', pieces: 3 }
-2026-12-10T23:36:39+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'The operation was aborted due to timeout' }
-2026-12-10T23:37:12+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lc82946106d', pieces: 9 }
 2026-12-10T23:37:47+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:38:12+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lc82946106d', pieces: 12 }
 2026-12-10T23:39:08+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:39:08+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 14, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:39:13+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:39:13+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 14, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:39:14+00:00 EM-208 node[4077977]: [LIVE] relay on air { id: 'lc82946106d', pieces: 14 }
 2026-12-10T23:39:21+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:39:21+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 14, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:39:29+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
@@ -320,66 +119,41 @@ log extract, last 30 h, units ext2, pattern \[LIVE\]
 2026-12-10T23:39:38+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 14, attempt: 5, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:39:40+00:00 EM-208 node[4077977]: [LIVE] mastering skipped { message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-10T23:39:40+00:00 EM-208 node[4077977]: [LIVE] upload failed { id: 'lc82946106d', no: 15, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-10T23:39:42+00:00 EM-208 node[4077977]: [LIVE] relay stopped { id: 'lc82946106d', why: 'no_listeners', pieces: 15 }
-2026-12-11T00:05:39+00:00 EM-208 node[4097452]: [LIVE] caller joined { id: 'l38dbc1788e', title: 'ערוץ 12' }
-2026-12-11T00:05:39+00:00 EM-208 node[4097452]: [LIVE] relay listening { id: 'l38dbc1788e', restart: 0 }
-2026-12-11T00:05:57+00:00 EM-208 node[4097452]: [LIVE] caller joined { id: 'l47938e750e', title: 'כאן 11' }
-2026-12-11T00:06:09+00:00 EM-208 node[4097452]: [LIVE] relay listening { id: 'l47938e750e', restart: 0 }
-2026-12-11T00:06:18+00:00 EM-208 node[4097452]: [LIVE] caller joined { id: 'l38dbc1788e', title: 'ערוץ 12' }
-2026-12-11T00:06:39+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 3 }
-2026-12-11T00:06:57+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l47938e750e', pieces: 2 }
-2026-12-11T00:07:39+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 6 }
-2026-12-11T00:07:57+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l47938e750e', pieces: 5 }
-2026-12-11T00:08:39+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 9 }
-2026-12-11T00:08:58+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l47938e750e', pieces: 8 }
-2026-12-11T00:08:58+00:00 EM-208 node[4097452]: [LIVE] relay stopped { id: 'l47938e750e', why: 'no_listeners', pieces: 8 }
-2026-12-11T00:09:39+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 12 }
-2026-12-11T00:10:39+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 15 }
-2026-12-11T00:11:40+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 18 }
+2026-12-10T23:44:03+00:00 EM-208 node[4097452]: [Yemot automatic setup] UpdateExtension failed path=ivr2:/2: Invalid WS request
+2026-12-10T23:45:47+00:00 EM-208 node[4097452]: [DUB_CHECK] dubbing {"state":"failed","message":"Yemot UploadFile failed: Invalid WS request","seconds":56}
+2026-12-10T23:49:18+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/עלה_קטן_אברהם_פריד_Ale_Katan_Avraham_Fried.wav', attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
+2026-12-10T23:49:25+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/עלה_קטן_אברהם_פריד_Ale_Katan_Avraham_Fried.wav', attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
+2026-12-10T23:49:42+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/עלה_קטן_אברהם_פריד_Ale_Katan_Avraham_Fried.wav', attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
+2026-12-10T23:50:28+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/עלה_קטן_אברהם_פריד_Ale_Katan_Avraham_Fried.wav', attempt: 4, message: 'Yemot UploadFile failed: Invalid WS request' }
+2026-12-10T23:50:28+00:00 EM-208 node[4097452]: [YouTube IVR] single full file not accepted; uploading in pieces instead { videoId: 'ezSvfzIS7-w', bytes: 12055102, error: 'Yemot UploadFile failed: Invalid WS request' }
+2026-12-10T23:50:28+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/q3_001.wav', attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
+2026-12-10T23:50:33+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/q3_001.wav', attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
+2026-12-10T23:50:49+00:00 EM-208 node[4097452]: [YouTube IVR] phone file did not go up; trying again { remotePath: 'ivr2:/2/youtubeaudio/657a5376667a4953372d77/q3_001.wav', attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:12:32+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 20, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-11T00:12:40+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 21 }
-2026-12-11T00:13:40+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 24 }
-2026-12-11T00:14:41+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 27 }
-2026-12-11T00:15:42+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 30 }
-2026-12-11T00:16:42+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 33 }
-2026-12-11T00:17:43+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 36 }
-2026-12-11T00:18:43+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 39 }
-2026-12-11T00:19:46+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 43 }
-2026-12-11T00:20:46+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 46 }
-2026-12-11T00:21:47+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 48 }
-2026-12-11T00:22:47+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 51 }
-2026-12-11T00:23:47+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 54 }
-2026-12-11T00:24:47+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 57 }
 2026-12-11T00:24:49+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 57, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:24:53+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 57, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-11T00:25:47+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 60 }
-2026-12-11T00:26:48+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 64 }
-2026-12-11T00:27:48+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 66 }
-2026-12-11T00:28:48+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 69 }
-2026-12-11T00:29:50+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 72 }
-2026-12-11T00:30:50+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 76 }
-2026-12-11T00:31:50+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 79 }
-2026-12-11T00:32:52+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 82 }
-2026-12-11T00:33:52+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 85 }
 2026-12-11T00:34:11+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 85, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
+2026-12-11T00:34:14+00:00 EM-208 node[4097452]: [YouTube IVR] multi-part join answers [ 'urlencoded: {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"Invalid WS request"}', 'query: {"success":false,"preventRetry":true,"error":"Invalid file identifier or file name."}', 'done=1 query: {"success":false,"preventRetry":true,"error":"Invalid file identifier or file name."}', 'done field: {"success":false,"uuid":"bdcc…","preventRetry":true,"error"', 'GET: ', 'path done: {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"WS name is not allowed"}' ]
 2026-12-11T00:34:33+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
+2026-12-11T00:34:35+00:00 EM-208 node[4097452]: [YouTube IVR] multi-part join answers [ 'urlencoded: {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"Invalid WS request"}', 'query: {"success":false,"preventRetry":true,"error":"Invalid file identifier or file name."}', 'done=1 query: {"success":false,"preventRetry":true,"error":"Invalid file identifier or file name."}', 'done field: {"success":false,"uuid":"6d64…","preventRetry":true,"error"', 'GET: ', 'path done: {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"WS name is not allowed"}' ]
 2026-12-11T00:34:37+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 2, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:34:42+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 3, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:34:50+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 4, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-11T00:34:53+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 86 }
+2026-12-11T00:34:56+00:00 EM-208 node[4097452]: [YouTube IVR] multi-part join answers [ 'urlencoded: {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"Invalid WS request"}', 'query: {"success":false,"preventRetry":true,"error":"Invalid file identifier or file name."}', 'done=1 query: {"success":false,"preventRetry":true,"error":"Invalid file identifier or file name."}', 'done field: {"success":false,"uuid":"b281…","preventRetry":true,"error"', 'GET: ', 'path done: {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"WS name is not allowed"}' ]
+2026-12-11T00:34:56+00:00 EM-208 node[4097452]: [TV REPLAY] hour not published; tried again later { key: '***', id: '20261211-01', message: 'Yemot multi-part finish failed: urlencoded: {"yemotAPIVersion":7,"responseStatus":"EXCEPTION","message":"Invalid WS request"} | query: {"success":false,"prevent' }
 2026-12-11T00:35:00+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 5, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:35:12+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 6, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:35:23+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 7, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:35:35+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 8, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:35:47+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 9, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-11T00:35:53+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 86 }
 2026-12-11T00:36:01+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 10, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:36:14+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 11, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:36:28+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 86, attempt: 12, message: 'Yemot UploadFile failed: Invalid WS request' }
 2026-12-11T00:36:46+00:00 EM-208 node[4097452]: [LIVE] upload failed { id: 'l38dbc1788e', no: 87, attempt: 1, message: 'Yemot UploadFile failed: Invalid WS request' }
-2026-12-11T00:37:05+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 94 }
-2026-12-11T00:38:08+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 98 }
-2026-12-11T00:39:12+00:00 EM-208 node[4097452]: [LIVE] relay on air { id: 'l38dbc1788e', pieces: 101 }
-2026-12-11T00:39:44+00:00 EM-208 node[4097452]: [LIVE] relay stopped { id: 'l38dbc1788e', why: 'no_listeners', pieces: 102 }
+
+==== yemot-main: 3 entries ====
+2026-12-10T15:04:10+00:00 EM-208 node[3877486]: [OWNER_LINE] {"at":"2026-12-10T15:04:10.035Z","greeting":"already set","whiteListError":"UploadTextFile ivr2:/ext.ini: Invalid WS request","mainMenu":[""],"list":["******8176","********8176"],"rootGreeting":["M1000_before.wav","M1000.wav"],"ext0":["type=api","api_link=(set)","title=חיוג לכל מספר"]}
+2026-12-10T15:04:46+00:00 EM-208 node[3879397]: [Yemot automatic setup] extension 3 voice rejected UpdateExtension failed path=ivr2:/3: Invalid WS request
+2026-12-10T15:04:46+00:00 EM-208 node[3879397]: [Yemot automatic setup] extension 0 rejected UpdateExtension failed path=ivr2:/0: Invalid WS request
 
 exit=0
