@@ -327,15 +327,19 @@ async function inspectLinkPlain(c, opts = {}) {
   const f = Array.isArray(j.formats) && j.formats.length ? j.formats : [j];
   let hasVideo = f.some(x => x.vcodec && x.vcodec !== 'none') || (!!j.width && j.vcodec !== 'none');
   let hasAudio = f.some(x => x.acodec && x.acodec !== 'none') || (j.acodec && j.acodec !== 'none') || /^(mp3|m4a|aac|opus|ogg|wav|flac)$/i.test(j.ext || '');
-  if (!hasAudio && remaining() > 0) {
+  // 11.12 (owner, JDN: the file was found at 18 s and its sound check got the
+  // 4 s left, too little, so a good song was dropped): a file already found
+  // gets its full 8 s sound check even past the deadline.
+  if (!hasAudio) {
     const streamUrl = j.url || f.find(x => x.url)?.url;
     if (streamUrl && /^https?:\/\//i.test(streamUrl)) {
-      const tracks = await (opts.probeStreams || probeMediaStreams)(streamUrl, { timeoutMs: Math.min(8000, remaining()), headers: { ...mediaRequestHeaders(j.http_headers), ...mediaRequestHeaders(page?.httpHeaders), ...(page && !page.httpHeaders?.Referer ? { Referer: page.url } : {}) } });
+      const tracks = await (opts.probeStreams || probeMediaStreams)(streamUrl, { timeoutMs: 8000, headers: { ...mediaRequestHeaders(j.http_headers), ...mediaRequestHeaders(page?.httpHeaders), ...(page && !page.httpHeaders?.Referer ? { Referer: page.url } : {}) } });
       hasVideo = hasVideo || !!tracks?.streams?.some(x => x.codec_type === 'video');
       hasAudio = hasAudio || !!tracks?.streams?.some(x => x.codec_type === 'audio');
       if (!Number(j.duration) && Number(tracks?.format?.duration) > 0) j = { ...j, duration: Number(tracks.format.duration) };
     }
   }
+  trace(opts, 'sound check', { hasAudio: !!hasAudio, hasVideo: !!hasVideo });
   if (!hasVideo && !hasAudio) return null;
   const live = isLive(j) || isLive(r.info); // owner, 18.11: live broadcasts are played through the relay
   if (j.extractor_key === 'Generic' && !(Number(j.duration) > 0) && !hasAudio && !hasVideo) return null;
