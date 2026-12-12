@@ -21,7 +21,9 @@ answers_now() { git fetch -q origin owner/answers 2>/dev/null; git show origin/o
 # Claude finished well: only the request that started this run is checked.
 # Claude failed: every request it should have handled.
 if [ -n "${BACKUP_CHECK:-}" ]; then SCOPE=""; P="check"; # health check: does each backup engine answer now? (no request is touched)
-elif [ "${CLAUDE_OUTCOME:-failure}" = "success" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "Claude answered; nothing for the backup chain"; exit 0; }; else SCOPE=""; fi
+elif [ "${CLAUDE_OUTCOME:-failure}" = "success" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "Claude answered; nothing for the backup chain"; exit 0; }
+# Claude failed: the request that started this run, or (no number) the requests of the last 3 days.
+else SCOPE="${RID:-recent}"; fi
 pending() { answers_now "$B/after.json"; node "$KIT/owner12-backup.js" pending /tmp/requests.json /tmp/answers.json "$B/after.json" "$SCOPE"; }
 [ -n "${BACKUP_CHECK:-}" ] || P=$(pending)
 if [ -z "$P" ]; then echo "every request has an answer; the backup chain is not needed"; exit 0; fi

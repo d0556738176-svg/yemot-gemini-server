@@ -61,10 +61,11 @@ const done = a => a && a.status === 'done';
 const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
 // Requests still without a (new) answer after an engine ran. Only the ones
 // this run handles: not finished before it, and not answered during it.
-export function pendingIds(requests, before, after, onlyId = '') {
+export function pendingIds(requests, before, after, onlyId = '', now = Date.now()) {
   const B = before?.answers || {}, A = after?.answers || {};
-  return (requests?.requests || []).map(r => String(r.id))
-    .filter(id => !onlyId || id === String(onlyId))
+  // "recent": requests of the last 3 days (old open ones wait for Claude).
+  return (requests?.requests || []).filter(r => onlyId !== 'recent' || now - (Date.parse(r.at) || 0) < 3 * 24 * 3600e3).map(r => String(r.id))
+    .filter(id => !onlyId || onlyId === 'recent' || id === String(onlyId))
     .filter(id => !done(B[id]) && same(A[id], B[id]));
 }
 // The answers this engine wrote get its name, so the phone says who answered.
