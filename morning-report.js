@@ -101,7 +101,7 @@ export function composeReport(d, now = new Date()) {
   if (d.owner12?.open) parts.push(d.owner12.open === 1 ? 'יש בקשה אחת שלך שעוד בטיפול.' : 'יש ' + d.owner12.open + ' בקשות שלך שעוד בטיפול.');
 
   // 12.12: Claude's quota ran out and the backup chain answered (or could not).
-  if (d.backup?.used) parts.push('ביממה האחרונה המכסה של קלוד נגמרה, והמנוע החלופי ' + (d.backup.engines || []).map(e => e === 'gemini' ? 'ג׳מיני' : e === 'deepseek' ? 'דיפסיק' : e).join(' ו') + ' ענה על ' + (d.backup.used === 1 ? 'בקשה אחת' : d.backup.used + ' בקשות') + '.');
+  if (d.backup?.used) parts.push('ביממה האחרונה המכסה של קלוד נגמרה, והמנוע החלופי ' + (d.backup.engines || []).map(e => e === 'gemini' ? 'ג׳מיני' : e === 'deepseek' ? 'דיפסיק' : e === 'groq' ? 'גרוק' : 'של אופן ראוטר').join(' ו') + ' ענה על ' + (d.backup.used === 1 ? 'בקשה אחת' : d.backup.used + ' בקשות') + '.');
   if (d.backup?.failed) { parts.push('שים לב: ' + (d.backup.failed === 1 ? 'פעם אחת' : d.backup.failed + ' פעמים') + ' ביממה האחרונה אף מנוע לא יכול היה לענות, והבקשות ממתינות לניסיון הבא.'); problems.push('owner12 backup chain: no engine could answer ' + d.backup.failed + ' times in 24h'); }
   if (problems.length) parts.push(d.escalated ? 'מה שלא תוקן לבד הועבר לטיפול מלא של הצאט, והתשובה תגיע למקש 5.' : 'מה שלא תוקן לבד יועבר לטיפול הצאט.');
   else parts.push('לא נמצאו תקלות שדורשות טיפול.');

@@ -74,3 +74,18 @@ test('every engine gets the extension 12 rule; backup engines may not push code'
   assert.match(wf, /continue-on-error: true/);
   assert.match(wf, /owner12-backup-run\.sh/);
 });
+
+test('free OpenRouter and Groq models: the strongest that can use tools', async () => {
+  const { pickOpenrouterModels, pickGroqModels } = await import('../owner12-backup.js');
+  const or = [
+    { id: 'meta/muse-ember-1.1:free', context_length: 1050000, supported_parameters: ['tools'] },
+    { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', context_length: 1000000, supported_parameters: ['tools'] },
+    { id: 'google/lyria-3:free', context_length: 100000 },
+    { id: 'tiny/model:free', context_length: 8000, supported_parameters: ['tools'] },
+    { id: 'qwen/qwen3-coder:free', context_length: 262000, supported_parameters: ['tools'] },
+    { id: 'anthropic/claude-x', context_length: 200000, supported_parameters: ['tools'] },
+    { id: 'no/tools:free', context_length: 200000, supported_parameters: ['temperature'] }];
+  assert.deepEqual(pickOpenrouterModels(or), ['nvidia/nemotron-3-ultra-550b-a55b:free', 'qwen/qwen3-coder:free', 'meta/muse-ember-1.1:free']);
+  assert.deepEqual(pickGroqModels([{ id: 'whisper-large-v3' }, { id: 'llama-3.1-8b-instant' }, { id: 'openai/gpt-oss-120b' }, { id: 'moonshotai/kimi-k2-instruct' }]),
+    ['moonshotai/kimi-k2-instruct', 'openai/gpt-oss-120b']);
+});

@@ -3,7 +3,8 @@
 # .github/workflows/owner12.yml. If Claude could not answer (quota reached,
 # sign-in expired, any failure), the same requests go to the next engine:
 #   Gemini (free keys of the system, best free model first, keys rotated)
-#   -> DeepSeek V4 Pro (only if a key was added at /owner12/deepseek-setup).
+#   -> the strongest free models on OpenRouter -> Groq (free)
+#   -> DeepSeek V4 Pro (paid, only if a key was added at /owner12/deepseek-setup).
 # Backup engines may not push code (a pre-push guard), they answer and act
 # through tools/owner12-tool.sh. Helpers: owner12-backup.js.
 # env: CLAUDE_OUTCOME (success|failure|skipped), REQUEST_ID, CLAUDE_REASON_FILE
@@ -29,7 +30,8 @@ REASON="claude step: ${CLAUDE_OUTCOME:-?}"
 [ -s "${CLAUDE_REASON_FILE:-/nonexistent}" ] && REASON="$REASON - $(head -c 400 "$CLAUDE_REASON_FILE" | hide | tr -cd 'A-Za-z0-9 .,:;_()/-' | head -c 200)"
 echo "backup chain starts for requests: $P ($REASON)"
 
-jwt() { curl -s -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r '.value // empty'; }
+jwt() { local j; j=$(curl -s -m 25 http://127.0.0.1:47812/jwt 2>/dev/null); [ -n "$j" ] && { echo "$j"; return; }
+  curl -s -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r '.value // empty'; }
 report() { # engine ok
   jq -n --arg e "$1" --argjson ok "$2" --arg r "$REASON" --arg p "$P" '{engine:$e,ok:$ok,reason:$r,requests:($p|split(" "))}' |
     curl -s -m 30 -X POST -H "Authorization: Bearer $(jwt)" -H 'content-type: application/json' --data-binary @- "$SERVER/owner12/backup-used" >/dev/null || true
@@ -46,10 +48,19 @@ mark_answers() {
 }
 finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; }
 
+
+# OpenRouter (free models) and Groq run through OpenCode, an open agent that
+# can run commands, read pages and edit files like the other engines.
+oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev/null 2>&1 || echo "opencode install failed"
+  mkdir -p ~/.config/opencode; echo '{"$schema":"https://opencode.ai/config.json","permission":{"edit":"allow","bash":"allow","webfetch":"allow","external_directory":"allow"}}' > ~/.config/opencode/opencode.json; OC_READY=1; }
+oc_run() { # provider model key prompt-text -> output; exit code
+  local envk=OPENROUTER_API_KEY; [ "$1" = groq ] && envk=GROQ_API_KEY
+  env "$envk=$3" timeout "${OC_TIMEOUT:-45m}" opencode run -m "$1/$2" "$4"
+}
 if [ -n "${BACKUP_CHECK:-}" ]; then
   code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
   echo "server: $code, gemini keys: $(jq '.gemini.keys|length' "$B/eng.json" 2>/dev/null), models: $(jq -c '.gemini.models' "$B/eng.json" 2>/dev/null), deepseek: $(jq '.deepseek!=null' "$B/eng.json" 2>/dev/null)"
-  jq -r '.gemini.keys[]?, (.deepseek.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
+  jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.groq.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
   npm i -g @google/gemini-cli@latest >/dev/null 2>&1; mkdir -p ~/.gemini; echo '{"security":{"auth":{"selectedType":"gemini-api-key"}}}' > ~/.gemini/settings.json
   mapfile -t KEYS < <(jq -r '.gemini.keys[]?' "$B/eng.json"); mapfile -t MODELS < <(jq -r '.gemini.models[]?' "$B/eng.json"); ok=0
   for m in "${MODELS[@]}"; do for i in "${!KEYS[@]}"; do
@@ -57,7 +68,16 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
     echo "check gemini $m key $((i+1))/${#KEYS[@]}: exit $rc, $(node "$KIT/owner12-backup.js" classify <(printf '%s' "$out")) :: $(printf '%s' "$out" | hide | tail -c 160 | tr '\n' ' ')"
     [ $rc -eq 0 ] && grep -qi ok <<<"$out" && ok=$((ok+1))
   done; done
-  echo "working gemini (model,key) pairs: $ok"; [ $ok -gt 0 ]; exit $?
+  echo "working gemini (model,key) pairs: $ok"
+  for pv in openrouter groq; do
+    jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not offered"; continue; }
+    oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
+    for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
+      out=$(OC_TIMEOUT=4m oc_run "$pv" "$m" "$k" "Reply with exactly the word OK and nothing else." 2>&1); rc=$?
+      echo "check $pv $m: exit $rc :: $(printf '%s' "$out" | hide | tail -c 200 | tr '\n' ' ')"; [ $rc -eq 0 ] && grep -qi ok <<<"$out" && ok=$((ok+1))
+    done
+  done
+  echo "working engines in all: $ok"; [ $ok -gt 0 ]; exit $?
 fi
 
 # A clean main for the backup engine (whatever Claude left half done is not deployed anyway).
@@ -66,7 +86,7 @@ git checkout -q -f -B main origin/main 2>/dev/null || git checkout -q -f main; g
 # Engines the server allows this run (its own keys, never stored in GitHub).
 code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
 [ "$code" = 200 ] || { echo "server answered $code for the backup engines"; echo '{}' > "$B/eng.json"; }
-jq -r '.gemini.keys[]?, (.deepseek.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
+jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.groq.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
 
 # Guard: no pushes of code in backup mode (answers and side branches only).
 mkdir -p /tmp/owner12-hooks
@@ -106,7 +126,19 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   done
 else echo "no Gemini keys for the backup chain"; fi
 
-# ---- 3. DeepSeek (paid, only with a key) ----
+# ---- 3. Free models on OpenRouter, 4. Groq (free) ----
+for pv in openrouter groq; do
+  jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not available"; continue; }
+  oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
+  for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
+    mkprompt "$pv:$m"; LAST="$pv:$m"; log="$B/$pv.log"
+    oc_run "$pv" "$m" "$k" "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+    echo "$pv $m: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log")"; tail -c 1200 "$log" | hide
+    [ -z "$(pending)" ] && { finish "$pv:$m"; exit 0; }
+  done
+done
+
+# ---- 5. DeepSeek (paid, only with a key) ----
 if jq -e '.deepseek.key' "$B/eng.json" >/dev/null 2>&1; then
   npm i -g @anthropic-ai/claude-code@latest >/dev/null 2>&1 || echo "claude code install failed"
   dk=$(jq -r '.deepseek.key' "$B/eng.json"); dm=$(jq -r '.deepseek.model // "deepseek-v4-pro"' "$B/eng.json")

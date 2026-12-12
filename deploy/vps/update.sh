@@ -102,7 +102,7 @@ if [ -n "$ans_sha" ] && [ "$ans_sha" != "$(cat $ROOT/.answers-seen 2>/dev/null)"
     git -C $ROOT/main show FETCH_HEAD:answers.json 2>/dev/null | head -c 400000 | node -e '
       let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{
         const j=JSON.parse(s), fs=require("fs"), out={answers:{}};
-        for(const [id,a] of Object.entries(j.answers||{})) if(/^[0-9]{1,6}$/.test(id)) out.answers[id]={text:String(a.text||"").slice(0,3000),status:String(a.status||"done").slice(0,20),at:String(a.at||"").slice(0,40)};
+        for(const [id,a] of Object.entries(j.answers||{})) if(/^[0-9]{1,6}$/.test(id)) out.answers[id]={text:String(a.text||"").slice(0,3000),status:String(a.status||"done").slice(0,20),at:String(a.at||"").slice(0,40),engine:String(a.engine||"").replace(/[^A-Za-z0-9:._\/-]/g,"").slice(0,80)};
         fs.mkdirSync("/var/lib/yemot-data",{recursive:true});
         fs.writeFileSync("/var/lib/yemot-data/owner12-answers.json",JSON.stringify(out));
       }catch{}});' && echo "$ans_sha" > $ROOT/.answers-seen && logger -t yemot-update "owner answers updated"

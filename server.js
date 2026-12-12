@@ -7031,7 +7031,8 @@ app.post('/owner12/runner-token',rateLimit(10,60*1000,'owner12tok'),async(req,re
 import('./owner12-tool-routes.js').then(m=>m.installOwner12Tools(app,{express,rateLimit,verify:t=>ghOidcVerify(t),yemotToken:()=>mailToken(),
   sendTextMail:async o=>(await import('./gmail-client.js')).send(o),page:gmailPage,
   // 12.12: the backup chain may use the system's own free Gemini keys.
-  geminiKeys:()=>[...apiKeys,BRANCH1_BACKUP_GEMINI_API_KEY,BACKUP_GEMINI_API_KEY,process.env.MEDIA_GEMINI_API_KEY||'']}))
+  geminiKeys:()=>[...apiKeys,BRANCH1_BACKUP_GEMINI_API_KEY,BACKUP_GEMINI_API_KEY,process.env.MEDIA_GEMINI_API_KEY||''],
+  otherKeys:()=>({openrouter:process.env.OPENROUTER_API_KEY||'',groq:process.env.GROQ_API_KEY||''})}))
   .catch(e=>console.warn('[OWNER12] tools not installed',String(e?.message||e).slice(0,120)));
 // 28.11: the whole Claude sign-in from the owner's browser, with no console:
 // the GitHub run owner12-login.yml (only he can start it) asks the server to

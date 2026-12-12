@@ -3,7 +3,8 @@
 // requests to the next engine, so a request never waits unanswered:
 //   1. Claude (the subscription)                - full power, deploys code
 //   2. Gemini (free keys from Google AI Studio) - best free model, keys rotated
-//   3. DeepSeek V4 Pro (paid, only if a key was added at /owner12/deepseek-setup)
+//   3. the strongest free models on OpenRouter, 4. Groq (free)
+//   5. DeepSeek V4 Pro (paid, only if a key was added at /owner12/deepseek-setup)
 // The backup engines answer, check and act through tools/owner12-tool.sh, but
 // do not deploy code: what needs a code change is left "in_progress" and the
 // follow-up of the server gives it back to Claude when its quota returns.
@@ -27,6 +28,23 @@ export function pickGeminiModels(list = []) {
 export function pickDeepseekModel(list = []) {
   const ids = list.map(m => String(m?.id ?? m));
   return ids.find(i => i === 'deepseek-v4-pro') || ids.find(i => /v4.*pro|pro/.test(i)) || ids.find(i => /flash|chat/.test(i)) || 'deepseek-v4-pro';
+}
+
+// Free agent models on OpenRouter (":free", tool calling) and Groq: the
+// strongest first. Names change often, so they are chosen from the live lists.
+const STRONG = [/nemotron-3-ultra|nemotron.*ultra/, /deepseek/, /kimi|moonshot/, /qwen3?.*(coder|235|480|max)|qwen/, /glm/, /gpt-oss-120b|gpt-oss/, /llama-4|maverick/, /llama-3\.3-70b|70b/, /gemma-4|gemma/];
+function rankByStrength(ids) {
+  const score = id => { const i = STRONG.findIndex(re => re.test(id)); return i < 0 ? STRONG.length : i; };
+  return [...new Set(ids)].sort((a, b) => score(a) - score(b) || a.localeCompare(b));
+}
+export function pickOpenrouterModels(list = []) {
+  const ids = list.filter(m => String(m?.id || '').endsWith(':free') && (!m.supported_parameters || m.supported_parameters.includes('tools'))
+    && Number(m.context_length || 0) >= 64000 && !/lyria|music|image|vl:free$/i.test(m.id)).map(m => m.id);
+  return rankByStrength(ids).slice(0, 3);
+}
+export function pickGroqModels(list = []) {
+  const ids = list.map(m => String(m?.id ?? m)).filter(id => !/whisper|tts|guard|playai|orpheus|distil|prompt-guard|compound|8b|instant/i.test(id));
+  return rankByStrength(ids).slice(0, 2);
 }
 
 // Why an engine stopped: quota/limit (try the next key or engine), a bad or
@@ -60,7 +78,7 @@ export function markEngine(before, after, engine) {
 // What the phone says before an answer from a backup engine.
 export function engineNote(engine) {
   if (!engine || /^claude/.test(engine)) return '';
-  const who = /^gemini/.test(engine) ? 'ג׳מיני' : /^deepseek/.test(engine) ? 'דיפסיק' : 'החלופי';
+  const who = /^gemini/.test(engine) ? 'ג׳מיני' : /^deepseek/.test(engine) ? 'דיפסיק' : /^groq/.test(engine) ? 'גרוק' : 'החינמי של אופן ראוטר';
   return 'את התשובה הזאת כתב המנוע החלופי ' + who + ', כי המכסה של קלוד נגמרה זמנית. ';
 }
 

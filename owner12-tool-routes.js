@@ -20,7 +20,7 @@ export const DEEPSEEK_FILE = '/var/lib/yemot-data/deepseek-key.json';
 export const BACKUP_LOG = '/var/lib/yemot-data/owner12-backup.json';
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-export function installOwner12Tools(app, { express, rateLimit, verify, yemotToken, sendTextMail, page, geminiKeys = () => [] }) {
+export function installOwner12Tools(app, { express, rateLimit, verify, yemotToken, sendTextMail, page, geminiKeys = () => [], otherKeys = () => ({}) }) {
   app.post('/owner12/tool/:name', rateLimit(120, 60 * 1000, 'owner12tool'), express.json({ limit: '60mb' }), async (req, res) => {
     res.set('cache-control', 'no-store');
     let pl;
@@ -112,6 +112,15 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
     }
     return [...B.GEMINI_DEFAULT];
   }
+  const listCache = {};
+  async function freeModels(name, url, key, pick) {
+    const c = listCache[name]; if (c && Date.now() - c.at < 6 * 3600e3) return c.list;
+    try {
+      const r = await fetch(url, { headers: key ? { authorization: 'Bearer ' + key } : {}, signal: AbortSignal.timeout(15000) });
+      if (!r.ok) return [];
+      const list = pick((await r.json()).data || []); listCache[name] = { at: Date.now(), list }; return list;
+    } catch { return []; }
+  }
   async function deepseekConfig() { try { const c = JSON.parse(await readFile(DEEPSEEK_FILE, 'utf8')); return /^sk-[A-Za-z0-9_-]{16,}$/.test(c.key || '') ? c : null; } catch { return null; } }
   async function deepseekModels(key) {
     const r = await fetch('https://api.deepseek.com/models', { headers: { authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000) });
@@ -122,10 +131,17 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
     res.set('cache-control', 'no-store');
     let pl;
     try { pl = await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
-    const keys = [...new Set((geminiKeys() || []).map(k => String(k || '').trim()).filter(k => /^AIza[\w-]{30,}$/.test(k)))];
+    const keys = [...new Set((geminiKeys() || []).map(k => String(k || '').trim()).filter(k => /^[\w.\-]{20,200}$/.test(k)))]; // any Google key format (old AIza... and newer ones)
     const ds = await deepseekConfig();
-    const out = { gemini: keys.length ? { keys, models: await geminiModels(keys) } : null, deepseek: ds ? { key: ds.key, model: ds.model || 'deepseek-v4-pro' } : null };
-    console.info('[OWNER12] backup engines given', { run: pl.run_id, geminiKeys: keys.length, geminiModels: out.gemini?.models || [], deepseek: !!ds });
+    const ok = otherKeys() || {}, orKey = String(ok.openrouter || '').trim(), gqKey = String(ok.groq || '').trim();
+    const [gm, orm, gqm] = await Promise.all([keys.length ? geminiModels(keys) : [],
+      orKey ? freeModels('openrouter', 'https://openrouter.ai/api/v1/models', '', B.pickOpenrouterModels) : [],
+      gqKey ? freeModels('groq', 'https://api.groq.com/openai/v1/models', gqKey, B.pickGroqModels) : []]);
+    const out = { gemini: keys.length ? { keys, models: gm } : null,
+      openrouter: orKey && orm.length ? { key: orKey, models: orm } : null,
+      groq: gqKey && gqm.length ? { key: gqKey, models: gqm } : null,
+      deepseek: ds ? { key: ds.key, model: ds.model || 'deepseek-v4-pro' } : null };
+    console.info('[OWNER12] backup engines given', { run: pl.run_id, geminiKeys: keys.length, offered: (geminiKeys() || []).filter(Boolean).length, geminiModels: out.gemini?.models || [], openrouter: out.openrouter?.models || [], groq: out.groq?.models || [], deepseek: !!ds });
     res.json(out);
   });
   // The run reports which engine answered (or that none could), for key 5 and the morning report.

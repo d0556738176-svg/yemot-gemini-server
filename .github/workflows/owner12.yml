@@ -32,6 +32,12 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+      # 12.12: the agents' commands do not see GitHub's id-token variables;
+      # this helper gives tools/owner12-tool.sh its signed proof on 127.0.0.1.
+      - name: Proof helper for the tools
+        run: |
+          nohup node tools/owner12-proof.mjs > /tmp/owner12-proof.log 2>&1 &
+          for i in $(seq 1 20); do [ -n "$(curl -s -m 25 http://127.0.0.1:47812/jwt)" ] && { echo "proof helper works"; break; }; sleep 1; done
       - name: Keep the backup kit (used if Claude cannot answer)
         run: mkdir -p /tmp/owner12-kit && cp owner12-backup.js tools/owner12-backup-run.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md /tmp/owner12-kit/
       - name: Read the owner's requests and answers
