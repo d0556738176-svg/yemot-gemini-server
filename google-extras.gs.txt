@@ -1,0 +1,33 @@
+// כינור דוד - תוסף לשלוחה 12: מייל עם תמונות וקבצים, ושמירת קבצים בדרייב שלך.
+// מותקן פעם אחת בחשבון הגוגל שלך. עובד רק עם המפתח שלמטה.
+var KEY = '__KEY__';
+
+function doPost(e) {
+  try {
+    var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.key !== KEY) return out({ error: 'bad key' });
+    if (b.op === 'whoami') return out({ email: Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() });
+    if (b.op === 'mail') {
+      var files = (b.files || []).map(function (f) { return Utilities.newBlob(Utilities.base64Decode(f.data), f.mime || 'application/octet-stream', f.name || 'file'); });
+      var inline = {};
+      (b.inline || []).forEach(function (f) { inline[f.cid] = Utilities.newBlob(Utilities.base64Decode(f.data), f.mime || 'image/jpeg', f.name || f.cid); });
+      var o = { attachments: files, inlineImages: inline };
+      if (b.html) o.htmlBody = b.html;
+      if (b.name) o.name = b.name;
+      var to = b.to || Session.getEffectiveUser().getEmail(); // no address given: to the owner himself
+      GmailApp.sendEmail(to, b.subject || '', b.text || ' ', o);
+      return out({ ok: true });
+    }
+    if (b.op === 'drive') {
+      var folder = DriveApp.getRootFolder();
+      if (b.folder) { var it = DriveApp.getFoldersByName(b.folder); folder = it.hasNext() ? it.next() : DriveApp.createFolder(b.folder); }
+      var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), b.mime || 'application/octet-stream', b.name || 'file'));
+      if (b.share) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      return out({ id: file.getId(), url: file.getUrl() });
+    }
+    return out({ error: 'unknown op' });
+  } catch (err) { return out({ error: String(err) }); }
+}
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+// להרצה פעם אחת לפני הפריסה: מבקש מגוגל את ההרשאות (מייל ודרייב).
+function authorize() { GmailApp.getAliases(); DriveApp.getRootFolder(); }

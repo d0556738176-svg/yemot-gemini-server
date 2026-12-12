@@ -199,3 +199,5 @@ done
 systemctl daemon-reload
 for u in yemot-main yemot-ext2 caddy warp-svc yemot-update.timer yemot-warp.timer; do systemctl is-enabled -q $u 2>/dev/null || systemctl enable $u >/dev/null 2>&1 || true; done
 echo MAINTAIN-OK
+# 12.12 (owner): programs extension 12 lists in packages.txt / pip-packages.txt (background; result in /var/lib/yemot-data/packages.json).
+systemd-run --unit=yemot-packages-$(date +%s) --collect /bin/bash /opt/yemot/main/deploy/vps/packages.sh >/dev/null 2>&1 || bash /opt/yemot/main/deploy/vps/packages.sh >/dev/null 2>&1 &

@@ -5204,6 +5204,7 @@ async function callHandler(call) {
       if(choice==='4'&&isOwner12) {
         const r=await owner12AnswersMenu(call);
         if(r?.hangup) { activeCalls.delete(activeKey); return; }
+        if(r?.reply) { ownerChatReply=r.reply; openingPrompt='אמור עכשיו את התגובה שלך לתשובה הזאת, והצ\'אט ימשיך לטפל בה.'; }
       }
       // 10.12 (owner): 6 = the morning report (what was checked, what was fixed by itself).
       if(choice==='6'&&isOwner12) {
@@ -5228,6 +5229,13 @@ async function callHandler(call) {
       console.info('[CALL_FLOW] input mode chosen',{callId:activeKey,choice});
       if(choice.includes('*')) { activeCalls.delete(activeKey); return call.go_to_folder('/'); }
       typingMode=choice==='2';
+      // 12.12 (owner): every message or reply to the chat can be spoken or typed.
+      if(isOwner12&&ownerChatReply) {
+        const how=String(await call.read([{type:'text',data:'לאמירה בדיבור הקש 1. להקלדה במקשי הטלפון הקש 2.'}],'tap',
+          {max_digits:1,min_digits:1,sec_wait:5,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:['1','2','*'],timeout:10*60*1000})||'').trim();
+        if(how==='*') { activeCalls.delete(activeKey); return call.go_to_folder('/'); }
+        if(how==='2') { typingMode=true; openingPrompt=String(openingPrompt||'').replace(/^אמור עכשיו/,'הקלד עכשיו'); }
+      }
       // Owner, 19.11: 3 = the conversations of this extension, newest first.
       if(choice==='3'&&withHistory) {
         const h=await ext3HistoryMenu(call,brainBranch(),normalizePhone(callerPhone));
@@ -6707,15 +6715,17 @@ async function owner12AnswersMenu(call){
   while(i<rs.length){
     const r=rs[i];
     const say=intro+'בקשה מספר '+r.id+': '+owner12Said(r.text).slice(0,200)+'. '+(r.answer?(r.status==='in_progress'?'עדיין בטיפול. עד עכשיו: ':r.status==='needs_confirmation'?'מחכה לאישור שלך בצ\'אט. ':'התשובה: ')+r.answer:'עדיין בטיפול, אין עדיין תשובה.')+
-      ' לתשובה הבאה הקש 1. לשמיעה חוזרת הקש 2. לחזרה לשיחה הקש 3.';
+      ' לתשובה הבאה הקש 1. לשמיעה חוזרת הקש 2. לחזרה לשיחה הקש 3.'+(r.answer?' להגיב על התשובה הזאת הקש 4.':'');
     intro='';
     if(r.answer&&!r.heard) { try { const raw=await owner12Read(OWNER12_FILE,{requests:[]}); for(const x of raw.requests||[]) if(x.id===r.id) x.heard=true; await owner12Write(raw); } catch {} }
     let k='';
     try {
-      k=String(await call.read(owner12Items(say),'tap',{max_digits:1,min_digits:1,sec_wait:10,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:['1','2','3','*'],timeout:10*60*1000})||'').trim();
+      k=String(await call.read(owner12Items(say),'tap',{max_digits:1,min_digits:1,sec_wait:10,typing_playback_mode:'No',allow_empty:true,empty_val:'None',digits_allowed:['1','2','3','4','*'],timeout:10*60*1000})||'').trim();
     } catch(e) { if(isCallerHangupError(e)) return {hangup:true}; if(e instanceof ExitError) throw e; return {}; }
     if(k==='3'||k==='*') return {};
     if(k==='2') continue;
+    // 12.12 (owner): 4 = his reply to this answer (a full thread with the chat).
+    if(k==='4'&&r.answer) return {reply:{text:String(r.answer||''),request:r.id,again:true}};
     if(k==='1') { i++; continue; }
     i++; // no key: go on to the next one
   }
@@ -7013,6 +7023,9 @@ app.post('/owner12/runner-token',rateLimit(10,60*1000,'owner12tok'),async(req,re
     res.json({token:t});
   } catch(e) { console.warn('[OWNER12] runner token refused',String(e?.message||e).slice(0,40)); res.status(403).json({error:'denied'}); }
 });
+// 12.12 (owner): extension 12's Claude run may act in the system directly (owner12-tool-routes.js).
+import('./owner12-tool-routes.js').then(m=>m.installOwner12Tools(app,{express,rateLimit,verify:t=>ghOidcVerify(t),yemotToken:()=>mailToken(),page:gmailPage}))
+  .catch(e=>console.warn('[OWNER12] tools not installed',String(e?.message||e).slice(0,120)));
 // 28.11: the whole Claude sign-in from the owner's browser, with no console:
 // the GitHub run owner12-login.yml (only he can start it) asks the server to
 // start Claude Code's own "setup-token" here and shows the sign-in link; a

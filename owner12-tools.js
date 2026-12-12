@@ -1,0 +1,81 @@
+// Owner, 12.12: what extension 12's Claude run may do in his system directly,
+// besides changing the code (which deploys by itself):
+//   - any Yemot API action on his system (settings, files, menus, who may call,
+//     public/private extensions, new extensions...) - EXCEPT anything that
+//     touches extension 12, which stays his alone (0556738176);
+//   - mail to him or anyone: text, HTML, pictures and files;
+//   - files saved to his Google Drive.
+// The run reaches these only with GitHub's signed proof that it is that very
+// workflow on main (server.js, /owner12/tool/*).
+
+export const OWNER_PHONE = '0556738176';
+
+// Extension 12 (and the files under it) - never changed by a tool: any
+// parameter holding a Yemot path whose first folder is 12.
+export function touchesExt12(params = {}) {
+  for (const [k, v] of Object.entries(params || {})) {
+    const s = String(v ?? '');
+    if (/^(path|what|folder|target|dir|from|to)\d*$/i.test(k) && /^\s*12(?:\/|$|\.)/.test(s)) return true;
+    if (/^\s*(?:ivr2:)?\/?12(?:\/|$|\.)/i.test(s) && (/ivr2:/i.test(s) || s.trim().startsWith('/'))) return true;
+    for (const m of s.matchAll(/ivr2:\/?([^,\s"'&]*)/gi)) if (/^12(?:\/|$|\.)/.test(m[1])) return true;
+  }
+  return false;
+}
+
+// Yemot commands that only read; the rest change something.
+const READ_ONLY = /^(Get|Check|Download|Render|ViewCampaign|Validation)/;
+// Changing the account's password or sessions would lock the system out of
+// its own Yemot access (every extension stops) - not a tool action.
+const LOCKOUT = /^(SetPassword|Logout|KillSession|KillAllSessions|DoubleAuth|ValidationToken)$/;
+
+export async function yemotTool({ cmd, params = {}, file = null }, { token, fetchImpl = fetch } = {}) {
+  cmd = String(cmd || '');
+  if (!/^[A-Za-z][A-Za-z0-9]{1,40}$/.test(cmd)) throw Object.assign(new Error('bad command'), { status: 400 });
+  if (LOCKOUT.test(cmd)) throw Object.assign(new Error('this command would lock the system out of Yemot'), { status: 403 });
+  if (!READ_ONLY.test(cmd) && touchesExt12(params)) throw Object.assign(new Error('extension 12 stays only for the owner; it is never changed by a tool'), { status: 403 });
+  if (!token) throw Object.assign(new Error('no Yemot access on the server'), { status: 500 });
+  const url = new URL('https://www.call2all.co.il/ym/api/' + cmd);
+  const body = new URLSearchParams({ token });
+  for (const [k, v] of Object.entries(params || {})) if (k !== 'token') body.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+  let r;
+  if (file?.data) {
+    const form = new FormData();
+    for (const [k, v] of body) form.append(k, v);
+    form.append('file', new Blob([Buffer.from(String(file.data), 'base64')], { type: file.mime || 'application/octet-stream' }), file.name || 'file');
+    r = await fetchImpl(url, { method: 'POST', body: form, signal: AbortSignal.timeout(10 * 60e3) });
+  } else r = await fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(120e3) });
+  const type = String(r.headers.get('content-type') || '');
+  if (/json/.test(type)) return await r.json();
+  const buf = Buffer.from(await r.arrayBuffer());
+  return { status: r.status, contentType: type, base64: buf.toString('base64').slice(0, 30e6) };
+}
+
+// Files for a mail or for Drive: {name, mime, data (base64)} or {name, url}.
+export async function loadFiles(files = [], fetchImpl = fetch) {
+  const out = [];
+  for (const f of (files || []).slice(0, 20)) {
+    if (f?.data) { out.push({ name: String(f.name || 'file'), mime: String(f.mime || 'application/octet-stream'), data: String(f.data) }); continue; }
+    if (!f?.url) continue;
+    const u = new URL(f.url);
+    if (!/^https?:$/.test(u.protocol) || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(u.hostname)) throw new Error('not a public address: ' + u.hostname);
+    const r = await fetchImpl(u, { redirect: 'follow', signal: AbortSignal.timeout(120e3), headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + u.hostname);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 24e6) throw new Error('file too big: ' + (f.name || u.pathname));
+    out.push({ name: String(f.name || decodeURIComponent(u.pathname.split('/').pop() || 'file')), mime: String(r.headers.get('content-type') || 'application/octet-stream').split(';')[0], data: buf.toString('base64') });
+  }
+  return out;
+}
+
+// The Apps Script (google-extras.gs) the owner adds once in his own Google
+// account: rich mail (HTML, pictures, files) and saving to his Drive.
+export const EXTRAS_FILE = '/var/lib/yemot-data/google-extras.json';
+export async function extrasConfig(readFile) { try { return JSON.parse(await readFile(EXTRAS_FILE, 'utf8')); } catch { return null; } }
+export async function extrasCall(cfg, body, fetchImpl = fetch) {
+  if (!cfg?.url) throw Object.assign(new Error('the Google extras script is not connected yet (/owner12/google-setup)'), { status: 409 });
+  const r = await fetchImpl(cfg.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: cfg.key, ...body }), redirect: 'follow', signal: AbortSignal.timeout(5 * 60e3) });
+  const j = await r.json().catch(() => null);
+  if (!j) throw new Error('script answered ' + r.status);
+  if (j.error) throw new Error('script: ' + String(j.error).slice(0, 200));
+  return j;
+}
