@@ -51,6 +51,9 @@ mark_answers() {
 finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; }
 
 
+# Gemini CLI refuses an untrusted folder in headless runs (exit 55): this run's folder is trusted.
+gm_setup() { mkdir -p ~/.gemini; echo '{"security":{"auth":{"selectedType":"gemini-api-key"},"folderTrust":{"enabled":false}}}' > ~/.gemini/settings.json
+  printf '{"%s":"TRUST_FOLDER","/tmp":"TRUST_FOLDER","%s":"TRUST_PARENT"}' "${GITHUB_WORKSPACE:-$PWD}" "$(dirname "${GITHUB_WORKSPACE:-$PWD}")" > ~/.gemini/trustedFolders.json; export GEMINI_CLI_TRUST_WORKSPACE=true; }
 # OpenRouter (free models) and Groq run through OpenCode, an open agent that
 # can run commands, read pages and edit files like the other engines.
 oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev/null 2>&1 || echo "opencode install failed"
@@ -63,7 +66,7 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
   echo "server: $code, gemini keys: $(jq '.gemini.keys|length' "$B/eng.json" 2>/dev/null), models: $(jq -c '.gemini.models' "$B/eng.json" 2>/dev/null), deepseek: $(jq '.deepseek!=null' "$B/eng.json" 2>/dev/null)"
   jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.groq.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
-  npm i -g @google/gemini-cli@latest >/dev/null 2>&1; mkdir -p ~/.gemini; echo '{"security":{"auth":{"selectedType":"gemini-api-key"}}}' > ~/.gemini/settings.json
+  npm i -g @google/gemini-cli@latest >/dev/null 2>&1; gm_setup
   mapfile -t KEYS < <(jq -r '.gemini.keys[]?' "$B/eng.json"); mapfile -t MODELS < <(jq -r '.gemini.models[]?' "$B/eng.json"); ok=0
   for m in "${MODELS[@]}"; do for i in "${!KEYS[@]}"; do
     out=$(GEMINI_API_KEY="${KEYS[$i]}" timeout 4m gemini -m "$m" --approval-mode yolo -p "Reply with exactly the word OK and nothing else." 2>&1); rc=$?
@@ -110,7 +113,7 @@ mkprompt() { # engine
 # ---- 2. Gemini ----
 if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   npm i -g @google/gemini-cli@latest >/dev/null 2>&1 || echo "gemini cli install failed"
-  mkdir -p ~/.gemini; [ -f ~/.gemini/settings.json ] || echo '{"security":{"auth":{"selectedType":"gemini-api-key"}}}' > ~/.gemini/settings.json
+  gm_setup
   mapfile -t KEYS < <(jq -r '.gemini.keys[]' "$B/eng.json")
   mapfile -t MODELS < <(jq -r '.gemini.models[]' "$B/eng.json")
   tries=0
