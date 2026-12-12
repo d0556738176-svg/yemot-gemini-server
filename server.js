@@ -6675,7 +6675,9 @@ async function owner12Write(data){ const { writeFile, mkdir }=await import('node
 async function owner12Requests(){
   const d=await owner12Read(OWNER12_FILE,{requests:[]});
   const ans=await owner12Read(OWNER12_ANSWERS,{answers:{}});
-  for(const r of d.requests||[]) { const a=ans.answers?.[r.id]; if(a) { r.answer=a.text; r.status=a.status||'done'; r.answerAt=a.at||''; } }
+  // 12.12: an answer written by a backup engine (Claude's quota ran out) says so first.
+  const B=await import('./owner12-backup.js');
+  for(const r of d.requests||[]) { const a=ans.answers?.[r.id]; if(a) { r.answer=B.engineNote(a.engine)+a.text; r.status=a.status||'done'; r.answerAt=a.at||''; r.engine=a.engine||''; } }
   return d;
 }
 // 9.12 (owner: "error in reading" in keys 4 and 9): the answers are written
@@ -6841,7 +6843,9 @@ async function buildMorningReport({daily=false}={}){
     if(daily) { try { await configureYemotStructure(); fixes.push('הגדרות כל השלוחות נכתבו מחדש לימות, כך שהגדרה שנפגעה חזרה לבד'); } catch(e) { console.warn('[MORNING] settings not rewritten',{message:String(e?.message||e).slice(0,120)}); } }
     const d=await owner12Requests().catch(()=>({requests:[]}));
     const open=(d.requests||[]).filter(r=>!r.answer||r.status==='in_progress').filter(r=>Date.now()-Date.parse(r.at)<7*24*3600e3).length;
-    const data={ext2,ext1Ok,rollbacks,units,fixes,owner12:{open,unheard:await owner12ChatUnheard().catch(()=>0)}};
+    // 12.12: the backup chain of extension 12 in the last day.
+    let backup=null; try { const bl=JSON.parse(await readFile('/var/lib/yemot-data/owner12-backup.json','utf8')); const day=(bl.items||[]).filter(i=>Date.now()-Date.parse(i.at)<24*3600e3); if(day.length) backup={used:day.filter(i=>i.ok&&i.engine).length,failed:day.filter(i=>!i.ok).length,engines:[...new Set(day.filter(i=>i.ok).map(i=>i.engine.split(':')[0]))]}; } catch {}
+    const data={ext2,ext1Ok,rollbacks,units,fixes,backup,owner12:{open,unheard:await owner12ChatUnheard().catch(()=>0)}};
     let rep=M.composeReport(data);
     let escalatedId=null;
     const last=JSON.parse(await readFile(MORNING_FILE,'utf8').catch(()=>'null'));
@@ -7025,7 +7029,9 @@ app.post('/owner12/runner-token',rateLimit(10,60*1000,'owner12tok'),async(req,re
 });
 // 12.12 (owner): extension 12's Claude run may act in the system directly (owner12-tool-routes.js).
 import('./owner12-tool-routes.js').then(m=>m.installOwner12Tools(app,{express,rateLimit,verify:t=>ghOidcVerify(t),yemotToken:()=>mailToken(),
-  sendTextMail:async o=>(await import('./gmail-client.js')).send(o),page:gmailPage}))
+  sendTextMail:async o=>(await import('./gmail-client.js')).send(o),page:gmailPage,
+  // 12.12: the backup chain may use the system's own free Gemini keys.
+  geminiKeys:()=>[...apiKeys,BRANCH1_BACKUP_GEMINI_API_KEY,BACKUP_GEMINI_API_KEY,process.env.MEDIA_GEMINI_API_KEY||'']}))
   .catch(e=>console.warn('[OWNER12] tools not installed',String(e?.message||e).slice(0,120)));
 // 28.11: the whole Claude sign-in from the owner's browser, with no console:
 // the GitHub run owner12-login.yml (only he can start it) asks the server to

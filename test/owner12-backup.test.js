@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pickGeminiModels, pickDeepseekModel, classifyFailure, pendingIds, markEngine, engineNote, GEMINI_DEFAULT } from '../owner12-backup.js';
+import { composeReport } from '../morning-report.js';
+
+test('the best free Gemini model comes first, stable before preview, no lite/tts/image', () => {
+  const list = ['models/gemini-3.8-flash', 'models/gemini-4-hydrogen-preview-11-2026', 'models/gemini-4-hydrogen', 'models/gemini-3.5-flash-lite',
+    'models/gemini-2.5-flash-preview-tts', 'models/gemini-2.5-flash', 'models/gemini-4-carbon', 'models/text-embedding-005'];
+  assert.deepEqual(pickGeminiModels(list), ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-2.5-flash']);
+  assert.deepEqual(pickGeminiModels([{ name: 'models/gemini-3.6-flash' }]), ['gemini-3.6-flash']);
+  assert.deepEqual(pickGeminiModels([]), GEMINI_DEFAULT);
+});
+
+test('DeepSeek: V4 Pro when it is offered', () => {
+  assert.equal(pickDeepseekModel([{ id: 'deepseek-flash' }, { id: 'deepseek-v4-pro' }]), 'deepseek-v4-pro');
+  assert.equal(pickDeepseekModel([{ id: 'deepseek-flash' }]), 'deepseek-flash');
+});
+
+test('why an engine stopped', () => {
+  assert.equal(classifyFailure('Claude AI usage limit reached|1765560000'), 'quota');
+  assert.equal(classifyFailure('[API Error: {"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}]'), 'quota');
+  assert.equal(classifyFailure('Insufficient Balance (402)'), 'quota');
+  assert.equal(classifyFailure('API key not valid. Please pass a valid API key.'), 'auth');
+  assert.equal(classifyFailure('models/gemini-9 is not found for API version v1beta'), 'model');
+  assert.equal(classifyFailure('Segmentation fault'), 'other');
+});
+
+test('pending: only requests not finished before and not answered during the run', () => {
+  const req = { requests: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }] };
+  const before = { answers: { 1: { text: 'x', status: 'done' }, 3: { text: 'a', status: 'in_progress' } } };
+  const after = { answers: { 1: { text: 'x', status: 'done' }, 2: { text: 'new', status: 'done' }, 3: { text: 'a', status: 'in_progress' } } };
+  assert.deepEqual(pendingIds(req, before, after), ['3', '4']);
+  assert.deepEqual(pendingIds(req, before, after, '2'), []);
+  assert.deepEqual(pendingIds(req, before, after, '4'), ['4']);
+});
+
+test('only the answers this engine wrote get its name', () => {
+  const start = { answers: { 1: { text: 'old', status: 'done' }, 2: { text: 'by claude', status: 'done' } } };
+  const after = { answers: { 1: { text: 'old', status: 'done' }, 2: { text: 'by claude', status: 'done' }, 3: { text: 'g', status: 'done' }, 4: { text: 'm', status: 'done', engine: 'deepseek:x' } } };
+  const r = markEngine(start, after, 'gemini:gemini-4-hydrogen');
+  assert.deepEqual(r.marked, ['3']);
+  assert.equal(r.answers.answers[3].engine, 'gemini:gemini-4-hydrogen');
+  assert.equal(r.answers.answers[2].engine, undefined);
+  assert.equal(r.answers.answers[4].engine, 'deepseek:x');
+});
+
+test('the phone says when a backup engine answered', () => {
+  assert.equal(engineNote(''), '');
+  assert.equal(engineNote('claude'), '');
+  assert.match(engineNote('gemini:gemini-4-hydrogen'), /ג׳מיני/);
+  assert.match(engineNote('deepseek:deepseek-v4-pro'), /דיפסיק/);
+});
+
+test('morning report: backup used, and a day when no engine could answer is a problem', () => {
+  const a = composeReport({ backup: { used: 2, failed: 0, engines: ['gemini'] } });
+  assert.match(a.text, /ג׳מיני ענה על 2 בקשות/);
+  const base = composeReport({}).problems.length;
+  assert.equal(a.problems.length, base);
+  const b = composeReport({ backup: { used: 0, failed: 1, engines: [] } });
+  assert.match(b.text, /אף מנוע לא יכול היה לענות/);
+  assert.equal(b.problems.length, base + 1);
+});
+
+test('every engine gets the extension 12 rule; backup engines may not push code', async () => {
+  const { readFileSync } = await import('node:fs');
+  const main = readFileSync(new URL('../.github/owner12-prompt.md', import.meta.url), 'utf8');
+  const backup = readFileSync(new URL('../.github/owner12-backup-prompt.md', import.meta.url), 'utf8');
+  const wf = readFileSync(new URL('../.github/workflows/owner12.yml', import.meta.url), 'utf8');
+  const run = readFileSync(new URL('../tools/owner12-backup-run.sh', import.meta.url), 'utf8');
+  assert.match(main, /extension 12 stays open ONLY to his own number 0556738176/);
+  assert.match(main, /__REQUEST_ID__/);
+  assert.match(backup, /do NOT push to main or to the ext2 branch/);
+  assert.match(run, /refs\/heads\/main\|refs\/heads\/work\/\*/);
+  assert.match(wf, /continue-on-error: true/);
+  assert.match(wf, /owner12-backup-run\.sh/);
+});

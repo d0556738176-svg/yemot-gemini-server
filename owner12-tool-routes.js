@@ -9,15 +9,18 @@
 import crypto from 'node:crypto';
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import * as T from './owner12-tools.js';
+import * as B from './owner12-backup.js';
 
 const PENDING = '/var/lib/yemot-data/google-extras-pending.json';
 async function extrasKey() {
   try { const k = JSON.parse(await readFile(PENDING, 'utf8')).key; if (/^[a-f0-9]{40}$/.test(k)) return k; } catch {}
   const k = crypto.randomBytes(20).toString('hex'); await writeFile(PENDING, JSON.stringify({ key: k })); return k;
 }
+export const DEEPSEEK_FILE = '/var/lib/yemot-data/deepseek-key.json';
+export const BACKUP_LOG = '/var/lib/yemot-data/owner12-backup.json';
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-export function installOwner12Tools(app, { express, rateLimit, verify, yemotToken, sendTextMail, page }) {
+export function installOwner12Tools(app, { express, rateLimit, verify, yemotToken, sendTextMail, page, geminiKeys = () => [] }) {
   app.post('/owner12/tool/:name', rateLimit(120, 60 * 1000, 'owner12tool'), express.json({ limit: '60mb' }), async (req, res) => {
     res.set('cache-control', 'no-store');
     let pl;
@@ -90,5 +93,78 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
       console.log('[OWNER12] Google extras script connected');
       page(res, '<h2>התוסף חובר בהצלחה ✔</h2><p>מעכשיו שלוחה 12 יכולה לשלוח לך מיילים עם תמונות וקבצים ולשמור קבצים בדרייב.</p>');
     } catch (e) { page(res.status(400), '<h2>לא חובר</h2><p>' + esc(String(e?.message || e)) + '</p><p><a href="/owner12/google-setup">לנסות שוב</a></p>'); }
+  });
+  // ---- 12.12: the backup chain (owner12-backup.js) ----
+  // The run asks which backup engines it may use. Gemini: the system's own
+  // free keys (rotated by the run) and the best free models these keys see
+  // now. DeepSeek: only when he added a key. Only the signed owner12 run gets them.
+  let modelCache = { at: 0, list: null };
+  async function geminiModels(keys) {
+    if (modelCache.list && Date.now() - modelCache.at < 6 * 3600e3) return modelCache.list;
+    for (const k of keys.slice(0, 4)) {
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(k), { signal: AbortSignal.timeout(15000) });
+        if (!r.ok) continue;
+        const d = await r.json();
+        const list = B.pickGeminiModels((d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')));
+        modelCache = { at: Date.now(), list }; return list;
+      } catch {}
+    }
+    return [...B.GEMINI_DEFAULT];
+  }
+  async function deepseekConfig() { try { const c = JSON.parse(await readFile(DEEPSEEK_FILE, 'utf8')); return /^sk-[A-Za-z0-9_-]{16,}$/.test(c.key || '') ? c : null; } catch { return null; } }
+  async function deepseekModels(key) {
+    const r = await fetch('https://api.deepseek.com/models', { headers: { authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw Object.assign(new Error('DeepSeek answered ' + r.status), { status: r.status });
+    return (await r.json()).data || [];
+  }
+  app.post('/owner12/backup-engines', rateLimit(20, 60 * 1000, 'owner12bk'), async (req, res) => {
+    res.set('cache-control', 'no-store');
+    let pl;
+    try { pl = await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
+    const keys = [...new Set((geminiKeys() || []).map(k => String(k || '').trim()).filter(k => /^AIza[\w-]{30,}$/.test(k)))];
+    const ds = await deepseekConfig();
+    const out = { gemini: keys.length ? { keys, models: await geminiModels(keys) } : null, deepseek: ds ? { key: ds.key, model: ds.model || 'deepseek-v4-pro' } : null };
+    console.info('[OWNER12] backup engines given', { run: pl.run_id, geminiKeys: keys.length, geminiModels: out.gemini?.models || [], deepseek: !!ds });
+    res.json(out);
+  });
+  // The run reports which engine answered (or that none could), for key 5 and the morning report.
+  app.post('/owner12/backup-used', rateLimit(30, 60 * 1000, 'owner12bku'), express.json({ limit: '8kb' }), async (req, res) => {
+    try { await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
+    const b = req.body || {};
+    const item = { at: new Date().toISOString(), engine: String(b.engine || '').slice(0, 60), reason: String(b.reason || '').slice(0, 300),
+      requests: (Array.isArray(b.requests) ? b.requests : []).map(String).slice(0, 30), ok: !!b.ok };
+    let d = { items: [] }; try { d = JSON.parse(await readFile(BACKUP_LOG, 'utf8')); } catch {}
+    d.items = [...(d.items || []), item].slice(-60);
+    await writeFile(BACKUP_LOG + '.tmp', JSON.stringify(d)); await rename(BACKUP_LOG + '.tmp', BACKUP_LOG);
+    console.info('[OWNER12] backup chain used', item);
+    res.json({ ok: true });
+  });
+  // One time, if he wants the paid third engine: he pastes a DeepSeek key.
+  // The key is checked with DeepSeek first. A working key stays; it can be
+  // replaced only once DeepSeek no longer accepts it.
+  app.get('/owner12/deepseek-setup', rateLimit(20, 60 * 1000, 'ds-setup'), async (req, res) => {
+    const c = await deepseekConfig();
+    if (c) {
+      let ok = true; try { await deepseekModels(c.key); } catch (e) { ok = !(e.status === 401 || e.status === 403); }
+      if (ok) return page(res, '<h2>DeepSeek מחובר ✔</h2><p>מודל: ' + esc(c.model || '') + '. הוא נכנס לפעולה רק אם גם קלוד וגם ג׳מיני לא יכולים לענות.</p>');
+    }
+    page(res, '<h2>מנוע גיבוי שלישי לשלוחה 12: DeepSeek</h2><ol>' +
+      '<li>היכנס ל־platform.deepseek.com, הירשם, והטען יתרה קטנה (Top up).</li>' +
+      '<li>בתפריט API keys לחץ Create new API key, והעתק את המפתח (מתחיל ב־sk-).</li>' +
+      '<li>הדבק אותו כאן ולחץ "חבר". המפתח נבדק מול DeepSeek ונשמר רק בשרת שלך.</li></ol>' +
+      '<form method="post"><p>המפתח:<br><input name="key" type="password" style="width:100%;direction:ltr" autocomplete="off"></p><button>חבר</button></form>');
+  });
+  app.post('/owner12/deepseek-setup', rateLimit(10, 60 * 60 * 1000, 'ds-setup-post'), express.urlencoded({ extended: false, limit: '2kb' }), async (req, res) => {
+    try {
+      const c = await deepseekConfig();
+      if (c) { let ok = true; try { await deepseekModels(c.key); } catch (e) { ok = !(e.status === 401 || e.status === 403); } if (ok) throw new Error('כבר מחובר מפתח שעובד'); }
+      const key = String(req.body?.key || '').trim();
+      if (!/^sk-[A-Za-z0-9_-]{16,}$/.test(key)) throw new Error('מפתח של DeepSeek מתחיל ב־sk-');
+      const model = B.pickDeepseekModel(await deepseekModels(key));
+      await writeFile(DEEPSEEK_FILE + '.tmp', JSON.stringify({ key, model, at: new Date().toISOString() }), { mode: 0o600 }); await rename(DEEPSEEK_FILE + '.tmp', DEEPSEEK_FILE);
+      console.log('[OWNER12] DeepSeek backup connected', { model });
+      page(res, '<h2>DeepSeek חובר בהצלחה ✔</h2><p>מודל: ' + esc(model) + '. מעכשיו הוא המנוע השלישי בשרשרת הגיבוי של שלוחה 12.</p>');
+    } catch (e) { page(res.status(400), '<h2>לא חובר</h2><p>' + esc(String(e?.message || e)) + '</p><p><a href="/owner12/deepseek-setup">לנסות שוב</a></p>'); }
   });
 }

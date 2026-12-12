@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Extension 12 backup chain (owner, 12.12). Runs after the Claude step of
+# .github/workflows/owner12.yml. If Claude could not answer (quota reached,
+# sign-in expired, any failure), the same requests go to the next engine:
+#   Gemini (free keys of the system, best free model first, keys rotated)
+#   -> DeepSeek V4 Pro (only if a key was added at /owner12/deepseek-setup).
+# Backup engines may not push code (a pre-push guard), they answer and act
+# through tools/owner12-tool.sh. Helpers: owner12-backup.js.
+# env: CLAUDE_OUTCOME (success|failure|skipped), REQUEST_ID, CLAUDE_REASON_FILE
+set -uo pipefail
+cd "${GITHUB_WORKSPACE:-.}"
+B=/tmp/owner12-backup; mkdir -p "$B"
+# The kit was copied before Claude ran (Claude may have left another branch checked out).
+KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; }
+SERVER=https://main.176-97-205-41.sslip.io
+RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
+hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g'; }
+
+answers_now() { git fetch -q origin owner/answers 2>/dev/null; git show origin/owner/answers:answers.json > "$1" 2>/dev/null || echo '{"answers":{}}' > "$1"; }
+# Claude finished well: only the request that started this run is checked.
+# Claude failed: every request it should have handled.
+if [ "${CLAUDE_OUTCOME:-failure}" = "success" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "Claude answered; nothing for the backup chain"; exit 0; }; else SCOPE=""; fi
+pending() { answers_now "$B/after.json"; node "$KIT/owner12-backup.js" pending /tmp/requests.json /tmp/answers.json "$B/after.json" "$SCOPE"; }
+P=$(pending)
+if [ -z "$P" ]; then echo "every request has an answer; the backup chain is not needed"; exit 0; fi
+cp "$B/after.json" "$B/start.json"
+REASON="claude step: ${CLAUDE_OUTCOME:-?}"
+[ -s "${CLAUDE_REASON_FILE:-/nonexistent}" ] && REASON="$REASON - $(head -c 400 "$CLAUDE_REASON_FILE" | hide | tr -cd 'A-Za-z0-9 .,:;_()/-' | head -c 200)"
+echo "backup chain starts for requests: $P ($REASON)"
+
+jwt() { curl -s -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r '.value // empty'; }
+report() { # engine ok
+  jq -n --arg e "$1" --argjson ok "$2" --arg r "$REASON" --arg p "$P" '{engine:$e,ok:$ok,reason:$r,requests:($p|split(" "))}' |
+    curl -s -m 30 -X POST -H "Authorization: Bearer $(jwt)" -H 'content-type: application/json' --data-binary @- "$SERVER/owner12/backup-used" >/dev/null || true
+}
+# The answers the engine wrote carry its name (the phone says who answered).
+mark_answers() {
+  for t in 1 2 3; do
+    rm -rf /tmp/owner12-mark; git worktree prune
+    git worktree add -f /tmp/owner12-mark origin/owner/answers >/dev/null 2>&1 || break
+    ( cd /tmp/owner12-mark && git checkout -q -B owner/answers && node "$KIT/owner12-backup.js" mark "$B/start.json" answers.json "$1" > "$B/m.json" && cp "$B/m.json" answers.json &&
+      { git diff --quiet || { git commit -qam "owner12: mark answers written by $1" && git push -q origin owner/answers; }; } ) && break
+    sleep 5; git fetch -q origin owner/answers
+  done
+}
+finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; }
+
+# A clean main for the backup engine (whatever Claude left half done is not deployed anyway).
+git checkout -q -f -B main origin/main 2>/dev/null || git checkout -q -f main; git clean -fdq
+
+# Engines the server allows this run (its own keys, never stored in GitHub).
+code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
+[ "$code" = 200 ] || { echo "server answered $code for the backup engines"; echo '{}' > "$B/eng.json"; }
+jq -r '.gemini.keys[]?, (.deepseek.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
+
+# Guard: no pushes of code in backup mode (answers and side branches only).
+mkdir -p /tmp/owner12-hooks
+cat > /tmp/owner12-hooks/pre-push <<'EOF'
+#!/usr/bin/env bash
+while read -r lref lsha rref rsha; do
+  case "$rref" in refs/heads/main|refs/heads/work/*|refs/heads/master) echo "backup mode: pushing code to $rref is not allowed (it waits for the main engine)" >&2; exit 1;; esac
+done
+exit 0
+EOF
+chmod +x /tmp/owner12-hooks/pre-push; git config core.hooksPath /tmp/owner12-hooks
+
+mkprompt() { # engine
+  local now; now=$(pending)
+  { sed "s/__REQUEST_ID__/$RID/g" "$KIT/owner12-prompt.md"
+    sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"; } > "$B/prompt.txt"
+}
+
+# ---- 2. Gemini ----
+if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
+  npm i -g @google/gemini-cli@latest >/dev/null 2>&1 || echo "gemini cli install failed"
+  mkdir -p ~/.gemini; [ -f ~/.gemini/settings.json ] || echo '{"security":{"auth":{"selectedType":"gemini-api-key"}}}' > ~/.gemini/settings.json
+  mapfile -t KEYS < <(jq -r '.gemini.keys[]' "$B/eng.json")
+  mapfile -t MODELS < <(jq -r '.gemini.models[]' "$B/eng.json")
+  tries=0
+  for m in "${MODELS[@]}"; do
+    for i in "${!KEYS[@]}"; do
+      [ $tries -ge 14 ] && break 2; tries=$((tries+1))
+      mkprompt "gemini:$m"; LAST="gemini:$m"; log="$B/gemini-$tries.log"
+      GEMINI_API_KEY="${KEYS[$i]}" timeout 45m gemini -m "$m" --approval-mode yolo -p "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+      kind=$(node "$KIT/owner12-backup.js" classify "$log")
+      echo "gemini $m key $((i+1))/${#KEYS[@]}: exit $rc, $kind"; tail -c 1200 "$log" | hide
+      [ -z "$(pending)" ] && { finish "gemini:$m"; exit 0; }
+      case "$kind" in quota|auth) continue;; model) continue 2;; esac
+      [ $rc -eq 0 ] && break 2   # it ran to the end but did not answer: next engine
+    done
+  done
+else echo "no Gemini keys for the backup chain"; fi
+
+# ---- 3. DeepSeek (paid, only with a key) ----
+if jq -e '.deepseek.key' "$B/eng.json" >/dev/null 2>&1; then
+  npm i -g @anthropic-ai/claude-code@latest >/dev/null 2>&1 || echo "claude code install failed"
+  dk=$(jq -r '.deepseek.key' "$B/eng.json"); dm=$(jq -r '.deepseek.model // "deepseek-v4-pro"' "$B/eng.json")
+  mkprompt "deepseek:$dm"; LAST="deepseek:$dm"; log="$B/deepseek.log"
+  env -u ANTHROPIC_API_KEY -u CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic ANTHROPIC_AUTH_TOKEN="$dk" \
+    ANTHROPIC_MODEL="$dm" ANTHROPIC_DEFAULT_OPUS_MODEL="$dm" ANTHROPIC_DEFAULT_SONNET_MODEL="$dm" ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-flash \
+    CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash API_TIMEOUT_MS=600000 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+    timeout 60m claude -p "$(cat "$B/prompt.txt")" --dangerously-skip-permissions --max-turns 150 > "$log" 2>&1; rc=$?
+  echo "deepseek $dm: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log")"; tail -c 1200 "$log" | hide
+  [ -z "$(pending)" ] && { finish "deepseek:$dm"; exit 0; }
+else echo "DeepSeek is not connected (optional: $SERVER/owner12/deepseek-setup)"; fi
+
+# Some requests answered by a backup engine before it stopped: they carry its name too.
+[ -n "${LAST:-}" ] && mark_answers "$LAST"
+echo "no engine could answer requests: $(pending). The server tries again later."
+report "" false
+exit 1
