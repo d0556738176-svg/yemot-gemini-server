@@ -19,9 +19,10 @@ hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[h
 answers_now() { git fetch -q origin owner/answers 2>/dev/null; git show origin/owner/answers:answers.json > "$1" 2>/dev/null || echo '{"answers":{}}' > "$1"; }
 # Claude finished well: only the request that started this run is checked.
 # Claude failed: every request it should have handled.
-if [ "${CLAUDE_OUTCOME:-failure}" = "success" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "Claude answered; nothing for the backup chain"; exit 0; }; else SCOPE=""; fi
+if [ -n "${BACKUP_CHECK:-}" ]; then SCOPE=""; P="check"; # health check: does each backup engine answer now? (no request is touched)
+elif [ "${CLAUDE_OUTCOME:-failure}" = "success" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "Claude answered; nothing for the backup chain"; exit 0; }; else SCOPE=""; fi
 pending() { answers_now "$B/after.json"; node "$KIT/owner12-backup.js" pending /tmp/requests.json /tmp/answers.json "$B/after.json" "$SCOPE"; }
-P=$(pending)
+[ -n "${BACKUP_CHECK:-}" ] || P=$(pending)
 if [ -z "$P" ]; then echo "every request has an answer; the backup chain is not needed"; exit 0; fi
 cp "$B/after.json" "$B/start.json"
 REASON="claude step: ${CLAUDE_OUTCOME:-?}"
@@ -44,6 +45,20 @@ mark_answers() {
   done
 }
 finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; }
+
+if [ -n "${BACKUP_CHECK:-}" ]; then
+  code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
+  echo "server: $code, gemini keys: $(jq '.gemini.keys|length' "$B/eng.json" 2>/dev/null), models: $(jq -c '.gemini.models' "$B/eng.json" 2>/dev/null), deepseek: $(jq '.deepseek!=null' "$B/eng.json" 2>/dev/null)"
+  jq -r '.gemini.keys[]?, (.deepseek.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
+  npm i -g @google/gemini-cli@latest >/dev/null 2>&1; mkdir -p ~/.gemini; echo '{"security":{"auth":{"selectedType":"gemini-api-key"}}}' > ~/.gemini/settings.json
+  mapfile -t KEYS < <(jq -r '.gemini.keys[]?' "$B/eng.json"); mapfile -t MODELS < <(jq -r '.gemini.models[]?' "$B/eng.json"); ok=0
+  for m in "${MODELS[@]}"; do for i in "${!KEYS[@]}"; do
+    out=$(GEMINI_API_KEY="${KEYS[$i]}" timeout 4m gemini -m "$m" --approval-mode yolo -p "Reply with exactly the word OK and nothing else." 2>&1); rc=$?
+    echo "check gemini $m key $((i+1))/${#KEYS[@]}: exit $rc, $(node "$KIT/owner12-backup.js" classify <(printf '%s' "$out")) :: $(printf '%s' "$out" | hide | tail -c 160 | tr '\n' ' ')"
+    [ $rc -eq 0 ] && grep -qi ok <<<"$out" && ok=$((ok+1))
+  done; done
+  echo "working gemini (model,key) pairs: $ok"; [ $ok -gt 0 ]; exit $?
+fi
 
 # A clean main for the backup engine (whatever Claude left half done is not deployed anyway).
 git checkout -q -f -B main origin/main 2>/dev/null || git checkout -q -f main; git clean -fdq

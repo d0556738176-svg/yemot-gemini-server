@@ -11,6 +11,11 @@ on:
         description: "request number"
         required: false
         default: ""
+      backup_check:
+        description: "only check the backup engines (Claude does not run, no request is touched)"
+        type: boolean
+        required: false
+        default: false
 concurrency:
   group: owner12
   cancel-in-progress: false
@@ -54,6 +59,7 @@ jobs:
       # failure) the run goes on to the backup chain below instead of stopping.
       - uses: anthropics/claude-code-action@v1
         id: claude
+        if: ${{ !inputs.backup_check }}
         continue-on-error: true
         with:
           claude_code_oauth_token: ${{ env.OWNER12_CLAUDE_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -73,4 +79,5 @@ jobs:
           CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
           REQUEST_ID: ${{ inputs.request_id }}
           CLAUDE_REASON_FILE: /tmp/claude-reason.txt
+          BACKUP_CHECK: ${{ inputs.backup_check && '1' || '' }}
         run: bash /tmp/owner12-kit/owner12-backup-run.sh
