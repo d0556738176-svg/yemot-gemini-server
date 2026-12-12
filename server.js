@@ -7024,7 +7024,8 @@ app.post('/owner12/runner-token',rateLimit(10,60*1000,'owner12tok'),async(req,re
   } catch(e) { console.warn('[OWNER12] runner token refused',String(e?.message||e).slice(0,40)); res.status(403).json({error:'denied'}); }
 });
 // 12.12 (owner): extension 12's Claude run may act in the system directly (owner12-tool-routes.js).
-import('./owner12-tool-routes.js').then(m=>m.installOwner12Tools(app,{express,rateLimit,verify:t=>ghOidcVerify(t),yemotToken:()=>mailToken(),page:gmailPage}))
+import('./owner12-tool-routes.js').then(m=>m.installOwner12Tools(app,{express,rateLimit,verify:t=>ghOidcVerify(t),yemotToken:()=>mailToken(),
+  sendTextMail:async o=>(await import('./gmail-client.js')).send(o),page:gmailPage}))
   .catch(e=>console.warn('[OWNER12] tools not installed',String(e?.message||e).slice(0,120)));
 // 28.11: the whole Claude sign-in from the owner's browser, with no console:
 // the GitHub run owner12-login.yml (only he can start it) asks the server to

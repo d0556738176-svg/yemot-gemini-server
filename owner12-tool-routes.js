@@ -17,7 +17,7 @@ async function extrasKey() {
 }
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-export function installOwner12Tools(app, { express, rateLimit, verify, yemotToken, page }) {
+export function installOwner12Tools(app, { express, rateLimit, verify, yemotToken, sendTextMail, page }) {
   app.post('/owner12/tool/:name', rateLimit(120, 60 * 1000, 'owner12tool'), express.json({ limit: '60mb' }), async (req, res) => {
     res.set('cache-control', 'no-store');
     let pl;
@@ -32,12 +32,19 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
       }
       const cfg = await T.extrasConfig(readFile);
       if (name === 'mail') {
-        const files = await T.loadFiles(b.files || []), inline = await T.loadFiles(b.inline || []);
+        const files = cfg ? await T.loadFiles(b.files || []) : [], inline = cfg ? await T.loadFiles(b.inline || []) : [];
         const to = String(b.to || '').trim();
         if (cfg) {
           await T.extrasCall(cfg, { op: 'mail', to, subject: String(b.subject || ''), text: String(b.text || ''), html: b.html ? String(b.html) : '', name: 'כינור דוד',
             files, inline: inline.map((f, i) => ({ ...f, cid: String((b.inline || [])[i]?.cid || 'img' + i) })) });
-        } else return res.status(409).json({ error: 'mail goes through the Google extras script, which the owner sets up once at /owner12/google-setup (not connected yet)' });
+        } else {
+          // Until the extras script is connected: plain text through extension 13's own
+          // mail connection (his Gmail). Pictures/files are sent as their links.
+          if (!to) return res.status(409).json({ error: 'give "to" (his own address is in gmail-client.js) - mail with no address needs the Google extras script (/owner12/google-setup)' });
+          const links = [...(b.inline || []), ...(b.files || [])].map(f => f?.url).filter(Boolean);
+          const text = String(b.text || '') + (links.length ? '\n\n' + links.join('\n') : '');
+          await sendTextMail({ to, subject: String(b.subject || ''), text });
+        }
         console.info('[OWNER12] tool mail sent', { run: pl.run_id, toHim: !to, files: files.length, inline: inline.length, rich: !!cfg });
         return res.json({ ok: true, rich: !!cfg });
       }
