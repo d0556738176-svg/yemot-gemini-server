@@ -211,18 +211,19 @@ export function createMailHandler(d) {
     }
 
     // ---- attachments and links ----
-    // 10.12: lists of 8 at a time (9 more, 7 back), for attachments and links alike.
+    // Six items per page reserve 7 for previous and 9 for next; item selection is 1-6.
     async function pick(list, sayItem, { title = '', back = 'למייל' } = {}) {
+      const pageSize = 6;
       let i = 0;
       for (;;) {
-        const part = list.slice(i, i + 8);
+        const part = list.slice(i, i + pageSize);
         const k = await tap((i === 0 && title ? title + '. ' : '') + part.map((x, j) => (j + 1) + ', ' + sayItem(x) + '.').join(' ')
-          + (i + 8 < list.length ? ' לעוד הקש 9.' : '') + (i ? ' לקודמים הקש 7.' : '') + ' לחזרה ' + back + ' הקש 0.',
+          + (i + pageSize < list.length ? ' לעוד הקש 9.' : '') + (i ? ' לקודמים הקש 7.' : ' אתה בעמוד הראשון.') + ' לחזרה ' + back + ' הקש 0.',
           ['0', '7', '9', ...part.map((_, j) => String(j + 1))], { wait: 8 });
         if (k === '0') return null;
-        if (k === 'None') { if (i + 8 < list.length) { i += 8; continue; } return null; }
-        if (k === '9') { if (i + 8 < list.length) i += 8; else await say('זה סוף הרשימה.'); continue; }
-        if (k === '7') { i = Math.max(0, i - 8); continue; }
+        if (k === 'None') { if (i + pageSize < list.length) { i += pageSize; continue; } return null; }
+        if (k === '9') { if (i + pageSize < list.length) i += pageSize; else await say('זה סוף הרשימה.'); continue; }
+        if (k === '7') { if (i > 0) i = Math.max(0, i - pageSize); else await say('אתה כבר בעמוד הראשון.'); continue; }
         const x = part[Number(k) - 1]; if (x) return x;
       }
     }
