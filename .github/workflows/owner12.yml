@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 0
@@ -37,9 +37,18 @@ jobs:
       - name: Proof helper for the tools
         run: |
           nohup node tools/owner12-proof.mjs > /tmp/owner12-proof.log 2>&1 &
-          for i in $(seq 1 20); do [ -n "$(curl -s -m 25 http://127.0.0.1:47812/jwt)" ] && { echo "proof helper works"; break; }; sleep 1; done
+          ok=""
+          for i in $(seq 1 20); do
+            if [ -n "$(curl -s -m 25 http://127.0.0.1:47812/jwt)" ]; then ok=1; echo "proof helper works"; break; fi
+            sleep 1
+          done
+          if [ -z "$ok" ]; then echo "::warning::proof helper did not start (tools will fall back to direct id-token)"; tail -n 20 /tmp/owner12-proof.log || true; fi
       - name: Keep the backup kit (used if Claude cannot answer)
-        run: mkdir -p /tmp/owner12-kit && cp owner12-backup.js tools/owner12-backup-run.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md /tmp/owner12-kit/
+        run: |
+          mkdir -p /tmp/owner12-kit
+          cp owner12-backup.js tools/owner12-backup-run.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md /tmp/owner12-kit/
+          # owner12-backup.js is an ES module; outside the repo there is no package.json, so mark it here.
+          echo '{"type":"module"}' > /tmp/owner12-kit/package.json
       - name: Read the owner's requests and answers
         run: |
           git config user.name "Claude (extension 12)"
@@ -61,26 +70,74 @@ jobs:
           rid=$(printf '%s' "$RID" | tr -cd '0-9')
           sed "s/__REQUEST_ID__/$rid/g" .github/owner12-prompt.md > /tmp/prompt.txt
           { echo 'text<<OWNER12_PROMPT_END'; cat /tmp/prompt.txt; echo 'OWNER12_PROMPT_END'; } >> "$GITHUB_OUTPUT"
+      # Preflight (root-cause fix): a tiny 1-turn call with each available Claude
+      # token BEFORE the long run. If the subscription limit is reached or both
+      # sign-ins are refused, the 200-turn run is skipped (it would only burn
+      # time and fail) and the backup chain starts at once, with the reason.
+      # A token that works is used; the server's token first, then the repository secret.
+      - name: Claude preflight (cheap check before the long run)
+        id: pre
+        if: ${{ !inputs.backup_check }}
+        env:
+          SERVER_TOKEN: ${{ env.OWNER12_CLAUDE_TOKEN }}
+          SECRET_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          set +e
+          : > /tmp/claude-reason.txt
+          echo "ok=1" >> "$GITHUB_OUTPUT"          # default: let Claude run
+          if [ -z "$SERVER_TOKEN$SECRET_TOKEN" ]; then
+            echo "no Claude token (server or repository secret)" > /tmp/claude-reason.txt
+            echo "ok=0" >> "$GITHUB_OUTPUT"; cat /tmp/claude-reason.txt; exit 0
+          fi
+          npm i -g @anthropic-ai/claude-code@latest >/dev/null 2>&1 || { echo "claude cli install failed; skipping preflight"; exit 0; }
+          good=""; definite_fail=0
+          for which in server secret; do
+            if [ "$which" = server ]; then t="$SERVER_TOKEN"; else t="$SECRET_TOKEN"; fi
+            [ -n "$t" ] || continue
+            [ "$which" = secret ] && [ "$t" = "$SERVER_TOKEN" ] && continue
+            out=$(CLAUDE_CODE_OAUTH_TOKEN="$t" timeout 3m claude -p "Reply with exactly the word OK" --max-turns 1 2>&1); rc=$?
+            kind=$(node /tmp/owner12-kit/owner12-backup.js classify <(printf '%s' "$out"))
+            echo "preflight $which token: exit $rc, $kind"
+            if [ $rc -eq 0 ] && grep -qi 'ok' <<<"$out"; then good="$t"; break; fi
+            case "$kind" in quota|auth) definite_fail=1;; esac
+            printf '%s' "$out" | sed -E 's/sk-ant-[A-Za-z0-9_-]+/[hidden]/g' | head -c 400 > /tmp/claude-reason.txt
+          done
+          if [ -n "$good" ]; then
+            echo "::add-mask::$good"; echo "OWNER12_CLAUDE_TOKEN=$good" >> "$GITHUB_ENV"; echo "a working Claude token was found"
+          elif [ "$definite_fail" = 1 ]; then
+            echo "ok=0" >> "$GITHUB_OUTPUT"; echo "Claude is not available now (limit or sign-in): going straight to the backup chain"
+          else
+            echo "preflight inconclusive; Claude will still be tried"
+          fi
       # 12.12 (owner): if Claude cannot answer (subscription limit, sign-in, any
       # failure) the run goes on to the backup chain below instead of stopping.
+      # timeout-minutes: a hung Claude can no longer eat the whole job; the
+      # backup chain always keeps at least 60 minutes of the 240.
       - uses: anthropics/claude-code-action@v1
         id: claude
-        if: ${{ !inputs.backup_check }}
+        if: ${{ !inputs.backup_check && steps.pre.outputs.ok == '1' }}
         continue-on-error: true
+        timeout-minutes: 170
         with:
           claude_code_oauth_token: ${{ env.OWNER12_CLAUDE_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: "--max-turns 200 --allowedTools Bash,Read,Edit,Write,Glob,Grep,WebFetch,WebSearch"
           prompt: ${{ steps.prompt.outputs.text }}
       - name: Show why Claude stopped (error text only)
-        if: steps.claude.outcome == 'failure'
+        if: steps.claude.outcome == 'failure' || steps.claude.outcome == 'cancelled'
         run: |
           f=/home/runner/work/_temp/claude-execution-output.json
-          if [ -f "$f" ]; then jq -r '.[] | select(.type=="result") | (.result // "") ' "$f" | sed -E 's/sk-ant-[A-Za-z0-9_-]+/[hidden]/g' | head -c 600 > /tmp/claude-reason.txt; else echo "no output file" > /tmp/claude-reason.txt; fi
+          if [ -f "$f" ]; then
+            jq -r '.[] | select(.type=="result") | "subtype=\(.subtype // "?") is_error=\(.is_error // "?") turns=\(.num_turns // "?") :: \(.result // "")"' "$f" | sed -E 's/sk-ant-[A-Za-z0-9_-]+/[hidden]/g' | head -c 1500 > /tmp/claude-reason.txt
+          else
+            echo "no output file (step outcome: ${{ steps.claude.outcome }})" > /tmp/claude-reason.txt
+          fi
           cat /tmp/claude-reason.txt
+          { echo "### Why Claude stopped"; echo '```'; cat /tmp/claude-reason.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       # 12.12 (owner): backup chain - Gemini (free), then DeepSeek (if connected).
       - name: Backup engines when Claude could not answer
         if: always()
+        timeout-minutes: 45
         env:
           CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
           REQUEST_ID: ${{ inputs.request_id }}
