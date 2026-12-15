@@ -5,6 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { touchesExt12, yemotTool } from '../owner12-tools.js';
+import express from 'express';
+import { installOwner12Tools } from '../owner12-tool-routes.js';
 
 test('extension 12 only for 0556738176: the gate in server.js is in place', () => {
   const s = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
@@ -27,4 +29,23 @@ test('a tool never changes extension 12 in Yemot', async () => {
   assert.equal(ok.responseStatus, 'OK'); assert.equal(called, 1);
   const read = await yemotTool({ cmd: 'GetIVR2Dir', params: { path: 'ivr2:/12' } }, { token: 't', fetchImpl: async () => ({ headers: { get: () => 'application/json' }, json: async () => ({ responseStatus: 'OK' }) }) });
   assert.equal(read.responseStatus, 'OK', 'reading extension 12 is fine');
+});
+
+// Req 124 (29MB APK to Drive): the global 256kb JSON parser in server.js ran
+// before the tool route's own 60mb parser and rejected every larger mail/Drive
+// upload with PayloadTooLarge. The global parser must skip /owner12/tool/*.
+test('owner12 tool uploads: global body parser skips the tool route, whose own limit is 60mb', async () => {
+  const s = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  assert.match(s, /startsWith\('\/owner12\/tool\/'\)/);
+  const r = fs.readFileSync(new URL('../owner12-tool-routes.js', import.meta.url), 'utf8');
+  assert.match(r, /express\.json\(\{ limit: '60mb' \}\)/);
+  const app = express();
+  installOwner12Tools(app, { express, rateLimit: () => (req, res, next) => next(), verify: async () => ({ run_id: 'test' }), yemotToken: () => '', sendTextMail: async () => {}, page: (res, html) => res.send(html) });
+  const srv = app.listen(0, '127.0.0.1');
+  await new Promise(ok => srv.once('listening', ok));
+  try {
+    const port = srv.address().port;
+    const res = await fetch(`http://127.0.0.1:${port}/owner12/tool/status`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer x' }, body: JSON.stringify({ pad: 'x'.repeat(300000) }) });
+    assert.equal(res.status, 200, 'a body over the old global 256kb limit reaches the tool route');
+  } finally { srv.closeAllConnections?.(); await new Promise(ok => srv.close(ok)); }
 });

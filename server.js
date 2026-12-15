@@ -51,7 +51,10 @@ app.use((req,res,next)=>{ inFlight++; let done=false; const end=()=>{ if(!done){
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
-app.use(express.json({ limit: '256kb' }));
+// /owner12/tool/* parses its own body at 60mb (owner12-tool-routes.js): mail/Drive
+// files arrive as base64 data. This global 256kb parser ran first and rejected
+// them all with PayloadTooLarge before that route ever saw the request.
+app.use((req, res, next) => (req.path || '').startsWith('/owner12/tool/') ? next() : express.json({ limit: '256kb' })(req, res, next));
 
 // Security headers and conservative request limits.
 app.use((req, res, next) => {
