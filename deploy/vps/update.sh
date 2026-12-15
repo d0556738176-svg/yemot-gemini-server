@@ -6,6 +6,13 @@
 # after 30 minutes of calls / 60 minutes of downloads.
 set -u
 ROOT=/opt/yemot
+# 15.12 (owner: the IP changed to 176.97.205.33 and the line was cut): the
+# addresses follow the server's public IP by themselves, checked every 3
+# minutes and right after a boot (follow-ip.sh; changes nothing when equal).
+if [ ! -f /run/yemot-ipcheck ] || [ $(( $(date +%s) - $(stat -c %Y /run/yemot-ipcheck) )) -ge 180 ]; then
+  touch /run/yemot-ipcheck
+  [ -f $ROOT/main/deploy/vps/follow-ip.sh ] && timeout 300 bash $ROOT/main/deploy/vps/follow-ip.sh >/dev/null 2>&1
+fi
 for n in main ext2; do
   d=$ROOT/$n; b=$(git -C $d rev-parse --abbrev-ref HEAD)
   git -C $d fetch -q origin "$b" || continue
