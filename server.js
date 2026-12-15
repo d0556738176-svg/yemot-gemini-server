@@ -6994,6 +6994,27 @@ async function owner12FollowUp(now=Date.now()){
   }
   if(changed) await owner12Write(raw);
 }
+// 15.12 (owner): a ring (צינתוק) to his phone whenever an answer arrives (or is
+// updated) in any of the three chats of extension 12. Each answer version rings once;
+// answers already present when this first runs are only recorded, never rung.
+const OWNER12_NOTIFIED='/var/lib/yemot-data/owner12-notified.json';
+async function owner12NotifyTick(){
+  const d=await owner12Requests();
+  const prev=await owner12Read(OWNER12_NOTIFIED,null);
+  const seen=prev?.seen||{}, now={}; let ring=0;
+  for(const r of d.requests||[]) {
+    if(!r.answer) continue;
+    const k=String(r.answerAt||'')+'|'+String(r.answer).length+'|'+String(r.status||'');
+    now[r.id]=k;
+    if(prev&&seen[r.id]!==k&&r.heardKey!==String(r.answerAt||'')+'|'+String(r.answer).length) ring++;
+  }
+  if(JSON.stringify(now)===JSON.stringify(seen)&&prev) return;
+  const { writeFile, mkdir }=await import('node:fs/promises');
+  await mkdir('/var/lib/yemot-data',{recursive:true}).catch(()=>{});
+  await writeFile(OWNER12_NOTIFIED,JSON.stringify({seen:now}));
+  if(ring>0) { console.info('[OWNER12] new answer: ringing the owner',{ring}); await sendOwnerTzintuk(OWNER_PHONE); }
+}
+setTimeout(()=>{ const t=()=>owner12NotifyTick().catch(e=>console.warn('[OWNER12] notify failed',{message:String(e?.message||e).slice(0,120)})); t(); setInterval(t,60*1000).unref?.(); },90*1000).unref?.();
 setTimeout(()=>{ const t=()=>owner12FollowUp().catch(e=>console.warn('[OWNER12] follow-up failed',{message:String(e?.message||e).slice(0,120)})); t(); setInterval(t,10*60*1000).unref?.(); },6*60*1000).unref?.();
 // 15.12 (owner): "cancel every request I asked so far and start again".
 // Once: the old list is kept in an archive file, the list starts empty, the
