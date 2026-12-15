@@ -52,7 +52,10 @@ jobs:
           SRV: ${{ inputs.server }}
         run: |
           s=$(printf '%s' "$SRV" | grep -Eo '^https://[a-z0-9.-]+\.sslip\.io$' || true)
-          s=${s:-https://main.176-97-205-41.sslip.io}
+          # No address given (a manual run): the last one the server sent, kept with the requests.
+          [ -n "$s" ] || { git fetch -q origin owner/requests 2>/dev/null && s=$(git show origin/owner/requests:requests.json 2>/dev/null | jq -r '.server // empty' | grep -Eo '^https://[a-z0-9.-]+\.sslip\.io$' || true); }
+          s=${s:-https://main.176-97-205-33.sslip.io}
+          echo "OWNER12_EXT2=${s/https:\/\/main./https://ext2.}" >> "$GITHUB_ENV"
           echo "OWNER12_SERVER=$s" >> "$GITHUB_ENV"; echo "$s" > /tmp/owner12-server; echo "server: $s"
       - name: Proof helper for the tools
         run: |
@@ -113,7 +116,7 @@ jobs:
           RID: ${{ inputs.request_id }}
         run: |
           rid=$(printf '%s' "$RID" | tr -cd '0-9')
-          sed -e "s/__REQUEST_ID__/$rid/g" -e "s#\$OWNER12_SERVER#$OWNER12_SERVER#g" .github/owner12-prompt.md > /tmp/prompt.txt
+          sed -e "s/__REQUEST_ID__/$rid/g" -e "s#\$OWNER12_SERVER#$OWNER12_SERVER#g" -e "s#\$OWNER12_EXT2#$OWNER12_EXT2#g" .github/owner12-prompt.md > /tmp/prompt.txt
           { echo 'text<<OWNER12_PROMPT_END'; cat /tmp/prompt.txt; echo 'OWNER12_PROMPT_END'; } >> "$GITHUB_OUTPUT"
       # 12.12 (owner): if Claude cannot answer (subscription limit, sign-in, any
       # failure) the run goes on to the backup chain below instead of stopping.

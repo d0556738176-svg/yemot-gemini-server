@@ -13,7 +13,7 @@ cd "${GITHUB_WORKSPACE:-.}"
 B=/tmp/owner12-backup; mkdir -p "$B"
 # The kit was copied before Claude ran (Claude may have left another branch checked out).
 KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
-SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-41.sslip.io)}
+SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}
 RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
 hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g'; }
 
@@ -104,7 +104,7 @@ mkdir -p /tmp/owner12-hooks; cp "$KIT/owner12-prepush.sh" /tmp/owner12-hooks/pre
 
 mkprompt() { # engine
   local now; now=$(pending)
-  { sed -e "s/__REQUEST_ID__/$RID/g" -e "s#\$OWNER12_SERVER#$SERVER#g" "$KIT/owner12-prompt.md"
+  { sed -e "s/__REQUEST_ID__/$RID/g" -e "s#\$OWNER12_SERVER#$SERVER#g" -e "s#\$OWNER12_EXT2#${SERVER/https:\/\/main./https://ext2.}#g" "$KIT/owner12-prompt.md"
     sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"; } > "$B/prompt.txt"
 }
 

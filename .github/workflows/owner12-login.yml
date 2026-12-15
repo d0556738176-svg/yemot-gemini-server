@@ -27,11 +27,15 @@ jobs:
       - name: Sign in
         env:
           CODE: ${{ inputs.code }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           [ -n "$CODE" ] && echo "::add-mask::$CODE"
           jwt=$(curl -s -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r '.value // empty')
           body=$(jq -n --arg c "$CODE" '{code:$c}')
-          curl -s -m 200 -o /tmp/r.json -w '%{http_code}\n' -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data "$body" https://main.176-97-205-41.sslip.io/owner12/login/run
+          # The server's current address, as it last sent it (kept with the requests); follows its IP.
+          srv=$(curl -s -m 20 -H "Authorization: Bearer $GH_TOKEN" -H 'accept: application/vnd.github.raw' "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/requests.json?ref=owner/requests" | jq -r '.server // empty' 2>/dev/null | grep -Eo '^https://[a-z0-9.-]+\.sslip\.io$' || true)
+          srv=${srv:-https://main.176-97-205-33.sslip.io}
+          curl -s -m 200 -o /tmp/r.json -w '%{http_code}\n' -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data "$body" "$srv/owner12/login/run"
           url=$(jq -r '.url // empty' /tmp/r.json)
           if [ -n "$url" ]; then
             echo "################ SIGN-IN LINK ################"
