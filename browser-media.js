@@ -214,7 +214,8 @@ export function pageApiCalls(pageUrl, { apiHost = /(^|\.)jumbomail\.me$/i, timeo
         pend.push((async () => {
           try {
             const req = res.request(), u = new URL(req.url());
-            if (!apiHost.test(u.hostname) || !/json/i.test(res.headers()['content-type'] || '') || calls.length >= 40) return;
+            const rt = req.resourceType();
+            if (!['xhr', 'fetch'].includes(rt) || calls.length >= 40 || /google|doubleclick|facebook|clarity|hotjar|cloudflareinsights|analytics|adservice|taboola/i.test(u.hostname)) return;
             if (/\/(Translations|AssetsManagement|Banners|Contents|Utils|IPBlocks|Users)\//i.test(u.pathname)) return;
             const body = await res.text().catch(() => '');
             calls.push({ method: req.method(), url: req.url().slice(0, 400), post: String(req.postData() || '').slice(0, 2000), status: res.status(), body: body.slice(0, 30000) });
