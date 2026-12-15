@@ -440,6 +440,8 @@ function consider(st, t, topic, ch, it, now, firstRun, rank) {
   if (st.seen[it.id] || st.queue[it.id]) return;
   // 29.11: only what is published after the fresh start.
   if (st.fresh?.at && it.published && Date.parse(it.published) < Date.parse(st.fresh.at)) { st.seen[it.id] = 'before-fresh'; return; }
+  // 15.12: every topic but music - only what is published from the second fresh start on.
+  if (st.fresh2?.at && !MUSIC_TOPICS.has(String(t)) && it.published && Date.parse(it.published) < Date.parse(st.fresh2.at)) { st.seen[it.id] = 'before-fresh2'; return; }
   const age = now - (Date.parse(it.published) || now);
   if (firstRun && topic.firstHours && age > topic.firstHours * 3600e3) { st.seen[it.id] = 'before-start'; return; }
   const perChannel = ch.firstPerChannel ?? topic.firstPerChannel;
@@ -503,6 +505,25 @@ export function freshStart(st, now) {
   st.queue = {};
   st.fresh = { id: FRESH_START_ID, at: new Date(now).toISOString(), dropped: n };
   note({ freshStart: n });
+  return n;
+}
+// Owner, 15.12: extension 11 stood still from 14.12 (WARP off after a power
+// cut at the provider). Once it moves again, what waited meanwhile is NOT
+// downloaded - except the music updates (11/3/1, 11/3/2), which are. From this
+// moment each topic but music takes only what is published from now on.
+export const MUSIC_TOPICS = new Set(['3', 'T3']);
+export const FRESH_15_12 = 'fresh-15.12';
+export function freshStartExceptMusic(st, now) {
+  st.fresh2 ||= {};
+  if (st.fresh2.id === FRESH_15_12) return 0;
+  let n = 0;
+  for (const [id, q] of Object.entries(st.queue || {})) {
+    if (MUSIC_TOPICS.has(topicOf(q)) || status.working[id]) continue;
+    delete st.queue[id]; st.seen[id] = 'reset-15.12'; n++;
+  }
+  for (const [id, g] of Object.entries(st.gaveUp || {})) if (!MUSIC_TOPICS.has(topicOf(g.q))) { delete st.gaveUp[id]; st.seen[id] ||= 'reset-15.12'; }
+  st.fresh2 = { id: FRESH_15_12, at: new Date(now).toISOString(), dropped: n };
+  note({ freshStartExceptMusic: n });
   return n;
 }
 // Owner, 27.11: channels moved from one news part to the other take their
@@ -650,7 +671,7 @@ export async function pollOnce(deps, now = Date.now()) {
   if (deps.io) for (const mt of ['3', 'T3']) if (!topicOff(mt)) await sortMusicByDate(deps.io, mt).catch(e => note({ musicSortError: String(e?.message || e).slice(0, 120) }));
   st.seen ||= {}; st.queue ||= {}; st.ids ||= {}; st.topicStarted ||= {}; st.topicPolled ||= {};
   { const n = reviveGivenUp(st, now); if (n) note({ revived: n }); }
-  if (!process.env.NODE_TEST_CONTEXT || deps.freshStart) freshStart(st, now);
+  if (!process.env.NODE_TEST_CONTEXT || deps.freshStart) { freshStart(st, now); freshStartExceptMusic(st, now); }
   if (!st.started) st.started = new Date(now).toISOString();
   // The news ran alone before topics existed: its first round was then.
   if (!st.topicStarted['1'] && Object.keys(st.seen).length) st.topicStarted['1'] = st.started;
