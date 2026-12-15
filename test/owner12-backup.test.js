@@ -88,7 +88,7 @@ test('free OpenRouter and Groq models: the strongest that can use tools', async 
     { id: 'qwen/qwen3-coder:free', context_length: 262000, supported_parameters: ['tools'] },
     { id: 'anthropic/claude-x', context_length: 200000, supported_parameters: ['tools'] },
     { id: 'no/tools:free', context_length: 200000, supported_parameters: ['temperature'] }];
-  assert.deepEqual(pickOpenrouterModels(or), ['nvidia/nemotron-3-ultra-550b-a55b:free', 'qwen/qwen3-coder:free', 'meta/muse-ember-1.1:free']);
+  assert.deepEqual(pickOpenrouterModels(or), ['meta/muse-ember-1.1:free', 'nvidia/nemotron-3-ultra-550b-a55b:free', 'qwen/qwen3-coder:free']);
   assert.deepEqual(pickGroqModels([{ id: 'whisper-large-v3' }, { id: 'llama-3.1-8b-instant' }, { id: 'openai/gpt-oss-120b' }, { id: 'moonshotai/kimi-k2-instruct' }]),
     ['moonshotai/kimi-k2-instruct', 'openai/gpt-oss-120b']);
 });
@@ -99,4 +99,10 @@ test('with no request number, the backup handles only the last 3 days', async ()
   const req = { requests: [{ id: 5, at: '2026-11-30T10:00:00Z' }, { id: 92, at: '2026-12-12T18:30:00Z' }] };
   assert.deepEqual(pendingIds(req, {}, {}, 'recent', now), ['92']);
   assert.deepEqual(pendingIds(req, {}, {}, '', now), ['5', '92']);
+});
+
+test('OpenCode Zen: only its free models, strongest first', async () => {
+  const { pickZenModels } = await import('../owner12-backup.js');
+  assert.deepEqual(pickZenModels('opencode/gpt-6\nopencode/nemotron-3-ultra-free\nopencode/muse-ember-1.1-free\nopenrouter/x-free\nopencode/big-pickle'),
+    ['muse-ember-1.1-free', 'nemotron-3-ultra-free']);
 });

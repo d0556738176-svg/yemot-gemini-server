@@ -32,7 +32,8 @@ export function pickDeepseekModel(list = []) {
 
 // Free agent models on OpenRouter (":free", tool calling) and Groq: the
 // strongest first. Names change often, so they are chosen from the live lists.
-const STRONG = [/nemotron-3-ultra|nemotron.*ultra/, /deepseek/, /kimi|moonshot/, /qwen3?.*(coder|235|480|max)|qwen/, /glm/, /gpt-oss-120b|gpt-oss/, /llama-4|maverick/, /llama-3\.3-70b|70b/, /gemma-4|gemma/];
+// Order from independent rankings (Dec 2026): Muse Ember 1.1, Kimi, GLM 5.x, then Nemotron 3 Ultra.
+const STRONG = [/muse-ember/, /kimi|moonshot/, /glm-5/, /nemotron-3-ultra|nemotron.*ultra/, /deepseek/, /qwen3?.*(coder|235|480|max)|qwen/, /glm/, /gpt-oss-120b|gpt-oss/, /llama-4|maverick/, /llama-3\.3-70b|70b/, /gemma-4|gemma/];
 function rankByStrength(ids) {
   const score = id => { const i = STRONG.findIndex(re => re.test(id)); return i < 0 ? STRONG.length : i; };
   return [...new Set(ids)].sort((a, b) => score(a) - score(b) || a.localeCompare(b));
@@ -40,6 +41,12 @@ function rankByStrength(ids) {
 export function pickOpenrouterModels(list = []) {
   const ids = list.filter(m => String(m?.id || '').endsWith(':free') && (!m.supported_parameters || m.supported_parameters.includes('tools'))
     && Number(m.context_length || 0) >= 64000 && !/lyria|music|image|vl:free$/i.test(m.id)).map(m => m.id);
+  return rankByStrength(ids).slice(0, 3);
+}
+// OpenCode Zen: free models that need no key at all (so the free chat works
+// even when no key can be had from the server). From `opencode models opencode`.
+export function pickZenModels(lines = []) {
+  const ids = String(Array.isArray(lines) ? lines.join('\n') : lines).split(/\s+/).filter(l => /^opencode\//.test(l) && /free/i.test(l)).map(l => l.replace(/^opencode\//, ''));
   return rankByStrength(ids).slice(0, 3);
 }
 export function pickGroqModels(list = []) {
