@@ -115,11 +115,17 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   mapfile -t KEYS < <(jq -r '.gemini.keys[]' "$B/eng.json")
   mapfile -t MODELS < <(jq -r '.gemini.models[]' "$B/eng.json")
   tries=0
+  # 15.12: the Gemini CLI keeps retrying a key whose quota is used up for minutes (one run lost ~35 min that way).
+  # A 1-second REST probe per (model,key) tells at once; the CLI starts only on a pair that answers.
+  gm_probe() { local c; c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "x-goog-api-key: $2" -H 'content-type: application/json' \
+    -d '{"contents":[{"parts":[{"text":"OK"}]}],"generationConfig":{"maxOutputTokens":4}}' "https://generativelanguage.googleapis.com/v1beta/models/$1:generateContent"); [ "$c" = 200 ]; }
   for m in "${MODELS[@]}"; do
     for i in "${!KEYS[@]}"; do
-      [ $tries -ge 14 ] && break 2; tries=$((tries+1))
+      [ $tries -ge 14 ] && break 2
+      gm_probe "$m" "${KEYS[$i]}" || { echo "gemini $m key $((i+1))/${#KEYS[@]}: probe failed (quota or refused), skipped"; continue; }
+      tries=$((tries+1))
       mkprompt "gemini:$m"; LAST="gemini:$m"; log="$B/gemini-$tries.log"
-      GEMINI_API_KEY="${KEYS[$i]}" timeout 45m gemini -m "$m" --approval-mode yolo -p "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+      GEMINI_API_KEY="${KEYS[$i]}" timeout 25m gemini -m "$m" --approval-mode yolo -p "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
       kind=$(node "$KIT/owner12-backup.js" classify "$log")
       echo "gemini $m key $((i+1))/${#KEYS[@]}: exit $rc, $kind"; tail -c 1200 "$log" | hide
       [ -z "$(pending)" ] && { finish "gemini:$m"; exit 0; }
