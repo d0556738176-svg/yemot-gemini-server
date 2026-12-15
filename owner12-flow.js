@@ -11,9 +11,9 @@
 // with a fake call (test/owner12-flow.test.js).
 
 export const CHANNELS = {
-  claude: { name: 'צ׳אט קלוד', keys: ['1', '2', '3'] },
-  free: { name: 'הצ׳אט החינמי', keys: ['4', '5', '6'] },
-  sched: { name: 'הצ׳אט המתוזמן', keys: ['7', '8', '9'] },
+  claude: { name: 'צ׳אט קלוד', to: 'לצ׳אט קלוד', keys: ['1', '2', '3'] },
+  free: { name: 'הצ׳אט החינמי', to: 'לצ׳אט החינמי', keys: ['4', '5', '6'] },
+  sched: { name: 'הצ׳אט המתוזמן', to: 'לצ׳אט המתוזמן', keys: ['7', '8', '9'] },
 };
 export const KEY_ACTION = {
   1: ['claude', 'speak'], 2: ['claude', 'type'], 3: ['claude', 'answers'],
@@ -59,7 +59,7 @@ export async function owner12Flow(call, d) {
   async function speak(channel, prefix = '') {
     for (let attempt = 0; attempt < 3; attempt++) {
       const p = await call.read(d.items(attempt ? 'אמור שוב את ההודעה, ואחרי שתסיים הקש סולמית.' :
-        'אמור עכשיו את ההודעה ל' + CHANNELS[channel].name + ', כל מה שתרצה. אחרי שתסיים הקש סולמית.'), 'record',
+        'אמור עכשיו את ההודעה ' + CHANNELS[channel].to + ', כל מה שתרצה. אחרי שתסיים הקש סולמית.'), 'record',
         { min_length: 1, max_length: 600, no_confirm_menu: true, timeout: 15 * 60 * 1000 });
       if (!p || p === 'None') { await say('לא נקלטה הקלטה.'); continue; }
       let text = '';
@@ -74,7 +74,7 @@ export async function owner12Flow(call, d) {
   // A typed message (Yemot's Hebrew keyboard).
   async function type(channel, prefix = '') {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const t = String(await call.read(d.items('הקלד עכשיו את ההודעה ל' + CHANNELS[channel].name + ', בעברית במקשי הטלפון, והקש סולמית אחרי כל אות. בסיום בחר במקש של סיום ההקלדה.'), 'tap',
+      const t = String(await call.read(d.items('הקלד עכשיו את ההודעה ' + CHANNELS[channel].to + ', בעברית במקשי הטלפון, והקש סולמית אחרי כל אות. בסיום בחר במקש של סיום ההקלדה.'), 'tap',
         { min_digits: 1, max_digits: '', sec_wait: 120, typing_playback_mode: 'HebrewKeyboard', allow_empty: true, empty_val: 'None', timeout: 20 * 60 * 1000 }) || '').trim();
       if (!t || t === 'None' || /^[*#\s]*$/.test(t)) { await say('לא נקלטה הקלדה.'); continue; }
       const k = await key('הקלדת: ' + t + '. לשליחה הקש 1. להקלדה מחדש הקש 2. לביטול הקש 3.', ['1', '2', '3', '*'], 7);
@@ -86,7 +86,7 @@ export async function owner12Flow(call, d) {
   async function send(channel, text) {
     const id = await d.addRequest(text, channel);
     d.log('request', { id, channel });
-    await say(id ? 'נשלח. הבקשה מספר ' + id + ' עברה ל' + CHANNELS[channel].name + (channel === 'sched' ? ', שמטפל בבקשות פעם בשעה.' : ', והטיפול מתחיל עכשיו.') +
+    await say(id ? 'נשלח. הבקשה מספר ' + id + ' עברה ' + CHANNELS[channel].to + (channel === 'sched' ? ', שמטפל בבקשות פעם בשעה.' : ', והטיפול מתחיל עכשיו.') +
       ' התשובה תחכה לך במקש ' + CHANNELS[channel].keys[2] + '.' : 'לא הצלחתי לשמור את ההודעה. נסה שוב.');
   }
   async function answers(channel) {
