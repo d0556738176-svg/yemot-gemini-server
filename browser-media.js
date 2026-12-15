@@ -194,3 +194,46 @@ export async function ensureBrowserInstalled({ log = console, env = process.env 
   log.info?.('[BROWSER] install finished', { ok, path: browserPath(env) });
   return ok && !!browserPath(env);
 }
+
+// 15.12 (owner: a JumboMail link in a mail "has text" and never offered its
+// files): JumboMail's gallery is a script page; its file list comes from its
+// own API (api.jumbomail.me) as the page loads. The page is opened like any
+// visitor's and those API answers are collected (JSON only, at most 40),
+// with the request each answered. Only public share links (no sign-in).
+export function pageApiCalls(pageUrl, { apiHost = /(^|\.)jumbomail\.me$/i, timeoutMs = 30000, clickText = ['הצג קבצים', 'Show files'], env = process.env, log = console } = {}) {
+  if (!/^https:\/\//i.test(String(pageUrl || '')) || !browserAvailable(env)) return Promise.resolve(null);
+  return slot(async () => {
+    const started = Date.now();
+    const b = await getBrowser(env);
+    const ctx = await b.newContext({ userAgent: UA, locale: 'he-IL', viewport: { width: 1280, height: 900 }, ignoreHTTPSErrors: true });
+    const calls = [];
+    const pend = [];
+    try {
+      await ctx.route('**/*', r => ['image', 'font', 'media'].includes(r.request().resourceType()) ? r.abort() : r.continue());
+      ctx.on('response', res => {
+        pend.push((async () => {
+          try {
+            const req = res.request(), u = new URL(req.url());
+            if (!apiHost.test(u.hostname) || !/json/i.test(res.headers()['content-type'] || '') || calls.length >= 40) return;
+            const body = await res.text().catch(() => '');
+            calls.push({ method: req.method(), url: req.url().slice(0, 400), post: String(req.postData() || '').slice(0, 2000), status: res.status(), body: body.slice(0, 60000) });
+          } catch { /* closed */ }
+        })());
+      });
+      const page = await ctx.newPage();
+      const left = () => timeoutMs - (Date.now() - started);
+      await page.goto(pageUrl, { waitUntil: 'networkidle', timeout: Math.max(5000, left() - 4000) }).catch(() => {});
+      for (const t of clickText) {
+        const el = await page.getByText(t, { exact: false }).first().elementHandle({ timeout: 1500 }).catch(() => null);
+        if (el) { await el.click({ timeout: 2000, force: true }).catch(() => {}); await page.waitForTimeout(Math.min(4000, Math.max(0, left() - 1000))); break; }
+      }
+      await page.waitForLoadState('networkidle', { timeout: Math.max(1000, Math.min(6000, left() - 500)) }).catch(() => {});
+      await Promise.race([Promise.all(pend), new Promise(r => setTimeout(r, 3000))]);
+      log.info?.('[BROWSER] api calls collected', { host: (() => { try { return new URL(pageUrl).hostname; } catch { return ''; } })(), calls: calls.length, ms: Date.now() - started });
+      return { calls, title: await page.title().catch(() => '') };
+    } catch (e) {
+      log.warn?.('[BROWSER] api page failed', { message: String(e?.message || e).slice(0, 160) });
+      return { calls, error: String(e?.message || e).slice(0, 160) };
+    } finally { await ctx.close().catch(() => {}); }
+  }, true);
+}

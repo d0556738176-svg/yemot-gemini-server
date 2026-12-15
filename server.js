@@ -6463,6 +6463,15 @@ app.get('/web-inspect', rateLimit(4, 60 * 1000, 'web-inspect'), async (req,res)=
   } catch(e) { out.error=String(e?.message||e).slice(0,160); }
   res.set('cache-control','no-store').json(out);
 });
+// 15.12 (owner, extension 13): a JumboMail share link - what its page asks
+// its own API (to read the list of files). JumboMail addresses only.
+app.get('/jumbo-api', rateLimit(4, 60 * 1000, 'jumbo-api'), async (req,res)=>{
+  let url; try { url=new URL(String(req.query.u||'')); } catch { return res.status(400).json({ok:false}); }
+  if(url.protocol!=='https:'||!/(^|\.)jumbomail\.me$/i.test(url.hostname)) return res.status(400).json({ok:false});
+  const B=await import('./browser-media.js');
+  const r=await B.pageApiCalls(url.href,{timeoutMs:35000}).catch(e=>({error:String(e?.message||e).slice(0,120)}));
+  res.set('cache-control','no-store').json(r||{error:'no browser'});
+});
 app.get('/tv-check', rateLimit(4, 60 * 1000, 'tv-check'), async (req,res)=>{
   const TV=await import('./branch2-tv.js');
   res.json({ channels: await TV.checkAllChannels(await tvDeps()) });
