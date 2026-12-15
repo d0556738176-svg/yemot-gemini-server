@@ -44,8 +44,8 @@ mark_answers() {
   for t in 1 2 3; do
     rm -rf /tmp/owner12-mark; git worktree prune
     git worktree add -f /tmp/owner12-mark origin/owner/answers >/dev/null 2>&1 || break
-    ( cd /tmp/owner12-mark && git checkout -q -B owner/answers && node "$KIT/owner12-backup.js" mark "$B/start.json" answers.json "$1" > "$B/m.json" && cp "$B/m.json" answers.json &&
-      { git diff --quiet || { git commit -qam "owner12: mark answers written by $1" && git push -q origin owner/answers; }; } ) && break
+    ( cd /tmp/owner12-mark && git checkout -q -B owner12-mark-$$ && node "$KIT/owner12-backup.js" mark "$B/start.json" answers.json "$1" > "$B/m.json" && cp "$B/m.json" answers.json &&
+      { git diff --quiet || { git commit -qam "owner12: mark answers written by $1" && git push -q origin HEAD:refs/heads/owner/answers; }; } ) && break
     sleep 5; git fetch -q origin owner/answers
   done
 }
