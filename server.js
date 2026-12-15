@@ -6949,7 +6949,7 @@ async function owner12Wake(id,req=null){
       // 15.12: the run is told the server's current address (it follows the IP).
       body:JSON.stringify({ref:'main',inputs:{request_id:String(id),server:(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,''),
         engine:req?.channel==='free'?'free':req?.channel==='sched'?'store':'claude',
-        request:req?Buffer.from(JSON.stringify({id,at:req.at,channel:req.channel,text:String(req.text||'').slice(0,3000)})).toString('base64'):''}}),signal:AbortSignal.timeout(20000)}).catch(e=>({ok:false,status:String(e?.message||e).slice(0,60)}));
+        request:req?Buffer.from(JSON.stringify({id,at:req.at,channel:req.channel==='claude-for-sched'?'sched':req.channel,text:String(req.text||'').slice(0,3000)})).toString('base64'):''}}),signal:AbortSignal.timeout(20000)}).catch(e=>({ok:false,status:String(e?.message||e).slice(0,60)}));
     console.info('[OWNER12] github run started',{id,status:r.status});
     if(r.ok) return true;
   }
@@ -6974,7 +6974,15 @@ async function owner12FollowUp(now=Date.now()){
   for(const r of d.requests||[]){
     // Only requests left from this change on (the older ones were already followed in the chat).
     if(now-Date.parse(r.at)>3*24*3600e3||Date.parse(r.at)<Date.parse('2026-12-10T15:00:00Z')) continue;
-    const x=(raw.requests||[]).find(q=>q.id===r.id); if(!x||x.channel==='sched') continue;
+    const x=(raw.requests||[]).find(q=>q.id===r.id); if(!x) continue;
+    // 15.12: the scheduled chat (keys 7-9) is the hourly task's; when it did not answer
+    // within 75 minutes (e.g. its usage limit), a run takes the request over (answer stays on key 9).
+    if(x.channel==='sched') {
+      if(r.answer||now-Date.parse(r.at)<75*60e3||(Number(x.followups)||0)>=2||now-(Date.parse(x.followedAt||0)||0)<75*60e3||woke) continue;
+      x.followups=(Number(x.followups)||0)+1; x.followedAt=new Date(now).toISOString(); changed=true; woke++;
+      console.info('[OWNER12] scheduled chat did not answer; a run takes it over',{id:r.id,try:x.followups});
+      void owner12Wake(r.id,{channel:'claude-for-sched',at:r.at,text:r.text}).catch(()=>{}); continue;
+    }
     const n=Number(x.followups)||0; if(n>=3) continue;
     const lastTry=Date.parse(x.followedAt||r.at)||0;
     const due=r.answer?(r.status==='in_progress'&&now-(Date.parse(r.answerAt)||0)>2*3600e3&&now-lastTry>2*3600e3)
