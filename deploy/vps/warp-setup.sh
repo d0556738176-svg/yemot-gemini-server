@@ -24,12 +24,27 @@ status() { printf '{"state":"%s","at":"%s","detail":"%s"}\n' "$1" "$(date -u +%F
 # links are still compared.)
 netdump() { { echo "## v4 default"; ip route show default; echo "## v6 default"; ip -6 route show default | grep -v 'proto ra'; echo "## rules v4"; ip rule show; echo "## rules v6"; ip -6 rule show; echo "## links"; ip -o link show | awk -F': ' '{print $2}'; } 2>/dev/null | sed -E 's/ expires [0-9]+sec//'; }
 netstate() { netdump | md5sum; }
-myip() { curl -4 -fsS -m 10 https://api.ipify.org 2>/dev/null; }
+# 15.12 (owner: extension 11 stopped for a day): on 14.12, right after a power
+# cut at the provider, one address lookup came back EMPTY ("after=?"); that was
+# taken as "the server's address changed", WARP was switched off for good and
+# extension 11 (which downloads only through WARP) stood still. Now the lookup
+# is tried on three services, three times, and only a real, different address
+# counts as a change. A safety stop is also retried after an hour (still proxy
+# mode only, still checked), instead of waiting for a new version of this file.
+myip() { local i u ip; for i in 1 2 3; do for u in https://api.ipify.org https://ipv4.icanhazip.com https://checkip.amazonaws.com; do ip=$(curl -4 -fsS -m 8 "$u" 2>/dev/null | tr -d '[:space:]'); [[ "$ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] && { echo "$ip"; return; }; done; sleep 3; done; }
 [ -f /var/lib/yemot-data/warp-off ] && { status off "switched off by the owner"; exit 0; }
 # After a safety stop it never tries again by itself: only a new version of
 # this script (a fix) tries once more.
 ME=$(md5sum "$0" | cut -c1-12)
-if [ -f /var/lib/yemot-data/warp-stopped ] && [ "$(cat /var/lib/yemot-data/warp-stopped)" = "$ME" ]; then exit 0; fi
+if [ -f /var/lib/yemot-data/warp-stopped ] && [ "$(cat /var/lib/yemot-data/warp-stopped)" = "$ME" ]; then
+  # Retried after an hour; three stops within a day keep it off (the owner hears it in the morning report).
+  age=$(( $(date +%s) - $(stat -c %Y /var/lib/yemot-data/warp-stopped) ))
+  stops=$(find /var/lib/yemot-data -maxdepth 1 -name 'warp-stop-*' -mmin -1440 2>/dev/null | wc -l)
+  if [ $age -lt 3600 ] || [ "$stops" -ge 3 ]; then exit 0; fi
+  rm -f /var/lib/yemot-data/warp-stopped
+  systemctl enable warp-svc >/dev/null 2>&1
+fi
+find /var/lib/yemot-data -maxdepth 1 -name 'warp-stop-*' -mmin +1440 -delete 2>/dev/null
 
 netdump > /var/lib/yemot-data/warp-net-before.txt; before_net=$(netstate); before_ip=$(myip)
 
@@ -59,10 +74,10 @@ connect_now() { $W connect >/dev/null 2>&1; for i in $(seq 1 15); do $W status 2
 # 3. The server itself must be exactly as before (checked after every connect).
 safe_or_stop() {
 after_net=$(netstate); after_ip=$(myip)
-if [ "$before_net" != "$after_net" ] || { [ -n "$before_ip" ] && [ "$after_ip" != "$before_ip" ]; }; then
+if [ "$before_net" != "$after_net" ] || { [ -n "$before_ip" ] && [ -n "$after_ip" ] && [ "$after_ip" != "$before_ip" ]; }; then
   netdump > /var/lib/yemot-data/warp-net-after.txt
   $W disconnect >/dev/null 2>&1; systemctl disable --now warp-svc >/dev/null 2>&1
-  echo "$ME" > /var/lib/yemot-data/warp-stopped
+  echo "$ME" > /var/lib/yemot-data/warp-stopped; touch /var/lib/yemot-data/warp-stop-$(date +%s)
   d=$(diff /var/lib/yemot-data/warp-net-before.txt /var/lib/yemot-data/warp-net-after.txt | grep '^[<>]' | tr '"\\' "'/" | head -8 | tr '\n' ';')
   status failed "the server's own network changed - WARP stopped and switched off. ip before=${before_ip:-?} after=${after_ip:-?}. diff: $d"
   exit 0
