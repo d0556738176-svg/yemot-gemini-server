@@ -23,6 +23,14 @@ export function withMainMenuKey(text) {
   return [...lines, ...Object.entries(MAIN_KEYS).map(([k, v]) => k + '=' + v)].join('\n') + '\n';
 }
 
+// 15.12 (owner: "in every file extension 44 skips 10 back, 66 ten on - cancel
+// it; 4 the older file, 6 the newer one, with no need of the server"): every
+// playback folder's 4 / 6 that still go to the server become Yemot's own
+// one-file steps.
+const SKIP4 = /^\s*control_play4\s*=\s*send_api\s*$/m, SKIP6 = /^\s*control_play6\s*=\s*send_api\s*$/m;
+export function withOwnSkipKeys(text) {
+  return String(text || '').replace(/\r/g, '').replace(SKIP4, 'control_play4=minus').replace(SKIP6, 'control_play6=plus');
+}
 export async function applyMainMenuKey({ base, token, fetchImpl = fetch, log = console } = {}) {
   const get = async (fn, params) => (await fetchImpl(base + '/' + fn + '?' + new URLSearchParams({ token, ...params }), { signal: AbortSignal.timeout(20000) })).json();
   const post = async (fn, params) => (await fetchImpl(base + '/' + fn, { method: 'POST', body: new URLSearchParams({ token, ...params }), signal: AbortSignal.timeout(20000) })).json();
@@ -36,7 +44,7 @@ export async function applyMainMenuKey({ base, token, fetchImpl = fetch, log = c
     const type = iniType(text);
     const row = { ext: name, type };
     if (PLAYBACK_TYPES.has(type)) {
-      const want = withMainMenuKey(text);
+      const want = withMainMenuKey(withOwnSkipKeys(text));
       if (want.trim() === text.replace(/\r/g, '').trim()) row.keys = 'already';
       else {
         const r = await post('UploadTextFile', { what: path + '/ext.ini', contents: want }).catch(e => ({ responseStatus: 'ERR', message: String(e?.message || e) }));
@@ -46,6 +54,24 @@ export async function applyMainMenuKey({ base, token, fetchImpl = fetch, log = c
     report.push(row);
   }
   log.info?.('[PLAY_KEYS] every extension checked', JSON.stringify(report));
+  // Sub-folders (two levels) of the other extensions: only their 4 / 6 keys.
+  const deep = [];
+  const walk = async (dir, depth) => {
+    if (depth > 2) return;
+    let list; try { list = await get('GetIVR2Dir', { path: 'ivr2:' + dir }); } catch { return; }
+    for (const d of (list?.dirs || []).map(x => String(x.name || x.what || '').replace(/^.*\//, '')).filter(n => n && !/^\./.test(n)).slice(0, 80)) {
+      const sub = dir.replace(/\/$/, '') + '/' + d;
+      let t = ''; try { t = String((await get('GetTextFile', { what: 'ivr2:' + sub + '/ext.ini' }))?.contents ?? ''); } catch {}
+      if (PLAYBACK_TYPES.has(iniType(t)) && (SKIP4.test(t) || SKIP6.test(t))) {
+        const r = await post('UploadTextFile', { what: 'ivr2:' + sub + '/ext.ini', contents: withOwnSkipKeys(t).trim() + '\n' }).catch(() => null);
+        deep.push(sub + (r?.responseStatus === 'OK' ? ' set' : ' failed'));
+      }
+      await walk(sub, depth + 1);
+    }
+  };
+  // Extension 2 holds a folder per video and 11 / 5 are written by their own code.
+  for (const name of dirs.filter(n => !['2', '5', '11', '13'].includes(n))) await walk('/' + name, 1).catch(() => {});
+  log.info?.('[PLAY_KEYS] 4 / 6 = Yemot\'s own one-file steps in sub-folders', JSON.stringify(deep));
   return report;
 }
 // Old name kept for callers.

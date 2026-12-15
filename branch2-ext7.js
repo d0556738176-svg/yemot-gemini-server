@@ -19,11 +19,12 @@
 export const PLAY_KEYS = {
   control_play1: 'seconds_plus',
   control_play3: 'seconds_minus',
-  // Owner, 7.12: 4 / 6 go to the server, which jumps 1 file, or 10, 20, 30 ...
-  // when pressed again in a row (play-skip.js).
-  control_play4: 'send_api',
+  // Owner, 15.12 (replaces 7.12's jumps of 10 on 44 / 66): 4 = the older file,
+  // 6 = the newer one, one file a press, always - Yemot's own keys, so they
+  // work with the server down too (start=max: newest = highest number).
+  control_play4: 'minus',
   control_play5: 'wait',
-  control_play6: 'send_api',
+  control_play6: 'plus',
   control_play7: 'minut_plus_amount1',
   minut_plus_amount1: '180000',
   control_play0: 'go_to_folder',

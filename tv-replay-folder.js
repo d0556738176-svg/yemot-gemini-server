@@ -56,7 +56,10 @@ export function hourIni(key, title, hour) {
   // Owner, 7.12: 4 / 6 jump 1 file, or 10, 20, 30 ... pressed again in a row -
   // answered by this server (api_link); without an address the keys stay Yemot's own.
   const base = String(process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
-  if (base) { keys.api_link = base + '/yemot-media'; keys.control_play8 = 'send_api'; keys.api_hangup_send = 'no'; } else { keys.control_play4 = 'minus'; keys.control_play6 = 'plus'; }
+  // 15.12 (owner): 4 / 6 are always Yemot's own one-day steps (no jumps of 10,
+  // and they work with the server down); only key 8 asks the server.
+  keys.control_play4 = 'minus'; keys.control_play6 = 'plus';
+  if (base) { keys.api_link = base + '/yemot-media'; keys.control_play8 = 'send_api'; keys.api_hangup_send = 'no'; }
   return ['type=playfile', 'title=' + title + ' שעה ' + hour, 'start=max', ...Object.entries(keys).map(([k, v]) => k + '=' + v), 'ext5_tv=yes'].join('\n') + '\n';
 }
 

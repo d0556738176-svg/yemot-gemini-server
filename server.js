@@ -6144,6 +6144,26 @@ async function ext7DeleteIo() {
 // voice) and uploaded as M1000.wav before the folder becomes a menu; it is
 // made again only when the text changes.
 const newsMenuStatus={ at:null, folders:[] };
+// 15.12: the spoken menu (M1000.wav) of any Yemot menu folder, made once and
+// again only when its text changes (extension 5's menus use it too).
+async function menuAudioFor(dir, text) {
+  const crypto=await import('node:crypto'); const os=await import('node:os'); const path=await import('node:path');
+  const fsp=(await import('node:fs')).promises; const { spawn }=await import('node:child_process');
+  const rio=await replayIo(); const p=(await import('./youtube-authorized-playback.js'))._pipeline;
+  const hash=crypto.createHash('sha1').update(text).digest('hex').slice(0,16);
+  const mark='ivr2:'+dir+'/menu_text.txt';
+  if (String(await rio.getText(mark).catch(()=>null)||'').trim()===hash) return 'same';
+  const tmp=await fsp.mkdtemp(path.join(os.tmpdir(),'menu-'));
+  try {
+    const mp3=path.join(tmp,'m.mp3'), wav=path.join(tmp,'M1000.wav');
+    await (await import('./youtube-dub.js')).speakHebrew(text, mp3, { log:console });
+    const ffmpegPath=(await import('ffmpeg-static')).default;
+    await new Promise((ok,bad)=>{ const c=spawn(ffmpegPath,['-v','error','-y','-i',mp3,'-af','apad=pad_dur=0.6','-ar','16000','-ac','1','-c:a','pcm_s16le',wav]); c.on('error',bad); c.on('close',x=>x===0?ok():bad(new Error('ffmpeg '+x))); });
+    await p.uploadToYemot(wav,'ivr2:'+dir+'/M1000.wav',undefined,{convertAudio:false});
+    await rio.putText(mark,hash);
+    return 'made';
+  } finally { await fsp.rm(tmp,{recursive:true,force:true}).catch(()=>{}); }
+}
 async function setupNativeNewsMenus(N, io, rio) {
   const crypto=await import('node:crypto'); const os=await import('node:os'); const path=await import('node:path');
   const fsp=(await import('node:fs')).promises; const { spawn }=await import('node:child_process');
@@ -6765,7 +6785,7 @@ async function configureYemotStructure() {
         const { setupExt5 } = await import('./tv-ext5.js');
         const getText = async what => { const j = await (await fetch(base + '/GetTextFile?' + new URLSearchParams({ token, what }))).json().catch(() => null); return j?.responseStatus === 'OK' ? String(j.contents ?? '') : null; };
         const putText = async (what, contents) => { const j = await (await fetch(base + '/UploadTextFile', { method: 'POST', body: new URLSearchParams({ token, what, contents }) })).json().catch(() => null); if (j?.responseStatus !== 'OK') throw new Error('UploadTextFile ' + what + ': ' + (j?.message || 'failed')); };
-        await setupExt5(publicUrl, { getText, putText, update: (path, settings) => updateExtension(path, settings) }, console);
+        await setupExt5(publicUrl, { getText, putText, update: (path, settings) => updateExtension(path, settings), menuAudio: menuAudioFor }, console);
         // Extension 10 (radio) needs the main menu to take two digits.
         await (await import('./tv-ext5.js')).setupMainMenu10({ getText, putText }, console);
       } catch (e) { console.warn('[EXT5 TV] not configured', { message: String(e?.message || e).slice(0, 200) }); }

@@ -13,7 +13,11 @@ test('extension 5: menu, every channel its own extension, replays in 5/9', () =>
   assert.ok(paths.includes('ivr2:/5/1') && paths.includes('ivr2:/5/8') && paths.includes('ivr2:/5/9') && paths.includes('ivr2:/5/9/3'));
   const one = Object.fromEntries(l);
   assert.match(one['ivr2:/5/1'], /^type=api\napi_link=https:\/\/ext2\.example\/yemot-youtube\napi_add_0=tv=live1\ntitle=כאן 11\next5_tv=yes\n$/);
-  assert.match(one['ivr2:/5/9/2'], /api_add_0=tv=replay2/);
+  // 15.12: the menus are Yemot's own (work with the server down), each with its spoken menu.
+  assert.match(one['ivr2:/5'], /^type=menu\n/);
+  assert.match(one['ivr2:/5/9/2'], /^type=menu\ntitle=שידורים חוזרים - ערוץ 12\ndigits=2\ntimeout=4\n/);
+  assert.match(one['ivr2:/5/9/2/99'], /go_to_folder=\/5\/9/);
+  assert.match(l.find(x => x[0] === 'ivr2:/5/9')[2], /לכאן 11 הקישו 1/);
   assert.ok(l.every(([, ini]) => ini.includes(EXT5_MARK)));
 });
 

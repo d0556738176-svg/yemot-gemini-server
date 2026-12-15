@@ -4,8 +4,9 @@
 //   /5/1../5/8  one live channel each
 //   /5/9      replays: choose a channel
 //   /5/9/1../5/9/8  replays of one channel: choose the hour (00-23)
-// Every folder is an API extension of this app (extension 2's handler, which
-// owns the live relay), told which part to play by api_add_0=tv=<part>.
+// 15.12: the menus (/5, /5/9, /5/9/1..8) are Yemot's own (they work with the
+// server down); the live channels are API extensions of this app (extension
+// 2's handler, which owns the live relay), told which part by api_add_0=tv=<part>.
 // Written at every start from PUBLIC_BASE_URL, so an IP change needs no
 // manual fix. The marker ext5_tv=yes tells the main app to leave /5 alone.
 import { TV_CHANNELS, RADIO_CHANNELS } from './branch2-tv.js';
@@ -15,14 +16,28 @@ export const EXT5_MARK = 'ext5_tv=yes';
 export function ext5Layout(publicUrl) {
   const link = String(publicUrl || '').replace(/\/$/, '') + '/yemot-youtube';
   const ini = (tv, title) => ['type=api', 'api_link=' + link, 'api_add_0=tv=' + tv, 'title=' + title, EXT5_MARK].join('\n') + '\n';
-  const out = [['ivr2:/5', ini('menu', 'שידורים חיים')], ['ivr2:/5/9', ini('replay', 'שידורים חוזרים')]];
+  const menu = (title, extra = []) => ['type=menu', 'title=' + title, ...extra, EXT5_MARK].join('\n') + '\n';
+  const goto = (to, title) => ['type=go_to_folder', 'go_to_folder=' + to, 'title=' + title, EXT5_MARK].join('\n') + '\n';
+  // 15.12 (owner: "extension 5 must work even when the server is off, so I can
+  // hear the replays"): /5, /5/9 and each channel's replays are Yemot's own
+  // menus (spoken menu M1000.wav, made once); the hours are Yemot's own
+  // playfile folders. Only the live channels themselves need the server.
+  const out = [
+    ['ivr2:/5', menu('שידורים חיים'), 'שידורים חיים. ' + TV_CHANNELS.map(c => 'ל' + c.title + ' הקישו ' + c.key).join('. ') + '. לשידורים החוזרים לפי שעה הקישו 9. לתפריט הראשי הקישו אפס.'],
+    ['ivr2:/5/0', goto('/', 'לתפריט הראשי'), null],
+    ['ivr2:/5/9', menu('שידורים חוזרים'), 'שידורים חוזרים. בחרו ערוץ. ' + TV_CHANNELS.map(c => 'ל' + c.title + ' הקישו ' + c.key).join('. ') + '. לחזרה הקישו אפס.'],
+    ['ivr2:/5/9/0', goto('/5', 'חזרה'), null],
+  ];
   for (const ch of TV_CHANNELS) {
-    out.push(['ivr2:/5/' + ch.key, ini('live' + ch.key, ch.title)]);
-    out.push(['ivr2:/5/9/' + ch.key, ini('replay' + ch.key, 'שידורים חוזרים - ' + ch.title)]);
+    out.push(['ivr2:/5/' + ch.key, ini('live' + ch.key, ch.title), null]);
+    // The hour in two digits (00-23); 99 = back to the channels.
+    out.push(['ivr2:/5/9/' + ch.key, menu('שידורים חוזרים - ' + ch.title, ['digits=2', 'timeout=4']),
+      'שידורים חוזרים של ' + ch.title + '. הקישו את השעה בשתי ספרות: למשל אפס שמונה לשמונה בבוקר, אחת שמונה לשש בערב, שתיים אפס לשמונה בערב. השידור החדש ביותר של אותה שעה מתנגן ראשון, וארבע עובר ליום שלפניו. לחזרה לרשימת הערוצים הקישו תשע תשע.']);
+    out.push(['ivr2:/5/9/' + ch.key + '/99', goto('/5/9', 'חזרה'), null]);
   }
   // Owner, 21.11: extension 10 = live radio (no replays), one extension each.
-  out.push(['ivr2:/10', ini('radio', 'רדיו חי')]);
-  for (const ch of RADIO_CHANNELS) out.push(['ivr2:/10/' + ch.digit, ini('radio' + ch.digit, ch.title)]);
+  out.push(['ivr2:/10', ini('radio', 'רדיו חי'), null]);
+  for (const ch of RADIO_CHANNELS) out.push(['ivr2:/10/' + ch.digit, ini('radio' + ch.digit, ch.title), null]);
   return out;
 }
 
@@ -71,9 +86,11 @@ export const ext5Status = { at: null, folders: [] };
 export async function setupExt5(publicUrl, io, log = console) {
   ext5Status.at = new Date().toISOString(); ext5Status.folders = [];
   // Parents first, so a sub-folder is never written into a missing folder.
-  for (const [path, want] of ext5Layout(publicUrl)) {
+  for (const [path, want, spoken] of ext5Layout(publicUrl)) {
     const row = { path: path.replace('ivr2:', ''), ok: false };
     try {
+      // A Yemot menu speaks its M1000.wav: made before the folder becomes a menu.
+      if (spoken && io.menuAudio) row.audio = await io.menuAudio(path.replace('ivr2:', ''), spoken).catch(e => 'failed: ' + String(e?.message || e).slice(0, 80));
       const before = await io.getText(path + '/ext.ini');
       if (norm(before) === norm(want)) { row.ok = true; row.same = true; ext5Status.folders.push(row); continue; }
       row.before = String(before || '').split('\n').find(l => /^type=/.test(l.trim())) || null;
