@@ -30,3 +30,10 @@ jobs:
           # From outside: does the address the server announces answer?
           u=$(grep -Eo 'https://main\.[0-9-]+\.sslip\.io' /tmp/report.txt | head -1)
           [ -n "$u" ] && echo "from GitHub: $u/health -> $(curl -s -m 20 -o /dev/null -w '%{http_code}' "$u/health")"
+          # Reachability from outside: ping, ports, route (no login, read-only).
+          ip=$(printf '%s' "$u" | grep -Eo '[0-9]+-[0-9]+-[0-9]+-[0-9]+' | tr - .)
+          if [ -n "$ip" ]; then
+            ping -c 3 -W 3 "$ip" 2>&1 | tail -2
+            for p in 22 80 443; do timeout 8 bash -c "echo > /dev/tcp/$ip/$p" 2>/dev/null && echo "port $p open" || echo "port $p closed or filtered"; done
+            sudo apt-get install -y -qq traceroute >/dev/null 2>&1; timeout 60 traceroute -n -w 2 -q 1 -m 20 "$ip" 2>&1 | tail -8
+          fi
