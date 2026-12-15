@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ext5Layout, setupExt5, EXT5_MARK } from '../tv-ext5.js';
@@ -19,6 +19,22 @@ test('extension 5: menu, every channel its own extension, replays in 5/9', () =>
   assert.match(one['ivr2:/5/9/2/99'], /go_to_folder=\/5\/9/);
   assert.match(l.find(x => x[0] === 'ivr2:/5/9')[2], /לכאן 11 הקישו 1/);
   assert.ok(l.every(([, ini]) => ini.includes(EXT5_MARK)));
+});
+
+test('extension 5 spoken menus: uploaded converted to Yemot 8kHz, never kept at 16kHz (request 114)', () => {
+  // Owner 15.12: entering extension 5 was silent. The v1 upload used
+  // convertAudio=0, so Yemot kept the 16kHz wav and its phone player stayed
+  // silent (every working Yemot menu/replay is 8kHz, converted on upload).
+  const src = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  const start = src.indexOf('async function menuAudioFor');
+  const slice = src.slice(start, src.indexOf('async function setupNativeNewsMenus', start));
+  assert.ok(start > 0 && slice.length > 0);
+  assert.match(slice, /\{convertAudio:true\}/);
+  assert.doesNotMatch(slice, /convertAudio:false/);
+  // The versioned hash forces a remake of the 16kHz files already in Yemot,
+  // and the mark is trusted only after Yemot verifies a real M1000.wav.
+  assert.match(slice, /menu-audio-v2:/);
+  assert.match(slice, /getYemotFile\(remote\)/);
 });
 
 test('extension 5 setup: writes, reads back, leaves equal folders alone', async () => {
