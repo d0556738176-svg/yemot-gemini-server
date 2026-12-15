@@ -16,6 +16,7 @@ async function extrasKey() {
   try { const k = JSON.parse(await readFile(PENDING, 'utf8')).key; if (/^[a-f0-9]{40}$/.test(k)) return k; } catch {}
   const k = crypto.randomBytes(20).toString('hex'); await writeFile(PENDING, JSON.stringify({ key: k })); return k;
 }
+export const PAID_GEMINI_FILE = '/var/lib/yemot-data/gemini-paid-key.json';
 export const DEEPSEEK_FILE = '/var/lib/yemot-data/deepseek-key.json';
 export const BACKUP_LOG = '/var/lib/yemot-data/owner12-backup.json';
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -128,11 +129,39 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
     if (!r.ok) throw Object.assign(new Error('DeepSeek answered ' + r.status), { status: r.status });
     return (await r.json()).data || [];
   }
+  async function paidGeminiKey() { try { const k = String(JSON.parse(await readFile(PAID_GEMINI_FILE, 'utf8')).key || '').trim(); return /^[\w.\-]{20,200}$/.test(k) ? k : ''; } catch { return ''; } }
+  async function geminiKeyWorks(key) {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', { method: 'POST', headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'OK' }] }], generationConfig: { maxOutputTokens: 4 } }), signal: AbortSignal.timeout(20000) });
+    return r.status;
+  }
+  // One time: he pastes a Google AI Studio key of a project with billing enabled (paid tier, no daily quota). It is tried first by the free chat and the backup chain.
+  app.get('/owner12/gemini-paid-setup', rateLimit(20, 60 * 1000, 'gp-setup'), async (req, res) => {
+    const k = await paidGeminiKey();
+    if (k) { let st = 0; try { st = await geminiKeyWorks(k); } catch {} if (st === 200) return page(res, '<h2>מפתח ג׳מיני בתשלום מחובר ✔</h2><p>הוא הראשון בתור בצ׳אט החינמי של שלוחה 12.</p>'); }
+    page(res, '<h2>ג׳מיני בלי הגבלת מכסה לשלוחה 12</h2><ol>' +
+      '<li>היכנס ל־aistudio.google.com עם חשבון גוגל שלך, ובחר Get API key ואז Create API key.</li>' +
+      '<li>בדף המפתחות לחץ Set up billing ליד הפרויקט וחבר אמצעי תשלום. תשלום לפי שימוש, בלי מכסה יומית נמוכה.</li>' +
+      '<li>הדבק את המפתח כאן ולחץ "חבר". הוא נבדק מול גוגל ונשמר רק בשרת שלך.</li></ol>' +
+      '<form method="post"><p>המפתח:<br><input name="key" type="password" style="width:100%;direction:ltr" autocomplete="off"></p><button>חבר</button></form>');
+  });
+  app.post('/owner12/gemini-paid-setup', rateLimit(10, 60 * 60 * 1000, 'gp-setup-post'), express.urlencoded({ extended: false, limit: '2kb' }), async (req, res) => {
+    try {
+      const key = String(req.body?.key || '').trim();
+      if (!/^[\w.\-]{20,200}$/.test(key)) throw new Error('המפתח לא נראה כמפתח של גוגל');
+      const old = await paidGeminiKey(); if (old) { let st = 0; try { st = await geminiKeyWorks(old); } catch {} if (st === 200) throw new Error('כבר מחובר מפתח שעובד'); }
+      const st = await geminiKeyWorks(key); if (st !== 200) throw new Error('גוגל לא קיבלה את המפתח (קוד ' + st + ')');
+      await writeFile(PAID_GEMINI_FILE + '.tmp', JSON.stringify({ key, at: new Date().toISOString() }), { mode: 0o600 }); await rename(PAID_GEMINI_FILE + '.tmp', PAID_GEMINI_FILE);
+      console.log('[OWNER12] paid Gemini key connected');
+      page(res, '<h2>מפתח ג׳מיני חובר בהצלחה ✔</h2><p>מעכשיו הצ׳אט החינמי של שלוחה 12 מתחיל איתו.</p>');
+    } catch (e) { page(res.status(400), '<h2>לא חובר</h2><p>' + esc(String(e?.message || e)) + '</p><p><a href="/owner12/gemini-paid-setup">לנסות שוב</a></p>'); }
+  });
   app.post('/owner12/backup-engines', rateLimit(20, 60 * 1000, 'owner12bk'), async (req, res) => {
     res.set('cache-control', 'no-store');
     let pl;
     try { pl = await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
-    const keys = [...new Set((geminiKeys() || []).map(k => String(k || '').trim()).filter(k => /^[\w.\-]{20,200}$/.test(k)))]; // any Google key format (old AIza... and newer ones)
+    const paid = await paidGeminiKey(); // 15.12: a billing-enabled key (no daily quota) goes FIRST
+    const keys = [...new Set([...(paid ? [paid] : []), ...(geminiKeys() || [])].map(k => String(k || '').trim()).filter(k => /^[\w.\-]{20,200}$/.test(k)))]; // any Google key format (old AIza... and newer ones)
     const ds = await deepseekConfig();
     const ok = otherKeys() || {}, orKey = String(ok.openrouter || '').trim(), gqKey = String(ok.groq || '').trim();
     const [gm, orm, gqm] = await Promise.all([keys.length ? geminiModels(keys) : [],
