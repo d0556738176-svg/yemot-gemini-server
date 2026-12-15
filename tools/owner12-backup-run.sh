@@ -20,8 +20,8 @@ hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[h
 answers_now() { git fetch -q origin owner/answers 2>/dev/null; git show origin/owner/answers:answers.json > "$1" 2>/dev/null || echo '{"answers":{}}' > "$1"; }
 # Claude finished well: only the request that started this run is checked.
 # Claude failed: every request it should have handled.
-if [ "${ENGINE:-}" = "free" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "free chat: no request number"; exit 0; } # the free chat of extension 12 (keys 4-6)
-elif [ -n "${BACKUP_CHECK:-}" ]; then SCOPE=""; P="check"; # health check: does each backup engine answer now? (no request is touched)
+if [ -n "${BACKUP_CHECK:-}" ]; then SCOPE=""; P="check";
+elif [ "${ENGINE:-}" = "free" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "free chat: no request number"; exit 0; } # the free chat of extension 12 (keys 4-6) # health check: does each backup engine answer now? (no request is touched)
 elif [ "${CLAUDE_OUTCOME:-failure}" = "success" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "Claude answered; nothing for the backup chain"; exit 0; }
 # Claude failed: the request that started this run, or (no number) the requests of the last 3 days.
 else SCOPE="${RID:-recent}"; fi
