@@ -27,7 +27,9 @@ export const COURSES = [
 // Owner, 7.12: 4 / 6 go to the server (/yemot-skip): one lesson back / forward,
 // or 10, 20, 30 ... pressed again in a row (play-skip.js). Without a public
 // address the keys stay Yemot's own one-file steps.
-const skipKeys = () => { const base = String(process.env.PUBLIC_BASE_URL || '').replace(/\/$/, ''); return base ? ['control_play6=send_api', 'control_play4=send_api', 'api_link=' + base + '/yemot-skip', 'api_hangup_send=no'] : ['control_play6=plus', 'control_play4=minus']; };
+// 15.12 (owner): 4 / 6 one lesson back / on, always Yemot's own keys (no jumps
+// of 10 on 44 / 66, and they work with the server down).
+const skipKeys = () => ['control_play6=plus', 'control_play4=minus'];
 const playIni = title => ['type=playfile', 'title=' + title, 'start=min', ...skipKeys(),
   'control_play5=wait', 'control_play1=seconds_plus', 'control_play3=seconds_minus', 'control_play7=minut_plus_amount1',
   'minut_plus_amount1=180000', 'control_play0=go_to_folder', 'playfile_control_play_0_goto=/',
