@@ -215,8 +215,9 @@ export function pageApiCalls(pageUrl, { apiHost = /(^|\.)jumbomail\.me$/i, timeo
           try {
             const req = res.request(), u = new URL(req.url());
             if (!apiHost.test(u.hostname) || !/json/i.test(res.headers()['content-type'] || '') || calls.length >= 40) return;
+            if (/\/(Translations|AssetsManagement|Banners|Contents|Utils|IPBlocks|Users)\//i.test(u.pathname)) return;
             const body = await res.text().catch(() => '');
-            calls.push({ method: req.method(), url: req.url().slice(0, 400), post: String(req.postData() || '').slice(0, 2000), status: res.status(), body: body.slice(0, 60000) });
+            calls.push({ method: req.method(), url: req.url().slice(0, 400), post: String(req.postData() || '').slice(0, 2000), status: res.status(), body: body.slice(0, 30000) });
           } catch { /* closed */ }
         })());
       });
