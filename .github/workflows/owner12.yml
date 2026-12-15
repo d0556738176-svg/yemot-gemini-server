@@ -3,7 +3,7 @@
 # request, fixes the system, deploys, checks it live and leaves a spoken
 # answer (branch owner/answers -> heard in extension 12 by saying "תשובות").
 name: owner12
-run-name: owner12 request ${{ inputs.request_id }}
+run-name: owner12 ${{ inputs.engine || 'claude' }} request ${{ inputs.request_id }}
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +13,14 @@ on:
         default: ""
       server:
         description: "the server's current address (sent by the server itself, follows its IP)"
+        required: false
+        default: ""
+      engine:
+        description: "claude (keys 1-3), free (keys 4-6) or store (keys 7-9: only kept here for the hourly scheduled task)"
+        required: false
+        default: "claude"
+      request:
+        description: "the request itself, base64 JSON {id,at,channel,text} (kept on branch owner/requests)"
         required: false
         default: ""
       backup_check:
@@ -44,7 +52,8 @@ jobs:
           SRV: ${{ inputs.server }}
         run: |
           s=$(printf '%s' "$SRV" | grep -Eo '^https://[a-z0-9.-]+\.sslip\.io$' || true)
-          echo "OWNER12_SERVER=${s:-https://main.176-97-205-41.sslip.io}" >> "$GITHUB_ENV"; echo "server: ${s:-https://main.176-97-205-41.sslip.io}"
+          s=${s:-https://main.176-97-205-41.sslip.io}
+          echo "OWNER12_SERVER=$s" >> "$GITHUB_ENV"; echo "$s" > /tmp/owner12-server; echo "server: $s"
       - name: Proof helper for the tools
         run: |
           nohup node tools/owner12-proof.mjs > /tmp/owner12-proof.log 2>&1 &
@@ -57,17 +66,42 @@ jobs:
       - name: Keep the backup kit (used if Claude cannot answer)
         run: |
           mkdir -p /tmp/owner12-kit
-          cp owner12-backup.js tools/owner12-backup-run.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md /tmp/owner12-kit/
+          cp owner12-backup.js tools/owner12-backup-run.sh tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md /tmp/owner12-kit/
           # owner12-backup.js is an ES module; outside the repo there is no package.json, so mark it here.
           echo '{"type":"module"}' > /tmp/owner12-kit/package.json
-      - name: Read the owner's requests and answers
+      # 15.12: the request travels with the run and is kept on branch owner/requests,
+      # so handling it never depends on reaching the server from outside.
+      - name: Keep the request on GitHub
+        env:
+          REQ: ${{ inputs.request }}
         run: |
           git config user.name "Claude (extension 12)"
           git config user.email "noreply@anthropic.com"
-          curl -s -m 30 "$OWNER12_SERVER/owner12/requests" > /tmp/requests.json || echo '{"requests":[]}' > /tmp/requests.json
+          [ -n "$REQ" ] || exit 0
+          printf '%s' "$REQ" | base64 -d > /tmp/req.json 2>/dev/null && jq -e '.id' /tmp/req.json >/dev/null || { echo "bad request input"; exit 0; }
+          for t in 1 2 3 4; do
+            rm -rf /tmp/owner12-req; git worktree prune
+            if git fetch -q origin owner/requests 2>/dev/null; then git worktree add -f -q /tmp/owner12-req origin/owner/requests; else git worktree add -f -q --orphan -b owner-requests-new /tmp/owner12-req 2>/dev/null || { mkdir -p /tmp/owner12-req && git -C /tmp/owner12-req init -q; }; fi
+            cd /tmp/owner12-req; git checkout -q -B owner/requests 2>/dev/null || true
+            [ -f requests.json ] || echo '{"requests":[]}' > requests.json
+            jq --slurpfile r /tmp/req.json '.requests = ([.requests[] | select(.id != $r[0].id)] + [$r[0]] | sort_by(.id) | .[-300:])' requests.json > n.json && mv n.json requests.json
+            git add requests.json && git commit -qm "owner12: request $(jq -r .id /tmp/req.json)" && git push -q origin HEAD:refs/heads/owner/requests && { echo "request kept"; break; }
+            cd "$GITHUB_WORKSPACE"; sleep 3
+          done
+          cd "$GITHUB_WORKSPACE"
+      - name: Read the owner's requests and answers
+        run: |
+          git fetch -q origin owner/requests owner/answers 2>/dev/null || true
+          git show origin/owner/answers:answers.json > /tmp/answers.json 2>/dev/null || echo '{"answers":{}}' > /tmp/answers.json
+          # The kept list (GitHub) is the source; the server's list is used only if it is missing.
+          if git show origin/owner/requests:requests.json > /tmp/rq.json 2>/dev/null; then
+            jq --slurpfile a /tmp/answers.json '{requests: [.requests[] | . + {answered: ($a[0].answers[(.id|tostring)] != null)}]}' /tmp/rq.json > /tmp/requests.json
+          else curl -s -m 30 "$OWNER12_SERVER/owner12/requests" > /tmp/requests.json || echo '{"requests":[]}' > /tmp/requests.json; fi
           git show origin/owner/answers:answers.json > /tmp/answers.json 2>/dev/null || echo '{"answers":{}}' > /tmp/answers.json
           echo "requests:"; cat /tmp/requests.json | head -c 4000; echo
       - name: Claude sign-in kept on the server
+        if: ${{ (inputs.engine || 'claude') == 'claude' && !inputs.backup_check }}
+        continue-on-error: true
         run: |
           jwt=$(curl -s -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r '.value // empty')
           code=$(curl -s -m 30 -o /tmp/st.json -w '%{http_code}' -X POST -H "Authorization: Bearer $jwt" "$OWNER12_SERVER/owner12/runner-token")
@@ -79,13 +113,13 @@ jobs:
           RID: ${{ inputs.request_id }}
         run: |
           rid=$(printf '%s' "$RID" | tr -cd '0-9')
-          sed "s/__REQUEST_ID__/$rid/g" .github/owner12-prompt.md > /tmp/prompt.txt
+          sed -e "s/__REQUEST_ID__/$rid/g" -e "s#\$OWNER12_SERVER#$OWNER12_SERVER#g" .github/owner12-prompt.md > /tmp/prompt.txt
           { echo 'text<<OWNER12_PROMPT_END'; cat /tmp/prompt.txt; echo 'OWNER12_PROMPT_END'; } >> "$GITHUB_OUTPUT"
       # 12.12 (owner): if Claude cannot answer (subscription limit, sign-in, any
       # failure) the run goes on to the backup chain below instead of stopping.
       - uses: anthropics/claude-code-action@v1
         id: claude
-        if: ${{ !inputs.backup_check }}
+        if: ${{ (inputs.engine || 'claude') == 'claude' && !inputs.backup_check }}
         continue-on-error: true
         with:
           claude_code_oauth_token: ${{ env.OWNER12_CLAUDE_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -100,12 +134,13 @@ jobs:
           cat /tmp/claude-reason.txt
           { echo "### Why Claude stopped"; echo '```'; cat /tmp/claude-reason.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       # 12.12 (owner): backup chain - Gemini (free), then DeepSeek (if connected).
-      - name: Backup engines when Claude could not answer
-        if: always()
+      - name: Free engines (the free chat, or when Claude could not answer)
+        if: ${{ always() && inputs.engine != 'store' }}
         env:
           CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
           REQUEST_ID: ${{ inputs.request_id }}
           CLAUDE_REASON_FILE: /tmp/claude-reason.txt
-          OC_TIMEOUT: 15m
+          OC_TIMEOUT: 45m
+          ENGINE: ${{ inputs.engine || 'claude' }}
           BACKUP_CHECK: ${{ inputs.backup_check && '1' || '' }}
         run: bash /tmp/owner12-kit/owner12-backup-run.sh

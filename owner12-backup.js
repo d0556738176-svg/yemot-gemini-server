@@ -64,7 +64,7 @@ const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
 export function pendingIds(requests, before, after, onlyId = '', now = Date.now()) {
   const B = before?.answers || {}, A = after?.answers || {};
   // "recent": requests of the last 3 days (old open ones wait for Claude).
-  return (requests?.requests || []).filter(r => onlyId !== 'recent' || now - (Date.parse(r.at) || 0) < 3 * 24 * 3600e3).map(r => String(r.id))
+  return (requests?.requests || []).filter(r => onlyId !== 'recent' || (now - (Date.parse(r.at) || 0) < 3 * 24 * 3600e3 && (r.channel || 'claude') === 'claude')).map(r => String(r.id))
     .filter(id => !onlyId || onlyId === 'recent' || id === String(onlyId))
     .filter(id => !done(B[id]) && same(A[id], B[id]));
 }

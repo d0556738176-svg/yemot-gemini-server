@@ -12,15 +12,16 @@ set -uo pipefail
 cd "${GITHUB_WORKSPACE:-.}"
 B=/tmp/owner12-backup; mkdir -p "$B"
 # The kit was copied before Claude ran (Claude may have left another branch checked out).
-KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; }
-SERVER=${OWNER12_SERVER:-https://main.176-97-205-41.sslip.io}
+KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
+SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-41.sslip.io)}
 RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
 hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g'; }
 
 answers_now() { git fetch -q origin owner/answers 2>/dev/null; git show origin/owner/answers:answers.json > "$1" 2>/dev/null || echo '{"answers":{}}' > "$1"; }
 # Claude finished well: only the request that started this run is checked.
 # Claude failed: every request it should have handled.
-if [ -n "${BACKUP_CHECK:-}" ]; then SCOPE=""; P="check"; # health check: does each backup engine answer now? (no request is touched)
+if [ "${ENGINE:-}" = "free" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "free chat: no request number"; exit 0; } # the free chat of extension 12 (keys 4-6)
+elif [ -n "${BACKUP_CHECK:-}" ]; then SCOPE=""; P="check"; # health check: does each backup engine answer now? (no request is touched)
 elif [ "${CLAUDE_OUTCOME:-failure}" = "success" ]; then SCOPE="$RID"; [ -n "$SCOPE" ] || { echo "Claude answered; nothing for the backup chain"; exit 0; }
 # Claude failed: the request that started this run, or (no number) the requests of the last 3 days.
 else SCOPE="${RID:-recent}"; fi
@@ -28,7 +29,7 @@ pending() { answers_now "$B/after.json"; node "$KIT/owner12-backup.js" pending /
 [ -n "${BACKUP_CHECK:-}" ] || P=$(pending)
 if [ -z "$P" ]; then echo "every request has an answer; the backup chain is not needed"; exit 0; fi
 cp "$B/after.json" "$B/start.json"
-REASON="claude step: ${CLAUDE_OUTCOME:-?}"
+REASON="claude step: ${CLAUDE_OUTCOME:-?}"; [ "${ENGINE:-}" = "free" ] && REASON="the owner asked the free chat (extension 12, keys 4-6)"
 [ -s "${CLAUDE_REASON_FILE:-/nonexistent}" ] && REASON="$REASON - $(head -c 400 "$CLAUDE_REASON_FILE" | hide | tr -cd 'A-Za-z0-9 .,:;_()/-' | head -c 200)"
 echo "backup chain starts for requests: $P ($REASON)"
 
@@ -93,20 +94,12 @@ code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorizatio
 [ "$code" = 200 ] || { echo "server answered $code for the backup engines"; echo '{}' > "$B/eng.json"; }
 jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.groq.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
 
-# Guard: no pushes of code in backup mode (answers and side branches only).
-mkdir -p /tmp/owner12-hooks
-cat > /tmp/owner12-hooks/pre-push <<'EOF'
-#!/usr/bin/env bash
-while read -r lref lsha rref rsha; do
-  case "$rref" in refs/heads/main|refs/heads/work/*|refs/heads/master) echo "backup mode: pushing code to $rref is not allowed (it waits for the main engine)" >&2; exit 1;; esac
-done
-exit 0
-EOF
-chmod +x /tmp/owner12-hooks/pre-push; git config core.hooksPath /tmp/owner12-hooks
+# Code pushes to the live servers go out only when the tests pass (tools/owner12-prepush.sh).
+mkdir -p /tmp/owner12-hooks; cp "$KIT/owner12-prepush.sh" /tmp/owner12-hooks/pre-push; chmod +x /tmp/owner12-hooks/pre-push; git config core.hooksPath /tmp/owner12-hooks
 
 mkprompt() { # engine
   local now; now=$(pending)
-  { sed "s/__REQUEST_ID__/$RID/g" "$KIT/owner12-prompt.md"
+  { sed -e "s/__REQUEST_ID__/$RID/g" -e "s#\$OWNER12_SERVER#$SERVER#g" "$KIT/owner12-prompt.md"
     sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"; } > "$B/prompt.txt"
 }
 

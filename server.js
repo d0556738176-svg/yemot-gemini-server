@@ -6533,7 +6533,16 @@ router.get('/yemot-owner', async call => {
     call.id_list_message([{type:'text',data:'שלוחה זו פתוחה רק לבעל המערכת.'}],{prependToNextAction:true});
     return call.go_to_folder('/');
   }
-  return callPersona.run({persona:'female',branch:'3',owner:true},()=>callHandler(call));
+  return callPersona.run({persona:'female',branch:'3',owner:true},async()=>{
+    // 15.12 (owner): extension 12 rebuilt - three chats, three keys each (owner12-flow.js).
+    const F=await import('./owner12-flow.js');
+    const r=await F.owner12Flow(call,{items:t=>owner12Items(t),isHangup:isCallerHangupError,log:(m,o)=>console.info('[OWNER12] '+m,o||''),
+      requests:async()=>(await owner12Requests()).requests||[],addRequest:(t,ch)=>owner12AddRequest(t,ch),
+      markHeard:async(id,k)=>{ const raw=await owner12Read(OWNER12_FILE,{requests:[]}); for(const x of raw.requests||[]) if(x.id===id) { x.heardKey=k; x.heard=true; } await owner12Write(raw); },
+      transcribe:async p=>{ const b=await downloadPhoneRecording(p,{timeoutMs:20000,attempts:3}); return correctKnownSpeechNames(await transcribePhoneAudio(b.data,{failFastOnNoSpeech:true,secondOpinion:true})); }});
+    if(r?.hangup) return;
+    return call.go_to_folder('/');
+  });
 });
 // Extension 0 (owner, 6.12): call any number in Israel through Yemot's free
 // "nitoviya" module (no units). Only his own number gets in: the dialing
@@ -6677,7 +6686,7 @@ async function owner12Requests(){
   const ans=await owner12Read(OWNER12_ANSWERS,{answers:{}});
   // 12.12: an answer written by a backup engine (Claude's quota ran out) says so first.
   const B=await import('./owner12-backup.js');
-  for(const r of d.requests||[]) { const a=ans.answers?.[r.id]; if(a) { r.answer=B.engineNote(a.engine)+a.text; r.status=a.status||'done'; r.answerAt=a.at||''; r.engine=a.engine||''; } }
+  for(const r of d.requests||[]) { const a=ans.answers?.[r.id]; if(a) { r.answer=((r.channel||'claude')==='claude'?B.engineNote(a.engine):'')+a.text; r.status=a.status||'done'; r.answerAt=a.at||''; r.engine=a.engine||''; } }
   return d;
 }
 // 9.12 (owner: "error in reading" in keys 4 and 9): the answers are written
@@ -6915,7 +6924,8 @@ async function ownerStatus(){
   if(answered) parts.push('יש '+answered+' תשובות חדשות לבקשות שלך. אמור: תשובות.');
   return parts.join(' ');
 }
-async function owner12Wake(id){
+async function owner12Wake(id,req=null){
+  if(!req) { const raw=await owner12Read(OWNER12_FILE,{requests:[]}); const r=(raw.requests||[]).find(x=>x.id===id); if(r) req={channel:r.channel||'claude',at:r.at,text:r.text}; }
   // 28.11 (owner chose): the request starts the GitHub run owner12.yml at
   // once, with the same token the song worker is started with.
   const gh=(process.env.GITHUB_DISPATCH_TOKEN||'').trim();
@@ -6924,7 +6934,9 @@ async function owner12Wake(id){
     const r=await fetch('https://api.github.com/repos/'+repo+'/actions/workflows/owner12.yml/dispatches',{method:'POST',
       headers:{authorization:'Bearer '+gh,accept:'application/vnd.github+json','user-agent':'yemot-owner12','content-type':'application/json'},
       // 15.12: the run is told the server's current address (it follows the IP).
-      body:JSON.stringify({ref:'main',inputs:{request_id:String(id),server:(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'')}}),signal:AbortSignal.timeout(20000)}).catch(e=>({ok:false,status:String(e?.message||e).slice(0,60)}));
+      body:JSON.stringify({ref:'main',inputs:{request_id:String(id),server:(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,''),
+        engine:req?.channel==='free'?'free':req?.channel==='sched'?'store':'claude',
+        request:req?Buffer.from(JSON.stringify({id,at:req.at,channel:req.channel,text:String(req.text||'').slice(0,3000)})).toString('base64'):''}}),signal:AbortSignal.timeout(20000)}).catch(e=>({ok:false,status:String(e?.message||e).slice(0,60)}));
     console.info('[OWNER12] github run started',{id,status:r.status});
     if(r.ok) return true;
   }
@@ -6949,7 +6961,7 @@ async function owner12FollowUp(now=Date.now()){
   for(const r of d.requests||[]){
     // Only requests left from this change on (the older ones were already followed in the chat).
     if(now-Date.parse(r.at)>3*24*3600e3||Date.parse(r.at)<Date.parse('2026-12-10T15:00:00Z')) continue;
-    const x=(raw.requests||[]).find(q=>q.id===r.id); if(!x) continue;
+    const x=(raw.requests||[]).find(q=>q.id===r.id); if(!x||x.channel==='sched') continue;
     const n=Number(x.followups)||0; if(n>=3) continue;
     const lastTry=Date.parse(x.followedAt||r.at)||0;
     const due=r.answer?(r.status==='in_progress'&&now-(Date.parse(r.answerAt)||0)>2*3600e3&&now-lastTry>2*3600e3)
@@ -6962,15 +6974,34 @@ async function owner12FollowUp(now=Date.now()){
   if(changed) await owner12Write(raw);
 }
 setTimeout(()=>{ const t=()=>owner12FollowUp().catch(e=>console.warn('[OWNER12] follow-up failed',{message:String(e?.message||e).slice(0,120)})); t(); setInterval(t,10*60*1000).unref?.(); },6*60*1000).unref?.();
-async function owner12AddRequest(t){
+// 15.12 (owner): "cancel every request I asked so far and start again".
+// Once: the old list is kept in an archive file, the list starts empty, the
+// numbers go on from the last one (old answers never attach to new requests).
+async function owner12FreshStart(){
   const raw=await owner12Read(OWNER12_FILE,{requests:[]});
-  const id=(raw.requests||[]).reduce((m,r)=>Math.max(m,r.id),0)+1;
-  raw.requests=[...(raw.requests||[]),{id,at:new Date().toISOString(),text:String(t).slice(0,1500),status:'pending'}].slice(-200);
+  if(raw.freshStart==='2026-12-15') return;
+  const { writeFile }=await import('node:fs/promises');
+  await writeFile('/var/lib/yemot-data/owner12-archive-2026-12-15.json',JSON.stringify(raw)).catch(()=>{});
+  const last=(raw.requests||[]).reduce((m,r)=>Math.max(m,r.id),Number(raw.nextId||1)-1);
+  await owner12Write({freshStart:'2026-12-15',nextId:last+1,requests:[]});
+  console.info('[OWNER12] fresh start: old requests archived and cancelled',{count:(raw.requests||[]).length,nextId:last+1});
+}
+setTimeout(()=>owner12FreshStart().catch(e=>console.warn('[OWNER12] fresh start failed',String(e?.message||e).slice(0,120))),5000).unref?.();
+// 15.12 (owner): every request belongs to one chat of extension 12:
+// claude (the subscription), free (the free engines), sched (the hourly
+// scheduled Claude task). Numbers keep counting after the fresh start.
+async function owner12AddRequest(t,channel='claude'){
+  const raw=await owner12Read(OWNER12_FILE,{requests:[]});
+  const ch=['claude','free','sched'].includes(channel)?channel:'claude';
+  const id=Math.max(Number(raw.nextId)||0,(raw.requests||[]).reduce((m,r)=>Math.max(m,r.id),0)+1);
+  const at=new Date().toISOString(), text=String(t).slice(0,3000);
+  raw.nextId=id+1;
+  raw.requests=[...(raw.requests||[]),{id,at,text,channel:ch,status:'pending'}].slice(-300);
   await owner12Write(raw);
-  console.info('[OWNER12] request',{id,text:String(t).slice(0,1500)});
-  // 28.11 (owner): the request wakes the Claude session at once (the
-  // routine's API trigger); the hourly run stays as a backup.
-  void owner12Wake(id).catch(()=>{});
+  console.info('[OWNER12] request',{id,channel:ch,text:text.slice(0,1500)});
+  // The request goes to GitHub with the run itself (it is kept there too, so
+  // nothing depends on reaching this server from outside).
+  void owner12Wake(id,{channel:ch,at,text}).catch(()=>{});
   return id;
 }
 async function ownerTurn(text){
@@ -7158,7 +7189,7 @@ app.get('/deploy-status',rateLimit(30,60*1000,'deploy-status'),async(req,res)=>{
   out.boot={}; for(const n of ['main','ext2']) { const c=await rd('/etc/systemd/system/yemot-'+n+'.service.d/boot.conf'); out.boot[n]={wantsNetwork:/Wants=network-online\.target/.test(c),neverGivesUp:/StartLimitIntervalSec=0/.test(c)}; }
   res.set('cache-control','no-store').json(out);
 });
-app.get('/owner12/requests',rateLimit(20,60*1000,'owner12'),async(req,res)=>{ const d=await owner12Requests(); res.set('cache-control','no-store').json({requests:(d.requests||[]).map(r=>({id:r.id,at:r.at,text:r.text,answered:!!r.answer}))}); });
+app.get('/owner12/requests',rateLimit(20,60*1000,'owner12'),async(req,res)=>{ const d=await owner12Requests(); res.set('cache-control','no-store').json({requests:(d.requests||[]).map(r=>({id:r.id,at:r.at,text:r.text,channel:r.channel||'claude',answered:!!r.answer}))}); });
 // Owner, 27.11: a file deleted with key 2 in extension 7 leaves the AI
 // extensions' list of saved songs at once (not after the 5-minute cache).
 // It only empties the cache; nothing is read or changed.

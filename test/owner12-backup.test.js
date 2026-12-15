@@ -69,8 +69,11 @@ test('every engine gets the extension 12 rule; backup engines may not push code'
   const run = readFileSync(new URL('../tools/owner12-backup-run.sh', import.meta.url), 'utf8');
   assert.match(main, /extension 12 stays open ONLY to his own number 0556738176/);
   assert.match(main, /__REQUEST_ID__/);
-  assert.match(backup, /do NOT push to main or to the ext2 branch/);
-  assert.match(run, /refs\/heads\/main\|refs\/heads\/work\/\*/);
+  assert.match(backup, /goes out only when the repository's tests pass/);
+  assert.match(run, /owner12-prepush\.sh/);
+  const gate = readFileSync(new URL('../tools/owner12-prepush.sh', import.meta.url), 'utf8');
+  assert.match(gate, /refs\/heads\/main\|refs\/heads\/work\/\*/);
+  assert.match(gate, /node --test/);
   assert.match(wf, /continue-on-error: true/);
   assert.match(wf, /owner12-backup-run\.sh/);
 });
