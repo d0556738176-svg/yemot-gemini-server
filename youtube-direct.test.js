@@ -41,7 +41,7 @@ test('7.12: WARP downloads for the owner come in parallel DASH pieces; one piece
   assert.equal(formatFor('audio'), 'bestaudio/best[height<=360]/best');
 });
 
-test('7.12: mweb refused on the server address -> the default player is tried there before WARP', async () => {
+test('15.12: audio asks the default player first (mweb first wasted a whole download on format 18)', async () => {
   const fs = await import('node:fs');
   const R = await import('./yt-route.js'); R._reset?.(); R._setWarp?.(null);
   const log = '/tmp/fake-ytdlp-' + process.pid + '.log', bin = '/tmp/fake-ytdlp-' + process.pid + '.sh';
@@ -54,8 +54,9 @@ while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; exit 
   const r = await directDownload('jNQXAC9IVRw', '/tmp/direct-sc-' + process.pid, { bin, clients: ['mweb', '', 'tv,web_safari'], withCaptions: false, log: {} });
   assert.equal(r.client, '');
   const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
-  assert.equal(calls.length, 2); assert.ok(!calls[1].includes('--proxy'));
-  assert.equal(R.routeState?.().direct?.resting ?? false, false, 'the address is not put to rest for the mweb answer');
+  assert.equal(calls.length, 1, 'the default player succeeds first - mweb is not tried at all');
+  assert.ok(!calls[0].includes('--proxy'), 'straight from the server address');
+  assert.equal(R.routeState?.().direct?.resting ?? false, false, 'the address is not put to rest');
 });
 
 test('7.12 (measured): through WARP a sound download asks the default player first (sound-only file), one piece at a time', async () => {
@@ -110,5 +111,25 @@ while [ "$1" != "-o" ]; do shift; done; echo low > "$2"; echo "TITLE:ok"; echo "
 `, { mode: 0o755 });
   const r2 = await directDownload('jNQXAC9IVRw', out, { bin, mode: 'video', height: 1080, clients: ['', 'tv'], withCaptions: false, log: {} });
   assert.equal(fs.readFileSync(out, 'utf8').trim(), 'low'); assert.ok(r2.bytes > 0);
+  R._reset?.();
+});
+
+test('15.12: deferred captions return at once and finish in the background', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp?.(null);
+  const bin = '/tmp/fake-ytdlp-cap-' + process.pid + '.sh';
+  fs.writeFileSync(bin, `#!/bin/sh
+case "$*" in *write-subs*) sleep 2; exit 0;; esac
+while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; exit 0
+`, { mode: 0o755 });
+  const out = '/tmp/direct-cap-' + process.pid;
+  const t0 = Date.now();
+  const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: [''], withCaptions: true, deferCaptions: true, log: {} });
+  const waited = Date.now() - t0;
+  assert.ok(r.bytes > 0);
+  assert.ok(r.captionsPromise, 'the background captions promise is handed back');
+  assert.ok(waited < 1800, 'the download did not wait ~2 s for the captions (waited ' + waited + ' ms)');
+  await r.captionsPromise; // the copy waits for this, playback never does
+  assert.ok(Date.now() - t0 >= 1900, 'the captions really ran in the background');
   R._reset?.();
 });

@@ -4057,22 +4057,39 @@ function videoJobStatusText(id) {
 }
 
 function startYouTubePlaybackJob(video, opts = {}) {
-  if (paidAuto() && !opts.consentToFallback) opts = { ...opts, consentToFallback: true }; // owner, 29.11
+  // 15.12 (owner: song playback as fast as possible): a speculative job is
+  // started the moment a result is chosen, while the confirmation is still
+  // being spoken, so the download/conversion/upload overlap with the
+  // prompt instead of starting after the caller presses 1. A speculative
+  // job is FREE ONLY: it never pays before the caller confirms playback.
+  // If the caller then confirms (1) while it is still running, the job is
+  // marked wantedConsent, and a free failure escalates on the same job
+  // straight to the paid engine (no second free try, no extra key press).
+  const speculative = !!opts.speculative;
+  if (!speculative && paidAuto() && !opts.consentToFallback) opts = { ...opts, consentToFallback: true }; // owner, 29.11
   const key = String(video?.videoId || '').trim();
-  const existing = youtubePlaybackJobs.get(key);
-  if (existing && (existing.status === 'running')) return existing;
   const consentToFallback = !!opts.consentToFallback;
-  const state = { status: 'running', paths: null, error: null, via: null, progress: {stage:'checking'}, startedAt: Date.now() };
+  const existing = youtubePlaybackJobs.get(key);
+  if (existing && (existing.status === 'running')) {
+    if (consentToFallback) existing.wantedConsent = true;
+    return existing;
+  }
+  // A retained speculative failure (free download failed while the caller
+  // was still deciding) that the caller now confirms: skip the free try
+  // that just failed and go straight to the paid engine.
+  const skipDirect = !!opts.skipDirect || !!(existing?.speculative && existing?.status === 'failed' && existing?.error?.code === 'paid_needs_consent' && consentToFallback && !speculative);
+  const state = { status: 'running', paths: null, error: null, via: null, progress: {stage:'checking'}, startedAt: Date.now(), speculative, wantedConsent: consentToFallback };
   youtubePlaybackJobs.set(key, state);
   // Record this download as in-flight so a restart can resume it on its own.
   void addPendingPlaybackJob(key);
+  const launch = (consent, skip) => {
   // No caller AbortSignal: the job must survive across the short hold requests.
   // A larger budget than the old inline path lets long shiurim finish.
   prepareYouTubePlayback(video, {
     env: { ...process.env, YOUTUBE_PLAYBACK_TOTAL_BUDGET_MS: String(process.env.YOUTUBE_PLAYBACK_JOB_BUDGET_MS || 6 * 3600000) /* 15.11: very long lessons finish too (was 45 min) */ },
     resolveAlternate: resolvePublisherAudio,
     // Pass the caller's consent to switch to the costlier engine through to the resolver.
-    downloadToYemot: (vid, dopts) => downloadAuthorizedAudioToYemot(vid, { ...dopts, consentToFallback }),
+    downloadToYemot: (vid, dopts) => downloadAuthorizedAudioToYemot(vid, { ...dopts, consentToFallback: consent, skipDirect: skip }),
     // A song played from the system's own copy also gets its download copy
     // in the אודיו folder if it has none (owner, 15.11).
     lookupCached: async id => { const c = await lookupCachedYouTubeAudio(id); if (c?.playbackPaths?.length) void ensureDownloadCopy(id).catch(() => {}); return c; },
@@ -4085,20 +4102,37 @@ function startYouTubePlaybackJob(video, opts = {}) {
     void removePendingPlaybackJob(key);
     console.info('[YouTube IVR] background job ready', { videoId: key, chunks: result.playbackPaths?.length || 0, via: result.via || null, prepMs: Date.now() - state.startedAt });
   }).catch(error => {
+    const code = error?.code || 'unknown';
+    // The caller confirmed playback while the free speculative job was
+    // running and the free download failed: continue the same job with
+    // the paid engine at once (the job object the caller polls stays the
+    // same), instead of failing it and asking again.
+    if (state.speculative && !consent && state.wantedConsent && code === 'paid_needs_consent') {
+      console.info('[YouTube IVR] free download failed after confirmation; paid engine starts at once on the same job', { videoId: key });
+      state.status = 'running'; state.error = null; state.progress = {stage:'provider'}; state.startedAt = Date.now(); state.speculative = false;
+      void addPendingPlaybackJob(key);
+      launch(true, true);
+      return;
+    }
     state.status = 'failed';
     state.error = error;
-    void import('./download-events.js').then(m => m.downloadEvent('audio', key, { ok: false, code: error?.code || 'unknown', message: String(error?.cause?.message || error?.message || error || '') }));
-    const code = error?.code || 'unknown';
+    void import('./download-events.js').then(m => m.downloadEvent('audio', key, { ok: false, code, message: String(error?.cause?.message || error?.message || error || '') }));
     // 'apify_pending' is not a real failure — the provider run is still working.
     // Keep it in the pending index so a restart resumes it on its own.
     if (code !== 'apify_pending') void removePendingPlaybackJob(key);
     console.warn('[YouTube IVR] background job failed', { videoId: key, code, prepMs: Date.now() - state.startedAt,
       // The real reason, so a failure is never just "unknown" in the logs.
       message: String(error?.message || error || '').replace(/token=[^&\s]+/g, 'token=[redacted]').slice(0, 240) });
+    // A speculative paid_needs_consent failure is kept: if the caller then
+    // confirms playback, the paid engine starts straight away (skipDirect,
+    // see above) instead of retrying the free download that just failed.
+    if (state.speculative && code === 'paid_needs_consent') return;
     // Let a later retry of the same video start fresh rather than replay a failure.
     const timer = setTimeout(() => { if (youtubePlaybackJobs.get(key) === state) youtubePlaybackJobs.delete(key); }, 2000);
     timer.unref?.();
   });
+  };
+  launch(consentToFallback, skipDirect);
   return state;
 }
 
@@ -4212,6 +4246,7 @@ async function youtubeCallHandler(call) {
       searchMode='voice';
       const confirmText=await confirmPlaybackPrompt(pendingVideo);
       if(pendingVideo?.geoLimited) pendingVideo=null;
+      if(pendingVideo&&handed.mode!=='video') warmPendingVideo();
       nextPrompt='הסרטון שבחרת בשלוחה 3 מחכה לך כאן. '+(handed.mode==='video'&&pendingVideo?'ביקשת להוריד את הווידאו: בחר הורדת וידאו, והשמע להשמעה בטלפון יוכן מאותה הורדה. ':'')+confirmText;
       console.info('[EXT3_HANDOFF] video received from extension 3',{videoId:handed.videoId,mode:handed.mode||'audio'});
     }
@@ -4751,6 +4786,16 @@ async function youtubeCallHandler(call) {
     }
   }
 
+  // 15.12 (owner: fastest song playback): start the free preparation as
+  // soon as a result is chosen, while the confirmation is still spoken.
+  // Skipped while another song is already being prepared (browsing through
+  // results must not pile up downloads that slow the chosen one).
+  function warmPendingVideo() {
+    if (!pendingVideo?.videoId) return;
+    for (const [k, s] of youtubePlaybackJobs) if (k !== pendingVideo.videoId && s.status === 'running') return;
+    startYouTubePlaybackJob(pendingVideo, { speculative: true });
+  }
+
   async function playSelected(call, video, playOpts={}) {
     console.info('[YouTube IVR] direct playback requested', { videoId: video.videoId, consent: !!playOpts.consentToFallback });
     // Preparation runs in the background (download -> convert -> upload). We keep
@@ -4763,7 +4808,10 @@ async function youtubeCallHandler(call) {
     while(state.status==='running'&&Date.now()<fastUntil) await new Promise(resolve=>setTimeout(resolve,100));
     const holdStartedAt=Date.now();
     const maxHoldMs=Number(process.env.YOUTUBE_HOLD_MAX_MS||900000);
-    const holdSec=Number(process.env.YOUTUBE_HOLD_SEC||8);
+    // 15.12: poll every ~2 s of silence instead of 8 - measured live, the
+    // song started up to 20 s after it was ready because the caller was
+    // still inside a hold message plus its 8 s wait.
+    const holdSec=Number(process.env.YOUTUBE_HOLD_SEC||2);
     let holdCycles=0;
     let lastAnnouncement={};
     while(true) {
@@ -4871,6 +4919,7 @@ async function youtubeCallHandler(call) {
           pendingVideo=results[n-1];
           nextPrompt=await confirmPlaybackPrompt(pendingVideo);
           if(pendingVideo?.geoLimited) pendingVideo=null;
+          warmPendingVideo();
           continue;
         }
         nextPrompt=/^\d+$/.test(raw)&&n>resultOffset ? 'אין תוצאה במספר '+raw+'.' : 'ההקשה '+raw+' אינה אחת האפשרויות.';
@@ -5213,6 +5262,7 @@ async function youtubeCallHandler(call) {
         pendingVideo=results[selectedIndex];
         nextPrompt=await confirmPlaybackPrompt(pendingVideo);
         if(pendingVideo?.geoLimited) pendingVideo=null; // nothing to confirm
+        warmPendingVideo();
         continue;
       }
 

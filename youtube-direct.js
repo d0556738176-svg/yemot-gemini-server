@@ -256,8 +256,23 @@ async function directDownloadPlain(videoId, output, opts = {}) {
   try { return await directDownloadInner(videoId, output, opts); } finally { release(); }
 }
 // Captions (owner, 15.11): fetched separately, never able to fail the download.
-async function finishDirect({ videoId, output, mode, client, title, withCaptions, bin, log, proxy, target, web, ffmpegPath }) {
+async function finishDirect({ videoId, output, mode, client, title, withCaptions, bin, log, proxy, target, web, ffmpegPath, deferCaptions = false }) {
   let captions = [];
+  // 15.12 (measured): fetching the captions for the downloadable copy's
+  // lyrics took 12-33 s on the live server and held up the phone playback
+  // of every new song. For a phone-audio download the caller can ask for
+  // the captions in the background instead: they run while the sound is
+  // mastered and uploaded, and the download returns at once. Video keeps
+  // the old awaited way (the captions are burned/embedded into the file).
+  if (withCaptions && mode !== 'video' && deferCaptions) {
+    const captionsPromise = (async () => {
+      const caps = await directCaptions(videoId, output, { bin, client, log, proxy, target, impersonate: !!web?.impersonate, referer: web?.referer, httpHeaders: web?.httpHeaders }).catch(() => []);
+      if (caps.length) await fs.writeFile(output + '.lyrics.txt', lyricsText(caps)).catch(() => {});
+      return caps;
+    })();
+    captionsPromise.catch(() => {});
+    return { bytes: (await fs.stat(output)).size, title, client, captions: [], captionsPromise };
+  }
   if (withCaptions) {
     captions = await directCaptions(videoId, output, { bin, client, log, proxy, target, impersonate: !!web?.impersonate, referer: web?.referer, httpHeaders: web?.httpHeaders }).catch(() => []);
     if (captions.length && mode === 'video' && ffmpegPath) await embedCaptions(output, captions, ffmpegPath).catch(e => log.warn?.('[DIRECT] captions not embedded', { videoId, message: String(e?.message || e).slice(0, 120) }));
@@ -266,7 +281,7 @@ async function finishDirect({ videoId, output, mode, client, title, withCaptions
   return { bytes: (await fs.stat(output)).size, title, client, captions: captions.map(c => c.lang) };
 }
 
-async function directDownloadInner(videoId, output, { mode = 'audio', height, ffmpegPath: ffmpegGiven, signal, onProgress, log = console, maxBytes = Infinity, stallMs = 60000, clients = null, bin = ytdlpPath(), withCaptions = true, webOverride = null } = {}) {
+async function directDownloadInner(videoId, output, { mode = 'audio', height, ffmpegPath: ffmpegGiven, signal, onProgress, log = console, maxBytes = Infinity, stallMs = 60000, clients = null, bin = ytdlpPath(), withCaptions = true, webOverride = null, deferCaptions = false } = {}) {
   clients ||= await clientsNow();
   const ffmpegPath = (process.env.DOWNLOAD_FFMPEG_PATH && existsSync(process.env.DOWNLOAD_FFMPEG_PATH) ? process.env.DOWNLOAD_FFMPEG_PATH : null) || SERVER_FFMPEG || ffmpegGiven;
   if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId || ''))) throw Object.assign(new Error('invalid video id'), { code: 'invalid_video' });
@@ -306,9 +321,15 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   const parallel = !web && route.via === 'warp' && !isBg() ? Math.max(1, Number(process.env.BRANCH2_WARP_PARALLEL ?? 1) || 1) : 1;
   // 10.12: for a video the default player goes first everywhere - mweb now gets
   // only YouTube's old 360p file, so starting with it cost a whole download.
+  // 15.12 (measured on the live server): the mweb player now hands this
+  // server only YouTube's old 360p file (format 18) for sound too - three
+  // songs that day each wasted a whole 15-31 s download on it before the
+  // default player downloaded the real sound file. So the default player
+  // goes first for sound as well (as it already did for video and through
+  // WARP); a low result from it is kept aside and the other players,
+  // mweb last, are still tried for a better one.
   const order = web ? clients
-    : mode === 'video' ? [...clients.filter(c => c !== 'mweb'), ...clients.filter(c => c === 'mweb')].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0))
-    : route.via === 'warp' && clients.includes('') ? ['', ...clients.filter(c => c !== '')] : clients;
+    : [...clients.filter(c => c !== 'mweb'), ...clients.filter(c => c === 'mweb')].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0));
   for (const [attempt, client] of order.entries()) {
     if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     const t0 = Date.now();
@@ -330,7 +351,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
         continue;
       }
       await fs.rm(keptPath, { force: true }).catch(() => {});
-      return await finishDirect({ videoId, output, mode, client, title, withCaptions, bin, log, proxy, target: targets[attempt], web, ffmpegPath });
+      return await finishDirect({ videoId, output, mode, client, title, withCaptions, bin, log, proxy, target: targets[attempt], web, ffmpegPath, deferCaptions });
     } catch (e) {
       if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
       last = e;
@@ -356,7 +377,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   if (kept) {
     await fs.rename(keptPath, output);
     log.info?.('[DIRECT] kept the best quality YouTube gave', { videoId, mode, client: kept.client || 'default', format: kept.fmt?.id, height: kept.fmt?.height ?? null, abr: kept.fmt?.abr ?? null });
-    return await finishDirect({ videoId, output, mode, client: kept.client, title: kept.title, withCaptions, bin, log, proxy: null, target: undefined, web, ffmpegPath });
+    return await finishDirect({ videoId, output, mode, client: kept.client, title: kept.title, withCaptions, bin, log, proxy: null, target: undefined, web, ffmpegPath, deferCaptions });
   }
   await fs.rm(output, { force: true }).catch(() => {});
   // 19.11: the reason of the stream tool too, so a failed site can be fixed.

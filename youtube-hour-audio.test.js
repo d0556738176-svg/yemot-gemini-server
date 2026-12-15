@@ -7,6 +7,11 @@ import vm from 'node:vm';
 import {spawn,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import ffmpegPath from 'ffmpeg-static';
+import { existsSync } from 'node:fs';
+// The server's own ffmpeg where there is one (as tv-fill.test.js does);
+// ffmpeg-static where there is none. The package binary may be absent
+// when installs run with --ignore-scripts (the pre-push check does).
+const ffmpegBin = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(b => existsSync(b)) || ffmpegPath;
 const exec=promisify(execFile);
 async function productionChunker(){
   const source=await fs.readFile(new URL('./youtube-authorized-playback.js',import.meta.url),'utf8');
@@ -14,7 +19,7 @@ async function productionChunker(){
   const at=source.indexOf('async function runFfmpeg(');
   const run=source.slice(at>=0?at:source.indexOf('function runFfmpeg('),source.indexOf('async function makeChunks('));
   const chunks=source.slice(source.indexOf('async function makeChunks('),source.indexOf('async function uploadToYemot('));
-  const context=vm.createContext({fs,path,spawn,ffmpegPath,FFMPEG_TIMEOUT_MS:900000,AbortController,AbortSignal,setTimeout,clearTimeout,console:{info(){}}});
+  const context=vm.createContext({fs,path,spawn,ffmpegPath:ffmpegBin,FFMPEG_TIMEOUT_MS:900000,AbortController,AbortSignal,setTimeout,clearTimeout,console:{info(){}}});
   return vm.runInContext(run+chunks+';makeChunks',context);
 }
 function pcmDuration(b){
@@ -31,7 +36,7 @@ test('65 minutes converts to complete ordered finalized WAVs and uploads before 
   const temp=await fs.mkdtemp(path.join(os.tmpdir(),'hour-audio-test-'));
   try {
     const source=path.join(temp,'long.mp3');
-    await exec(ffmpegPath,['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','sine=frequency=440:sample_rate=22050','-t','3905','-c:a','libmp3lame','-b:a','96k',source],{timeout:120000});
+    await exec(ffmpegBin,['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','sine=frequency=440:sample_rate=22050','-t','3905','-c:a','libmp3lame','-b:a','96k',source],{timeout:120000});
     const makeChunks=await productionChunker();
     let seconds=0,overlap=false;const indices=[];
     const files=await makeChunks(source,path.join(temp,'chunks'),undefined,async(file,index,info)=>{
@@ -46,7 +51,7 @@ test('upload failure aborts conversion and never returns a partial ready list',{
  const makeChunks=await productionChunker(),temp=await fs.mkdtemp(path.join(os.tmpdir(),'chunk-failure-'));
  try{
   const source=path.join(temp,'source.wav');
-  await exec(ffmpegPath,['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','anullsrc=r=8000:cl=mono','-t','245',source]);
+  await exec(ffmpegBin,['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','anullsrc=r=8000:cl=mono','-t','245',source]);
   await assert.rejects(makeChunks(source,path.join(temp,'chunks'),undefined,async()=>{throw Error('upload failed');}),/upload failed/);
  }finally{await fs.rm(temp,{recursive:true,force:true});}
 });

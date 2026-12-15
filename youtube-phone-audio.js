@@ -197,8 +197,10 @@ const SYSTEM_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(p => exi
 export async function runFfmpeg(args, opts = {}) {
   try { return await runFfmpegWith(ffmpegPath, args, opts); }
   catch (e) {
-    if (!e?.crashed || !SYSTEM_FFMPEG || SYSTEM_FFMPEG === ffmpegPath || opts.signal?.aborted) throw e;
-    console.warn('[PHONE_AUDIO] bundled ffmpeg crashed; doing it with the server ffmpeg', { signal: e.crashed });
+    // A missing bundled binary (ENOENT: the install script did not run)
+    // falls back to the server ffmpeg exactly like a bundled crash does.
+    if ((!e?.crashed && e?.code !== 'ENOENT') || !SYSTEM_FFMPEG || SYSTEM_FFMPEG === ffmpegPath || opts.signal?.aborted) throw e;
+    console.warn('[PHONE_AUDIO] bundled ffmpeg unavailable; doing it with the server ffmpeg', { signal: e.crashed || e.code });
     return runFfmpegWith(SYSTEM_FFMPEG, args, opts);
   }
 }

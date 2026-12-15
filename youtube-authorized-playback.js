@@ -146,9 +146,14 @@ const SERVER_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(p => exi
 async function runFfmpeg(args, signal=undefined) {
   try { return await runFfmpegWith(ffmpegPath, args, signal); }
   catch (e) {
-    if (!e?.crashed || !SERVER_FFMPEG || SERVER_FFMPEG === ffmpegPath || signal?.aborted) throw e;
-    console.warn('[YouTube IVR] bundled ffmpeg crashed; doing it with the server ffmpeg', { signal: e.crashed });
-    return runFfmpegWith(SERVER_FFMPEG, args, signal);
+    // A missing bundled binary (ENOENT: the install script did not run)
+    // falls back to the server ffmpeg exactly like a bundled crash does.
+    // (typeof guard: youtube-hour-audio.test.js slices this function into
+    // a vm context without SERVER_FFMPEG.)
+    const server = typeof SERVER_FFMPEG !== 'undefined' ? SERVER_FFMPEG : null;
+    if ((!e?.crashed && e?.code !== 'ENOENT') || !server || server === ffmpegPath || signal?.aborted) throw e;
+    console.warn('[YouTube IVR] bundled ffmpeg unavailable; doing it with the server ffmpeg', { signal: e.crashed || e.code });
+    return runFfmpegWith(server, args, signal);
   }
 }
 function runFfmpegWith(bin, args, signal=undefined) {
@@ -621,18 +626,22 @@ export function lookupCachedYouTubeAudio(videoId) {
 // Apify is the primary source when configured: the actor downloads the full
 // audio on Apify's residential-proxy infrastructure and stores the file, which
 // we then fetch here. This is what bypasses YouTube's datacenter-IP block.
-async function downloadApifySource(id, output, signal, onProgress=()=>{}, consent=false) {
+async function downloadApifySource(id, output, signal, onProgress=()=>{}, consent=false, { skipDirect = false, deferCaptions = false } = {}) {
   // First straight from YouTube on our own server (owner, 15.11); the paid
   // engines below only when that fails.
   // A video from another website (owner, 18.11): only our own server's
   // downloader; the paid engines are YouTube-only.
+  // skipDirect (15.12): the free direct download just failed for this same
+  // video moments ago (the speculative preparation that started while the
+  // confirmation was still being spoken); go straight to the paid engine
+  // instead of knocking at YouTube twice.
   const web = await webItem(id);
-  if (directEnabled(process.env) || web) {
+  if ((directEnabled(process.env) || web) && !(skipDirect && !web)) {
     try {
       onProgress({stage:'transferring',direct:true,web:!!web,bytes:0,totalBytes:null});
-      const r = await directDownload(id, output, { mode:'audio', ffmpegPath, signal, maxBytes:4096*1024*1024 /* 15.11: free download, up to 4 GB */, onProgress:p=>onProgress({stage:'transferring',direct:true,web:!!web,bytes:p.done,totalBytes:p.total}) });
+      const r = await directDownload(id, output, { mode:'audio', ffmpegPath, signal, maxBytes:4096*1024*1024 /* 15.11: free download, up to 4 GB */, deferCaptions, onProgress:p=>onProgress({stage:'transferring',direct:true,web:!!web,bytes:p.done,totalBytes:p.total}) });
       onProgress({stage:'downloaded',bytes:r.bytes,totalBytes:r.bytes});
-      return { bytes: r.bytes, title: r.title || null };
+      return { bytes: r.bytes, title: r.title || null, captionsPromise: r.captionsPromise || null };
     } catch (e) {
       if (signal?.aborted || e?.code === 'too_large') throw e;
       console.warn('[YouTube IVR] direct download failed', { videoId: id, consent, web: !!web, message: String(e?.message || e).slice(0, 160) });
@@ -977,7 +986,7 @@ async function coverPolicy(){
 // 19.11 (owner: "the upload to Yemot takes long"): how long each stage of the
 // last downloads really took, for /branch2-saved?recent.
 export const buildTimings=[];
-async function build(videoId, fallbackUrl=null, signal=undefined, onProgress=()=>{}, consent=false, local=null) {
+async function build(videoId, fallbackUrl=null, signal=undefined, onProgress=()=>{}, consent=false, local=null, skipDirect=false) {
   const id=String(videoId||'').trim();
   const tm={id,startedAt:new Date().toISOString()};const t00=Date.now();
   const bt=typeof buildTimings!=='undefined'?buildTimings:[];bt.push(tm);if(bt.length>30)bt.shift();
@@ -987,6 +996,10 @@ async function build(videoId, fallbackUrl=null, signal=undefined, onProgress=()=
   const chunksDir=path.join(temp,'chunks');
   const paths=[];
   let ext7Job=null, ext5Job=null, mp3Job=null;
+  // Captions for the downloadable copy's lyrics, fetched in the background
+  // (15.12) while the sound is mastered and uploaded; awaited only before
+  // that copy is made, never before the phone playback is ready.
+  let captionsPromise=null;
   try {
     // Primary: Apify (downloads the full audio on their infra, bypassing the
     // datacenter block). Falls through to the older paths only if it fails.
@@ -1001,7 +1014,7 @@ async function build(videoId, fallbackUrl=null, signal=undefined, onProgress=()=
       console.info('[YouTube IVR] phone audio made from the downloaded video (no second download)', { videoId: id });
     } else if (isApifyConfigured(process.env) || await webItem(id)) {
       try {
-        ({ title: sourceTitle } = await downloadApifySource(id, source, signal, onProgress, consent));
+        ({ title: sourceTitle, captionsPromise } = await downloadApifySource(id, source, signal, onProgress, consent, { skipDirect, deferCaptions: true }));
         apifyOk = true;
       } catch (apifyError) {
         console.warn('[YouTube IVR] provider preparation stopped; no second download attempted', { videoId: id, code: apifyError?.code || 'apify_pending' });
@@ -1129,7 +1142,7 @@ async function build(videoId, fallbackUrl=null, signal=undefined, onProgress=()=
     }
     // Downloadable copy with the video's picture, in the background.
     if(!mp3Policy)void (await import('./download-events.js')).downloadEvent('audio-copy',id,{ok:false,message:'no copy policy (the copy self-test result is missing)'});
-    if(mp3Policy)mp3Job=saveDownloadCopy(id,source,sourceTitle,temp,mp3Policy,mastered.durationSec)
+    if(mp3Policy)mp3Job=(async()=>{ if(captionsPromise)await captionsPromise.catch(()=>[]); return saveDownloadCopy(id,source,sourceTitle,temp,mp3Policy,mastered.durationSec); })()
       .catch(e=>console.warn('[DOWNLOADS] song not saved for downloading',{videoId:id,message:String(e?.message||e).slice(0,200)}));
     return {playbackPaths:paths,chunkCount:paths.length};
   } finally {
@@ -1144,13 +1157,14 @@ export async function downloadAuthorizedAudioToYemot(videoId, options={}) {
   const id=String(videoId||'').trim();
   const fallbackUrl=String(options?.fallbackUrl||'').trim()||null;
   const consent=options?.consentToFallback?true:false;
-  const jobKey=id+(fallbackUrl?'|alternate':'')+(consent?'|consent':'');
+  const skipDirect=options?.skipDirect?true:false;
+  const jobKey=id+(fallbackUrl?'|alternate':'')+(consent?'|consent':'')+(skipDirect?'|skipdirect':'');
   if(activeJobs.has(jobKey)) return activeJobs.get(jobKey);
   // The first caller's deadline signal cancels download/ffmpeg/upload so no
   // orphan work keeps running on the free instance after the call gave up.
   const report=event=>{try{options?.onProgress?.(event);}catch{ /* Progress must never interrupt audio preparation. */ }};
   const releaseAwake=playbackAwake.acquire();
-  const job=build(id,fallbackUrl,options?.signal,report,consent,options?.localSource?{file:options.localSource,title:options.title}:null).finally(()=>{
+  const job=build(id,fallbackUrl,options?.signal,report,consent,options?.localSource?{file:options.localSource,title:options.title}:null,skipDirect).finally(()=>{
     activeJobs.delete(jobKey);
     releaseAwake();
   });
