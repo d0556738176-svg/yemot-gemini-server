@@ -84,7 +84,7 @@ jobs:
             if git fetch -q origin owner/requests 2>/dev/null; then git worktree add -f -q /tmp/owner12-req origin/owner/requests; else git worktree add -f -q --orphan -b owner-requests-new /tmp/owner12-req 2>/dev/null || { mkdir -p /tmp/owner12-req && git -C /tmp/owner12-req init -q; }; fi
             cd /tmp/owner12-req; git checkout -q -B owner/requests 2>/dev/null || true
             [ -f requests.json ] || echo '{"requests":[]}' > requests.json
-            jq --slurpfile r /tmp/req.json '.requests = ([.requests[] | select(.id != $r[0].id)] + [$r[0]] | sort_by(.id) | .[-300:])' requests.json > n.json && mv n.json requests.json
+            jq --slurpfile r /tmp/req.json --arg s "$OWNER12_SERVER" '.server = $s | .requests = ([.requests[] | select(.id != $r[0].id)] + [$r[0]] | sort_by(.id) | .[-300:])' requests.json > n.json && mv n.json requests.json
             git add requests.json && git commit -qm "owner12: request $(jq -r .id /tmp/req.json)" && git push -q origin HEAD:refs/heads/owner/requests && { echo "request kept"; break; }
             cd "$GITHUB_WORKSPACE"; sleep 3
           done
