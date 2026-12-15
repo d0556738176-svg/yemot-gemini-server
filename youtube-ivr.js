@@ -61,6 +61,12 @@ async function fetchJson(url, fetchImpl, timeoutMs) {
 // Every YouTube key the owner configured: YOUTUBE_API_KEY, YOUTUBE_BACKUP_API_KEY
 // and extra fields YOUTUBE_API_KEY_2 ... YOUTUBE_API_KEY_9. One key allows
 // about 100 searches a day (each search costs 100 of its 10,000 daily units).
+// 15.12 (owner heard "39" and "quot" in the results): YouTube's search answer
+// gives titles HTML-escaped (&#39; &quot; &amp;); they are decoded once here.
+export function unescapeHtml(t) {
+  return String(t || '').replace(/&(?:#(\d+)|#x([0-9a-f]+)|(quot|amp|apos|lt|gt|nbsp));/gi, (m, d, h, n) =>
+    d ? String.fromCodePoint(Number(d)) : h ? String.fromCodePoint(parseInt(h, 16)) : ({ quot: '"', amp: '&', apos: "'", lt: '<', gt: '>', nbsp: ' ' })[n.toLowerCase()]);
+}
 export function youtubeKeysFrom(env = process.env, first = '') {
   return [...new Set([first, env.YOUTUBE_API_KEY, env.YOUTUBE_BACKUP_API_KEY,
     ...[2, 3, 4, 5, 6, 7, 8, 9].map(n => env['YOUTUBE_API_KEY_' + n])]
@@ -194,8 +200,8 @@ async function searchYouTubeVideosWithKey(query, {
     .filter(item => item.id?.videoId)
     .map(item => ({
       videoId: item.id.videoId,
-      title: String(item.snippet?.title || 'ללא כותרת'),
-      channelTitle: String(item.snippet?.channelTitle || 'ערוץ לא ידוע'),
+      title: unescapeHtml(item.snippet?.title || 'ללא כותרת'),
+      channelTitle: unescapeHtml(item.snippet?.channelTitle || 'ערוץ לא ידוע'),
       publishedAt: item.snippet?.publishedAt || null,
       description: String(item.snippet?.description || '')
     }));
@@ -283,8 +289,8 @@ export async function channelUploadsPage(playlistId, pageToken, { key = youtubeK
     .filter(item => !/^(Private|Deleted) video$/.test(String(item.snippet?.title || '')))
     .map(item => ({
       videoId: item.contentDetails.videoId,
-      title: String(item.snippet?.title || 'ללא כותרת'),
-      channelTitle: String(item.snippet?.videoOwnerChannelTitle || item.snippet?.channelTitle || channelTitle || 'ערוץ לא ידוע'),
+      title: unescapeHtml(item.snippet?.title || 'ללא כותרת'),
+      channelTitle: unescapeHtml(item.snippet?.videoOwnerChannelTitle || item.snippet?.channelTitle || channelTitle || 'ערוץ לא ידוע'),
       publishedAt: item.contentDetails?.videoPublishedAt || item.snippet?.publishedAt || null,
       description: String(item.snippet?.description || '')
     }))

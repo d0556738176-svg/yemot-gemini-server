@@ -1,3 +1,4 @@
+import { unescapeHtml } from './youtube-ivr.js';
 // Misheard names in extension 2 (owner, 12.11: "I say the name and it does
 // not find the song"). Speech recognition often spells singers' names wrong
 // (live: four tries, each name spelled differently), and a language model
@@ -135,7 +136,7 @@ export async function videosByIds(ids, { apiKey, fetchImpl = fetch, timeoutMs = 
   if (!r.ok) return [];
   const j = await r.json();
   const byId = new Map((j.items || []).map(it => [it.id, {
-    videoId: it.id, title: String(it.snippet?.title || 'ללא כותרת'), channelTitle: String(it.snippet?.channelTitle || 'ערוץ לא ידוע'),
+    videoId: it.id, title: unescapeHtml(it.snippet?.title || 'ללא כותרת'), channelTitle: unescapeHtml(it.snippet?.channelTitle || 'ערוץ לא ידוע'),
     publishedAt: it.snippet?.publishedAt || null, description: String(it.snippet?.description || ''),
   }]));
   return list.map(id => byId.get(id)).filter(Boolean);

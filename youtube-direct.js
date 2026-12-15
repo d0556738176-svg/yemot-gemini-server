@@ -68,7 +68,7 @@ export function formatFor(mode, height) {
 // A video YouTube no longer gives anyone (removed, private, unavailable).
 export const BG_AUDIO_FORMAT = 'bestaudio[abr<=80][abr>=40]/worstaudio[abr>=40]/bestaudio/best[height<=360]/best';
 export const GONE_RE = /Video unavailable|Private video|This video has been removed|This video is no longer available|account associated with this video has been terminated/i;
-export function argsFor(videoId, output, { mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1 } = {}) {
+export function argsFor(videoId, output, { chunk = null, mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1 } = {}) {
   // 7.12 (owner): through WARP one connection gave ~1.5 Mbit/s; YouTube's file
   // is fetched as DASH pieces (formats=dashy), `parallel` of them at once.
   const par = !target && Number(parallel) > 1 ? Math.min(16, Math.floor(Number(parallel))) : 0;
@@ -96,6 +96,9 @@ export function argsFor(videoId, output, { mode = 'audio', height, client = '', 
   // A player found inside another page (e.g. Vimeo) plays only for that page.
   if (referer) a.push('--referer', referer);
   if (proxy) a.push('--proxy', proxy); // 29.11: YouTube through WARP (yt-route.js)
+  // 15.12: YouTube's file asked in ranges (each range at full speed; one long
+  // request is slowed down to about the playing speed).
+  if (chunk && /^\d+[KM]$/.test(String(chunk))) a.push('--http-chunk-size', String(chunk));
   a.push('--', target || videoId);
   return a;
 }

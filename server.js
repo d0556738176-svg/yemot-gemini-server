@@ -6507,12 +6507,12 @@ app.get('/live-probe/yt-speed',rateLimit(6,60*60*1000,'yt-speed-probe'),async (r
     const { execFile } = await import('node:child_process');
     const fsp=await import('node:fs/promises'); const os=await import('node:os'); const path=await import('node:path');
     const proxy=process.env.YT_WARP_PROXY||'socks5://127.0.0.1:40000';
-    const cases=[{name:'direct, default player',client:'',proxy:null,parallel:1},{name:'WARP, mweb, 1 piece',client:'mweb',proxy,parallel:1},{name:'WARP, mweb, 8 parallel pieces',client:'mweb',proxy,parallel:8},{name:'WARP, default player, 8 parallel pieces',client:'',proxy,parallel:8}];
+    const cases=[{name:'direct, default player',client:'',proxy:null,parallel:1},{name:'direct, ranges of 10M',client:'',proxy:null,parallel:1,chunk:'10M'},{name:'direct, ranges of 2M',client:'',proxy:null,parallel:1,chunk:'2M'},{name:'direct, 4 parallel pieces',client:'',proxy:null,parallel:4},{name:'WARP, mweb, 1 piece',client:'mweb',proxy,parallel:1},{name:'WARP, mweb, 8 parallel pieces',client:'mweb',proxy,parallel:8},{name:'WARP, default player, 8 parallel pieces',client:'',proxy,parallel:8}];
     const out=[];
     for(const c of cases){
       const f=path.join(os.tmpdir(),'yt-speed-'+Date.now()+'.src');
       const t0=Date.now();
-      const r=await new Promise(resolve=>execFile(ytdlpPath(),argsFor(vid,f,{mode:'audio',client:c.client,proxy:c.proxy,parallel:c.parallel}),{timeout:240000,maxBuffer:20*1024*1024},(e,so,se)=>resolve({e,se:String(se||'')})));
+      const r=await new Promise(resolve=>execFile(ytdlpPath(),argsFor(vid,f,{mode:'audio',client:c.client,proxy:c.proxy,parallel:c.parallel,chunk:c.chunk||null}),{timeout:240000,maxBuffer:20*1024*1024},(e,so,se)=>resolve({e,se:String(se||'')})));
       const secs=(Date.now()-t0)/1000; const bytes=(await fsp.stat(f).catch(()=>({size:0}))).size;
       await fsp.rm(f,{force:true}).catch(()=>{});
       out.push({way:c.name,ok:!r.e&&bytes>0,seconds:Math.round(secs),MB:Math.round(bytes/1e5)/10,mbit:bytes?Math.round(bytes*8/secs/1e5)/10:0,error:r.e?(r.se.split('\n').find(l=>/ERROR/.test(l))||String(r.e.message||r.e)).slice(0,200):''});
