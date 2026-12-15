@@ -11,6 +11,10 @@ on:
         description: "request number"
         required: false
         default: ""
+      server:
+        description: "the server's current address (sent by the server itself, follows its IP)"
+        required: false
+        default: ""
       backup_check:
         description: "only check the backup engines (Claude does not run, no request is touched)"
         type: boolean
@@ -34,6 +38,13 @@ jobs:
           fetch-depth: 0
       # 12.12: the agents' commands do not see GitHub's id-token variables;
       # this helper gives tools/owner12-tool.sh its signed proof on 127.0.0.1.
+      # 15.12: the server sends its current address; the old one is the fallback.
+      - name: Server address
+        env:
+          SRV: ${{ inputs.server }}
+        run: |
+          s=$(printf '%s' "$SRV" | grep -Eo '^https://[a-z0-9.-]+\.sslip\.io$' || true)
+          echo "OWNER12_SERVER=${s:-https://main.176-97-205-41.sslip.io}" >> "$GITHUB_ENV"; echo "server: ${s:-https://main.176-97-205-41.sslip.io}"
       - name: Proof helper for the tools
         run: |
           nohup node tools/owner12-proof.mjs > /tmp/owner12-proof.log 2>&1 &
@@ -53,13 +64,13 @@ jobs:
         run: |
           git config user.name "Claude (extension 12)"
           git config user.email "noreply@anthropic.com"
-          curl -s -m 30 https://main.176-97-205-41.sslip.io/owner12/requests > /tmp/requests.json || echo '{"requests":[]}' > /tmp/requests.json
+          curl -s -m 30 "$OWNER12_SERVER/owner12/requests" > /tmp/requests.json || echo '{"requests":[]}' > /tmp/requests.json
           git show origin/owner/answers:answers.json > /tmp/answers.json 2>/dev/null || echo '{"answers":{}}' > /tmp/answers.json
           echo "requests:"; cat /tmp/requests.json | head -c 4000; echo
       - name: Claude sign-in kept on the server
         run: |
           jwt=$(curl -s -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r '.value // empty')
-          code=$(curl -s -m 30 -o /tmp/st.json -w '%{http_code}' -X POST -H "Authorization: Bearer $jwt" https://main.176-97-205-41.sslip.io/owner12/runner-token)
+          code=$(curl -s -m 30 -o /tmp/st.json -w '%{http_code}' -X POST -H "Authorization: Bearer $jwt" "$OWNER12_SERVER/owner12/runner-token")
           t=$(jq -r '.token // empty' /tmp/st.json 2>/dev/null); rm -f /tmp/st.json
           if [ -n "$t" ]; then echo "::add-mask::$t"; echo "OWNER12_CLAUDE_TOKEN=$t" >> "$GITHUB_ENV"; echo "using the sign-in kept on the server"; else echo "server answered $code; using the repository secret"; fi
       - name: The instructions (.github/owner12-prompt.md)

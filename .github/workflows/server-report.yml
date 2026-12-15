@@ -1,0 +1,32 @@
+# VPS self-report (15.12): the server's address stopped answering from outside
+# while the server itself kept running. After every maintenance run the server
+# sends its own health picture here (outbound only), so it can be read even
+# when nothing can reach the server. No secrets are in the text.
+name: server-report
+run-name: server report ${{ inputs.title }}
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "short title"
+        required: false
+        default: ""
+      text:
+        description: "report (base64 of gzip)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Report
+        env:
+          T: ${{ inputs.text }}
+        run: |
+          printf '%s' "$T" | base64 -d | gunzip | tee /tmp/report.txt
+          { echo '```'; cat /tmp/report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # From outside: does the address the server announces answer?
+          u=$(grep -Eo 'https://main\.[0-9-]+\.sslip\.io' /tmp/report.txt | head -1)
+          [ -n "$u" ] && echo "from GitHub: $u/health -> $(curl -s -m 20 -o /dev/null -w '%{http_code}' "$u/health")"

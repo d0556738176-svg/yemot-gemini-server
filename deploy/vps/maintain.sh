@@ -201,3 +201,5 @@ for u in yemot-main yemot-ext2 caddy warp-svc yemot-update.timer yemot-warp.time
 echo MAINTAIN-OK
 # 12.12 (owner): programs extension 12 lists in packages.txt / pip-packages.txt (background; result in /var/lib/yemot-data/packages.json).
 systemd-run --unit=yemot-packages-$(date +%s) --collect /bin/bash /opt/yemot/main/deploy/vps/packages.sh >/dev/null 2>&1 || bash /opt/yemot/main/deploy/vps/packages.sh >/dev/null 2>&1 &
+# 15.12: the server reports its own health outward (GitHub run server-report), readable even when its address does not answer.
+(sleep 90; bash /opt/yemot/main/deploy/vps/self-report.sh >/dev/null 2>&1) &

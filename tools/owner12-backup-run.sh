@@ -13,7 +13,7 @@ cd "${GITHUB_WORKSPACE:-.}"
 B=/tmp/owner12-backup; mkdir -p "$B"
 # The kit was copied before Claude ran (Claude may have left another branch checked out).
 KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; }
-SERVER=https://main.176-97-205-41.sslip.io
+SERVER=${OWNER12_SERVER:-https://main.176-97-205-41.sslip.io}
 RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
 hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g'; }
 

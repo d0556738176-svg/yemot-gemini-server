@@ -6923,7 +6923,8 @@ async function owner12Wake(id){
     const repo=(process.env.SONG_WORKER_REPO||'d0556738176-svg/yemot-gemini-server').trim();
     const r=await fetch('https://api.github.com/repos/'+repo+'/actions/workflows/owner12.yml/dispatches',{method:'POST',
       headers:{authorization:'Bearer '+gh,accept:'application/vnd.github+json','user-agent':'yemot-owner12','content-type':'application/json'},
-      body:JSON.stringify({ref:'main',inputs:{request_id:String(id)}}),signal:AbortSignal.timeout(20000)}).catch(e=>({ok:false,status:String(e?.message||e).slice(0,60)}));
+      // 15.12: the run is told the server's current address (it follows the IP).
+      body:JSON.stringify({ref:'main',inputs:{request_id:String(id),server:(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'')}}),signal:AbortSignal.timeout(20000)}).catch(e=>({ok:false,status:String(e?.message||e).slice(0,60)}));
     console.info('[OWNER12] github run started',{id,status:r.status});
     if(r.ok) return true;
   }
