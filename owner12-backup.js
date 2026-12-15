@@ -98,6 +98,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const j = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return {}; } };
   if (cmd === 'pending') console.log(pendingIds(j(a[0]), j(a[1]), j(a[2]), a[3] || '').join(' '));
   else if (cmd === 'mark') { const r = markEngine(j(a[0]), j(a[1]), a[2]); process.stderr.write('marked ' + r.marked.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
+  else if (cmd === 'zen') { let t = ''; try { t = readFileSync(a[0], 'utf8'); } catch {} console.log(pickZenModels(t).join(' ')); }
   else if (cmd === 'classify') { let t = ''; try { t = readFileSync(a[0], 'utf8'); } catch {} console.log(classifyFailure(t)); }
   else { console.error('usage: pending|mark|classify'); process.exit(2); }
 }

@@ -77,7 +77,7 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   done; done
   echo "working gemini (model,key) pairs: $ok"
   oc_setup; opencode models opencode > "$B/zen.txt" 2>/dev/null || true
-  ZEN=$(node -e 'import(process.argv[1]).then(m=>console.log(m.pickZenModels(require("fs").readFileSync(process.argv[2],"utf8")).join(" ")))' "$KIT/owner12-backup.js" "$B/zen.txt" 2>/dev/null)
+  ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
   echo "OpenCode Zen free models: ${ZEN:-none} (all: $(tr '\n' ' ' < "$B/zen.txt" | head -c 400))"
   [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
   for pv in openrouter zen groq; do
@@ -132,7 +132,7 @@ else echo "no Gemini keys for the backup chain"; fi
 # ---- 3. Free models on OpenRouter, 4. OpenCode Zen (free, no key), 5. Groq (free) ----
 oc_setup
 opencode models opencode > "$B/zen.txt" 2>/dev/null || true
-ZEN=$(node -e 'import(process.argv[1]).then(m=>console.log(m.pickZenModels(require("fs").readFileSync(process.argv[2],"utf8")).join(" ")))' "$KIT/owner12-backup.js" "$B/zen.txt" 2>/dev/null)
+ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
 [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
 echo "OpenCode Zen free models: ${ZEN:-none}"
 for pv in openrouter zen groq; do
