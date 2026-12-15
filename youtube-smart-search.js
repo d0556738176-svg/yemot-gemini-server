@@ -113,8 +113,17 @@ export async function smartYouTubeSearch(spoken, opts = {}, env = process.env, s
   // up how the names are really spelled (see youtube-web-hints.js).
   const fxOpts = foreign ? { ...opts, relevanceLanguage: foreign.code } : opts;
   const ownSearch = search(own, newest ? { ...opts, newest: true } : fxOpts).then(l => ({ l }), e => ({ e }));
-  const hints = await hintsFn(own, { env, fetchImpl: opts.fetchImpl || fetch }).catch(() => null);
-  const plan = await planSearch(said, env, opts.fetchImpl, hints, { lang, topic, newest }).catch(() => null);
+  // 15.12 (owner: "from the search until the results takes about 20 seconds"):
+  // the web spelling hints and the model's plan ran one after the other (3.5 s
+  // + 4.5 s, more when slow). Now the hints get 1.5 s, the plan what is left
+  // of a 4 s budget, and every extra search what is left of 5.5 s; whatever
+  // is not ready by then is left out (the caller's own words are always searched).
+  const t0 = Date.now(), within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(undefined), Math.max(0, ms)))]);
+  const budget = Number(env.SMART_SEARCH_BUDGET_MS || 4000), until = ms => ms - (Date.now() - t0);
+  const hintsP = hintsFn(own, { env, fetchImpl: opts.fetchImpl || fetch }).catch(() => null);
+  const hints = (await within(hintsP, until(Number(env.SMART_HINTS_WAIT_MS || 1500)))) || null;
+  const plan = (await within(planSearch(said, env, opts.fetchImpl, hints, { lang, topic, newest }).catch(() => null), until(budget))) || null;
+  const late = (p, fallback) => within(p, until(budget + 1500)).then(v => v === undefined ? fallback : v);
   const rewritten = plan?.he || null;
   const apiKey = opts.apiKey || youtubeKeysFrom(env)[0];
   const meta = (list, extra = {}) => tag(list, { rewritten, plan: plan ? { ...plan, english, lang: lang?.code || null, topic, newest } : { newest, topic, lang: lang?.code || null }, web: hints ? { provider: hints.provider, videos: 0, corrected: hints.corrected } : null, ...extra });
@@ -125,7 +134,7 @@ export async function smartYouTubeSearch(spoken, opts = {}, env = process.env, s
     const heNewest = rewritten && !wantsNewestQuery(rewritten) ? rewritten + ' חדש' : rewritten;
     const chNewest = plan?.channel ? plan.channel + ' חדש' : null;
     const extra = [...new Set([chNewest, heNewest].filter(q => q && q !== own))];
-    const [ownRes, ...extraLists] = await Promise.all([ownSearch, ...extra.map(q => search(q, { ...opts, newest: true }).catch(() => []))]);
+    const [ownRes, ...extraLists] = await Promise.all([ownSearch, ...extra.map(q => late(search(q, { ...opts, newest: true }).catch(() => []), []))]);
     const named = [...extra.map((q, i) => ({ q, l: extraLists[i] })), { q: own, l: ownRes.l || [] }];
     const order = [chNewest, own, heNewest].filter(Boolean);
     const byQ = q => named.find(x => x.q === q)?.l || [];
@@ -149,9 +158,9 @@ export async function smartYouTubeSearch(spoken, opts = {}, env = process.env, s
   const fx = plan?.en || null; // the search in English or in the asked language
   const extra = [...new Set([rewritten, fx, ...(plan?.topics || [])].filter(q => q && q !== own))];
   const [webList, ownRes, ...extraLists] = await Promise.all([
-    hints?.videos?.length ? byIds(hints.videos.map(v => v.videoId), { apiKey, fetchImpl: opts.fetchImpl }).catch(() => []) : [],
+    hints?.videos?.length ? late(byIds(hints.videos.map(v => v.videoId), { apiKey, fetchImpl: opts.fetchImpl }).catch(() => []), []) : [],
     ownSearch,
-    ...extra.map(q => search(q, (q === fx || (foreign && (plan?.topics || []).includes(q))) ? fxOpts : opts).catch(() => [])),
+    ...extra.map(q => late(search(q, (q === fx || (foreign && (plan?.topics || []).includes(q))) ? fxOpts : opts).catch(() => []), [])),
   ]);
   if (ownRes.e && !webList.length && !extraLists.some(l => l.length)) throw ownRes.e;
   const listOf = q => (q === own ? ownRes.l || [] : extraLists[extra.indexOf(q)] || []);
