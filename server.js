@@ -12,7 +12,7 @@ const BRANCH2_STARTED_AT = new Date().toISOString();
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { tavily } from '@tavily/core';
 import YemotApi from 'yemot-api';
-import { searchYouTubeVideos, youtubeKeysFrom } from './youtube-ivr.js';
+import { searchYouTubeVideos, youtubeKeysFrom, chunkTtsPieces } from './youtube-ivr.js';
 import { selectedResultIndex, isMoreResultsRequest, isFreshYouTubeSearch } from './youtube-selection.js';
 import { resolvePublisherAudio } from './youtube-alternate-audio.js';
 import { getYouTubeTranscript } from './youtube-transcript.js';
@@ -4884,15 +4884,27 @@ async function youtubeCallHandler(call) {
       if(keyState==='results'&&!keyTranscript) {
         const listText=prompt===basePrompt?'':String(prompt);
         const spoken=sanitizeForYemot((listText?listText+' ':'')+resultsHint());
-        // 2.12 (owner: "error in the reading" while the results are read):
-        // the 20 results were one long text; now each result is its own short
-        // piece, so one hard title or a long page cannot fail the whole list.
-        const pieces=[...String(listText).split('\n').map(x=>sanitizeForYemot(x)).filter(Boolean),sanitizeForYemot(resultsHint())].map(data=>({type:'text',data}));
+        // 2.12 and 15.12 (owner: "error in the reading" while the results are
+        // read): Yemot mis-reads a long read text, so each page is spoken in
+        // short groups, one read per group. One hard title or a long page can
+        // no longer fail the whole list, and the caller can pick a result
+        // while the list is being read.
+        const resultPieces=[...String(listText).split('\n').map(x=>sanitizeForYemot(x)).filter(Boolean),sanitizeForYemot(resultsHint())];
+        const groups=chunkTtsPieces(resultPieces,{maxChars:600,maxItems:8});
         const askedAt=Date.now();
-        const raw=String(await call.read(pieces,'tap',
-          {max_digits:Math.max(3,String(Math.max(1,resultOffset)).length),min_digits:1,sec_wait:4,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'r'+(++tapNo),timeout:10*60*1000})||'None').trim();
+        const maxDigits=Math.max(3,String(Math.max(1,resultOffset)).length);
+        let raw='None';
+        for(let gi=0;gi<groups.length;gi++){
+          const isLast=gi===groups.length-1;
+          const got=String(await call.read(
+            groups[gi].map(data=>({type:'text',data})),
+            'tap',
+            {max_digits:maxDigits,min_digits:1,sec_wait:isLast?4:1,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'r'+(++tapNo),timeout:10*60*1000}
+          )||'None').trim();
+          if(got&&got!=='None'){ raw=got; break; }
+        }
         const waited=(Date.now()-askedAt)/1000, messageSec=spoken.length/13;
-        console.info('[YouTube IVR] results key',{raw,heard:resultOffset,waitedSec:Math.round(waited),messageSec:Math.round(messageSec)});
+        console.info('[YouTube IVR] results key',{raw,heard:resultOffset,waitedSec:Math.round(waited),messageSec:Math.round(messageSec),groups:groups.length});
         branch2KeyLog('results',raw,waited,messageSec);
         if(raw.includes('*')) return call.go_to_folder('/');
         if(raw==='None'||!raw) {

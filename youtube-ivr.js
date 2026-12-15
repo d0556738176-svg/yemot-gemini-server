@@ -321,3 +321,35 @@ function cleanForSpeech(value) {
   return String(value || '').replace(/[.&"“”‘’']/g, ' ').replace(/[-–—]/g, ' ')
     .replace(/\s+/g, ' ').trim();
 }
+
+export function splitLongTtsPiece(text, maxChars) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const out = [];
+  let buf = '';
+  for (const word of words) {
+    if (buf && buf.length + 1 + word.length > maxChars) { out.push(buf); buf = word; }
+    else buf = buf ? buf + ' ' + word : word;
+  }
+  if (buf) out.push(buf);
+  return out;
+}
+
+export function chunkTtsPieces(pieces, { maxChars = 600, maxItems = 8 } = {}) {
+  const groups = [];
+  let cur = [];
+  let curLen = 0;
+  const flush = () => { if (cur.length) { groups.push(cur); cur = []; curLen = 0; } };
+  for (const raw of pieces || []) {
+    const text = String(raw == null ? '' : raw).trim();
+    if (!text) continue;
+    const parts = text.length > maxChars ? splitLongTtsPiece(text, maxChars) : [text];
+    for (const part of parts) {
+      const nextLen = curLen + (cur.length ? 1 : 0) + part.length;
+      if (cur.length && (nextLen > maxChars || cur.length >= maxItems)) flush();
+      curLen += (cur.length ? 1 : 0) + part.length;
+      cur.push(part);
+    }
+  }
+  flush();
+  return groups;
+}
