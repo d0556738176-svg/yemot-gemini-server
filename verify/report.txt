@@ -1,11 +1,2 @@
-log extract, last 1 h, units main, pattern backup engines|rollback|Gemini\] configured key count|starting|listening|yemot-update
-
-==== yemot-main: 6 entries ====
-2026-12-12T18:06:56+00:00 EM-208 node[788069]: [Gemini] configured key *** 7
-2026-12-12T18:40:05+00:00 EM-208 node[800812]: [Gemini] configured key *** 7
-2026-12-12T18:45:31+00:00 EM-208 node[800812]: [OWNER12] backup engines given { run: '49011902882', geminiKeys: 0, geminiModels: [], deepseek: false }
-2026-12-12T18:51:10+00:00 EM-208 node[800812]: [OWNER12] backup engines given { run: '49012452724', geminiKeys: 0, geminiModels: [], deepseek: false }
-2026-12-12T18:51:14+00:00 EM-208 node[805679]: [Gemini] configured key *** 7
-2026-12-12T18:55:15+00:00 EM-208 node[808698]: [Gemini] configured key *** 7
-
+no extract
 exit=0
