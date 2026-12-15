@@ -1,1 +1,2 @@
 # Ubuntu programs extension 12 may add for the system (one per line). Installed after each main update.
+poppler-utils   # extension 13: PDF text (pdftotext / pdfinfo / pdfseparate), 15.12

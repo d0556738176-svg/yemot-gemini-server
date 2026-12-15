@@ -6566,7 +6566,10 @@ const mailHandlerP=Promise.all([import('./mail-ext13.js'),import('./ffmpeg-path.
   ownerPhone:OWNER_PHONE, getCallerNumber, sanitize:sanitizeForYemot, speechItems:branch1SpeechItems,
   transcribe:buf=>transcribePhoneAudio(buf), downloadRecording:p=>downloadPhoneRecording(p,{timeoutMs:15000,attempts:3}),
   isHangup:isCallerHangupError, ExitError, ffmpegPath:f.default||'ffmpeg', geminiKeys:()=>apiKeys, geminiModels:()=>configuredModelNames,
-  describeImage:describeImageIndependently, uploadToYemot:mailUpload, trimMedia:mailTrimMedia, fetchLink:mailFetchLink, translate:mailTranslate }));
+  describeImage:describeImageIndependently, uploadToYemot:mailUpload, trimMedia:mailTrimMedia, fetchLink:mailFetchLink, translate:mailTranslate,
+  // 15.12: a sender saved from the phone goes to his Google contacts too, through his extras script (when connected).
+  saveGoogleContact:async(name,address)=>{ const T=await import('./owner12-tools.js'); const { readFile }=await import('node:fs/promises'); const cfg=await T.extrasConfig(readFile); if(!cfg) throw new Error('no extras'); return T.extrasCall(cfg,{op:'contact',name,email:address}); },
+  jumboFiles:mailJumboFiles }));
 // A link in a mail: a web page as text, or a file (PDF, sound, video...) as bytes. Public addresses only.
 async function mailFetchLink(url) {
   const u=new URL(url);
@@ -6581,10 +6584,20 @@ async function mailFetchLink(url) {
     const title=(/<title[^>]*>([^<]{1,200})/i.exec(html)?.[1]||'').trim();
     const main=/<(article|main)[\s\S]*?<\/\1>/i.exec(html)?.[0]||html;
     const { htmlToText }=await import('./gmail-client.js');
-    return { title, text:htmlToText(main.replace(/<(nav|header|footer|aside|form)[\s\S]*?<\/\1>/gi,' ')).slice(0,40000) };
+    return { title, text:htmlToText(main.replace(/<(nav|header|footer|aside|form)[\s\S]*?<\/\1>/gi,' ')).slice(0,600000) };
   }
   const name=decodeURIComponent(u.pathname.split('/').pop()||'file');
   return { bytes:buf, name, mime:type.split(';')[0] };
+}
+// 15.12 (owner: a JumboMail link "had text" and never offered its files):
+// extension 2's app reads the share page's list of files (its browser engine),
+// and each file is fetched from the address JumboMail gives for it.
+async function mailJumboFiles(url) {
+  const base=(process.env.EXT2_LOCAL_URL||'http://127.0.0.1:3001').replace(/\/$/,'');
+  const r=await fetch(base+'/jumbo-files?u='+encodeURIComponent(url),{signal:AbortSignal.timeout(90000)});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok||!j||j.error) throw new Error('jumbo '+(j?.error||r.status));
+  return j; // { title, files:[{ name, size, url }] }
 }
 // Translate a mail (owner, 9.12): Groq first, then Gemini.
 async function mailTranslate(text,toLang) {

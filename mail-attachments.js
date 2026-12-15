@@ -88,13 +88,67 @@ export async function toPhoneWav(bytes, name, ffmpegPath) {
     return { file: out, cleanup: () => rm(dir, { recursive: true, force: true }) };
   } catch (e) { await rm(dir, { recursive: true, force: true }); throw e; }
 }
-async function pdfToText(bytes) {
+// 15.12 (owner: "a PDF should open as fast as possible, and a document must
+// be read from the start to the end, page after page"): the PDF's own text
+// first (pdftotext, under a second, every page, nothing cut), each page marked
+// so the reader can move page by page. Gemini only for a scanned PDF (pictures
+// of pages), in parts of 4 pages read side by side, so a long PDF is not cut
+// at Gemini's answer limit (it was: one answer of at most 8192 tokens).
+const HE_WORDS = ['של', 'את', 'על', 'זה', 'לא', 'עם', 'הוא', 'כי', 'גם', 'אם', 'היא', 'אני', 'כל', 'או', 'יש', 'אין', 'מה', 'רק'];
+const reversedWord = w => [...w].reverse().join('');
+// pdftotext gives some Hebrew PDFs in visual order (each line backwards).
+export function fixVisualHebrew(text) {
+  const words = String(text || '').split(/\s+/);
+  let fwd = 0, back = 0;
+  for (const w of words) { if (HE_WORDS.includes(w)) fwd++; else if (HE_WORDS.includes(reversedWord(w))) back++; }
+  if (back <= fwd * 1.5 || back < 3) return text;
+  // Reverse each line, then put Latin letters / numbers back in their order.
+  return String(text).split('\n').map(l => reversedWord(l).replace(/[A-Za-z0-9][A-Za-z0-9.,:/%+\-]*[A-Za-z0-9]|[A-Za-z0-9]/g, m => reversedWord(m))
+    .replace(/[()[\]{}<>]/g, c => ({ '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '<': '>', '>': '<' }[c]))).join('\n');
+}
+async function pdfPages(bytes) {
   const dir = await mkdtemp(path.join(tmpdir(), 'mailpdf-'));
   try {
     await writeFile(path.join(dir, 'a.pdf'), bytes);
-    await run('pdftotext', ['-layout', '-enc', 'UTF-8', path.join(dir, 'a.pdf'), path.join(dir, 'a.txt')], 60000);
-    return (await readFile(path.join(dir, 'a.txt'), 'utf8')).trim();
-  } catch { return ''; } finally { await rm(dir, { recursive: true, force: true }); }
+    let info = ''; try { info = await run('pdfinfo', [path.join(dir, 'a.pdf')], 20000); } catch {}
+    const count = Number(/Pages:\s+(\d+)/.exec(info)?.[1]) || 0;
+    await run('pdftotext', ['-enc', 'UTF-8', '-q', path.join(dir, 'a.pdf'), path.join(dir, 'a.txt')], 90000);
+    const pages = (await readFile(path.join(dir, 'a.txt'), 'utf8')).split('\f').map(p => fixVisualHebrew(p.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim()));
+    while (pages.length && !pages[pages.length - 1]) pages.pop();
+    return { pages, count: count || pages.length };
+  } catch { return { pages: [], count: 0 }; } finally { await rm(dir, { recursive: true, force: true }); }
+}
+// A part of a PDF (pages from..to) as its own small PDF file.
+async function pdfPart(bytes, from, to) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'mailpdfp-'));
+  try {
+    await writeFile(path.join(dir, 'a.pdf'), bytes);
+    await run('qpdf', [path.join(dir, 'a.pdf'), '--pages', '.', from + '-' + to, '--', path.join(dir, 'p.pdf')], 60000).catch(async () => {
+      await run('pdfseparate', ['-f', String(from), '-l', String(to), path.join(dir, 'a.pdf'), path.join(dir, 's%d.pdf')], 60000);
+      const parts = []; for (let i = from; i <= to; i++) parts.push(path.join(dir, 's' + i + '.pdf'));
+      await run('pdfunite', [...parts, path.join(dir, 'p.pdf')], 60000);
+    });
+    return await readFile(path.join(dir, 'p.pdf'));
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+const pageMark = n => 'עמוד ' + n + '.';
+// The text of a PDF, every page marked "עמוד N." on a line of its own.
+export async function readPdf(bytes, g) {
+  const { pages, count } = await pdfPages(bytes);
+  const letters = pages.join(' ').replace(/[^\p{L}]/gu, '').length;
+  if (letters >= Math.max(40, (count || 1) * 25)) return pages.map((t, i) => pageMark(i + 1) + '\n' + (t || 'העמוד ריק.')).join('\n');
+  // A scanned PDF: Gemini reads it, 4 pages a part, 3 parts at a time.
+  if (!g) throw new Error('pdf has no text');
+  const n = count || 1, step = 4, parts = [];
+  for (let a = 1; a <= n; a += step) parts.push([a, Math.min(n, a + step - 1)]);
+  const out = new Array(parts.length).fill('');
+  let next = 0;
+  const work = async () => { while (next < parts.length) { const k = next++; const [a, b] = parts[k];
+    const piece = parts.length === 1 ? bytes : await pdfPart(bytes, a, b);
+    try { out[k] = await g(piece, 'application/pdf', READ_DOC + ' בתחילת כל עמוד כתוב בשורה נפרדת: עמוד ומספר העמוד, החל מ ' + a + '.'); }
+    catch { out[k] = pageMark(a) + '\nלא הצלחתי לקרוא את העמודים ' + a + ' עד ' + b + '.'; } } };
+  await Promise.all([work(), work(), work()]);
+  return out.join('\n');
 }
 // Hebrew PDF text from pdftotext comes out in visual (reversed) order on
 // some files; the reading is still better through Gemini when it is there.
@@ -132,8 +186,8 @@ export async function readAttachment(bytes, name, mime, { ffmpegPath, geminiKeys
   }
   if (kind === 'pdf') {
     const raw = pdfLinks(bytes);
-    try { const text = await g('application/pdf', READ_DOC); return { text, links: [...raw, ...urlsIn(text)] }; }
-    catch { const t = await pdfToText(bytes); if (t) return { text: t, links: [...raw, ...urlsIn(t)] }; throw new Error('pdf not read'); }
+    const text = await readPdf(bytes, (b, m, p) => gemini(b, m, p, { keys: geminiKeys, models: geminiModels }));
+    return { text, links: [...raw, ...urlsIn(text)], paged: true };
   }
   if (kind === 'office') {
     const t = officeText(bytes);

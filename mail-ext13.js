@@ -10,9 +10,16 @@
 //   5 more: 1 translate (Hebrew <-> English), 2 forward, 3 spam / not spam,
 //           4 mark as unread, 5 from the start, 6 all the keys
 //   0 back to the mail menu.  Sending always waits for 1.
+// 15.12 (owner): 0 in the main menu = inbox / outbox; the opening says how many
+// mails came since his last visit (old unread ones he passed are not counted);
+// 5 then 7 = the mail's details (sent when, from which address, to whom),
+// 5 then 8 = save the sender in his contacts. Lists say 6 items a page
+// (7 = the page before, 9 = more), so 7 and 8 are never both an item and a key.
+// Documents (PDF and others): read page after page to the end; 6 next page,
+// 4 page before, 2 from the start, 1 / 3 nine lines on / back.
 import * as G from './gmail-client.js';
 import { readAttachment, kindOf, KIND_WORD, mediaSource, mediaPart, PART } from './mail-attachments.js';
-import { stat, rm } from 'node:fs/promises';
+import { stat, rm, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 // Sound files made ready for the phone stay ready for a while (last 3), so
@@ -26,6 +33,7 @@ function rememberMedia(key, M) {
 
 const log = (...a) => console.info('[MAIL13]', ...a);
 const LINES = 9;
+const PAGE = 6; // items said per list page (15.12)
 const isSent = k => k === 'sent' || !!(k && typeof k === 'object' && k.sent);
 // Text as phone "lines": the mail's own lines, long ones cut at a sentence (about 160 letters).
 export function toLines(text) {
@@ -44,6 +52,21 @@ export function toLines(text) {
   return out;
 }
 export function pages(text) { const l = toLines(text), out = []; for (let i = 0; i < l.length; i += LINES) out.push(l.slice(i, i + LINES).join('\n')); return out; }
+// 15.12: a document with page marks ("עמוד 3." on its own line, PDF): every
+// page starts a new screen, and the screens where pages start are known.
+export const PAGE_MARK = /^עמוד \d+\.$/;
+export function pagedScreens(text) {
+  const l = toLines(text), screens = [], starts = [];
+  let cur = [];
+  const flush = () => { if (cur.length) { screens.push(cur.join('\n')); cur = []; } };
+  for (const line of l) {
+    if (PAGE_MARK.test(line)) { flush(); starts.push(screens.length); }
+    cur.push(line);
+    if (cur.length >= LINES) flush();
+  }
+  flush();
+  return { screens, starts };
+}
 export function spokenWhen(ms, now = Date.now()) {
   const tz = 'Asia/Jerusalem';
   const day = d => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d);
@@ -65,6 +88,34 @@ export function forSpeech(t) {
 // Only letters, digits, spaces and a few pauses go to the phone.
 export function phoneSafe(t) {
   return String(t || '').normalize('NFC').replace(/[^\p{L}\p{N}\s,?!¶־׳״]/gu, ' ').replace(/[׳״]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+// 15.12: what he has already been told about (the newest mail he heard), and
+// the senders he saved from the phone (also kept here, so they are his
+// contacts in extension 13 at once even before Google has them).
+const STATE = process.env.MAIL13_STATE_FILE || '/var/lib/yemot-data/mail13-state.json';
+async function loadState() { try { return JSON.parse(await readFile(STATE, 'utf8')); } catch { return {}; } }
+async function saveState(st) { try { await mkdir(path.dirname(STATE), { recursive: true }); await writeFile(STATE + '.tmp', JSON.stringify(st)); await (await import('node:fs/promises')).rename(STATE + '.tmp', STATE); } catch {} }
+export async function noteHeard(dateMs) {
+  const st = await loadState();
+  if (!(Number(dateMs) > (Number(st.mark) || 0))) return;
+  st.mark = Number(dateMs); await saveState(st);
+}
+export async function savedContacts() { return ((await loadState()).contacts || []).filter(c => c && c.emails?.length); }
+export async function saveContact(name, address) {
+  const st = await loadState();
+  const a = String(address || '').toLowerCase().trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)) throw new Error('no address');
+  st.contacts = (st.contacts || []).filter(c => !c.emails.includes(a));
+  st.contacts.push({ name: String(name || a).trim().slice(0, 80), emails: [a], phones: [], at: Date.now() });
+  await saveState(st);
+}
+// His Google contacts with the ones saved from the phone (no doubles).
+export async function allContacts(gContacts) {
+  const mine = await savedContacts();
+  let list = [];
+  try { list = await gContacts(); } catch (e) { if (!mine.length) throw e; }
+  const have = new Set(list.flatMap(c => c.emails.map(e => e.toLowerCase())));
+  return [...list, ...mine.filter(c => !c.emails.some(e => have.has(e)))].sort((a, b) => a.name.localeCompare(b.name, 'he'));
 }
 const spell = a => String(a || '').split('').map(c => c === '@' ? ' שטרודל ' : c === '.' ? ' נקודה ' : c === '_' ? ' קו תחתון ' : c === '-' ? ' מקף ' : ' ' + c + ' ').join('').replace(/\s+/g, ' ');
 
@@ -101,14 +152,21 @@ export function createMailHandler(d) {
     // Reads text 9 lines at a time; 1 / 3 move 9 lines; with no key it goes
     // on. Returns the key that ends the reading (or 'end' after the last part).
     async function reader(text, { head = '', endText = '', keys = [], firstPage = 0, pos = {}, jump = false } = {}) {
-      const pg = pages(text);
+      // 15.12: a document with page marks moves page by page on 6 / 4 (and 2 =
+      // from the start); other texts five screens on 6 / 4.
+      const ps = jump ? pagedScreens(text) : null;
+      const pg = ps && ps.starts.length > 1 ? ps.screens : pages(text);
+      const starts = ps && ps.starts.length > 1 ? ps.starts : null;
       if (!pg.length) pg.push('אין כאן טקסט.');
       let i = Math.min(firstPage, pg.length - 1), first = true;
       for (;;) {
         const last = i >= pg.length - 1;
         pos.i = i;
-        const k = await tap((first ? head : '') + pg[i] + (last ? ' ' + endText : ''), ['1', '3', ...(jump ? ['4', '6'] : []), ...keys], { wait: last ? 8 : 1 });
+        const k = await tap((first ? head : '') + pg[i] + (last ? ' ' + endText : ''), ['1', '3', ...(jump ? ['2', '4', '6'] : []), ...keys], { wait: last ? 8 : 1 });
         first = false;
+        if (jump && k === '2') { i = 0; continue; }
+        if (jump && k === '6' && starts) { const n = starts.find(x => x > i); if (n === undefined) await say('זה העמוד האחרון.'); else i = n; continue; }
+        if (jump && k === '4' && starts) { const cur = [...starts].reverse().find(x => x <= i) ?? 0; const prev = [...starts].reverse().find(x => x < cur); i = i > cur ? cur : prev ?? 0; continue; }
         if (jump && k === '6') { if (last) await say('זה סוף הטקסט.'); i = Math.min(pg.length - 1, i + 5); continue; }
         if (jump && k === '4') { i = Math.max(0, i - 5); continue; }
         if (k === '1') { if (!last) i++; else await say('זה סוף הטקסט.'); continue; }
@@ -118,6 +176,8 @@ export function createMailHandler(d) {
       }
     }
 
+    // The newest mail he already heard (first time: the last two days).
+    const freshSince = async () => Number((await loadState()).mark) || Date.now() - 2 * 864e5;
     try {
       if (d.getCallerNumber(call) !== d.ownerPhone) {
         call.id_list_message(items('שלוחה זו פתוחה רק לבעל המערכת.'), { prependToNextAction: true });
@@ -131,14 +191,30 @@ export function createMailHandler(d) {
       for (;;) {
         let said = '';
         if (first) {
-          const u = await G.countUnread().catch(() => null);
-          said = u ? (u.n === 0 ? 'אין מיילים חדשים. ' : u.n === 1 ? 'יש לך מייל חדש אחד. ' : 'יש לך ' + (u.more ? 'יותר מ ' : '') + u.n + ' מיילים חדשים. ') : '';
+          // 15.12 (owner): only mails that came after the newest one he already
+          // heard (unread old ones he passed by are not counted again).
+          const u = await G.countUnread(await freshSince()).catch(() => null);
+          said = u ? (u.n === 0 ? 'אין מיילים חדשים. ' : u.n === 1 ? 'הגיע לך מייל חדש אחד. ' : 'הגיעו לך ' + (u.more ? 'יותר מ ' : '') + u.n + ' מיילים חדשים. ') : '';
           first = false;
         }
-        const c = await tap(said + 'לשמיעת המיילים החדשים הקש 1. לכל המיילים מהחדש לישן הקש 2. לתיקיית הספאם הקש 3. לשליחת מייל חדש הקש 4. למיילים ששלחת הקש 5. לאנשי הקשר שלך הקש 6. לתיקיות ולתוויות של גימייל הקש 7. לגוגל דרייב שלך הקש 8. לחיפוש במיילים הקש 9. לתפריט הראשי הקש כוכבית.',
-          ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*'], { wait: 8 });
+        const c = await tap(said + 'לשמיעת המיילים החדשים הקש 1. לכל המיילים מהחדש לישן הקש 2. לתיקיית הספאם הקש 3. לשליחת מייל חדש הקש 4. למיילים ששלחת הקש 5. לאנשי הקשר שלך הקש 6. לתיקיות ולתוויות של גימייל הקש 7. לגוגל דרייב שלך הקש 8. לחיפוש במיילים הקש 9. לדואר נכנס ולדואר יוצא הקש 0. לתפריט הראשי הקש כוכבית.',
+          ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '*'], { wait: 8 });
         if (c === '*') return call.go_to_folder('/');
         if (c === 'None') continue;
+        if (c === '0') {
+          const b = await tap('לדואר הנכנס הקש 1. לדואר היוצא, המיילים ששלחת, הקש 2. לחזרה הקש 0.', ['0', '1', '2'], { wait: 8 });
+          if (b !== '1' && b !== '2') continue;
+          const r = await browse(b === '1' ? { name: 'הדואר הנכנס', q: 'in:inbox' } : 'sent');
+          if (r === 'main') return call.go_to_folder('/');
+          continue;
+        }
+        if (c === '1') {
+          const since = await freshSince();
+          const fresh = { name: 'המיילים החדשים', q: G.unreadQuery() + ' after:' + Math.floor(since / 1000), fresh: true };
+          const r = await browse(fresh, true);
+          if (r === 'main') return call.go_to_folder('/');
+          continue;
+        }
         if (c === '4') { await compose(); continue; }
         if (c === '6') { await contactsMenu(); continue; }
         if (c === '8') { if ((await driveMenu()) === 'main') return call.go_to_folder('/'); continue; }
@@ -160,13 +236,46 @@ export function createMailHandler(d) {
         + (isSent(kind) ? '' : 'לתשובה בדיבור הקש 7. ') + 'למחיקה הקש 2. לתרגום, להעברה ולעוד אפשרויות הקש 5. לחזרה לתפריט המיילים הקש 0.';
     }
 
-    async function browse(kind) {
+    // 15.12: the mail's details, said in full.
+    function mailDetails(m, kind) {
+      const when = new Date(m.date);
+      const day = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(when);
+      const tos = String(m.to || '').split(',').map(x => G.senderName(x.trim())).filter(x => x.address);
+      return 'פרטי המייל. ' + (isSent(kind) ? 'נשלח על ידך' : 'מאת ' + m.from.name + ', מהכתובת ' + spell(m.from.address)) + '. '
+        + (tos.length ? 'אל ' + tos.slice(0, 5).map(t => t.name === t.address.split('@')[0] ? spell(t.address) : t.name).join(', ') + (tos.length > 5 ? ' ועוד ' + (tos.length - 5) : '') + '. ' : '')
+        + (m.replyTo && G.senderName(m.replyTo).address.toLowerCase() !== m.from.address.toLowerCase() ? 'תשובות נשלחות אל ' + spell(G.senderName(m.replyTo).address) + '. ' : '')
+        + 'נשלח ' + day + ', ' + spokenWhen(m.date).replace(/^ב[^ ]* .* בשעה/, 'בשעה') + '. הנושא: ' + (m.subject || 'בלי נושא') + '. '
+        + (m.attachments.length ? 'קבצים מצורפים: ' + m.attachments.map(a => spokenName(a.name)).join(', ') + '. ' : 'אין קבצים מצורפים. ')
+        + (m.links.length ? 'יש בו ' + m.links.length + ' קישורים. ' : '') + (m.spam ? 'המייל נמצא בספאם. ' : '');
+    }
+    async function saveSender(from) {
+      const list = await allContacts(G.contacts).catch(() => []);
+      const a = String(from.address || '').toLowerCase();
+      const had = list.find(c => c.emails.some(e => e.toLowerCase() === a));
+      if (had) { await say(had.name + ' כבר שמור באנשי הקשר שלך.', 2); return; }
+      const y = await tap('לשמור את ' + from.name + ', הכתובת ' + spell(a) + ', באנשי הקשר? לשמירה הקש 1. לביטול הקש 2.', ['1', '2'], { wait: 10 });
+      if (y !== '1') return;
+      try {
+        await saveContact(from.name, a);
+        const google = await d.saveGoogleContact?.(from.name, a).then(() => true, () => false);
+        log('contact saved', { google: !!google });
+        await say(from.name + ' נשמר באנשי הקשר שלך' + (google ? ', גם בגוגל.' : '.'), 2);
+      } catch (e) { log('contact failed', { message: String(e?.message || e).slice(0, 120) }); await say('השמירה לא הצליחה.', 2); }
+    }
+    async function browse(kind, freshFirst = false) {
       let { ids, next } = await G.listIds(kind);
+      if (!ids.length && freshFirst) {
+        // Nothing new since his last visit: the unread mails he has not opened yet.
+        const r = await G.listIds('unread');
+        if (r.ids.length) { await say('אין מיילים חדשים מאז הפעם הקודמת. אלה המיילים שעוד לא נקראו.'); kind = 'unread'; ids = r.ids; next = r.next; }
+        else { await say('אין מיילים חדשים.', 2); return; }
+      }
       if (!ids.length) { await say(typeof kind === 'object' ? 'אין מיילים ב' + kind.name + '.' : { unread: 'אין מיילים חדשים.', spam: 'תיקיית הספאם ריקה.', sent: 'אין מיילים ששלחת.', all: 'אין מיילים.' }[kind], 2); return; }
       let i = 0;
       for (;;) {
         const m = await G.getMessage(ids[i]);
         if (m.unread && !isSent(kind)) void G.markRead(m.id).catch(() => {});
+        if (!isSent(kind)) await noteHeard(m.date).catch(() => {});
         const head = 'מייל ' + (i + 1) + '. ' + (m.spam ? 'בספאם. ' : '') + (isSent(kind) ? 'אל ' + G.senderName(m.to).name : 'מאת ' + m.from.name) + '. ' + spokenWhen(m.date) + '. הנושא: ' + (m.subject || 'בלי נושא') + '. '
           + (m.attachments.length ? (m.attachments.length === 1 ? 'יש בו קובץ מצורף אחד. ' : 'יש בו ' + m.attachments.length + ' קבצים מצורפים. ') : '')
           + (m.links.length ? (m.links.length === 1 ? 'יש בו קישור אחד. ' : 'יש בו ' + m.links.length + ' קישורים. ') : '');
@@ -187,13 +296,15 @@ export function createMailHandler(d) {
             continue;
           }
           if (k === '5') {
-            const x = await tap('לתרגום המייל הקש 1. להעברת המייל לאדם אחר הקש 2. ' + (isSent(kind) ? '' : m.spam ? 'להוצאה מהספאם הקש 3. ' : 'להעברה לספאם הקש 3. ') + 'לסימון כלא נקרא הקש 4. לשמיעה מההתחלה הקש 5. לשמיעת כל המקשים הקש 6. לחזרה למייל הקש 0.', ['0', '1', '2', '3', '4', '5', '6'], { wait: 8 });
+            const x = await tap('לתרגום המייל הקש 1. להעברת המייל לאדם אחר הקש 2. ' + (isSent(kind) ? '' : m.spam ? 'להוצאה מהספאם הקש 3. ' : 'להעברה לספאם הקש 3. ') + 'לסימון כלא נקרא הקש 4. לשמיעה מההתחלה הקש 5. לשמיעת כל המקשים הקש 6. לפרטי המייל, מתי נשלח וממי, הקש 7. ' + (isSent(kind) ? '' : 'לשמירת השולח באנשי הקשר הקש 8. ') + 'לחזרה למייל הקש 0.', ['0', '1', '2', '3', '4', '5', '6', '7', '8'], { wait: 8 });
+            if (x === '7') { await say(mailDetails(m, kind), 2); continue; }
+            if (x === '8' && !isSent(kind)) { await saveSender(m.from); continue; }
             if (x === '1') await translate(m);
             else if (x === '2') await forwardMail(m);
             else if (x === '3' && !isSent(kind)) { await G.setSpam(m.id, !m.spam); ids.splice(i, 1); await say(m.spam ? 'המייל הוצא מהספאם.' : 'המייל הועבר לספאם.'); move = 'removed'; }
             else if (x === '4') { await G.markUnread(m.id); await say('המייל סומן כלא נקרא.'); }
             else if (x === '5') withHead = true;
-            else if (x === '6') { await say(keysText(m, kind), 3); }
+            else if (x === '6') { await say(keysText(m, kind) + ' בתפריט של מקש 5: פרטי המייל 7, שמירת השולח באנשי הקשר 8.', 3); }
             continue;
           }
           if (k === '6') { if (i > 0) { i--; move = 'moved'; } else await say('זה המייל החדש ביותר.'); continue; }
@@ -211,18 +322,20 @@ export function createMailHandler(d) {
     }
 
     // ---- attachments and links ----
-    // 10.12: lists of 8 at a time (9 more, 7 back), for attachments and links alike.
+    // 15.12 (owner: in the links he pressed 7 for the 7th link and got the
+    // list again - 7 was also "the page before"): 6 items a page, keys 1-6;
+    // 7 the page before, 9 more, 0 back. The first item of the next page is 1.
     async function pick(list, sayItem, { title = '', back = 'למייל' } = {}) {
       let i = 0;
       for (;;) {
-        const part = list.slice(i, i + 8);
+        const part = list.slice(i, i + PAGE);
         const k = await tap((i === 0 && title ? title + '. ' : '') + part.map((x, j) => (j + 1) + ', ' + sayItem(x) + '.').join(' ')
-          + (i + 8 < list.length ? ' לעוד הקש 9.' : '') + (i ? ' לקודמים הקש 7.' : '') + ' לחזרה ' + back + ' הקש 0.',
+          + (i + PAGE < list.length ? ' לעוד הקש 9.' : '') + (i ? ' לקודמים הקש 7.' : '') + ' לחזרה ' + back + ' הקש 0.',
           ['0', '7', '9', ...part.map((_, j) => String(j + 1))], { wait: 8 });
         if (k === '0') return null;
-        if (k === 'None') { if (i + 8 < list.length) { i += 8; continue; } return null; }
-        if (k === '9') { if (i + 8 < list.length) i += 8; else await say('זה סוף הרשימה.'); continue; }
-        if (k === '7') { i = Math.max(0, i - 8); continue; }
+        if (k === 'None') { if (i + PAGE < list.length) { i += PAGE; continue; } return null; }
+        if (k === '9') { if (i + PAGE < list.length) i += PAGE; else await say('זה סוף הרשימה.'); continue; }
+        if (k === '7') { if (i) i = Math.max(0, i - PAGE); else await say('זה תחילת הרשימה.'); continue; }
         const x = part[Number(k) - 1]; if (x) return x;
       }
     }
@@ -266,6 +379,9 @@ export function createMailHandler(d) {
         if (id) L = { ...L, kind: 'drive', driveId: id };
         else if (to !== L.url) L = { ...L, url: to };
       }
+      // 15.12 (owner): a JumboMail share link - its files listed by name and
+      // kind, each one heard (sound, the sound of a video) or read.
+      if (L.kind === 'web' && /(^|\.)jumbomail\.me$/i.test(hostOfUrl(L.url)) && d.jumboFiles) return jumboMenu(L.url);
       if (L.kind === 'drive') {
         if (/folder/.test(L.meta?.mime || '') || /drive\/(u\/\d+\/)?folders\//.test(L.url)) { const r = await driveFolder(L.driveId, 'התיקייה ' + spokenName(L.meta?.name || '')); return r === 'main' ? 'main' : 'other'; }
         const a = { name: L.meta?.name || 'קובץ מגוגל דרייב', mime: L.meta?.mime || '', driveId: L.driveId, key: 'drive:' + L.driveId, back: 'לקישורים' };
@@ -279,6 +395,24 @@ export function createMailHandler(d) {
       }
       return openWeb(L);
     }
+    async function jumboMenu(url) {
+      let j;
+      try { j = await waitFor(d.jumboFiles(url), 'רגע, אני פותח את הקבצים בג׳מבו מייל.'); }
+      catch (e) { log('jumbo failed', { message: String(e?.message || e).slice(0, 160) }); await say('לא הצלחתי לקרוא את רשימת הקבצים בג׳מבו מייל. ייתכן שהקישור כבר פג.', 2); return 'back'; }
+      const files = (j.files || []).filter(f => f && f.url);
+      if (!files.length) { await say('לא מצאתי קבצים בקישור של ג׳מבו מייל.', 2); return 'back'; }
+      const mb = b => b > 1048576 ? Math.round(b / 1048576) + ' מגה' : b > 1024 ? Math.round(b / 1024) + ' קילו' : '';
+      for (;;) {
+        const f = files.length === 1 ? files[0] : await pick(files, x => KIND_WORD[kindOf(x.name, x.mime)] + ' ' + spokenName(x.name) + (x.size ? ', ' + mb(x.size) : ''),
+          { title: (j.title ? 'ג׳מבו מייל, ' + j.title + '. ' : 'ג׳מבו מייל. ') + 'יש ' + files.length + ' קבצים', back: 'לקישורים' });
+        if (!f) return 'back';
+        const r = await openBytes(async () => { const got = await d.fetchLink(f.url); if (!got.bytes) throw new Error('not a file'); return got.bytes; },
+          { name: f.name, mime: f.mime || '', key: 'jumbo:' + f.url, back: 'לקבצים' });
+        if (r === 'main') return 'main';
+        if (files.length === 1) return 'back';
+      }
+    }
+    function hostOfUrl(u) { try { return new URL(u).hostname; } catch { return ''; } }
     async function openWeb(L) {
       let got;
       try { got = await waitFor(d.fetchLink(L.url), 'רגע, אני פותח את ' + L.host.replace(/\./g, ' נקודה ') + '.'); }
@@ -290,6 +424,9 @@ export function createMailHandler(d) {
     // 8 the links in it, 9 another file, 0 back.
     async function readDoc(text, { head = '', links = [], back = 'למייל' } = {}) {
       let at = 0, first = true;
+      const paged = pagedScreens(text).starts.length > 1;
+      const pagesN = paged ? pagedScreens(text).starts.length : 0;
+      head = head + (paged ? 'במסמך ' + pagesN + ' עמודים. הוא נקרא מההתחלה ועד הסוף. לעמוד הבא הקש 6, לעמוד הקודם 4, להתחלה 2. ' : '');
       for (;;) {
         const pos = {};
         const k = await reader(text, { head: first ? head : '', firstPage: at, pos, jump: true,
@@ -414,7 +551,7 @@ export function createMailHandler(d) {
         if (k === '1' || k === '2') {
           const q = k === '1' ? await record('אמור את שם איש הקשר אחרי הצליל.') : await typeHebrew('הקלד את שם איש הקשר במקלדת העברית, והקש סולמית אחרי כל אות.');
           if (!q) continue;
-          const list = await waitFor(G.contacts(), 'רגע, אני מחפש באנשי הקשר.').catch(() => []);
+          const list = await waitFor(allContacts(G.contacts), 'רגע, אני מחפש באנשי הקשר.').catch(() => []);
           const got = G.matchContacts(list.filter(c => c.emails.length), q);
           if (!got.length) { await say('לא מצאתי איש קשר עם מייל בשם ' + q + '.', 2); continue; }
           const c = await pickContact(got);
@@ -544,20 +681,20 @@ export function createMailHandler(d) {
       if (!f.items.length) { await say('התיקייה ' + title + ' ריקה.', 2); return; }
       return driveItems(f.items, title);
     }
-    // 8 a page: 1-8 open, 9 more, 7 the page before, 0 back, * main.
+    // 6 a page (15.12, as the other lists): 1-6 open, 9 more, 7 the page before, 0 back, * main.
     async function driveItems(list, title) {
       let i = 0;
       for (;;) {
-        const part = list.slice(i, i + 8);
+        const part = list.slice(i, i + PAGE);
         const head = i === 0 ? title + ': ' + (list.length === 1 ? 'פריט אחד. ' : list.length + ' פריטים. ') : '';
         const k = await tap(head + part.map((f, j) => (j + 1) + ', ' + fileWord(f) + ' ' + fileName(f) + '.').join(' ')
-          + (i + 8 < list.length ? ' לעוד הקש 9.' : '') + (i ? ' לקודמים הקש 7.' : '') + ' לחזרה הקש 0.',
+          + (i + PAGE < list.length ? ' לעוד הקש 9.' : '') + (i ? ' לקודמים הקש 7.' : '') + ' לחזרה הקש 0.',
           ['0', '7', '9', '*', ...part.map((_, j) => String(j + 1))], { wait: 8 });
         if (k === '*') return 'main';
         if (k === '0') return;
-        if (k === 'None') { if (i + 8 < list.length) i += 8; else return; continue; }
-        if (k === '9') { if (i + 8 < list.length) i += 8; else await say('זה סוף הרשימה.'); continue; }
-        if (k === '7') { i = Math.max(0, i - 8); continue; }
+        if (k === 'None') { if (i + PAGE < list.length) i += PAGE; else return; continue; }
+        if (k === '9') { if (i + PAGE < list.length) i += PAGE; else await say('זה סוף הרשימה.'); continue; }
+        if (k === '7') { if (i) i = Math.max(0, i - PAGE); else await say('זה תחילת הרשימה.'); continue; }
         const f = part[Number(k) - 1]; if (!f) continue;
         if (f.folder) { const r = await driveFolder(f.id, 'התיקייה ' + fileName(f)); if (r === 'main') return 'main'; continue; }
         const a = { name: f.name, mime: /google-apps/.test(f.mime) ? 'application/pdf' : f.mime, driveId: f.id, back: 'לרשימה', key: 'drive:' + f.id };
@@ -570,7 +707,7 @@ export function createMailHandler(d) {
     // ---- contacts (key 6) ----
     async function contactsMenu() {
       let list;
-      try { list = await waitFor(G.contacts(), 'רגע, אני מביא את אנשי הקשר.'); }
+      try { list = await waitFor(allContacts(G.contacts), 'רגע, אני מביא את אנשי הקשר.'); }
       catch (e) { log('contacts failed', { message: String(e?.message || e).slice(0, 140) }); await say('לא הצלחתי לקרוא את אנשי הקשר כרגע.', 2); return; }
       if (!list.length) { await say('אין אנשי קשר שמורים בחשבון שלך.', 2); return; }
       for (;;) {

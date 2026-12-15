@@ -155,8 +155,13 @@ export async function listIds(kind, pageToken) {
   const j = await gm('/messages', { query: { q: k.q, includeSpamTrash: k.includeSpamTrash, maxResults: 50, pageToken } });
   return { ids: (j.messages || []).map(m => m.id), next: j.nextPageToken || null, estimate: j.resultSizeEstimate || 0 };
 }
-export async function countUnread() {
-  if (await viaScript()) { const n = Number((await script({ op: 'count', q: SQ.unread })).n) || 0; return { n, more: n >= 200 }; }
+// 15.12: the unread search, and its count since a moment (the newest mail he
+// already heard), so old unread mails he passed by are not counted again.
+export const unreadQuery = () => SQ.unread;
+export async function countUnread(sinceMs = 0) {
+  const after = Number(sinceMs) > 0 ? ' after:' + Math.floor(Number(sinceMs) / 1000) : '';
+  if (await viaScript()) { const n = Number((await script({ op: 'count', q: SQ.unread + after })).n) || 0; return { n, more: n >= 200 }; }
+  if (after) { const j = await gm('/messages', { query: { q: QUERIES.unread.q + after, includeSpamTrash: true, maxResults: 200 } }); const n = (j.messages || []).length; return { n, more: n >= 200 }; }
   let n = 0, pageToken;
   for (let i = 0; i < 4; i++) { const r = await listIds('unread', pageToken); n += r.ids.length; if (!r.next) return { n, more: false }; pageToken = r.next; }
   return { n, more: true };
