@@ -113,7 +113,11 @@ oc_run() { # provider model key prompt-text -> output; exit code
   local envk=OPENROUTER_API_KEY pv=$1
   case "$1" in geminipool) envk=OC_NONE;; groq) envk=GROQ_API_KEY;; zen) envk=OC_NONE; pv=opencode;; nvidia) envk=NVIDIA_API_KEY; pv=nvidiafree;; mistral) envk=MISTRAL_API_KEY; pv=mistralfree;; esac
   local lim=${OC_TIMEOUT:-1200}; lim=${lim%m}; [ "$lim" -lt 100 ] 2>/dev/null && lim=$((lim*60)); case "${OC_TIMEOUT:-}" in *s) lim=${OC_TIMEOUT%s};; esac
-  [ "$1" = openrouter ] && [ "$lim" -gt 480 ] && lim=480   # OpenRouter's free models are often silent: 8 minutes at most
+  [ "$1" = openrouter ] && [ "$lim" -gt 480 ] && lim=480
+  # 16.12 (request 138: the owner: "the free engine is so slow"): one free engine of the other kind
+  # (Zen, NVIDIA, Mistral, Groq) never holds the run for more than 10 minutes, so the next one gets its turn
+  # (request 134: one Zen model sat 17 minutes and Groq never started).
+  case "$1" in zen|nvidia|mistral|groq) [ "$lim" -gt 600 ] && lim=600;; esac   # OpenRouter's free models are often silent: 8 minutes at most
   [ -z "${BACKUP_CHECK:-}" ] && lim=$(cap "$lim"); [ "$lim" -lt 30 ] && return 124
   # 16.12: an engine that prints nothing for 4 minutes is stuck (request 135 waited 15 minutes
   # on a silent free model): stop it and go on to the next one.
@@ -123,7 +127,9 @@ oc_run() { # provider model key prompt-text -> output; exit code
   while kill -0 $pid 2>/dev/null; do sleep 15
     [ -f "$out" ] || continue; sz=$(stat -c %s "$out" 2>/dev/null || echo 0)
     if [ "$sz" = "$last" ]; then still=$((still+15)); else still=0; last=$sz; fi
-    if [ $still -ge ${OC_STALL:-240} ]; then echo; echo "no progress for $still s - stopped (stuck)"; pkill -P $pid 2>/dev/null; kill $pid 2>/dev/null; wait $pid 2>/dev/null; return 124; fi
+    # the Gemini pool says every key and model is used up for today: nothing more to wait for
+    if [ "$1" = geminipool ] && grep -q '^pool: exhausted' "$B/pool.err" 2>/dev/null; then echo; echo "Gemini: every key is used up for today - going on to the other engines"; pkill -P $pid 2>/dev/null; kill $pid 2>/dev/null; wait $pid 2>/dev/null; return 124; fi
+    if [ $still -ge ${OC_STALL:-150} ]; then echo; echo "no progress for $still s - stopped (stuck)"; pkill -P $pid 2>/dev/null; kill $pid 2>/dev/null; wait $pid 2>/dev/null; return 124; fi
   done
   wait $pid
 }
