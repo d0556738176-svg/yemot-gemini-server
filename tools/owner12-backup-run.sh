@@ -173,15 +173,49 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   # 16.12: Hydrogen thinks before answering, so a short probe often gets no answer in time (000)
   # or "busy" (503) although the key is fine. Only a clear refusal skips the key: used-up quota
   # (429) or a bad key / no access (400, 401, 403, 404).
+  # 16.12 (request 132 took 13 minutes: two keys whose day was used up were retried for minutes).
+  # (1) A shared day list (gemini-day.json on branch owner/answers) remembers which key+model pairs
+  #     used up their DAILY quota today (Google's day: midnight Pacific); every run skips them,
+  #     without spending a request to find out again.
+  # (2) A quick probe still skips a pair that answers 429 at once.
+  # (3) A watcher stops the engine as soon as its log shows the DAILY quota ran out (a per-minute
+  #     limit is waited out by the engine itself), and the pair goes on the day list.
+  DAY=$(TZ=America/Los_Angeles date +%F)
+  git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers 2>/dev/null
+  git show origin/owner/answers:gemini-day.json 2>/dev/null | jq -r --arg d "$DAY" 'select(.day==$d) | .used[]?' > "$B/used.txt" 2>/dev/null || : > "$B/used.txt"
+  : > "$B/used-new.txt"
+  pair() { printf '%s|%s' "$1" "$2" | sha256sum | cut -c1-12; }
+  used() { grep -qx "$(pair "$1" "$2")" "$B/used.txt" "$B/used-new.txt" 2>/dev/null; }
+  mark_used() { pair "$1" "$2" >> "$B/used-new.txt"; }
+  save_day() { [ -s "$B/used-new.txt" ] || return 0
+    for t in 1 2 3; do rm -rf /tmp/owner12-day; git worktree prune
+      git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers && git worktree add -f -q /tmp/owner12-day origin/owner/answers >/dev/null 2>&1 || return 0
+      ( cd /tmp/owner12-day && git checkout -q -B owner12-day-$$ && { cat "$B/used-new.txt"; jq -r --arg d "$DAY" 'select(.day==$d) | .used[]?' gemini-day.json 2>/dev/null; } | sort -u |
+        jq -R . | jq -s --arg d "$DAY" '{day:$d, used:.}' > gemini-day.json && git add gemini-day.json && { git diff --cached --quiet || git commit -qm "owner12: Gemini keys used up today"; } &&
+        git push -q origin HEAD:refs/heads/owner/answers ) && break; sleep 3; done; }
+  trap save_day EXIT
   gm_probe() { local c; c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "x-goog-api-key: $2" -H 'content-type: application/json' \
-    -d '{"contents":[{"parts":[{"text":"OK"}]}],"generationConfig":{"maxOutputTokens":4}}' "https://generativelanguage.googleapis.com/v1beta/models/$1:generateContent"); case "$c" in 429|400|401|403|404) return 1;; *) return 0;; esac; }
+    -d '{"contents":[{"parts":[{"text":"OK"}]}],"generationConfig":{"maxOutputTokens":4}}' "https://generativelanguage.googleapis.com/v1beta/models/$1:generateContent")
+    case "$c" in 429) mark_used "$1" "$2"; return 1;; 400|401|403|404) return 1;; *) return 0;; esac; }
+  gm_run() { # model key log -> exit code; stopped early when the DAILY quota runs out
+    GEMINI_API_KEY="$2" timeout 20m gemini -m "$1" --approval-mode yolo -p "$(cat "$B/prompt.txt")" > "$3" 2>&1 &
+    local pid=$!
+    while kill -0 $pid 2>/dev/null; do sleep 5
+      if grep -qiE 'PerDay|per day|requests_per_day' "$3" 2>/dev/null && grep -qE 'RESOURCE_EXHAUSTED|429|[Qq]uota' "$3" 2>/dev/null; then
+        pkill -P $pid 2>/dev/null; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        echo "daily quota of this key ran out (stopped at once)" >> "$3"; mark_used "$1" "$2"; return 75
+      fi
+    done
+    wait $pid
+  }
   for m in "${MODELS[@]}"; do
     for i in "${!KEYS[@]}"; do
       [ $tries -ge 14 ] && break 2
-      gm_probe "$m" "${KEYS[$i]}" || { echo "gemini $m key $((i+1))/${#KEYS[@]}: probe failed (quota or refused), skipped"; continue; }
+      used "$m" "${KEYS[$i]}" && continue
+      gm_probe "$m" "${KEYS[$i]}" || { echo "gemini $m key $((i+1))/${#KEYS[@]}: used up today or refused, skipped"; continue; }
       tries=$((tries+1))
       mkprompt "gemini:$m"; LAST="gemini:$m"; log="$B/gemini-$tries.log"
-      GEMINI_API_KEY="${KEYS[$i]}" timeout 20m gemini -m "$m" --approval-mode yolo -p "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+      gm_run "$m" "${KEYS[$i]}" "$log"; rc=$?
       kind=$(node "$KIT/owner12-backup.js" classify "$log")
       echo "gemini $m key $((i+1))/${#KEYS[@]}: exit $rc, $kind"; tail -c 1200 "$log" | hide
       [ -z "$(pending)" ] && { finish "gemini:$m"; exit 0; }
