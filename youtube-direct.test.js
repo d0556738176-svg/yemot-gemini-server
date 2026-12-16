@@ -59,22 +59,29 @@ while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; exit 
   assert.equal(R.routeState?.().direct?.resting ?? false, false, 'the address is not put to rest');
 });
 
-test('7.12 (measured): through WARP a sound download asks the default player first (sound-only file), one piece at a time', async () => {
+test('16.12: through WARP a sound download gets the info with the default player, then the media straight from the server', async () => {
   const fs = await import('node:fs');
   const R = await import('./yt-route.js'); R._reset?.(); R._setWarp('socks5://127.0.0.1:40000');
   const log = '/tmp/fake-ytdlp-w' + process.pid + '.log', bin = '/tmp/fake-ytdlp-w' + process.pid + '.sh';
+  const out = '/tmp/direct-w-' + process.pid;
   fs.writeFileSync(bin, `#!/bin/sh
 echo "$@" >> ${log}
-case "$*" in *--proxy*) ;; *) echo "ERROR: unable to download video data: HTTP Error 403: Forbidden" >&2; exit 1;; esac
-while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; exit 0
+case "$*" in
+  *" -J "*) echo '{"title":"ok","formats":[{"format_id":"251","acodec":"opus","vcodec":"none","abr":130}]}'; exit 0;;
+  *--load-info-json*) case "$*" in *--proxy*) echo "ERROR: unable to download video data: HTTP Error 403: Forbidden" >&2; exit 1;; esac; while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; echo "FMT:251|NA|130"; exit 0;;
+  *) echo "ERROR: unable to download video data: HTTP Error 403: Forbidden" >&2; exit 1;;
+esac
 `, { mode: 0o755 });
   fs.rmSync(log, { force: true });
-  const r = await directDownload('jNQXAC9IVRw', '/tmp/direct-w-' + process.pid, { bin, clients: ['mweb', '', 'tv,web_safari'], withCaptions: false, log: {} });
+  const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: ['mweb', '', 'tv,web_safari'], withCaptions: false, log: {} });
   const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
-  const warpCall = calls.find(c => c.includes('--proxy'));
-  assert.equal(r.client, ''); assert.ok(!warpCall.includes('player_client'), warpCall);
-  assert.ok(warpCall.includes('--concurrent-fragments 1') && !warpCall.includes('dashy'));
-  R._setWarp(null); R._reset?.();
+  const infoCall = calls.find(c => c.includes(' -J '));
+  const mediaCall = calls.find(c => c.includes('--load-info-json'));
+  assert.equal(r.client, ''); assert.ok(infoCall && infoCall.includes('--proxy'));
+  assert.ok(!infoCall.includes('player_client') && !infoCall.includes('dashy'), infoCall);
+  assert.ok(mediaCall && !mediaCall.includes('--proxy'), 'media came straight from the server');
+  assert.equal(fs.readFileSync(out, 'utf8').trim(), 'data');
+  R._setWarp(null); R._reset?.(); fs.rmSync(out, { force: true });
 });
 
 test('10.12 (owner): YouTube gave only its old 360p file -> the next player type is tried; the best wins', async () => {
@@ -150,9 +157,11 @@ while [ "$1" != "-o" ]; do shift; done; echo good > "$2"; echo "TITLE:ok"; echo 
   fs.rmSync(log, { force: true });
   const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: ['', 'tv,web_safari'], withCaptions: false, log: {} });
   const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
-  assert.equal(calls.length, 3, calls.join('\n'));
-  assert.ok(!calls[0].includes('--proxy') && calls[1].includes('--proxy') && calls[2].includes('--proxy'));
-  assert.ok(calls[1].includes('player_client=mweb') === false);
+  assert.equal(calls.length, 4, calls.join('\n'));
+  assert.ok(!calls[0].includes('--proxy'));
+  assert.ok(calls[1].includes(' -J ') && calls[1].includes('--proxy'), 'split info request comes first');
+  assert.ok(calls[2].includes('--proxy') && !calls[2].includes('player_client=tv'), 'WARP default 403 did not stop the loop');
+  assert.ok(calls[3].includes('--proxy') && calls[3].includes('player_client=tv,web_safari'));
   assert.equal(r.client, 'tv,web_safari');
   assert.equal(fs.readFileSync(out, 'utf8').trim(), 'good');
   assert.equal(R.routeState().warp.resting, false, 'a WARP 403 is not the WARP address resting');
@@ -166,18 +175,82 @@ test('16.12: a low file from direct leaves that address alone and WARP gets the 
   const out = '/tmp/direct-lowwarp-' + process.pid;
   fs.writeFileSync(bin, `#!/bin/sh
 echo "$@" >> ${log}
-while [ "$1" != "-o" ]; do shift; done
 case "$*" in
-  *--proxy*) echo full > "$2"; echo "TITLE:ok"; echo "FMT:251|NA|130";;
-  *) echo low > "$2"; echo "TITLE:ok"; echo "FMT:18|360|96";;
+  *" -J "*) echo '{"title":"ok","formats":[{"format_id":"251","acodec":"opus","vcodec":"none","abr":130}]}'; exit 0;;
+  *--load-info-json*) while [ "$1" != "-o" ]; do shift; done; echo full > "$2"; echo "TITLE:ok"; echo "FMT:251|NA|130"; exit 0;;
+  *) while [ "$1" != "-o" ]; do shift; done; echo low > "$2"; echo "TITLE:ok"; echo "FMT:18|360|96"; exit 0;;
 esac
-exit 0
 `, { mode: 0o755 });
   fs.rmSync(log, { force: true });
   await directDownload('jNQXAC9IVRw', out, { bin, clients: ['', 'tv,web_safari'], withCaptions: false, log: {} });
   const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
-  assert.equal(calls.length, 2, calls.join('\n'));
-  assert.ok(!calls[0].includes('--proxy') && calls[1].includes('--proxy'));
+  assert.equal(calls.length, 3, calls.join('\n'));
+  assert.ok(!calls[0].includes('--proxy'), 'only the first low try touched the server address');
+  assert.ok(calls[1].includes(' -J ') && calls[1].includes('--proxy'), 'WARP info');
+  assert.ok(calls[2].includes('--load-info-json') && !calls[2].includes('--proxy'), 'WARP info, direct media');
   assert.equal(fs.readFileSync(out, 'utf8').trim(), 'full');
   fs.rmSync(out, { force: true }); fs.rmSync(out + '.low', { force: true }); R._reset?.();
+});
+
+test('16.12: argsFor can download a file from saved info without a URL, and uses WARP only when asked', () => {
+  const a = argsFor('jNQXAC9IVRw', '/tmp/x', { infoFile: '/tmp/info.json' });
+  assert.ok(a.includes('--load-info-json') && a[a.indexOf('--load-info-json') + 1] === '/tmp/info.json');
+  assert.ok(!a.includes('jNQXAC9IVRw') && !a.includes('--extractor-args'));
+  assert.ok(!a.includes('--proxy'));
+  const b = argsFor('jNQXAC9IVRw', '/tmp/x', { infoFile: '/tmp/info.json', proxy: 'socks5://127.0.0.1:40000' });
+  assert.equal(b[b.indexOf('--proxy') + 1], 'socks5://127.0.0.1:40000');
+});
+
+test('16.12: WARP asks only for the video info, then the media comes straight from the server', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp('socks5://127.0.0.1:40000');
+  const log = '/tmp/fake-ytdlp-split-' + process.pid + '.log', bin = '/tmp/fake-ytdlp-split-' + process.pid + '.sh';
+  const out = '/tmp/direct-split-' + process.pid;
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+case "$*" in
+  *" -J "*) echo '{"title":"Split Song","formats":[{"format_id":"251","acodec":"opus","vcodec":"none","abr":130}]}'; exit 0;;
+  *--load-info-json*) while [ "$1" != "-o" ]; do shift; done; echo media > "$2"; echo "TITLE:Split Song"; echo "FMT:251|NA|130"; exit 0;;
+  *) echo "ERROR: [youtube] x: Sign in to confirm you’re not a bot" >&2; exit 1;;
+esac
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: [''], withCaptions: false, log: {} });
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(calls.length, 3, calls.join('\n'));
+  assert.ok(!calls[0].includes('--proxy'), 'direct player request first');
+  assert.ok(calls[1].includes(' -J ') && calls[1].includes('--proxy socks5://127.0.0.1:40000'), 'info through WARP');
+  assert.ok(calls[2].includes('--load-info-json') && !calls[2].includes('--proxy'), 'media straight from the server');
+  assert.equal(r.title, 'Split Song');
+  assert.equal(fs.readFileSync(out, 'utf8').trim(), 'media');
+  assert.ok(!fs.existsSync(out + '.warp-info.json'), 'saved info is deleted');
+  const st = R.routeState();
+  assert.equal(st.direct.resting, true); assert.equal(st.warp.resting, false); assert.equal(st.warp.ok, 1);
+  fs.rmSync(out, { force: true }); R._reset?.();
+});
+
+test('16.12: if the direct media is refused, the same WARP info downloads the media through WARP', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp('socks5://127.0.0.1:40000');
+  const log = '/tmp/fake-ytdlp-splitw-' + process.pid + '.log', bin = '/tmp/fake-ytdlp-splitw-' + process.pid + '.sh';
+  const out = '/tmp/direct-splitw-' + process.pid;
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+case "$*" in
+  *" -J "*) echo '{"title":"Split Song","formats":[{"format_id":"251","acodec":"opus","vcodec":"none","abr":130}]}'; exit 0;;
+  *--load-info-json*)
+    case "$*" in *--proxy*) ;; *) echo "ERROR: unable to download video data: HTTP Error 403: Forbidden" >&2; exit 1;; esac
+    while [ "$1" != "-o" ]; do shift; done; echo warpmedia > "$2"; echo "FMT:251|NA|130"; exit 0;;
+  *) echo "ERROR: [youtube] x: Sign in to confirm you’re not a bot" >&2; exit 1;;
+esac
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: [''], withCaptions: false, log: {} });
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(calls.length, 4, calls.join('\n'));
+  assert.ok(calls[2].includes('--load-info-json') && !calls[2].includes('--proxy'));
+  assert.ok(calls[3].includes('--load-info-json') && calls[3].includes('--proxy socks5://127.0.0.1:40000'));
+  assert.equal(fs.readFileSync(out, 'utf8').trim(), 'warpmedia');
+  assert.equal(R.routeState().warp.resting, false);
+  fs.rmSync(out, { force: true }); R._reset?.();
 });

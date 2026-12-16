@@ -6620,13 +6620,13 @@ app.get('/live-probe/yt-speed',rateLimit(6,60*60*1000,'yt-speed-probe'),async (r
 let ytSplitProbe=null;
 app.get('/live-probe/yt-split',rateLimit(12,60*60*1000,'yt-split-probe'),async (req,res)=>{
   res.set('cache-control','no-store');
-  const vid=/^[A-Za-z0-9_-]{11}$/.test(String(req.query.v||''))?String(req.query.v):'fW1eDLg9z2U';
-  const client=/^[A-Za-z0-9_,]*$/.test(String(req.query.client||''))?String(req.query.client):'';
+  const qv=String(req.query.v||''); const vid=/^[A-Za-z0-9_-]{11}$/.test(qv)?qv:'fW1eDLg9z2U';
+  const qc=String(req.query.client||''); const client=/^[A-Za-z0-9_,]*$/.test(qc)?qc:'';
   if(ytSplitProbe&&ytSplitProbe.running)return res.json(ytSplitProbe.out||{running:true,since:Math.round((Date.now()-ytSplitProbe.at)/1000)+'s'});
   if(ytSplitProbe&&ytSplitProbe.v===vid&&ytSplitProbe.client===client&&Date.now()-ytSplitProbe.at<30*60*1000)return res.json(ytSplitProbe.out);
   const job={at:Date.now(),running:true,v:vid,client};ytSplitProbe=job;
   (async()=>{
-    const { ytdlpPath, POT_PLUGIN_DIR } = await import('./youtube-direct.js');
+    const { ytdlpPath, POT_PLUGIN_DIR, argsFor } = await import('./youtube-direct.js');
     const { execFile } = await import('node:child_process');
     const fsp=await import('node:fs/promises'); const os=await import('node:os'); const path=await import('node:path'); const { existsSync }=await import('node:fs');
     const proxy=process.env.YT_WARP_PROXY||'socks5://127.0.0.1:40000';
@@ -6655,8 +6655,7 @@ app.get('/live-probe/yt-split',rateLimit(12,60*60*1000,'yt-split-probe'),async (
         best:best?{id:best.format_id,abr:best.abr||null,bytes:best.filesize||best.filesize_approx||null,protocol:best.protocol||null}:null,error:e1.err};
       if(info){
         await fsp.writeFile(infoFile,JSON.stringify(info));
-        const dlArgs=['--no-warnings','--no-playlist','--newline','--no-part','--force-overwrites','--no-cache-dir','--load-info-json',infoFile,
-          '-f',best?String(best.format_id):'bestaudio/best','-o',out,'--fixup','never'];
+        const dlArgs=argsFor(vid,out,{mode:'audio',infoFile});
         const d=await runProbe(dlArgs,240000);
         let file='',bytes=0;
         for(const n of await fsp.readdir(dir)){if(n==='info.json')continue;const f=path.join(dir,n);const st=await fsp.stat(f).catch(()=>null);if(st?.isFile()&&st.size>bytes){file=n;bytes=st.size;}}

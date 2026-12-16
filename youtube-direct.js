@@ -68,7 +68,7 @@ export function formatFor(mode, height) {
 // A video YouTube no longer gives anyone (removed, private, unavailable).
 export const BG_AUDIO_FORMAT = 'bestaudio[abr<=80][abr>=40]/worstaudio[abr>=40]/bestaudio/best[height<=360]/best';
 export const GONE_RE = /Video unavailable|Private video|This video has been removed|This video is no longer available|account associated with this video has been terminated/i;
-export function argsFor(videoId, output, { chunk = null, mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1 } = {}) {
+export function argsFor(videoId, output, { chunk = null, mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1, infoFile = null } = {}) {
   // 7.12 (owner): through WARP one connection gave ~1.5 Mbit/s; YouTube's file
   // is fetched as DASH pieces (formats=dashy), `parallel` of them at once.
   const par = !target && Number(parallel) > 1 ? Math.min(16, Math.floor(Number(parallel))) : 0;
@@ -83,9 +83,9 @@ export function argsFor(videoId, output, { chunk = null, mode = 'audio', height,
     '--print', 'after_move:TITLE:%(title)s', '--print', 'after_move:FMT:%(format_id)s|%(height)s|%(abr)s', '--no-simulate', '--progress'];
   if (mode === 'video') a.push('--merge-output-format', 'mp4');
   if (ffmpegPath) a.push('--ffmpeg-location', ffmpegPath);
-  const ytArgs = [client ? 'player_client=' + client : '', par ? 'formats=dashy' : ''].filter(Boolean);
+  const ytArgs = infoFile ? [] : [client ? 'player_client=' + client : '', par ? 'formats=dashy' : ''].filter(Boolean);
   if (ytArgs.length) a.push('--extractor-args', 'youtube:' + ytArgs.join(';'));
-  if (!target && existsSync(POT_PLUGIN_DIR)) a.push('--plugin-dirs', POT_PLUGIN_DIR);
+  if (!infoFile && !target && existsSync(POT_PLUGIN_DIR)) a.push('--plugin-dirs', POT_PLUGIN_DIR);
   if (impersonate) a.push('--impersonate', 'chrome');
   if (target) a.push('--abort-on-unavailable-fragments');
   // Phone audio is decoded/remuxed by our shared conversion stage. A second
@@ -99,7 +99,8 @@ export function argsFor(videoId, output, { chunk = null, mode = 'audio', height,
   // 15.12: YouTube's file asked in ranges (each range at full speed; one long
   // request is slowed down to about the playing speed).
   if (chunk && /^\d+[KM]$/.test(String(chunk))) a.push('--http-chunk-size', String(chunk));
-  a.push('--', target || videoId);
+  if (infoFile) a.push('--load-info-json', infoFile);
+  else a.push('--', target || videoId);
   return a;
 }
 
@@ -163,6 +164,94 @@ function runOnce(bin, args, { signal, stallMs, onProgress, onFormat }) {
       else reject(Object.assign(new Error((err.trim().split('\n').filter(Boolean).pop() || 'yt-dlp exit ' + code).slice(0, 300)), { code: 'direct_failed' }));
     });
   });
+}
+
+// Get YouTube's info and file addresses through one way (16.12: WARP), without
+// downloading the media. Used so the player request can go through WARP while
+// the fast media data still comes straight from the server's own address.
+function captureInfo(bin, args, { signal, timeoutMs = 120000 } = {}) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+    const p = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PATH: (process.env.PATH || '') + ':/usr/local/bin:/usr/bin' } });
+    let out = '', err = '', done = false, timer = null;
+    const finish = (fn, v) => { if (done) return; done = true; if (timer) clearTimeout(timer); signal?.removeEventListener('abort', onAbort); fn(v); };
+    const onAbort = () => { p.kill('SIGKILL'); finish(reject, Object.assign(new Error('aborted'), { name: 'AbortError' })); };
+    timer = setTimeout(() => { p.kill('SIGKILL'); finish(reject, Object.assign(new Error('yt-dlp info timed out'), { code: 'direct_failed' })); }, timeoutMs);
+    signal?.addEventListener('abort', onAbort, { once: true });
+    p.stdout.on('data', d => { out += d; if (out.length > 64 * 1024 * 1024) { p.kill('SIGKILL'); finish(reject, Object.assign(new Error('yt-dlp info too large'), { code: 'direct_failed' })); } });
+    p.stderr.on('data', d => { err = (err + d).slice(-2000); });
+    p.on('error', e => finish(reject, e));
+    p.on('close', code => {
+      if (code === 0) finish(resolve, out);
+      else finish(reject, Object.assign(new Error((err.trim().split('\n').filter(Boolean).pop() || 'yt-dlp exit ' + code).slice(0, 300)), { code: 'direct_failed' }));
+    });
+  });
+}
+
+// 16.12 (owner request 131, measured live): YouTube blocked the server's own
+// player request with "not a bot", but a file address obtained through WARP
+// downloaded straight from the server at 8-15 Mbit/s (vs ~1 Mbit/s through
+// WARP itself). So on the WARP way, ask WARP only for the info JSON, then try
+// the media directly first; if the media refuses, use the same info via WARP.
+async function tryWarpSplit({ videoId, output, mode, height, ffmpegPath, signal, onProgress, log, proxy, maxBytes, stallMs, bin, withCaptions, deferCaptions }) {
+  const infoFile = output + '.warp-info.json';
+  try {
+    let raw;
+    try {
+      const extArgs = ['--no-warnings', '--no-playlist', '--skip-download', '-J',
+        ...(existsSync(POT_PLUGIN_DIR) ? ['--plugin-dirs', POT_PLUGIN_DIR] : []),
+        '--proxy', proxy, '--', videoId];
+      raw = await captureInfo(bin, extArgs, { signal, timeoutMs: 120000 });
+    } catch (e) {
+      if (e?.name === 'AbortError') throw e;
+      log.warn?.('[DIRECT] WARP info failed; trying the usual WARP download', { videoId, message: String(e?.message || e).slice(0, 200) });
+      return isBlock('warp', e?.message) ? { blocked: e.message } : null;
+    }
+    let info = null;
+    try { info = JSON.parse(raw); } catch {}
+    if (!info || !Array.isArray(info.formats)) {
+      log.warn?.('[DIRECT] WARP info was not readable; trying the usual WARP download', { videoId });
+      return null;
+    }
+    await fs.writeFile(infoFile, raw);
+    let directErr = null;
+    try {
+      await fs.rm(output, { force: true });
+      let fmt = null;
+      const t0 = Date.now();
+      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, ffmpegPath, proxy: null, infoFile }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } });
+      const { size } = await fs.stat(output);
+      if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });
+      if (size > maxBytes) { await fs.rm(output, { force: true }); throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' }); }
+      const secs = Math.max(1, (Date.now() - t0) / 1000);
+      log.info?.('[DIRECT] split download: WARP got the address, the media came straight from the server', { videoId, mode, via: 'warp+direct', bytes: size, seconds: Math.round(secs), mbit: Math.round(size * 8 / secs / 1e5) / 10, format: fmt?.id || null, height: fmt?.height ?? null, abr: fmt?.abr ?? null });
+      noteResult('warp', true);
+      return { result: await finishDirect({ videoId, output, mode, client: '', title: title || String(info.title || ''), withCaptions, bin, log, proxy, target: undefined, web: null, ffmpegPath, deferCaptions }) };
+    } catch (e) {
+      if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
+      directErr = e;
+      log.warn?.('[DIRECT] split: direct media failed; trying WARP for the media', { videoId, message: String(e?.message || e).slice(0, 200) });
+    }
+    try {
+      await fs.rm(output, { force: true });
+      let fmt = null;
+      const t0 = Date.now();
+      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, ffmpegPath, proxy, infoFile }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } });
+      const { size } = await fs.stat(output);
+      if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });
+      if (size > maxBytes) { await fs.rm(output, { force: true }); throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' }); }
+      const secs = Math.max(1, (Date.now() - t0) / 1000);
+      log.info?.('[DIRECT] split download: WARP got the address and the media', { videoId, mode, via: 'warp+load', bytes: size, seconds: Math.round(secs), mbit: Math.round(size * 8 / secs / 1e5) / 10, format: fmt?.id || null, height: fmt?.height ?? null, abr: fmt?.abr ?? null });
+      noteResult('warp', true);
+      return { result: await finishDirect({ videoId, output, mode, client: '', title: title || String(info.title || ''), withCaptions, bin, log, proxy, target: undefined, web: null, ffmpegPath, deferCaptions }) };
+    } catch (e) {
+      if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
+      log.warn?.('[DIRECT] split: WARP media from the fetched address failed', { videoId, message: String(e?.message || directErr?.message || e).slice(0, 200) });
+      return null;
+    }
+  } finally {
+    await fs.rm(infoFile, { force: true }).catch(() => {});
+  }
 }
 
 // Downloads to `output`; returns { bytes, title, client }. Throws when every
@@ -313,6 +402,11 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   for (const [routeIndex, route] of routes.entries()) {
   let stalls = 0, secondChance = false, gone = 0;
   const proxy = route.via === 'warp' ? route.args[1] : null;
+  if (!web && route.via === 'warp' && !isBg()) {
+    const split = await tryWarpSplit({ videoId, output, mode, height, ffmpegPath, signal, onProgress, log, proxy, maxBytes, stallMs, bin, withCaptions, deferCaptions });
+    if (split?.blocked) { noteResult('warp', false, split.blocked); last = Object.assign(new Error(split.blocked), { code: 'direct_failed' }); break; }
+    if (split?.result) { await fs.rm(keptPath, { force: true }).catch(() => {}); return split.result; }
+  }
   // 7.12 (owner), measured on the server: through WARP 8 parallel pieces were no
   // faster (the WARP line itself gives ~1 Mbit/s in all) and broke mweb, so they
   // are off (BRANCH2_WARP_PARALLEL=8 turns them on). What helped: the default
