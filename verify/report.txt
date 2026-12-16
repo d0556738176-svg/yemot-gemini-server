@@ -1,6 +1,6 @@
 log extract, last 1 h, units main, pattern OWNER12_PROGRESS
 
-==== yemot-main: 46 entries ====
+==== yemot-main: 67 entries ====
 2026-12-16T19:03:07+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 1, logBytes: 26, at: '2026-12-16T19:03:07.248Z' }
 2026-12-16T19:04:07+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 2, logBytes: 26, at: '2026-12-16T19:04:07.949Z' }
 2026-12-16T19:05:08+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 3, logBytes: 26, at: '2026-12-16T19:05:08.841Z' }
@@ -47,5 +47,26 @@ log extract, last 1 h, units main, pattern OWNER12_PROGRESS
 2026-12-16T19:43:35+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 429 day', min: 4, logBytes: 70264, at: '2026-12-16T19:43:35.908Z' }
 2026-12-16T19:44:23+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 16, logBytes: 74651, at: '2026-12-16T19:44:23.195Z' }
 2026-12-16T19:44:36+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 429 day', min: 5, logBytes: 70264, at: '2026-12-16T19:44:36.629Z' }
+2026-12-16T19:45:37+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 429 day', min: 6, logBytes: 79917, at: '2026-12-16T19:45:37.351Z' }
+2026-12-16T19:46:38+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.7-flash key *** -> 429 day', min: 7, logBytes: 81596, at: '2026-12-16T19:46:38.070Z' }
+2026-12-16T19:46:59+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 1, logBytes: 26, at: '2026-12-16T19:46:59.914Z' }
+2026-12-16T19:47:39+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 8, logBytes: 84224, at: '2026-12-16T19:47:39.083Z' }
+2026-12-16T19:48:00+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 2, logBytes: 2622, at: '2026-12-16T19:48:00.388Z' }
+2026-12-16T19:48:39+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 9, logBytes: 94249, at: '2026-12-16T19:48:39.794Z' }
+2026-12-16T19:49:00+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 3, logBytes: 2622, at: '2026-12-16T19:49:00.928Z' }
+2026-12-16T19:49:40+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 503 busy', min: 10, logBytes: 105954, at: '2026-12-16T19:49:40.504Z' }
+2026-12-16T19:50:01+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 4, logBytes: 3440, at: '2026-12-16T19:50:01.506Z' }
+2026-12-16T19:50:41+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 503 busy', min: 11, logBytes: 109524, at: '2026-12-16T19:50:41.212Z' }
+2026-12-16T19:51:02+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 5, logBytes: 3514, at: '2026-12-16T19:51:02.048Z' }
+2026-12-16T19:51:42+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 503 busy', min: 12, logBytes: 109524, at: '2026-12-16T19:51:42.204Z' }
+2026-12-16T19:52:02+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 503 busy', min: 6, logBytes: 6317, at: '2026-12-16T19:52:02.579Z' }
+2026-12-16T19:52:42+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 503 busy', min: 13, logBytes: 109524, at: '2026-12-16T19:52:42.887Z' }
+2026-12-16T19:53:03+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 503 busy', min: 7, logBytes: 13812, at: '2026-12-16T19:53:03.047Z' }
+2026-12-16T19:53:43+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 503 busy', min: 14, logBytes: 109524, at: '2026-12-16T19:53:43.570Z' }
+2026-12-16T19:54:03+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 429 minute', min: 8, logBytes: 19401, at: '2026-12-16T19:54:03.603Z' }
+2026-12-16T19:54:44+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:muse-ember-1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 15, logBytes: 41, at: '2026-12-16T19:54:44.264Z' }
+2026-12-16T19:55:04+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 429 minute', min: 9, logBytes: 19873, at: '2026-12-16T19:55:04.198Z' }
+2026-12-16T19:55:45+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:muse-ember-1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 16, logBytes: 41, at: '2026-12-16T19:55:45.260Z' }
+2026-12-16T19:56:04+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 429 minute', min: 10, logBytes: 19873, at: '2026-12-16T19:56:04.744Z' }
 
 exit=0
