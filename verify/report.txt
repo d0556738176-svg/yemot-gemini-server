@@ -1,3 +1,2 @@
-log extract, last 1 h, units , pattern ytdlp|deno|JS|yt-dlp|runtime
-
+old version still
 exit=0
