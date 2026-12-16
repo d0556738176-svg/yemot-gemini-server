@@ -188,6 +188,17 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
     console.info('[OWNER12] request from the browser', { id, channel });
     res.json({ ok: true, id, channel });
   });
+  // 16.12: a run of the free chat says once a minute where it is (engine, minutes), so a slow
+  // request can be seen while it runs (GitHub shows a run's log only after it ends).
+  const progress = new Map();
+  app.post('/owner12/progress', rateLimit(120, 60 * 1000, 'owner12prog'), express.json({ limit: '2kb' }), async (req, res) => {
+    try { await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
+    const b = req.body || {}, item = { run: String(b.run || '').slice(0, 20), phase: String(b.phase || '').slice(0, 80), min: Number(b.min) || 0, logBytes: Number(b.logBytes) || 0, at: new Date().toISOString() };
+    progress.set(item.run, item); if (progress.size > 30) progress.delete(progress.keys().next().value);
+    console.info('[OWNER12_PROGRESS]', item);
+    res.json({ ok: true });
+  });
+  app.get('/owner12/progress', (req, res) => res.json({ runs: [...progress.values()] }));
   app.post('/owner12/backup-used', rateLimit(30, 60 * 1000, 'owner12bku'), express.json({ limit: '8kb' }), async (req, res) => {
     try { await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
     const b = req.body || {};

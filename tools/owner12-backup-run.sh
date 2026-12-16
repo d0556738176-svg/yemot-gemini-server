@@ -99,6 +99,12 @@ oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev
 # hold a request for hours (request 134 ran over an hour: OpenRouter's free models each sat
 # 20 minutes without answering).
 RUN_START=$(date +%s); RUN_BUDGET=${RUN_BUDGET:-2700}
+echo starting > "$B/phase"
+( while sleep 60; do ph=$(cat "$B/phase" 2>/dev/null); lb=$(ls -t "$B"/*.log 2>/dev/null | head -1 | xargs -r stat -c %s 2>/dev/null)
+    curl -s -m 10 -o /dev/null -X POST -H "Authorization: Bearer $(jwt)" -H 'content-type: application/json' \
+      -d "$(jq -nc --arg r "${GITHUB_RUN_ID:-}" --arg p "$ph" --argjson m $(( ($(date +%s) - RUN_START) / 60 )) --argjson b "${lb:-0}" '{run:$r,phase:$p,min:$m,logBytes:$b}')" "$SERVER/owner12/progress"
+  done ) >/dev/null 2>&1 &
+HEARTBEAT=$!
 left() { local l=$(( RUN_BUDGET - ($(date +%s) - RUN_START) )); [ $l -lt 0 ] && l=0; echo $l; }
 cap() { local want=$1 l; l=$(left); [ $want -lt $l ] && echo $want || echo $l; }
 oc_run() { # provider model key prompt-text -> output; exit code
@@ -155,6 +161,7 @@ jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.
 mkdir -p /tmp/owner12-hooks; cp "$KIT/owner12-prepush.sh" /tmp/owner12-hooks/pre-push; chmod +x /tmp/owner12-hooks/pre-push; git config core.hooksPath /tmp/owner12-hooks
 
 mkprompt() { # engine
+  echo "$1" > "$B/phase"
   local now; now=$(pending)
   { sed -e "s/__REQUEST_ID__/$RID/g" -e "s#\$OWNER12_SERVER#$SERVER#g" -e "s#\$OWNER12_EXT2#${SERVER/https:\/\/main./https://ext2.}#g" "$KIT/owner12-prompt.md"
     sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"; } > "$B/prompt.txt"
@@ -173,6 +180,7 @@ fi
 
 # ---- 2. Gemini ----
 if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
+  echo "installing gemini cli" > "$B/phase"
   npm i -g @google/gemini-cli@latest >/dev/null 2>&1 || echo "gemini cli install failed"
   gm_setup
   mapfile -t KEYS < <(jq -r '.gemini.keys[]' "$B/eng.json")
