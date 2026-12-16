@@ -1,8 +1,6 @@
 log extract, last 1 h, units main, pattern OWNER12_PROGRESS
 
-==== yemot-main: 91 entries ====
-2026-12-16T19:48:39+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 9, logBytes: 94249, at: '2026-12-16T19:48:39.794Z' }
-2026-12-16T19:49:00+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 3, logBytes: 2622, at: '2026-12-16T19:49:00.928Z' }
+==== yemot-main: 90 entries ====
 2026-12-16T19:49:40+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 503 busy', min: 10, logBytes: 105954, at: '2026-12-16T19:49:40.504Z' }
 2026-12-16T19:50:01+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 4, logBytes: 3440, at: '2026-12-16T19:50:01.506Z' }
 2026-12-16T19:50:41+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 503 busy', min: 11, logBytes: 109524, at: '2026-12-16T19:50:41.212Z' }
@@ -92,5 +90,6 @@ log extract, last 1 h, units main, pattern OWNER12_PROGRESS
 2026-12-16T20:46:00+00:00 EM-208 node[1078495]: [OWNER12_PROGRESS] { run: '49899350812', phase: 'zen:muse-ember-1.1-free pool: gemini-4-hydrogen key *** -> 429 day', min: 7, logBytes: 25714, at: '2026-12-16T20:46:00.596Z' }
 2026-12-16T20:47:01+00:00 EM-208 node[1078495]: [OWNER12_PROGRESS] { run: '49899350812', phase: 'zen:muse-ember-1.1-free pool: gemini-4-hydrogen key *** -> 429 day', min: 8, logBytes: 35764, at: '2026-12-16T20:47:01.268Z' }
 2026-12-16T20:48:01+00:00 EM-208 node[1078495]: [OWNER12_PROGRESS] { run: '49899350812', phase: 'zen:muse-ember-1.1-free pool: gemini-4-hydrogen key *** -> 429 day', min: 9, logBytes: 55862, at: '2026-12-16T20:48:01.845Z' }
+2026-12-16T20:49:02+00:00 EM-208 node[1078495]: [OWNER12_PROGRESS] { run: '49899350812', phase: 'zen:muse-ember-1.1-free pool: gemini-4-hydrogen key *** -> 429 day', min: 10, logBytes: 79492, at: '2026-12-16T20:49:02.419Z' }
 
 exit=0
