@@ -395,21 +395,70 @@ export function createMailHandler(d) {
       }
       return openWeb(L);
     }
+    // 16.12 (owner): a JumboMail share - its folders and every file in them,
+    // each one heard (songs, the sound of videos), read (documents) or
+    // described (pictures). While a file plays: 9 next file, 7 the one before
+    // (and 5 pause, 4 / 6 thirty seconds, 1 from the start, 3 the list, 0 back);
+    // a file that ends goes on to the next by itself. After a document or a
+    // picture: 6 next, 4 before, 5 again, 1 the list, 2 the folders, 0 back.
     async function jumboMenu(url) {
       let j;
       try { j = await waitFor(d.jumboFiles(url), 'רגע, אני פותח את הקבצים בג׳מבו מייל.'); }
       catch (e) { log('jumbo failed', { message: String(e?.message || e).slice(0, 160) }); await say('לא הצלחתי לקרוא את רשימת הקבצים בג׳מבו מייל. ייתכן שהקישור כבר פג.', 2); return 'back'; }
-      const files = (j.files || []).filter(f => f && f.url);
-      if (!files.length) { await say('לא מצאתי קבצים בקישור של ג׳מבו מייל.', 2); return 'back'; }
+      const all = (j.files || []).filter(f => f && f.id != null);
+      if (!all.length) { await say('לא מצאתי קבצים בקישור של ג׳מבו מייל.', 2); return 'back'; }
+      const folders = (j.folders || []).filter(f => f.count > 0 && all.some(x => x.folderId === f.id));
       const mb = b => b > 1048576 ? Math.round(b / 1048576) + ' מגה' : b > 1024 ? Math.round(b / 1024) + ' קילו' : '';
+      const len = s => s >= 60 ? Math.floor(s / 60) + ' דקות' + (s % 60 >= 30 ? ' וחצי' : '') : s ? Math.round(s) + ' שניות' : '';
+      const nf = n => n === 1 ? 'קובץ אחד' : n + ' קבצים';
+      const sayFile = x => KIND_WORD[kindOf(x.name, x.mime)] + ' ' + spokenName(x.name) + (x.seconds ? ', ' + len(x.seconds) : x.size ? ', ' + mb(x.size) : '');
+      const intro = 'ג׳מבו מייל' + (j.title ? ', ' + j.title : '') + (j.sender && j.sender !== j.title ? ', מאת ' + j.sender : '') + '. יש ' + nf(all.length)
+        + (folders.length > 1 ? ' ב ' + folders.length + ' תיקיות' : '') + '. ';
+      // Files fetched ahead (the next one while this one plays), at most two kept.
+      const pre = new Map();
+      const bytesOf = f => {
+        if (!pre.has(f.id)) { pre.set(f.id, d.jumboFile(j.page || url, f).catch(e => { pre.delete(f.id); throw e; })); while (pre.size > 2) pre.delete(pre.keys().next().value); }
+        return pre.get(f.id);
+      };
+      let list = all, fname = '', first = true;
+      const chooseFolder = async () => {
+        if (folders.length < 2) return all;
+        const f = await pick([{ all: true, count: all.length }, ...folders], x => (x.all ? 'כל הקבצים' : 'התיקייה ' + spokenName(x.name)) + ', ' + nf(x.count),
+          { title: (first ? intro : '') + 'לבחירת תיקייה', back: 'לקישורים' });
+        first = false;
+        if (!f) return null;
+        fname = f.all ? '' : f.name;
+        return f.all ? all : all.filter(x => x.folderId === f.id);
+      };
+      list = await chooseFolder();
+      if (!list) return 'back';
+      let i = null;
       for (;;) {
-        const f = files.length === 1 ? files[0] : await pick(files, x => KIND_WORD[kindOf(x.name, x.mime)] + ' ' + spokenName(x.name) + (x.size ? ', ' + mb(x.size) : ''),
-          { title: (j.title ? 'ג׳מבו מייל, ' + j.title + '. ' : 'ג׳מבו מייל. ') + 'יש ' + files.length + ' קבצים', back: 'לקישורים' });
-        if (!f) return 'back';
-        const r = await openBytes(async () => { const got = await d.fetchLink(f.url); if (!got.bytes) throw new Error('not a file'); return got.bytes; },
-          { name: f.name, mime: f.mime || '', key: 'jumbo:' + f.url, back: 'לקבצים' });
+        if (i == null) {
+          const f = list.length === 1 ? list[0] : await pick(list, sayFile,
+            { title: (first ? intro : '') + (fname ? 'בתיקייה ' + spokenName(fname) + ' ' : '') + 'יש ' + nf(list.length), back: folders.length > 1 ? 'לתיקיות' : 'לקישורים' });
+          first = false;
+          if (!f) { if (folders.length > 1) { list = await chooseFolder(); if (list) continue; } return 'back'; }
+          i = list.indexOf(f);
+        }
+        const f = list[i];
+        if (list[i + 1] && list[i + 1].size < 120e6) void bytesOf(list[i + 1]).catch(() => {});
+        const r = await openBytes(() => bytesOf(f), { name: f.name, mime: f.mime || '', key: 'jumbo:' + (j.id || url) + ':' + f.id, back: 'לקבצים', nav: true });
         if (r === 'main') return 'main';
-        if (files.length === 1) return 'back';
+        if (r === 'next' || r === 'prev') {
+          const to = i + (r === 'next' ? 1 : -1);
+          if (to >= 0 && to < list.length) { i = to; await say((r === 'next' ? 'הקובץ הבא, ' : 'הקובץ הקודם, ') + sayFile(list[i]) + '.'); continue; }
+          await say(r === 'next' ? 'זה היה הקובץ האחרון ברשימה.' : 'זה הקובץ הראשון ברשימה.');
+        }
+        if (r === 'other' && list.length > 1) { i = null; continue; }
+        const k = await tap('לקובץ הבא הקש 6. לקובץ הקודם הקש 4. לפתיחה חוזרת הקש 5. לרשימת הקבצים הקש 1.' + (folders.length > 1 ? ' לתיקיות הקש 2.' : '') + ' לחזרה לקישורים הקש 0.',
+          ['0', '1', '2', '4', '5', '6'], { wait: 8 });
+        if (k === '0' || (k === 'None' && list.length === 1)) return 'back';
+        if (k === '5') continue;
+        if (k === '6' || k === 'None') { if (i + 1 < list.length) i++; else { await say('זה היה הקובץ האחרון ברשימה.'); i = null; } continue; }
+        if (k === '4') { if (i > 0) i--; else await say('זה הקובץ הראשון ברשימה.'); continue; }
+        if (k === '2' && folders.length > 1) { const l2 = await chooseFolder(); if (!l2) return 'back'; list = l2; i = null; continue; }
+        i = null;
       }
     }
     function hostOfUrl(u) { try { return new URL(u).hostname; } catch { return ''; } }
@@ -493,6 +542,7 @@ export function createMailHandler(d) {
       let pos = 0, paused = false;
       for (;;) {
         if (M.dur && pos >= M.dur - 1) {
+          if (a.nav) return 'next'; // 16.12 JumboMail: the next file follows by itself
           const k = await tap('הקובץ הסתיים. לשמיעה חוזרת הקש 1. לחזרה של 30 שניות הקש 4. לקובץ אחר הקש 3. לחזרה ' + (a.back || 'למייל') + ' הקש 0.', ['0', '1', '3', '4'], { wait: 10 });
           if (k === '1') { pos = 0; continue; }
           if (k === '4') { pos = Math.max(0, M.dur - 30); continue; }
@@ -518,19 +568,23 @@ export function createMailHandler(d) {
         } catch (e) { log('media failed', { message: String(e?.message || e).slice(0, 160) }); await say('לא הצלחתי להשמיע את הקובץ הזה.', 2); return 'back'; }
         if (end === Infinity) end = pos + PART * files.length;
         const sent = Date.now();
-        const k = await tap(files.map(f => ({ type: 'file', data: f })), ['0', '1', '3', '4', '5', '6'], { wait: 1, timeout: (end - pos) * 1000 + 10 * 60e3 });
+        const k = await tap(files.map(f => ({ type: 'file', data: f })), ['0', '1', '3', '4', '5', '6', ...(a.nav ? ['7', '9'] : [])], { wait: 1, timeout: (end - pos) * 1000 + 10 * 60e3 });
         const now = Math.min(end, pos + Math.max(0, (Date.now() - sent) / 1000 - 1));
         if (k === 'None') { pos = end; continue; }
         if (k === '0') return 'back';
         if (k === '3') return 'other';
+        if (a.nav && k === '9') return 'next';
+        if (a.nav && k === '7') return 'prev';
         if (k === '1') { pos = 0; continue; }
         if (k === '4') { pos = Math.max(0, now - 30); continue; }
         if (k === '6') { pos = M.dur ? Math.min(M.dur - 1, now + 30) : now + 30; continue; }
         if (k === '5') {
           let w = 0, k5;
-          do { k5 = await tap(w++ ? 'מושהה.' : 'השמעה מושהית. להמשך הקש 5. לחזרה הקש 0.', ['5', '0', '1', '3', '4', '6'], { wait: 60 }); } while (k5 === 'None' && w < 30);
+          do { k5 = await tap(w++ ? 'מושהה.' : 'השמעה מושהית. להמשך הקש 5. לחזרה הקש 0.', ['5', '0', '1', '3', '4', '6', ...(a.nav ? ['7', '9'] : [])], { wait: 60 }); } while (k5 === 'None' && w < 30);
           if (k5 === '0' || k5 === 'None') return 'back';
           if (k5 === '3') return 'other';
+          if (a.nav && k5 === '9') return 'next';
+          if (a.nav && k5 === '7') return 'prev';
           pos = k5 === '1' ? 0 : k5 === '4' ? Math.max(0, now - 30) : k5 === '6' ? now + 30 : Math.max(0, now - 2);
         }
       }

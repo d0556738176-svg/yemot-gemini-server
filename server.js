@@ -6572,7 +6572,7 @@ const mailHandlerP=Promise.all([import('./mail-ext13.js'),import('./ffmpeg-path.
   describeImage:describeImageIndependently, uploadToYemot:mailUpload, trimMedia:mailTrimMedia, fetchLink:mailFetchLink, translate:mailTranslate,
   // 15.12: a sender saved from the phone goes to his Google contacts too, through his extras script (when connected).
   saveGoogleContact:async(name,address)=>{ const T=await import('./owner12-tools.js'); const { readFile }=await import('node:fs/promises'); const cfg=await T.extrasConfig(readFile); if(!cfg) throw new Error('no extras'); return T.extrasCall(cfg,{op:'contact',name,email:address}); },
-  jumboFiles:mailJumboFiles }));
+  jumboFiles:mailJumboFiles, jumboFile:mailJumboFile }));
 // A link in a mail: a web page as text, or a file (PDF, sound, video...) as bytes. Public addresses only.
 async function mailFetchLink(url) {
   const u=new URL(url);
@@ -6600,7 +6600,16 @@ async function mailJumboFiles(url) {
   const r=await fetch(base+'/jumbo-files?u='+encodeURIComponent(url),{signal:AbortSignal.timeout(90000)});
   const j=await r.json().catch(()=>null);
   if(!r.ok||!j||j.error) throw new Error('jumbo '+(j?.error||r.status));
-  return j; // { title, files:[{ name, size, url }] }
+  return j; // { id, page, title, sender, folders:[{id,name,count}], files:[{ id, name, size, mime, folderId, seconds }] }
+}
+// 16.12: one file of a JumboMail share (sound, video, document, picture), through extension 2's app.
+async function mailJumboFile(page,f) {
+  const base=(process.env.EXT2_LOCAL_URL||'http://127.0.0.1:3001').replace(/\/$/,'');
+  const r=await fetch(base+'/jumbo-file?u='+encodeURIComponent(page)+'&id='+encodeURIComponent(f.id),{signal:AbortSignal.timeout(240000)});
+  if(!r.ok) { const j=await r.json().catch(()=>null); throw new Error('jumbo file '+(j?.error||r.status)); }
+  const buf=Buffer.from(await r.arrayBuffer());
+  if(buf.length>150e6) throw new Error('too big');
+  return buf;
 }
 // Translate a mail (owner, 9.12): Groq first, then Gemini.
 async function mailTranslate(text,toLang) {
