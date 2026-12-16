@@ -106,6 +106,27 @@ export function fixVisualHebrew(text) {
   return String(text).split('\n').map(l => reversedWord(l).replace(/[A-Za-z0-9][A-Za-z0-9.,:/%+\-]*[A-Za-z0-9]|[A-Za-z0-9]/g, m => reversedWord(m))
     .replace(/[()[\]{}<>]/g, c => ({ '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '<': '>', '>': '<' }[c]))).join('\n');
 }
+// 16.12 (owner, the newspaper "שחרית"): a newspaper page read aloud well:
+// the vowel marks of pointed text come out of pdftotext split from their
+// letters (a space before a mark, letters of one word scattered), so the marks
+// are dropped and the word put back together; the lines of a column are
+// joined into whole sentences (the reader paused in the middle of each one);
+// short lines (headlines, captions, the weather) stay lines of their own.
+export function cleanPdfPage(text) {
+  let t = String(text || '');
+  if (/[\u0591-\u05c7]/.test(t)) {
+    t = t.replace(/[ \t]*\n[ \t]*(?=[\u0591-\u05c7])/g, '').replace(/[ \t]+(?=[\u0591-\u05c7])/g, '').replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
+  }
+  const lines = t.split('\n').map(l => l.trim()).filter(Boolean);
+  const out = [];
+  for (const l of lines) {
+    const prev = out[out.length - 1];
+    if (prev != null && prev.length >= 28 && l.length >= 4 && !/[.:!?;"״'׳)\]>•|]$/.test(prev)) {
+      out[out.length - 1] = /-$/.test(prev) && !/ -$/.test(prev) ? prev.slice(0, -1) + l : prev + ' ' + l;
+    } else out.push(l);
+  }
+  return out.join('\n');
+}
 async function pdfPages(bytes) {
   const dir = await mkdtemp(path.join(tmpdir(), 'mailpdf-'));
   try {
@@ -113,10 +134,41 @@ async function pdfPages(bytes) {
     let info = ''; try { info = await run('pdfinfo', [path.join(dir, 'a.pdf')], 20000); } catch {}
     const count = Number(/Pages:\s+(\d+)/.exec(info)?.[1]) || 0;
     await run('pdftotext', ['-enc', 'UTF-8', '-q', path.join(dir, 'a.pdf'), path.join(dir, 'a.txt')], 90000);
-    const pages = (await readFile(path.join(dir, 'a.txt'), 'utf8')).split('\f').map(p => fixVisualHebrew(p.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim()));
+    const raw = (await readFile(path.join(dir, 'a.txt'), 'utf8')).split('\f');
+    const bad = raw.map(badPdfText);
+    const pages = raw.map(p => cleanPdfPage(fixVisualHebrew(p.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim())));
     while (pages.length && !pages[pages.length - 1]) pages.pop();
-    return { pages, count: count || pages.length };
+    return { pages, bad: bad.slice(0, pages.length), count: count || pages.length };
   } catch { return { pages: [], count: 0 }; } finally { await rm(dir, { recursive: true, force: true }); }
+}
+// 16.12: a page whose own text is not readable aloud: letters in an odd
+// font come out as Latin gibberish, or pointed text comes out with its
+// vowel marks split from their letters ("שחרית", page of the daily Mussar).
+export function badPdfText(p) {
+  const he = (p.match(/[א-ת]/g) || []).length, la = (p.match(/[A-Za-z]/g) || []).length;
+  const nq = (p.match(/[֑-ׇ]/g) || []).length, sp = (p.match(/\s[֑-ׇ]/g) || []).length;
+  return (la > 400 && la > he * 0.6) || (nq > 60 && sp > nq * 0.2);
+}
+// One page read from its picture, on the server (no key needed, ~3 s).
+async function ocrPage(bytes, n) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'mailocr-'));
+  try {
+    await writeFile(path.join(dir, 'a.pdf'), bytes);
+    await run('pdftoppm', ['-f', String(n), '-l', String(n), '-r', '220', '-gray', '-png', '-singlefile', path.join(dir, 'a.pdf'), path.join(dir, 'p')], 60000);
+    await run('tesseract', [path.join(dir, 'p.png'), path.join(dir, 'o'), '-l', 'heb', '--psm', '3'], 90000);
+    return cleanPdfPage((await readFile(path.join(dir, 'o.txt'), 'utf8')).replace(/[֑-ׇֽֿׁׂׅׄ]/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().split('\n').filter(l => (l.match(/[\u05d0-\u05ea]/g) || []).length >= 2 || /\d{2,}/.test(l)).join('\n'));
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+// A page that is not readable from its text: Gemini reads the page (best),
+// the server's own reading of its picture if Gemini is not there in time.
+async function rereadPage(bytes, n, g, capMs = 30000) {
+  const ocr = ocrPage(bytes, n).catch(() => '');
+  if (g) {
+    const gem = pdfPart(bytes, n, n).then(b => g(b, 'application/pdf', READ_DOC)).then(t => String(t || '').replace(/^\s*עמוד\s*\d+\.?\s*/, '').trim()).catch(() => '');
+    const t = await Promise.race([gem, new Promise(r => setTimeout(() => r(''), capMs))]);
+    if (t && t.length > 80) return t;
+  }
+  return ocr;
 }
 // A part of a PDF (pages from..to) as its own small PDF file.
 async function pdfPart(bytes, from, to) {
@@ -134,9 +186,14 @@ async function pdfPart(bytes, from, to) {
 const pageMark = n => 'עמוד ' + n + '.';
 // The text of a PDF, every page marked "עמוד N." on a line of its own.
 export async function readPdf(bytes, g) {
-  const { pages, count } = await pdfPages(bytes);
+  const { pages, bad = [], count } = await pdfPages(bytes);
   const letters = pages.join(' ').replace(/[^\p{L}]/gu, '').length;
-  if (letters >= Math.max(40, (count || 1) * 25)) return pages.map((t, i) => pageMark(i + 1) + '\n' + (t || 'העמוד ריק.')).join('\n');
+  if (letters >= Math.max(40, (count || 1) * 25)) {
+    // Pages whose text is not readable are read again from their picture, side by side.
+    const redo = pages.map((_, i) => i).filter(i => bad[i]).slice(0, 12);
+    await Promise.all(redo.map(async i => { const t = await rereadPage(bytes, i + 1, g).catch(() => ''); if (t) pages[i] = t; }));
+    return pages.map((t, i) => pageMark(i + 1) + '\n' + (t || 'העמוד ריק.')).join('\n');
+  }
   // A scanned PDF: Gemini reads it, 4 pages a part, 3 parts at a time.
   if (!g) throw new Error('pdf has no text');
   const n = count || 1, step = 4, parts = [];

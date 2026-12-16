@@ -75,3 +75,12 @@ test('15.12 a paged document: every page starts a screen', () => {
   assert.deepEqual(starts, [0, 1, 3]);
   assert.match(screens[3], /^עמוד 3\./);
 });
+
+test('newspaper page: column lines joined, pointed text marked for re-reading', async () => {
+  const { cleanPdfPage, badPdfText } = await import('../mail-attachments.js');
+  const t = cleanPdfPage('כותרת קצרה\nראש הממשלה איזנקוט מוכיח יותר ויותר\nשהוא תואם, רק בלי הטעויות. עוד לפני\nשחלף שבוע.');
+  assert.equal(t, 'כותרת קצרה\nראש הממשלה איזנקוט מוכיח יותר ויותר שהוא תואם, רק בלי הטעויות. עוד לפני שחלף שבוע.');
+  assert.equal(badPdfText('smo|v ~iophr ix mmr '.repeat(60)), true);
+  assert.equal(badPdfText('ֵמ ַה ִנ ְּבזֶה '.repeat(40)), true);
+  assert.equal(badPdfText('טקסט רגיל לגמרי '.repeat(40)), false);
+});
