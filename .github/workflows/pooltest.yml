@@ -9,9 +9,6 @@ jobs:
       - env: { K: "${{ secrets.GEMINI_API_KEYS }}" }
         run: |
           set +e
-          printf '%s' "$K" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' > /tmp/k.txt; echo "keys: $(wc -l < /tmp/k.txt)"
-          for k in $(cat /tmp/k.txt); do for t in search plain; do
-            [ $t = search ] && tools=',"tools":[{"google_search":{}}]' || tools=''
-            curl -s -m 60 -H "x-goog-api-key: $k" -H 'content-type: application/json' https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent -d '{"contents":[{"role":"user","parts":[{"text":"מה השעה?"}]}]'"$tools"'}' > /tmp/o.json
-            echo "$t: $(jq -c '[.error.code, (.error.details[]? | select(.violations) | .violations[] | .quotaMetric+" "+.quotaId+" "+(.quotaValue//""))] // "ok"' /tmp/o.json 2>/dev/null | head -c 300) $(jq -r '.candidates[0].content.parts[0].text // empty' /tmp/o.json | head -c 40)"
-          done; done
+          printf '%s' "$K" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' > /tmp/k.txt; : > /tmp/u.txt
+          for q in 'כמה ימים יש בשבוע?' 'מה מזג האוויר היום בירושלים?'; do echo "$q" > /tmp/q.txt
+            s=$(date +%s); node tools/owner12-quick.mjs /tmp/k.txt gemini-3-flash-preview,gemini-3.8-flash,gemini-3.5-flash-lite /tmp/u.txt /tmp/un.txt /tmp/q.txt 2>/tmp/e.txt; echo "QEXIT $? in $(( $(date +%s)-s ))s"; grep -v "^quick: gemini" /tmp/e.txt; done
