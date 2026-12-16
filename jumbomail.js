@@ -95,14 +95,14 @@ export async function jumboFileBytes(url, file, { getBrowser, slot, fetchImpl = 
     const ctx = await b.newContext({ userAgent: UA, locale: 'he-IL', viewport: { width: 1280, height: 900 }, acceptDownloads: true });
     const dir = await mkdtemp(path.join(tmpdir(), 'jumbo-'));
     try {
-      await ctx.route('**/*', r => ['image', 'font', 'media'].includes(r.request().resourceType()) ? r.abort() : r.continue());
+      await ctx.route('**/*', r => ['image', 'font', 'media'].includes(r.request().resourceType()) || /google|doubleclick|facebook|userway|clarity|hotjar|taboola|outbrain/i.test(new URL(r.request().url()).hostname) ? r.abort() : r.continue());
       const page = await ctx.newPage();
       const u = new URL(url); u.search = ''; u.searchParams.set('folder', String(file.folderId || ''));
       await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
       const item = page.getByRole('listitem', { name: file.name, exact: true }).first();
       await item.waitFor({ timeout: 25000 });
       const t1 = Date.now(); const seen = [];
-      page.on('request', q => { if (/jumbomail\.me/i.test(q.url()) && seen.length < 12) seen.push({ m: q.method(), u: q.url().slice(0, 260), p: String(q.postData() || '').slice(0, 400), at: Date.now() - t1 }); });
+      page.on('request', q => { if (/^https:\/\/api\.jumbomail\.me\//i.test(q.url()) && seen.length < 12) seen.push({ m: q.method(), u: q.url().slice(0, 200), p: String(q.postData() || '').slice(0, 600), at: Date.now() - t1 }); });
       const dl = page.waitForEvent('download', { timeout: 60000 });
       await item.getByRole('button', { name: 'הורדה' }).click({ timeout: 8000 });
       const d = await dl;
