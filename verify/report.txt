@@ -1,17 +1,31 @@
-log extract, last 1 h, units main,ext2, pattern Started yemot|YT_HEALTH|SyntaxError|Error \[
+log extract, last 1 h, units ext2, pattern not a bot|HTTP Error|rest|ROUTE|blocked|deno|JS runtime
 
-==== yemot-main: 4 entries ====
-2026-12-16T16:56:36+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
-2026-12-16T16:57:35+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
-2026-12-16T17:05:34+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
-2026-12-16T17:28:41+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
-
-==== yemot-ext2: 6 entries ====
-2026-12-16T17:29:38+00:00 EM-208 systemd[1]: Started yemot-ext2.service - Yemot ext2.
-2026-12-16T17:37:20+00:00 EM-208 node[992937]: [YT_HEALTH] direct: ok { ms: 11155 }
-2026-12-16T17:37:35+00:00 EM-208 node[992937]: [YT_HEALTH] warp: ok { ms: 14989 }
-2026-12-16T17:42:54+00:00 EM-208 systemd[1]: Started yemot-ext2.service - Yemot ext2.
+==== yemot-ext2: 26 entries ====
+2026-12-16T17:01:44+00:00 EM-208 node[973040]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
+2026-12-16T17:03:08+00:00 EM-208 node[973040]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
+2026-12-16T17:04:38+00:00 EM-208 node[973040]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
+2026-12-16T17:25:59+00:00 EM-208 node[973040]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'token ***' }
+2026-12-16T17:29:39+00:00 EM-208 node[992937]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: false, openRouterModel: 'openrouter/free' }
+2026-12-16T17:30:04+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:30:08+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:30:12+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:30:16+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:30:20+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:30:24+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:30:28+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:30:32+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:42:55+00:00 EM-208 node[997117]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: false, openRouterModel: 'openrouter/free' }
+2026-12-16T17:43:20+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:43:24+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:43:28+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:43:32+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:43:36+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:43:40+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:43:44+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:43:48+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
+2026-12-16T17:44:29+00:00 EM-208 node[997117]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
 2026-12-16T17:50:29+00:00 EM-208 node[997117]: [YT_HEALTH] direct: blocked { ms: 4355 }
-2026-12-16T17:50:45+00:00 EM-208 node[997117]: [YT_HEALTH] warp: ok { ms: 15637 }
+2026-12-16T17:51:06+00:00 EM-208 node[997117]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
+2026-12-16T17:52:19+00:00 EM-208 node[997117]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
 
 exit=0
