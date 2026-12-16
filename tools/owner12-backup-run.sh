@@ -105,13 +105,13 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   merge_secrets
   echo "server: $code, gemini keys: $(jq '.gemini.keys|length' "$B/eng.json" 2>/dev/null), models: $(jq -c '.gemini.models' "$B/eng.json" 2>/dev/null), deepseek: $(jq '.deepseek!=null' "$B/eng.json" 2>/dev/null)"
   jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.groq.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
-  npm i -g @google/gemini-cli@latest >/dev/null 2>&1; gm_setup
+  # 16.12: a quick check - one tiny request per (model, key), 20 seconds at most each.
   mapfile -t KEYS < <(jq -r '.gemini.keys[]?' "$B/eng.json"); mapfile -t MODELS < <(jq -r '.gemini.models[]?' "$B/eng.json"); ok=0
-  for m in "${MODELS[@]}"; do for i in "${!KEYS[@]}"; do
-    out=$(GEMINI_API_KEY="${KEYS[$i]}" timeout 4m gemini -m "$m" --approval-mode yolo -p "Reply with exactly the word OK and nothing else." 2>&1); rc=$?
-    echo "check gemini $m key $((i+1))/${#KEYS[@]}: exit $rc, $(node "$KIT/owner12-backup.js" classify <(printf '%s' "$out")) :: $(printf '%s' "$out" | hide | tail -c 160 | tr '\n' ' ')"
-    [ $rc -eq 0 ] && grep -qi ok <<<"$out" && ok=$((ok+1))
-  done; done
+  for i in "${!KEYS[@]}"; do line="key $((i+1))/${#KEYS[@]}:"
+    for m in "${MODELS[@]}"; do c=$(curl -s -m 20 -o "$B/p.json" -w '%{http_code}' -H "x-goog-api-key: ${KEYS[$i]}" -H 'content-type: application/json' \
+        -d '{"contents":[{"parts":[{"text":"OK"}]}],"generationConfig":{"maxOutputTokens":4}}' "https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent")
+      st=$([ "$c" = 200 ] && echo works || { [ "$c" = 429 ] && echo "quota used up" || echo "refused $c"; }); line="$line $m=$st;"; [ "$c" = 200 ] && ok=$((ok+1)); done
+    echo "check gemini $line"; done
   echo "working gemini (model,key) pairs: $ok"
   oc_setup; opencode models opencode > "$B/zen.txt" 2>/dev/null || true
   ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
@@ -121,7 +121,7 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
     jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not offered"; continue; }
     oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
     for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
-      out=$(OC_TIMEOUT=4m oc_run "$pv" "$m" "$k" "Reply with exactly the word OK and nothing else." 2>&1); rc=$?
+      out=$(OC_TIMEOUT=90s oc_run "$pv" "$m" "$k" "Reply with exactly the word OK and nothing else." 2>&1); rc=$?
       echo "check $pv $m: exit $rc :: $(printf '%s' "$out" | hide | tail -c 200 | tr '\n' ' ')"; [ $rc -eq 0 ] && grep -qi ok <<<"$out" && ok=$((ok+1))
     done
   done
@@ -174,7 +174,7 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
       gm_probe "$m" "${KEYS[$i]}" || { echo "gemini $m key $((i+1))/${#KEYS[@]}: probe failed (quota or refused), skipped"; continue; }
       tries=$((tries+1))
       mkprompt "gemini:$m"; LAST="gemini:$m"; log="$B/gemini-$tries.log"
-      GEMINI_API_KEY="${KEYS[$i]}" timeout 25m gemini -m "$m" --approval-mode yolo -p "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+      GEMINI_API_KEY="${KEYS[$i]}" timeout 20m gemini -m "$m" --approval-mode yolo -p "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
       kind=$(node "$KIT/owner12-backup.js" classify "$log")
       echo "gemini $m key $((i+1))/${#KEYS[@]}: exit $rc, $kind"; tail -c 1200 "$log" | hide
       [ -z "$(pending)" ] && { finish "gemini:$m"; exit 0; }

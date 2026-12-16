@@ -28,8 +28,9 @@ on:
         type: boolean
         required: false
         default: false
+# 16.12 (owner): requests run side by side (each in its own run), not one after another.
 concurrency:
-  group: owner12
+  group: owner12-${{ inputs.request_id || github.run_id }}
   cancel-in-progress: false
 permissions:
   contents: write
@@ -157,7 +158,7 @@ jobs:
           CLAUDE_OUTCOME: ${{ steps.claude2.outcome == 'success' && 'success' || steps.claude.outcome }}
           REQUEST_ID: ${{ inputs.request_id }}
           CLAUDE_REASON_FILE: /tmp/claude-reason.txt
-          OC_TIMEOUT: 45m
+          OC_TIMEOUT: 20m
           ENGINE: ${{ inputs.engine || 'claude' }}
           # 16.12: keys he pastes in GitHub (Settings > Secrets and variables > Actions).
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
