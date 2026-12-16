@@ -34,3 +34,13 @@ test('pool: when every pair is used up for the day it says so at once', async ()
   const pool = new Pool({ keys: ['k'], models: ['m'], used: new Set([pairId('m', 'k')]) });
   assert.deepEqual(pool.pick(), { done: true });
 });
+
+test('pool: tool-call thought signatures go back to Gemini', async () => {
+  const { withSignatures, keepSignatures, SKIP_SIG } = await import('../tools/gemini-pool.mjs');
+  const sigs = new Map();
+  keepSignatures('data: {"choices":[{"delta":{"tool_calls":[{"id":"c1","extra_content":{"google":{"thought_signature":"S1"}}}]}}]}\n', sigs);
+  const b = withSignatures({ messages: [{ role: 'user', content: 'x' }, { role: 'assistant', tool_calls: [{ id: 'c1' }, { id: 'c2' }] }] }, sigs);
+  assert.equal(b.messages[1].tool_calls[0].extra_content.google.thought_signature, 'S1');
+  assert.equal(b.messages[1].tool_calls[1].extra_content.google.thought_signature, SKIP_SIG);
+  assert.equal(b.messages[0].content, 'x');
+});
