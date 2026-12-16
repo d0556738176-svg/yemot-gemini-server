@@ -6595,6 +6595,7 @@ app.get('/jumbo-file', rateLimit(30, 60 * 1000, 'jumbo-file'), async (req,res)=>
     if(!f) return res.status(404).json({error:'no such file'});
     const buf=await J.jumboFileBytes(list.page||u,f,B.browserTools());
     console.log('[JUMBO] file ready', { kind:f.type, mb:Math.round(buf.length/1e5)/10, ms:Date.now()-t0, direct:!!f.direct });
+    if(req.query.check==='1') return res.json({ok:true,name:f.name,bytes:buf.length,head:buf.subarray(0,12).toString('hex'),ms:Date.now()-t0,direct:!!f.direct});
     res.set('content-type',f.mime||'application/octet-stream').set('x-file-name',encodeURIComponent(f.name)).set('cache-control','no-store').send(buf);
   } catch(e) { console.warn('[JUMBO] file failed',{message:String(e?.message||e).slice(0,160)}); res.status(502).json({error:String(e?.message||e).slice(0,120)}); }
 });
