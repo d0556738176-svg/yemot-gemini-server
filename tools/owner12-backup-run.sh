@@ -59,7 +59,7 @@ finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; }
 merge_secrets() {
   local f="$B/eng.json" ks k list
   jq -e . "$f" >/dev/null 2>&1 || echo '{}' > "$f"
-  ks=$(printf '%s' "${GEMINI_API_KEYS:-}" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' || true)
+  ks=$(printf '%s\n%s\n%s\n%s\n%s' "${GEMINI_API_KEYS:-}" "${GEMINI_API_KEYS_2:-}" "${GEMINI_API_KEYS_3:-}" "${GEMINI_API_KEYS_4:-}" "${GEMINI_API_KEYS_5:-}" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' || true)
   for k in $ks; do echo "::add-mask::$k"; done
   if [ -n "$ks" ]; then jq --arg k "$ks" '.gemini = {keys: (($k|split("\n")|map(select(length>0))) + (.gemini.keys // []) | unique), models: (.gemini.models // ["gemini-4-hydrogen","gemini-3.8-flash","gemini-3.6-flash"])}' "$f" > "$f.n" && mv "$f.n" "$f"; fi
   addpv() { # name key models

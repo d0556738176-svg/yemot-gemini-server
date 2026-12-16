@@ -163,6 +163,10 @@ jobs:
           ENGINE: ${{ inputs.engine || 'claude' }}
           # 16.12: keys he pastes in GitHub (Settings > Secrets and variables > Actions).
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GEMINI_API_KEYS_2: ${{ secrets.GEMINI_API_KEYS_2 }}
+          GEMINI_API_KEYS_3: ${{ secrets.GEMINI_API_KEYS_3 }}
+          GEMINI_API_KEYS_4: ${{ secrets.GEMINI_API_KEYS_4 }}
+          GEMINI_API_KEYS_5: ${{ secrets.GEMINI_API_KEYS_5 }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
