@@ -133,3 +133,51 @@ while [ "$1" != "-o" ]; do shift; done; echo data > "$2"; echo "TITLE:ok"; exit 
   assert.ok(Date.now() - t0 >= 1900, 'the captions really ran in the background');
   R._reset?.();
 });
+
+test('16.12: a WARP 403 only fails that player type, the next WARP player type still downloads', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp('socks5://127.0.0.1:40000');
+  const log = '/tmp/fake-ytdlp-w403-' + process.pid + '.log', bin = '/tmp/fake-ytdlp-w403-' + process.pid + '.sh';
+  const out = '/tmp/direct-w403-' + process.pid;
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+case "$*" in
+  *--proxy*) case "$*" in *player_client=tv*) ;; *) echo "ERROR: unable to download video data: HTTP Error 403: Forbidden" >&2; exit 1;; esac;;
+  *) echo "ERROR: [youtube] x: Sign in to confirm you’re not a bot" >&2; exit 1;;
+esac
+while [ "$1" != "-o" ]; do shift; done; echo good > "$2"; echo "TITLE:ok"; echo "FMT:251|NA|130"; exit 0
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: ['', 'tv,web_safari'], withCaptions: false, log: {} });
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(calls.length, 3, calls.join('\n'));
+  assert.ok(!calls[0].includes('--proxy') && calls[1].includes('--proxy') && calls[2].includes('--proxy'));
+  assert.ok(calls[1].includes('player_client=mweb') === false);
+  assert.equal(r.client, 'tv,web_safari');
+  assert.equal(fs.readFileSync(out, 'utf8').trim(), 'good');
+  assert.equal(R.routeState().warp.resting, false, 'a WARP 403 is not the WARP address resting');
+  fs.rmSync(out, { force: true }); R._reset?.();
+});
+
+test('16.12: a low file from direct leaves that address alone and WARP gets the better file once', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp('socks5://127.0.0.1:40000');
+  const log = '/tmp/fake-ytdlp-lowwarp-' + process.pid + '.log', bin = '/tmp/fake-ytdlp-lowwarp-' + process.pid + '.sh';
+  const out = '/tmp/direct-lowwarp-' + process.pid;
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+while [ "$1" != "-o" ]; do shift; done
+case "$*" in
+  *--proxy*) echo full > "$2"; echo "TITLE:ok"; echo "FMT:251|NA|130";;
+  *) echo low > "$2"; echo "TITLE:ok"; echo "FMT:18|360|96";;
+esac
+exit 0
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  await directDownload('jNQXAC9IVRw', out, { bin, clients: ['', 'tv,web_safari'], withCaptions: false, log: {} });
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(calls.length, 2, calls.join('\n'));
+  assert.ok(!calls[0].includes('--proxy') && calls[1].includes('--proxy'));
+  assert.equal(fs.readFileSync(out, 'utf8').trim(), 'full');
+  fs.rmSync(out, { force: true }); fs.rmSync(out + '.low', { force: true }); R._reset?.();
+});

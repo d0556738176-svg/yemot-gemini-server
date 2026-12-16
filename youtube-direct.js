@@ -17,7 +17,7 @@ import { refreshMakoItem } from './mako-public-media.js';
 import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
-import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, FORBIDDEN_RE, restingError, background, userDownloadStarted, backgroundPace, isBg } from './yt-route.js';
+import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, restingError, background, userDownloadStarted, backgroundPace, isBg } from './yt-route.js';
 
 const require = createRequire(import.meta.url);
 // /usr/local/bin/yt-dlp is the up-to-date standalone build the server
@@ -310,7 +310,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   // that way at once - the other player types would only knock again.
   const routes = web ? [{ via: 'site', args: [] }] : youtubeRoutes();
   if (!routes.length) { log.warn?.('[DIRECT] YouTube is resting this server; not knocking now', { videoId }); throw restingError(); }
-  for (const route of routes) {
+  for (const [routeIndex, route] of routes.entries()) {
   let stalls = 0, secondChance = false, gone = 0;
   const proxy = route.via === 'warp' ? route.args[1] : null;
   // 7.12 (owner), measured on the server: through WARP 8 parallel pieces were no
@@ -348,6 +348,14 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       if (low) {
         log.warn?.('[DIRECT] lower quality than asked; trying the next player type', { videoId, mode, client: client || 'default', format: fmt?.id, height: fmt?.height ?? null, abr: fmt?.abr ?? null });
         if (!kept || low > kept.low) { await fs.rename(output, keptPath); kept = { low, title, client, fmt }; } else await fs.rm(output, { force: true });
+        // 16.12 (owner request 131): a low file from the server's own address
+        // is YouTube starting to distrust that address. Asking its other
+        // player types there is what turned a soft answer into "not a bot"
+        // this morning, so leave that way alone and let WARP try for better.
+        if (route.via === 'direct' && routes.slice(routeIndex + 1).some(r => r.via === 'warp')) {
+          log.warn?.('[DIRECT] low quality on direct; leaving that address alone for WARP', { videoId, mode, client: client || 'default', format: fmt?.id, height: fmt?.height ?? null, abr: fmt?.abr ?? null });
+          break;
+        }
         continue;
       }
       await fs.rm(keptPath, { force: true }).catch(() => {});
@@ -356,7 +364,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
       last = e;
       log.warn?.('[DIRECT] try failed', { videoId, mode, client: client || 'default', via: route.via, message: String(e?.message || e).slice(0, 200) });
-      if (!web && (isBlock(route.via, e?.message) || FORBIDDEN_RE.test(String(e?.message || '')))) {
+      if (!web && isBlock(route.via, e?.message)) {
         // 7.12 (owner): the mweb player refused on the server's own address is
         // not the address refused - the default player got full speed (79 Mbit/s)
         // the same day. One more try with it there before the slower WARP.

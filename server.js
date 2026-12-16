@@ -6614,6 +6614,60 @@ app.get('/live-probe/yt-speed',rateLimit(6,60*60*1000,'yt-speed-probe'),async (r
   })().catch(e=>{job.out={error:String(e?.message||e).slice(0,200)};job.running=false;job.at=Date.now();});
   res.json({running:true,started:true});
 });
+// 16.12 (owner request 131): can YouTube's own player request go through WARP
+// to get the file address, and the media itself come straight from the
+// server's fast address? Read-only probe, one small file, deleted at once.
+let ytSplitProbe=null;
+app.get('/live-probe/yt-split',rateLimit(12,60*60*1000,'yt-split-probe'),async (req,res)=>{
+  res.set('cache-control','no-store');
+  const vid=/^[A-Za-z0-9_-]{11}$/.test(String(req.query.v||''))?String(req.query.v):'fW1eDLg9z2U';
+  const client=/^[A-Za-z0-9_,]*$/.test(String(req.query.client||''))?String(req.query.client):'';
+  if(ytSplitProbe&&ytSplitProbe.running)return res.json(ytSplitProbe.out||{running:true,since:Math.round((Date.now()-ytSplitProbe.at)/1000)+'s'});
+  if(ytSplitProbe&&ytSplitProbe.v===vid&&ytSplitProbe.client===client&&Date.now()-ytSplitProbe.at<30*60*1000)return res.json(ytSplitProbe.out);
+  const job={at:Date.now(),running:true,v:vid,client};ytSplitProbe=job;
+  (async()=>{
+    const { ytdlpPath, POT_PLUGIN_DIR } = await import('./youtube-direct.js');
+    const { execFile } = await import('node:child_process');
+    const fsp=await import('node:fs/promises'); const os=await import('node:os'); const path=await import('node:path'); const { existsSync }=await import('node:fs');
+    const proxy=process.env.YT_WARP_PROXY||'socks5://127.0.0.1:40000';
+    const dir=await fsp.mkdtemp(path.join(os.tmpdir(),'yt-split-'));
+    const infoFile=path.join(dir,'info.json'), out=path.join(dir,'media');
+    const runProbe=(args,timeout)=>new Promise(resolve=>{
+      const t0=Date.now();
+      execFile(ytdlpPath(),args,{timeout,maxBuffer:64*1024*1024},(e,so,se)=>{
+        const lines=String(se||'').split('\n').filter(l=>/ERROR/i.test(l));
+        resolve({ok:!e,ms:Date.now()-t0,stdout:String(so||''),err:(lines.at(-1)||String(e?.message||'')).slice(0,320)});
+      });
+    });
+    const result={video:vid,client:client||'default'};
+    try{
+      const extArgs=['--no-warnings','--no-playlist','--skip-download','-J','--proxy',proxy];
+      if(client)extArgs.push('--extractor-args','youtube:player_client='+client);
+      if(existsSync(POT_PLUGIN_DIR))extArgs.push('--plugin-dirs',POT_PLUGIN_DIR);
+      extArgs.push('--',vid);
+      const e1=await runProbe(extArgs,120000);
+      let info=null; try{info=JSON.parse(e1.stdout);}catch{}
+      const formats=Array.isArray(info?.formats)?info.formats:[];
+      const audio=formats.filter(f=>f&&f.url&&f.acodec&&f.acodec!=='none'&&(!f.vcodec||f.vcodec==='none'))
+        .sort((a,b)=>(Number(b.abr)||0)-(Number(a.abr)||0));
+      const best=audio[0]||null;
+      result.extract={ok:!!info,ms:e1.ms,title:info?.title||null,formats:formats.length,audioFormats:audio.length,
+        best:best?{id:best.format_id,abr:best.abr||null,bytes:best.filesize||best.filesize_approx||null,protocol:best.protocol||null}:null,error:e1.err};
+      if(info){
+        await fsp.writeFile(infoFile,JSON.stringify(info));
+        const dlArgs=['--no-warnings','--no-playlist','--newline','--no-part','--force-overwrites','--no-cache-dir','--load-info-json',infoFile,
+          '-f',best?String(best.format_id):'bestaudio/best','-o',out,'--fixup','never'];
+        const d=await runProbe(dlArgs,240000);
+        let file='',bytes=0;
+        for(const n of await fsp.readdir(dir)){if(n==='info.json')continue;const f=path.join(dir,n);const st=await fsp.stat(f).catch(()=>null);if(st?.isFile()&&st.size>bytes){file=n;bytes=st.size;}}
+        result.direct={ok:d.ok&&bytes>0,ms:d.ms,bytes,mbit:bytes&&d.ms?Math.round(bytes*8/(d.ms/1000)/1e5)/10:0,file,error:d.err};
+      }
+    }catch(e){result.error=String(e?.message||e).slice(0,320);}
+    finally{await fsp.rm(dir,{recursive:true,force:true}).catch(()=>{});}
+    job.out={at:new Date().toISOString(),...result};job.running=false;job.at=Date.now();
+  })().catch(e=>{job.out={error:String(e?.message||e).slice(0,320)};job.running=false;job.at=Date.now();});
+  res.json({running:true,started:true});
+});
 app.get('/branch2-diag',async (req,res)=>{ let commit=''; try { commit=String(readFileSync(new URL('./.git/HEAD',import.meta.url),'utf8')).trim(); if(commit.startsWith('ref:')) commit=String(readFileSync(new URL('./.git/'+commit.slice(5).trim(),import.meta.url),'utf8')).trim(); } catch {} let downloadEvents=[]; try { downloadEvents=await (await import('./download-events.js')).recentDownloadEvents(60); } catch {}
   let engineTest=null, webEvents=[], browserEvents=[]; try { engineTest=(await import('./web-engine-selftest.js')).state; webEvents=(await import('./youtube-direct.js')).webEvents; browserEvents=(await import('./browser-media.js')).browserEvents; } catch {} res.json({commit:commit.slice(0,12), startedAt:BRANCH2_STARTED_AT, keys:branch2Keys.slice(-100), downloadEvents, engineTest, webEvents:webEvents.slice(-40), browserEvents:browserEvents.slice(-40)}); });
 // Owner, 19.11: what one download really left in Yemot (phone file quality,
