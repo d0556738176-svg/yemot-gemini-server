@@ -80,7 +80,7 @@ export async function jumboList(url, { browser, log = console, fetchImpl = fetch
   cache.set(id || url, { at: Date.now(), v });
   return v;
 }
-export const lastDownload = { info: null };
+export const lastDownload = { info: null, straight: null };
 // One file as bytes: its direct address, or the page's own download button.
 export async function jumboFileBytes(url, file, { getBrowser, slot, fetchImpl = fetch, log = console } = {}) {
   if (file.direct) {
@@ -88,6 +88,27 @@ export async function jumboFileBytes(url, file, { getBrowser, slot, fetchImpl = 
     if (r.ok) return Buffer.from(await r.arrayBuffer());
     log.warn?.('[JUMBO] direct file refused', { status: r.status });
   }
+  // Straight from the server (~1 s): JumboMail's own download link for the
+  // file (the same two calls its page makes), the browser only if refused.
+  try {
+    const t0 = Date.now();
+    const r = await fetchImpl(API + 'ReactGetDownloadLink', { method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/plain, */*', origin: 'https://www.jumbomail.me', referer: 'https://www.jumbomail.me/', 'x-culture': 'he', 'user-agent': UA },
+      body: JSON.stringify({ encryptedMailId: file.mailId || mailIdOf(url), isCollection: false, downloadType: 'multi', fileList: String(file.id), folderPathId: null, culture: 'he', isProxySuccess: true }) });
+    const txt = await r.text();
+    let j = null; try { j = JSON.parse(txt); } catch { j = txt; }
+    const flat = JSON.stringify(j || '');
+    let link = (flat.match(/https?:[^"\s]+/) || [])[0]?.replace(/\\u0026/g, '&').replace(/\\\//g, '/');
+    const token = !link && (typeof j === 'string' ? j : j?.token || j?.downloadToken || j?.data?.token || (flat.match(/u=[0-9a-f]{32}\^d=\d+/) || [])[0]);
+    if (!link && token) link = API + 'DownloadFile?token=' + token + '&type=SingleDownload&downloadProvider=CompressorService&useDownloader=false&inConf=false&culture=he';
+    lastDownload.straight = { status: r.status, shape: flat.slice(0, 300), link: link ? link.slice(0, 120) : '' };
+    if (r.ok && link) {
+      const f = await fetchImpl(link, { redirect: 'follow', signal: AbortSignal.timeout(180000), headers: { 'user-agent': UA, referer: 'https://www.jumbomail.me/' } });
+      const ct = String(f.headers.get('content-type') || '');
+      if (f.ok && !/text\/html|json/i.test(ct)) { const buf = Buffer.from(await f.arrayBuffer()); lastDownload.straight.ms = Date.now() - t0; if (buf.length > 1000) return buf; }
+      lastDownload.straight.file = { status: f.status, ct };
+    }
+  } catch (e) { lastDownload.straight = { error: String(e?.message || e).slice(0, 120) }; }
   if (!getBrowser) throw new Error('no browser');
   return slot(async () => {
     const t0 = Date.now();
