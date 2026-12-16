@@ -113,6 +113,21 @@ export function engineNote(engine) {
 // CLI for the run: node owner12-backup.js pending <requests> <before> <after> [id]
 //                  node owner12-backup.js mark <before> <after> <engine>   (writes the marked file to stdout)
 //                  node owner12-backup.js classify <file>
+// 16.12 (owner: "no more keys - make the quota never run out"). The best model
+// (Hydrogen) has only ~20 requests a day per project, and one agent request uses
+// many of them. A light request (a short question - no mail, files, apps, code or
+// system work) therefore starts on the next models, whose daily quota is much
+// larger, and keeps Hydrogen for the heavy work.
+const HEAVY_RE = /מייל|דרייב|drive|mail|אפליקצי|משחק|קובץ|קבצים|תוריד|הורד|תתקן|תקן|תבנה|בנה|קוד|שרת|שלוח|מדריך|תמונ|מצגת|מסמך|pdf|apk|תכנ|פרויקט|תתקין|github|גיטהאב/i;
+export function requestWeight(texts = []) {
+  const t = texts.map(x => String(x || '')).join(' \n ');
+  return (!t.trim() || HEAVY_RE.test(t) || t.length > 220) ? 'heavy' : 'light';
+}
+export function orderForWeight(models = [], weight = 'heavy') {
+  if (weight !== 'light') return [...models];
+  const best = models.filter(m => /hydrogen/.test(m));
+  return [...models.filter(m => !/hydrogen/.test(m)), ...best];
+}
 if (import.meta.url === 'file://' + process.argv[1]) {
   const [cmd, ...a] = process.argv.slice(2);
   const j = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return {}; } };
@@ -121,6 +136,9 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   else if (['openrouter', 'groq', 'nvidia', 'mistral'].includes(cmd)) { const d = j(a[0]); const list = d.data || d.models || [];
     const f = { openrouter: pickOpenrouterModels, groq: pickGroqModels, nvidia: pickNvidiaModels, mistral: pickMistralModels }[cmd]; console.log(f(list).join(' ')); }
   else if (cmd === 'zen') { let t = ''; try { t = readFileSync(a[0], 'utf8'); } catch {} console.log(pickZenModels(t).join(' ')); }
+  else if (cmd === 'weight') { const r = j(a[0]); const ids = new Set(String(a[1] || '').split(/\s+/).filter(Boolean));
+    const list = (r.requests || []).filter(x => ids.has(String(x.id))); console.log(requestWeight(list.map(x => x.text))); }
+  else if (cmd === 'order') console.log(orderForWeight(a.slice(1), a[0]).join('\n'));
   else if (cmd === 'classify') { let t = ''; try { t = readFileSync(a[0], 'utf8'); } catch {} console.log(classifyFailure(t)); }
   else { console.error('usage: pending|mark|classify'); process.exit(2); }
 }

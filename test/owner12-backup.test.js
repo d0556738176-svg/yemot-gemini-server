@@ -113,3 +113,13 @@ test('NVIDIA and Mistral: strongest free models first', async () => {
     ['moonshotai/kimi-k3.1-pro', 'moonshotai/kimi-k3', 'z-ai/glm-5.3-flash']);
   assert.deepEqual(pickMistralModels([{ id: 'mistral-small-latest' }, { id: 'devstral-latest' }, { id: 'mistral-medium-latest' }]), ['mistral-medium-latest', 'devstral-latest']);
 });
+
+import { requestWeight, orderForWeight } from '../owner12-backup.js';
+test('a light question keeps the best model for heavy work', () => {
+  assert.equal(requestWeight(['מה השעה בניו יורק?']), 'light');
+  assert.equal(requestWeight(['תשלח במייל 4 משחקים']), 'heavy');
+  assert.equal(requestWeight(['תתקן את שלוחה 2']), 'heavy');
+  assert.equal(requestWeight([]), 'heavy');
+  assert.deepEqual(orderForWeight(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'], 'light'), ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen']);
+  assert.deepEqual(orderForWeight(['gemini-4-hydrogen', 'gemini-3.8-flash'], 'heavy'), ['gemini-4-hydrogen', 'gemini-3.8-flash']);
+});

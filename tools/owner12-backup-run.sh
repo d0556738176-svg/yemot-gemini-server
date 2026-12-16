@@ -167,6 +167,10 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   gm_setup
   mapfile -t KEYS < <(jq -r '.gemini.keys[]' "$B/eng.json")
   mapfile -t MODELS < <(jq -r '.gemini.models[]' "$B/eng.json")
+  # 16.12: a light request keeps the best model's small daily quota for heavy work.
+  WEIGHT=$(node "$KIT/owner12-backup.js" weight /tmp/requests.json "$(pending)" 2>/dev/null || echo heavy)
+  mapfile -t MODELS < <(node "$KIT/owner12-backup.js" order "${WEIGHT:-heavy}" "${MODELS[@]}" 2>/dev/null || printf '%s\n' "${MODELS[@]}")
+  echo "request weight: ${WEIGHT:-heavy}; Gemini order: ${MODELS[*]}"
   tries=0
   # 15.12: the Gemini CLI keeps retrying a key whose quota is used up for minutes (one run lost ~35 min that way).
   # A 1-second REST probe per (model,key) tells at once; the CLI starts only on a pair that answers.
@@ -210,7 +214,7 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   }
   for m in "${MODELS[@]}"; do
     for i in "${!KEYS[@]}"; do
-      [ $tries -ge 14 ] && break 2
+      [ $tries -ge 20 ] && break 2
       used "$m" "${KEYS[$i]}" && continue
       gm_probe "$m" "${KEYS[$i]}" || { echo "gemini $m key $((i+1))/${#KEYS[@]}: used up today or refused, skipped"; continue; }
       tries=$((tries+1))
