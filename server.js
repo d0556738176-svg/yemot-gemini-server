@@ -6573,6 +6573,23 @@ const mailHandlerP=Promise.all([import('./mail-ext13.js'),import('./ffmpeg-path.
   // 15.12: a sender saved from the phone goes to his Google contacts too, through his extras script (when connected).
   saveGoogleContact:async(name,address)=>{ const T=await import('./owner12-tools.js'); const { readFile }=await import('node:fs/promises'); const cfg=await T.extrasConfig(readFile); if(!cfg) throw new Error('no extras'); return T.extrasCall(cfg,{op:'contact',name,email:address}); },
   jumboFiles:mailJumboFiles, jumboFile:mailJumboFile }));
+// 16.12 (owner, the newspaper): a check of how a mail's PDF attachment is read
+// (pages, time, which pages were read again from their picture), by the mail's own id.
+app.get('/mail13-pdf-check/:id', rateLimit(6, 60 * 1000, 'mail13-pdf-check'), async (req,res)=>{
+  if(!/^[0-9a-f]{16}$/i.test(req.params.id)) return res.status(400).json({error:'id'});
+  try {
+    const G=await import('./gmail-client.js'); const A=await import('./mail-attachments.js'); const f=await import('./ffmpeg-path.js');
+    const t0=Date.now(); const m=await G.getMessage(req.params.id);
+    const a=(m.attachments||[]).find(x=>/pdf/i.test(x.mime)||/\.pdf$/i.test(x.name));
+    if(!a) return res.json({error:'no pdf',atts:(m.attachments||[]).length});
+    const bytes=await G.attachmentBytes(m.id,a); const t1=Date.now();
+    const got=await A.readAttachment(bytes,a.name,a.mime,{ffmpegPath:f.default||'ffmpeg',geminiKeys:apiKeys,geminiModels:configuredModelNames,describeImage:describeImageIndependently});
+    const pages=String(got.text||'').split(/\n(?=עמוד \d+\.\n)/);
+    const n=Number(req.query.page)||0;
+    res.set('cache-control','no-store').json({name:a.name,mb:Math.round(bytes.length/1e5)/10,fetchMs:t1-t0,readMs:Date.now()-t1,pages:pages.length,
+      sizes:pages.map(p=>p.length), page:n?pages[n-1]?.slice(0,4000):undefined, starts:n?undefined:pages.map(p=>p.slice(0,90))});
+  } catch(e) { res.status(500).json({error:String(e?.message||e).slice(0,200)}); }
+});
 // A link in a mail: a web page as text, or a file (PDF, sound, video...) as bytes. Public addresses only.
 async function mailFetchLink(url) {
   const u=new URL(url);
