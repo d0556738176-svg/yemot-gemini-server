@@ -239,3 +239,72 @@ export function pageApiCalls(pageUrl, { apiHost = /(^|\.)jumbomail\.me$/i, timeo
     } finally { await ctx.close().catch(() => {}); }
   }, true);
 }
+
+// 16.12 (owner, extension 13): a JumboMail share page read like a visitor's
+// browser does: its own gallery API answers (mail, folders, files in every
+// folder), called from inside the page so its cookies / csrf go along.
+export function jumboGallery(pageUrl, { timeoutMs = 40000, debug = false, env = process.env, log = console } = {}) {
+  if (!/^https:\/\//i.test(String(pageUrl || '')) || !browserAvailable(env)) return Promise.resolve(null);
+  return slot(async () => {
+    const started = Date.now();
+    const b = await getBrowser(env);
+    const ctx = await b.newContext({ userAgent: UA, locale: 'he-IL', viewport: { width: 1280, height: 900 }, ignoreHTTPSErrors: true });
+    const seen = {}; const extra = [];
+    try {
+      await ctx.route('**/*', r => ['image', 'font', 'media'].includes(r.request().resourceType()) ? r.abort() : r.continue());
+      ctx.on('request', req => {
+        try {
+          const u = new URL(req.url());
+          if (!/(^|\.)jumbomail\.me$/i.test(u.hostname) || !/^\/(Mails|Files|Download)/i.test(u.pathname)) return;
+          const k = u.pathname.split('/').pop();
+          if (!seen[k]) seen[k] = { url: req.url(), method: req.method(), post: req.postData() || '', headers: req.headers() };
+          if (debug && extra.length < 30) extra.push({ k, url: req.url().slice(0, 300), post: String(req.postData() || '').slice(0, 600) });
+        } catch { /* ignore */ }
+      });
+      const page = await ctx.newPage();
+      const left = () => timeoutMs - (Date.now() - started);
+      const filesResp = page.waitForResponse(r => /ReactGetGalleryFiles/i.test(r.url()), { timeout: Math.max(5000, left() - 5000) }).catch(() => null);
+      await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: Math.max(5000, left() - 4000) }).catch(() => {});
+      let fr = await Promise.race([filesResp, new Promise(r => setTimeout(() => r(null), 9000))]);
+      if (!fr) {
+        const el = await page.getByText('הצג קבצים', { exact: false }).first().elementHandle({ timeout: 2000 }).catch(() => null);
+        if (el) await el.click({ timeout: 2000, force: true }).catch(() => {});
+        fr = await filesResp;
+      }
+      const call = async (name, body) => {
+        const s = seen[name] || seen.ReactGetGalleryFiles;
+        if (!s) return null;
+        const url = s.url.replace(/[^/]+$/, name);
+        const h = { ...s.headers }; for (const k of Object.keys(h)) if (/^(host|content-length|cookie|origin|referer|sec-|accept-encoding|connection|user-agent)/i.test(k)) delete h[k];
+        return page.evaluate(async ([u, hh, bd]) => {
+          const r = await fetch(u, { method: 'POST', headers: hh, body: JSON.stringify(bd), credentials: 'include' });
+          const t = await r.text(); try { return JSON.parse(t); } catch { return { status: r.status, text: t.slice(0, 2000) }; }
+        }, [url, h, body]).catch(e => ({ error: String(e?.message || e).slice(0, 200) }));
+      };
+      const base = (() => { try { return JSON.parse(seen.ReactGetGalleryFiles?.post || '{}'); } catch { return {}; } })();
+      const id = base.encryptedMailId || (String(pageUrl).match(/([0-9A-F]{20,})/i) || [])[1];
+      const boot = await call('ReactGetGalleryBootstrap', { encryptedMailId: id, isCollection: false });
+      const folders = await call('ReactGetGalleryFolders', { encryptedMailId: id, isCollection: false });
+      let root = null; try { root = fr ? await fr.json() : null; } catch { root = null; }
+      if (!root) root = await call('ReactGetGalleryFiles', { encryptedMailId: id, isCollection: false, folderId: 0, page: 1, perPage: 100, sortBy: 'name', sortAsc: true });
+      const folderList = (() => { const f = folders?.folders || folders?.items || folders?.data || folders; return Array.isArray(f) ? f : []; })();
+      const byFolder = [];
+      for (const f of folderList.slice(0, 30)) {
+        const fid = f.id ?? f.folderId ?? f.Id;
+        if (fid == null || left() < 3000) continue;
+        byFolder.push({ folder: f, files: await call('ReactGetGalleryFiles', { encryptedMailId: id, isCollection: false, folderId: fid, page: 1, perPage: 200, sortBy: 'name', sortAsc: true }) });
+      }
+      let dl = null;
+      if (debug) {
+        const btn = await page.getByText('הורדה', { exact: true }).first().elementHandle({ timeout: 1500 }).catch(() => null);
+        if (btn) { await btn.click({ timeout: 2000, force: true }).catch(() => {}); await page.waitForTimeout(3000); }
+        dl = Object.keys(seen);
+      }
+      log.info?.('[BROWSER] jumbo gallery', { folders: folderList.length, ms: Date.now() - started });
+      return { id, boot, root, folders, byFolder, seen: debug ? Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, { url: v.url.slice(0, 300), post: v.post.slice(0, 500), headers: Object.keys(v.headers) }])) : undefined, extra: debug ? extra : undefined, dl, ms: Date.now() - started };
+    } catch (e) {
+      log.warn?.('[BROWSER] jumbo gallery failed', { message: String(e?.message || e).slice(0, 160) });
+      return { error: String(e?.message || e).slice(0, 160) };
+    } finally { await ctx.close().catch(() => {}); }
+  }, true);
+}
