@@ -61,7 +61,7 @@ merge_secrets() {
   jq -e . "$f" >/dev/null 2>&1 || echo '{}' > "$f"
   ks=$(printf '%s\n%s\n%s\n%s\n%s' "${GEMINI_API_KEYS:-}" "${GEMINI_API_KEYS_2:-}" "${GEMINI_API_KEYS_3:-}" "${GEMINI_API_KEYS_4:-}" "${GEMINI_API_KEYS_5:-}" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' || true)
   for k in $ks; do echo "::add-mask::$k"; done
-  if [ -n "$ks" ]; then jq --arg k "$ks" '.gemini = {keys: (($k|split("\n")|map(select(length>0))) + (.gemini.keys // []) | unique), models: (.gemini.models // ["gemini-4-hydrogen","gemini-3.8-flash","gemini-3.6-flash"])}' "$f" > "$f.n" && mv "$f.n" "$f"; fi
+  if [ -n "$ks" ]; then jq --arg k "$ks" '.gemini = {keys: (($k|split("\n")|map(select(length>0))) + (.gemini.keys // []) | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)), models: (.gemini.models // ["gemini-4-hydrogen","gemini-3.8-flash","gemini-3.6-flash"])}' "$f" > "$f.n" && mv "$f.n" "$f"; fi
   addpv() { # name key models
     [ -n "$2" ] && [ -n "$3" ] || return 0; echo "::add-mask::$2"
     jq --arg n "$1" --arg k "$2" --arg m "$3" '.[$n] = {key: $k, models: ($m|split(" "))}' "$f" > "$f.n" && mv "$f.n" "$f"; }
@@ -94,10 +94,20 @@ oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev
         models: ($mi | map({key: ., value: {name: ., tool_call: true, limit: {context: 128000, output: 16000}}}) | from_entries)}
     }}' > ~/.config/opencode/opencode.json
   OC_READY=1; }
+# 16.12 (owner: about half an hour a request, never hours). One budget for the whole run: every
+# engine gets only the time left (at most its own limit), so a slow or silent engine can never
+# hold a request for hours (request 134 ran over an hour: OpenRouter's free models each sat
+# 20 minutes without answering).
+RUN_START=$(date +%s); RUN_BUDGET=${RUN_BUDGET:-2700}
+left() { local l=$(( RUN_BUDGET - ($(date +%s) - RUN_START) )); [ $l -lt 0 ] && l=0; echo $l; }
+cap() { local want=$1 l; l=$(left); [ $want -lt $l ] && echo $want || echo $l; }
 oc_run() { # provider model key prompt-text -> output; exit code
   local envk=OPENROUTER_API_KEY pv=$1
   case "$1" in groq) envk=GROQ_API_KEY;; zen) envk=OC_NONE; pv=opencode;; nvidia) envk=NVIDIA_API_KEY; pv=nvidiafree;; mistral) envk=MISTRAL_API_KEY; pv=mistralfree;; esac
-  env "$envk=$3" timeout "${OC_TIMEOUT:-45m}" opencode run -m "$pv/$2" "$4"
+  local lim=${OC_TIMEOUT:-1200}; lim=${lim%m}; [ "$lim" -lt 100 ] 2>/dev/null && lim=$((lim*60)); case "${OC_TIMEOUT:-}" in *s) lim=${OC_TIMEOUT%s};; esac
+  [ "$1" = openrouter ] && [ "$lim" -gt 480 ] && lim=480   # OpenRouter's free models are often silent: 8 minutes at most
+  [ -z "${BACKUP_CHECK:-}" ] && lim=$(cap "$lim"); [ "$lim" -lt 30 ] && return 124
+  env "$envk=$3" timeout "$lim" opencode run -m "$pv/$2" "$4"
 }
 if [ -n "${BACKUP_CHECK:-}" ]; then
   code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
@@ -200,9 +210,10 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   trap save_day EXIT
   gm_probe() { local c; c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "x-goog-api-key: $2" -H 'content-type: application/json' \
     -d '{"contents":[{"parts":[{"text":"OK"}]}],"generationConfig":{"maxOutputTokens":4}}' "https://generativelanguage.googleapis.com/v1beta/models/$1:generateContent")
-    case "$c" in 429) mark_used "$1" "$2"; return 1;; 400|401|403|404) return 1;; *) return 0;; esac; }
+    case "$c" in 429) mark_used "$1" "$2"; return 1;; 400|401|403|404|503) return 1;; *) return 0;; esac; }
   gm_run() { # model key log -> exit code; stopped early when the DAILY quota runs out
-    GEMINI_API_KEY="$2" timeout 20m gemini -m "$1" --approval-mode yolo -p "$(cat "$B/prompt.txt")" > "$3" 2>&1 &
+    local lim; lim=$(cap $([ "${WEIGHT:-heavy}" = light ] && echo 300 || echo 720)); [ "$lim" -lt 60 ] && return 124
+    GEMINI_API_KEY="$2" timeout "$lim" gemini -m "$1" --approval-mode yolo -p "$(cat "$B/prompt.txt")" > "$3" 2>&1 &
     local pid=$!
     while kill -0 $pid 2>/dev/null; do sleep 5
       if grep -qiE 'PerDay|per day|requests_per_day' "$3" 2>/dev/null && grep -qE 'RESOURCE_EXHAUSTED|429|[Qq]uota' "$3" 2>/dev/null; then
@@ -215,6 +226,7 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   for m in "${MODELS[@]}"; do
     for i in "${!KEYS[@]}"; do
       [ $tries -ge 20 ] && break 2
+      [ "$(left)" -lt 900 ] && { echo "Gemini: time budget used, next engines"; break 2; }   # leave 15 minutes for the reliable engines
       used "$m" "${KEYS[$i]}" && continue
       gm_probe "$m" "${KEYS[$i]}" || { echo "gemini $m key $((i+1))/${#KEYS[@]}: used up today or refused, skipped"; continue; }
       tries=$((tries+1))
@@ -235,7 +247,7 @@ opencode models opencode > "$B/zen.txt" 2>/dev/null || true
 ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
 [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
 echo "OpenCode Zen free models: ${ZEN:-none}"
-for pv in nvidia openrouter mistral zen groq; do
+for pv in nvidia zen groq mistral openrouter; do
   jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not available"; continue; }
   oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
   for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do

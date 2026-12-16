@@ -25,7 +25,10 @@ export function pickGeminiModels(list = []) {
     const hit = names.filter(n => re.test(n)).sort((a, b) => (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length || a.localeCompare(b));
     if (hit[0]) out.push(hit[0]);
   }
-  return out.length ? out.slice(0, 5) : [...GEMINI_DEFAULT];
+  // 16.12: the four best plus ONE Flash-Lite (~500 a day per project) - it used to fall off the end.
+  const lite = out.filter(n => /flash-lite/.test(n)), full = out.filter(n => !/flash-lite/.test(n));
+  const pick = [...full.slice(0, 4), ...lite.slice(0, 1)];
+  return pick.length ? pick : [...GEMINI_DEFAULT];
 }
 export function pickDeepseekModel(list = []) {
   const ids = list.map(m => String(m?.id ?? m));

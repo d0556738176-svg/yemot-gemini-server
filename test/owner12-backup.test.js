@@ -123,3 +123,8 @@ test('a light question keeps the best model for heavy work', () => {
   assert.deepEqual(orderForWeight(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'], 'light'), ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen']);
   assert.deepEqual(orderForWeight(['gemini-4-hydrogen', 'gemini-3.8-flash'], 'heavy'), ['gemini-4-hydrogen', 'gemini-3.8-flash']);
 });
+
+test('Flash-Lite (large daily quota) is always kept among the Gemini models', () => {
+  const m = pickGeminiModels(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite'].map(name => ({ name })));
+  assert.equal(m.length, 5); assert.equal(m[4], 'gemini-3.5-flash-lite'); assert.equal(m[0], 'gemini-4-hydrogen');
+});
