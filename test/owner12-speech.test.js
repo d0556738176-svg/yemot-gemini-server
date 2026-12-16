@@ -23,3 +23,11 @@ test('the note the server adds before a message is not read back', () => {
   assert.equal(f.owner12Said("הודעה לצ'אט (מקש 7, דוד מבקש טיפול מלא): שלום"), 'שלום');
   assert.equal(f.owner12Said('בקשה רגילה'), 'בקשה רגילה');
 });
+
+test('Gemini keeps its sound and sentences are not cut in the middle', () => {
+  assert.match(f.owner12Items("מכסת ג׳מיני נגמרה").map(x => x.data).join(' '), /גימיני/);
+  const long = Array.from({ length: 12 }, (_, i) => 'זה משפט מספר ' + i + ' והוא די ארוך כדי למלא את הפריט').join('. ') + '.';
+  const items = f.owner12Items(long).map(x => x.data);
+  assert.ok(items.length > 1);
+  for (const it of items) assert.ok(it.length <= 400 && !/\s(?:ו|ש)?$/.test(it) && /הפריט$/.test(it), it);
+});

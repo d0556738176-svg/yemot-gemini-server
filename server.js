@@ -6736,11 +6736,23 @@ async function owner12Requests(){
 // reading. Every text of extension 12 goes to the phone as letters, digits,
 // spaces and pauses only.
 function owner12Safe(t){
-  return sanitizeForYemot(String(t||'').replace(/(\d)\s*\/\s*(?=\d)/g,'$1 ').replace(/([צגזת])['׳]/g,'$1')
+  return sanitizeForYemot(String(t||'').replace(/(^|[^\p{L}])([והבלמכש]?)ג['׳]מיני/gu,'$1$2גימיני').replace(/(\d)\s*\/\s*(?=\d)/g,'$1 ').replace(/([צגזת])['׳]/g,'$1')
     .replace(/(\d{1,2}:\d{2})\s*[-\u2010-\u2015]\s*(\d{1,2}:\d{2})/g,'$1 עד $2')    .replace(/\b(\d{1,2}):00\b/g,'$1').replace(/\b(\d{1,2}):(\d{2})\b/g,'$1 ו $2')).normalize('NFC')
     .replace(/[^\p{L}\p{N}\s,?!¶]/gu,' ').replace(/\s+/g,' ').trim();
 }
-function owner12Items(t){ return branch1SpeechItems(owner12Safe(t)); }
+// Whole sentences per item: an item is cut mid-sentence only when one sentence is longer than the limit.
+function owner12Items(t){
+  const sents=owner12Safe(t).split('¶').map(x=>x.trim()).filter(Boolean);
+  const out=[]; let cur='';
+  for(const x of sents){
+    const part=/[?,]$/.test(x)?x:x+',';
+    if(cur&&cur.length+part.length+1>400){ out.push(cur); cur=''; }
+    if(part.length>400){ if(cur){out.push(cur);cur='';} out.push(...branch1SpeechItems(part).map(i=>i.data)); }
+    else cur+=(cur?' ':'')+part;
+  }
+  if(cur) out.push(cur);
+  return (out.length?out:['אני איתך']).map(data=>({type:'text',data:data.replace(/,\s*$/,'')}));
+}
 // The request as he said it, without the note the server adds before it.
 function owner12Said(t){ return String(t||'').replace(/^(?:הודעה לצ'אט(?: המתוזמן)?|דוח בוקר אוטומטי) \((?:[^()]|\([^()]*\))*\):\s*/,''); }
 // 9.12 (owner): a message he left on key 7 or key 8 is answered on key 5
