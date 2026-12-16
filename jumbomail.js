@@ -80,6 +80,7 @@ export async function jumboList(url, { browser, log = console, fetchImpl = fetch
   cache.set(id || url, { at: Date.now(), v });
   return v;
 }
+export const lastDownload = { info: null };
 // One file as bytes: its direct address, or the page's own download button.
 export async function jumboFileBytes(url, file, { getBrowser, slot, fetchImpl = fetch, log = console } = {}) {
   if (file.direct) {
@@ -89,6 +90,7 @@ export async function jumboFileBytes(url, file, { getBrowser, slot, fetchImpl = 
   }
   if (!getBrowser) throw new Error('no browser');
   return slot(async () => {
+    const t0 = Date.now();
     const b = await getBrowser();
     const ctx = await b.newContext({ userAgent: UA, locale: 'he-IL', viewport: { width: 1280, height: 900 }, acceptDownloads: true });
     const dir = await mkdtemp(path.join(tmpdir(), 'jumbo-'));
@@ -99,9 +101,12 @@ export async function jumboFileBytes(url, file, { getBrowser, slot, fetchImpl = 
       await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
       const item = page.getByRole('listitem', { name: file.name, exact: true }).first();
       await item.waitFor({ timeout: 25000 });
+      const t1 = Date.now(); const seen = [];
+      page.on('request', q => { if (/jumbomail\.me/i.test(q.url()) && seen.length < 12) seen.push({ m: q.method(), u: q.url().slice(0, 260), p: String(q.postData() || '').slice(0, 400), at: Date.now() - t1 }); });
       const dl = page.waitForEvent('download', { timeout: 60000 });
       await item.getByRole('button', { name: 'הורדה' }).click({ timeout: 8000 });
       const d = await dl;
+      lastDownload.info = { pageMs: t1 - t0, clickToDl: Date.now() - t1, url: d.url().slice(0, 300), seen };
       const out = path.join(dir, 'f');
       await d.saveAs(out);
       return await readFile(out);
