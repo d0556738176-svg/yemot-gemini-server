@@ -6572,6 +6572,32 @@ app.get('/jumbo-raw', rateLimit(6, 60 * 1000, 'jumbo-raw'), async (req,res)=>{
   const r=await B.jumboGallery(url.href,{debug:req.query.debug==='1'}).catch(e=>({error:String(e?.message||e).slice(0,120)}));
   res.set('cache-control','no-store').json(r||{error:'no browser'});
 });
+// 16.12 (owner, extension 13): a JumboMail share - every folder and file, and each file itself.
+app.get('/jumbo-files', rateLimit(20, 60 * 1000, 'jumbo-files'), async (req,res)=>{
+  const J=await import('./jumbomail.js');
+  const u=String(req.query.u||'');
+  if(!J.isJumbo(u)) return res.status(400).json({error:'not jumbomail'});
+  const B=await import('./browser-media.js');
+  try {
+    const v=await J.jumboList(u,{ browser: x=>B.jumboGallery(x,{timeoutMs:40000}) });
+    res.set('cache-control','no-store').json(v);
+  } catch(e) { res.status(502).json({error:String(e?.message||e).slice(0,120)}); }
+});
+app.get('/jumbo-file', rateLimit(30, 60 * 1000, 'jumbo-file'), async (req,res)=>{
+  const J=await import('./jumbomail.js');
+  const u=String(req.query.u||'');
+  if(!J.isJumbo(u)) return res.status(400).json({error:'not jumbomail'});
+  const B=await import('./browser-media.js');
+  const t0=Date.now();
+  try {
+    const list=await J.jumboList(u,{ browser: x=>B.jumboGallery(x,{timeoutMs:40000}) });
+    const f=list.files.find(x=>String(x.id)===String(req.query.id));
+    if(!f) return res.status(404).json({error:'no such file'});
+    const buf=await J.jumboFileBytes(list.page||u,f,B.browserTools());
+    console.log('[JUMBO] file ready', { kind:f.type, mb:Math.round(buf.length/1e5)/10, ms:Date.now()-t0, direct:!!f.direct });
+    res.set('content-type',f.mime||'application/octet-stream').set('x-file-name',encodeURIComponent(f.name)).set('cache-control','no-store').send(buf);
+  } catch(e) { console.warn('[JUMBO] file failed',{message:String(e?.message||e).slice(0,160)}); res.status(502).json({error:String(e?.message||e).slice(0,120)}); }
+});
 app.get('/tv-check', rateLimit(4, 60 * 1000, 'tv-check'), async (req,res)=>{
   const TV=await import('./branch2-tv.js');
   res.json({ channels: await TV.checkAllChannels(await tvDeps()) });

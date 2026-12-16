@@ -318,3 +318,8 @@ export function jumboGallery(pageUrl, { timeoutMs = 40000, debug = false, env = 
     } finally { await ctx.close().catch(() => {}); }
   }, true);
 }
+// 16.12: JumboMail files downloaded through the page (jumbomail.js).
+export function browserTools(env = process.env) {
+  if (!browserAvailable(env)) return {};
+  return { getBrowser: () => getBrowser(env), slot };
+}
