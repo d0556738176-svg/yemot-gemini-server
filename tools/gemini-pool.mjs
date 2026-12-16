@@ -64,6 +64,32 @@ export class Pool {
   }
 }
 
+// Gemini 3 needs each tool call's "thought signature" sent back with the history; OpenCode
+// (like most OpenAI clients) drops it, and Gemini then refuses the next step (400). The relay
+// keeps the signatures it saw and puts them back; a call it never saw (another key or model
+// answered it) gets Google's documented placeholder that skips the check.
+const SIGS = new Map();
+export const SKIP_SIG = 'skip_thought_signature_validator';
+export function withSignatures(body, sigs = SIGS) {
+  const messages = (body.messages || []).map(m => {
+    if (m?.role !== 'assistant' || !Array.isArray(m.tool_calls) || !m.tool_calls.length) return m;
+    return { ...m, tool_calls: m.tool_calls.map(tc => tc?.extra_content?.google?.thought_signature ? tc
+      : { ...tc, extra_content: { ...(tc.extra_content || {}), google: { ...(tc.extra_content?.google || {}), thought_signature: sigs.get(tc.id) || SKIP_SIG } } }) };
+  });
+  return { ...body, messages };
+}
+export function keepSignatures(text, sigs = SIGS) {
+  for (const line of String(text).split('\n')) {
+    const j = line.startsWith('data:') ? line.slice(5).trim() : line.trim();
+    if (!j.startsWith('{')) continue;
+    let o; try { o = JSON.parse(j); } catch { continue; }
+    for (const c of o.choices || []) for (const tc of (c.delta?.tool_calls || c.message?.tool_calls || [])) {
+      const sg = tc?.extra_content?.google?.thought_signature; if (tc?.id && sg) sigs.set(tc.id, sg);
+    }
+  }
+  if (sigs.size > 5000) sigs.delete(sigs.keys().next().value);
+}
+
 async function relay(pool, body, res, log) {
   const t0 = Date.now();
   for (let tries = 0; tries < 200 && Date.now() - t0 < 8 * 60e3; tries++) {
@@ -74,12 +100,14 @@ async function relay(pool, body, res, log) {
     let up;
     try {
       up = await fetch(UPSTREAM, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + k },
-        body: JSON.stringify({ ...body, model: m }), signal: AbortSignal.timeout(240000) });
+        body: JSON.stringify({ ...withSignatures(body), model: m }), signal: AbortSignal.timeout(240000) });
     } catch (e) { pool.note(p.pair, 'busy'); continue; }
     if (up.ok) {
       pool.stats.ok++;
       res.writeHead(200, { 'content-type': up.headers.get('content-type') || 'application/json', 'x-pool-model': m });
-      for await (const chunk of up.body) res.write(chunk);
+      let tail = '';
+      for await (const chunk of up.body) { res.write(chunk); tail += Buffer.from(chunk).toString(); const cut = tail.lastIndexOf('\n'); if (cut >= 0) { keepSignatures(tail.slice(0, cut)); tail = tail.slice(cut + 1); } }
+      keepSignatures(tail);
       return res.end();
     }
     const text = await up.text().catch(() => '');
