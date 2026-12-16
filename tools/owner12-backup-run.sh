@@ -114,7 +114,7 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   done; done; wait
   for i in "${!KEYS[@]}"; do line="key $((i+1))/${#KEYS[@]}:"
     for m in "${MODELS[@]}"; do c=$(cat "$B/probe/$i-$m" 2>/dev/null)
-      st=$([ "$c" = 200 ] && echo works || { [ "$c" = 429 ] && echo "quota used up today" || echo "refused $c"; }); line="$line $m=$st;"; [ "$c" = 200 ] && ok=$((ok+1)); done
+      st=$(case "$c" in 200) echo works;; 429) echo "quota used up today";; 000) echo "slow (thinking; fine for real work)";; 503) echo "busy now";; *) echo "refused $c";; esac); line="$line $m=$st;"; [ "$c" = 200 ] && ok=$((ok+1)); done
     echo "check gemini $line"; done
   echo "working gemini (model,key) pairs: $ok"
   oc_setup; opencode models opencode > "$B/zen.txt" 2>/dev/null || true
@@ -170,8 +170,11 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   tries=0
   # 15.12: the Gemini CLI keeps retrying a key whose quota is used up for minutes (one run lost ~35 min that way).
   # A 1-second REST probe per (model,key) tells at once; the CLI starts only on a pair that answers.
+  # 16.12: Hydrogen thinks before answering, so a short probe often gets no answer in time (000)
+  # or "busy" (503) although the key is fine. Only a clear refusal skips the key: used-up quota
+  # (429) or a bad key / no access (400, 401, 403, 404).
   gm_probe() { local c; c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "x-goog-api-key: $2" -H 'content-type: application/json' \
-    -d '{"contents":[{"parts":[{"text":"OK"}]}],"generationConfig":{"maxOutputTokens":4}}' "https://generativelanguage.googleapis.com/v1beta/models/$1:generateContent"); [ "$c" = 200 ]; }
+    -d '{"contents":[{"parts":[{"text":"OK"}]}],"generationConfig":{"maxOutputTokens":4}}' "https://generativelanguage.googleapis.com/v1beta/models/$1:generateContent"); case "$c" in 429|400|401|403|404) return 1;; *) return 0;; esac; }
   for m in "${MODELS[@]}"; do
     for i in "${!KEYS[@]}"; do
       [ $tries -ge 14 ] && break 2
