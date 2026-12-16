@@ -7009,6 +7009,19 @@ async function owner12Wake(id,req=null){
 // for it by itself: 2 hours after that answer, up to 3 times, within 3 days.
 // A request with no answer at all 30 minutes after it was left (the run did
 // not start, or stopped) is started again the same way.
+// 16.12: a follow-up never starts a second run for a request whose run is still working
+// (request 135 had two runs at once, each burning Gemini quota).
+async function owner12RunActive(id){
+  const gh=(process.env.GITHUB_DISPATCH_TOKEN||'').trim(); if(!gh) return false;
+  const repo=(process.env.SONG_WORKER_REPO||'d0556738176-svg/yemot-gemini-server').trim();
+  for(const st of ['in_progress','queued','pending']){
+    const r=await fetch('https://api.github.com/repos/'+repo+'/actions/workflows/owner12.yml/runs?per_page=30&status='+st,{headers:{authorization:'Bearer '+gh,accept:'application/vnd.github+json','user-agent':'yemot-owner12'},signal:AbortSignal.timeout(15000)}).catch(()=>null);
+    if(!r?.ok) return true; // unknown: better wait for the next round than run twice
+    const j=await r.json().catch(()=>({}));
+    if((j.workflow_runs||[]).some(w=>new RegExp(' request '+id+'$').test(String(w.display_title||'')))) return true;
+  }
+  return false;
+}
 async function owner12FollowUp(now=Date.now()){
   const d=await owner12Requests(); const raw=await owner12Read(OWNER12_FILE,{requests:[]});
   let changed=false, woke=0;
@@ -7020,6 +7033,7 @@ async function owner12FollowUp(now=Date.now()){
     // within 75 minutes (e.g. its usage limit), a run takes the request over (answer stays on key 9).
     if(x.channel==='sched') {
       if(r.answer||now-Date.parse(r.at)<75*60e3||(Number(x.followups)||0)>=2||now-(Date.parse(x.followedAt||0)||0)<75*60e3||woke) continue;
+      if(await owner12RunActive(r.id)) continue;
       x.followups=(Number(x.followups)||0)+1; x.followedAt=new Date(now).toISOString(); changed=true; woke++;
       console.info('[OWNER12] scheduled chat did not answer; a run takes it over',{id:r.id,try:x.followups});
       void owner12Wake(r.id,{channel:'claude-for-sched',at:r.at,text:r.text}).catch(()=>{}); continue;
@@ -7029,6 +7043,7 @@ async function owner12FollowUp(now=Date.now()){
     const due=r.answer?(r.status==='in_progress'&&now-(Date.parse(r.answerAt)||0)>2*3600e3&&now-lastTry>2*3600e3)
                       :(now-Date.parse(r.at)>30*60e3&&now-lastTry>30*60e3);
     if(!due||woke) continue; // one at a time (the run takes every open request, oldest first)
+    if(await owner12RunActive(r.id)) { console.info('[OWNER12] follow-up skipped: its run is still working',{id:r.id}); continue; }
     x.followups=n+1; x.followedAt=new Date(now).toISOString(); changed=true; woke++;
     console.info('[OWNER12] follow-up run',{id:r.id,try:x.followups,answered:!!r.answer,status:r.status||null});
     void owner12Wake(r.id).catch(()=>{});
