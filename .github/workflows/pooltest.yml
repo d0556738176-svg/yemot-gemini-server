@@ -3,16 +3,12 @@ on: { push: { branches: [verify/pool] } }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
       - env: { K: "${{ secrets.GEMINI_API_KEYS }}" }
         run: |
           printf '%s' "$K" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' > /tmp/k.txt; echo "keys: $(wc -l < /tmp/k.txt)"
-          : > /tmp/u.txt
-          node tools/gemini-pool.mjs 47813 /tmp/k.txt gemini-3-flash-preview,gemini-3.5-flash-lite /tmp/u.txt /tmp/un.txt 2> /tmp/pool.err & sleep 2
-          curl -s -m 60 http://127.0.0.1:47813/v1/chat/completions -d '{"model":"auto","messages":[{"role":"user","content":"say OK"}]}' | head -c 400; echo
-          npm i -g opencode-ai@latest >/dev/null 2>&1; mkdir -p ~/.config/opencode
-          echo '{"$schema":"https://opencode.ai/config.json","permission":{"edit":"allow","bash":"allow","webfetch":"allow"},"provider":{"geminipool":{"npm":"@ai-sdk/openai-compatible","name":"pool","options":{"baseURL":"http://127.0.0.1:47813/v1","apiKey":"pool"},"models":{"auto":{"name":"auto","tool_call":true,"limit":{"context":900000,"output":32000}}}}}}' > ~/.config/opencode/opencode.json
-          timeout 300 opencode run -m geminipool/auto "Run the shell command date, then run the shell command uname -a, then list the files here, and finally say DONE." 2>&1 | tail -30
-          echo ---- pool; cat /tmp/pool.err | head -40; curl -s http://127.0.0.1:47813/stats
+          : > /tmp/u.txt; echo 'כמה ימים יש בשבוע? ומה מזג האוויר היום בירושלים?' > /tmp/q.txt
+          time node tools/owner12-quick.mjs /tmp/k.txt gemini-3-flash-preview,gemini-3.8-flash,gemini-3.5-flash-lite /tmp/u.txt /tmp/un.txt /tmp/q.txt; echo "exit $?"
+          k=$(head -1 /tmp/k.txt); curl -s -m 60 -H "x-goog-api-key: $k" -H 'content-type: application/json' https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent -d '{"contents":[{"role":"user","parts":[{"text":"מה מזג האוויר בירושלים היום?"}]}],"tools":[{"google_search":{}}]}' | head -c 700

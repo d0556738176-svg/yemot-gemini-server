@@ -94,7 +94,7 @@ async function relay(pool, body, res, log) {
   const t0 = Date.now();
   for (let tries = 0; tries < 200 && Date.now() - t0 < 8 * 60e3; tries++) {
     const p = pool.pick();
-    if (p.done) break;
+    if (p.done) { log('pool: exhausted - every key and model is used up for today'); break; }
     if (p.waitMs) { await new Promise(r => setTimeout(r, Math.min(Math.max(p.waitMs, 500), 65000))); continue; }
     const { m, k } = p.pair; pool.stats.calls++;
     let up;
