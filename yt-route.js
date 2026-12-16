@@ -43,6 +43,7 @@ const DATA = process.env.YEMOT_DATA_DIR || (process.env.NODE_TEST_CONTEXT ? '/tm
 const WARP_STATUS = DATA + '/warp-status.json';
 const ROUTE_FILE = DATA + '/yt-route.json';
 const REST_MIN = [0, 30, 60, 120, 240];
+export const FIRST_BLOCK_AFTER_OK_MIN = 8;
 
 const fresh = () => ({
   direct: { until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 },
@@ -136,7 +137,12 @@ export function noteResult(via, ok, message = '', now = Date.now()) {
   if (ok) { r.ok++; r.stalls = 0; r.step = 0; r.until = 0; r.lastOk = new Date(now).toISOString(); }
   else if (isBlock(via, message)) {
     r.bot++; r.step = Math.min(r.step + 1, REST_MIN.length - 1);
-    r.until = now + REST_MIN[r.step] * 60e3; r.lastBot = new Date(now).toISOString();
+    // 16.12 (owner request 129): one "not a bot" right after a success is a
+    // passing hiccup, not a ban - the first rest is then short (8 min), so the
+    // fast direct way returns quickly. A repeat still rests 1 h, 2 h, 4 h.
+    const recentOk = r.lastOk && now - Date.parse(r.lastOk) < 60 * 60e3;
+    const mins = (r.step === 1 && recentOk && !isBg()) ? FIRST_BLOCK_AFTER_OK_MIN : REST_MIN[r.step];
+    r.until = now + mins * 60e3; r.lastBot = new Date(now).toISOString();
   } else return;
   save(now);
 }
