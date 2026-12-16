@@ -1,31 +1,12 @@
-log extract, last 1 h, units ext2, pattern not a bot|HTTP Error|rest|ROUTE|blocked|deno|JS runtime
+log extract, last 1 h, units main, pattern OWNER12_PROGRESS
 
-==== yemot-ext2: 26 entries ====
-2026-12-16T17:01:44+00:00 EM-208 node[973040]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-16T17:03:08+00:00 EM-208 node[973040]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-16T17:04:38+00:00 EM-208 node[973040]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-16T17:25:59+00:00 EM-208 node[973040]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'token ***' }
-2026-12-16T17:29:39+00:00 EM-208 node[992937]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: false, openRouterModel: 'openrouter/free' }
-2026-12-16T17:30:04+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:30:08+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:30:12+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:30:16+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:30:20+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:30:24+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:30:28+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:30:32+00:00 EM-208 node[992937]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:42:55+00:00 EM-208 node[997117]: [BRANCH1 FALLBACK] independent provider configuration { groqConfigured: true, groqModel: 'openai/gpt-oss-20b', openRouterConfigured: false, openRouterModel: 'openrouter/free' }
-2026-12-16T17:43:20+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:43:24+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:43:28+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:43:32+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:43:36+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:43:40+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:43:44+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:43:48+00:00 EM-208 node[997117]: [TV REC] recorder already running (kept through a restart) { key: '***' }
-2026-12-16T17:44:29+00:00 EM-208 node[997117]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-16T17:50:29+00:00 EM-208 node[997117]: [YT_HEALTH] direct: blocked { ms: 4355 }
-2026-12-16T17:51:06+00:00 EM-208 node[997117]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
-2026-12-16T17:52:19+00:00 EM-208 node[997117]: [TV REC] recording stopped; restarting { key: '***', code: null, signal: 'unit', err: 'stuck' }
+==== yemot-main: 7 entries ====
+2026-12-16T19:03:07+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 1, logBytes: 26, at: '2026-12-16T19:03:07.248Z' }
+2026-12-16T19:04:07+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 2, logBytes: 26, at: '2026-12-16T19:04:07.949Z' }
+2026-12-16T19:05:08+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 3, logBytes: 26, at: '2026-12-16T19:05:08.841Z' }
+2026-12-16T19:06:09+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 4, logBytes: 41, at: '2026-12-16T19:06:09.899Z' }
+2026-12-16T19:07:10+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 5, logBytes: 38594, at: '2026-12-16T19:07:10.638Z' }
+2026-12-16T19:08:11+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 6, logBytes: 62788, at: '2026-12-16T19:08:11.351Z' }
+2026-12-16T19:09:12+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 7, logBytes: 68734, at: '2026-12-16T19:09:12.110Z' }
 
 exit=0
