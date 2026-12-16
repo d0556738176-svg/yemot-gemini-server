@@ -49,6 +49,23 @@ export function pickZenModels(lines = []) {
   const ids = String(Array.isArray(lines) ? lines.join('\n') : lines).split(/\s+/).filter(l => /^opencode\//.test(l) && /free/i.test(l)).map(l => l.replace(/^opencode\//, ''));
   return rankByStrength(ids).slice(0, 3);
 }
+// NVIDIA Build (build.nvidia.com): free endpoints, ~40 requests a minute, no daily cap
+// reported (Dec 2026). Strongest first: Kimi K3.1 Pro, Kimi K3, GLM 5.3, DeepSeek V4.1.
+export function pickNvidiaModels(list = []) {
+  const ids = list.map(m => String(m?.id ?? m));
+  const order = [/kimi-k3\.1-pro/, /kimi-k3(?!\.)/, /glm-5\.3(?!-flash)/, /deepseek-v4\.1/, /glm-5\.3-flash/, /nemotron-3-(ultra|super)/];
+  const out = [];
+  for (const re of order) { const hit = ids.filter(i => re.test(i)).sort((a, b) => a.length - b.length)[0]; if (hit && !out.includes(hit)) out.push(hit); }
+  return out.slice(0, 3);
+}
+// Mistral (free mode keys): its strongest agent models first.
+export function pickMistralModels(list = []) {
+  const ids = list.map(m => String(m?.id ?? m));
+  const order = [/^mistral-medium-latest$/, /^devstral-latest$/, /^mistral-large-latest$/, /^devstral-medium/, /^mistral-medium/, /^mistral-small-latest$/];
+  const out = [];
+  for (const re of order) { const hit = ids.find(i => re.test(i)); if (hit && !out.includes(hit)) out.push(hit); }
+  return out.slice(0, 2);
+}
 export function pickGroqModels(list = []) {
   const ids = list.map(m => String(m?.id ?? m)).filter(id => !/whisper|tts|guard|playai|orpheus|distil|prompt-guard|compound|8b|instant/i.test(id));
   return rankByStrength(ids).slice(0, 2);
@@ -86,7 +103,8 @@ export function markEngine(before, after, engine) {
 // What the phone says before an answer from a backup engine.
 export function engineNote(engine) {
   if (!engine || /^claude/.test(engine)) return '';
-  const who = /^gemini/.test(engine) ? 'ג׳מיני' : /^deepseek/.test(engine) ? 'דיפסיק' : /^groq/.test(engine) ? 'גרוק' : 'החינמי של אופן ראוטר';
+  if (/^claude-api/.test(engine)) return 'את התשובה הזאת כתב קלוד דרך מפתח הגיבוי, כי המכסה של המנוי נגמרה זמנית. ';
+  const who = /^gemini/.test(engine) ? 'ג׳מיני' : /^deepseek/.test(engine) ? 'דיפסיק' : /^groq/.test(engine) ? 'גרוק' : /^nvidia/.test(engine) ? 'קימי' : /^mistral/.test(engine) ? 'מיסטרל' : 'החינמי';
   return 'את התשובה הזאת כתב המנוע החלופי ' + who + ', כי המכסה של קלוד נגמרה זמנית. ';
 }
 
@@ -98,6 +116,8 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const j = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return {}; } };
   if (cmd === 'pending') console.log(pendingIds(j(a[0]), j(a[1]), j(a[2]), a[3] || '').join(' '));
   else if (cmd === 'mark') { const r = markEngine(j(a[0]), j(a[1]), a[2]); process.stderr.write('marked ' + r.marked.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
+  else if (['openrouter', 'groq', 'nvidia', 'mistral'].includes(cmd)) { const d = j(a[0]); const list = d.data || d.models || [];
+    const f = { openrouter: pickOpenrouterModels, groq: pickGroqModels, nvidia: pickNvidiaModels, mistral: pickMistralModels }[cmd]; console.log(f(list).join(' ')); }
   else if (cmd === 'zen') { let t = ''; try { t = readFileSync(a[0], 'utf8'); } catch {} console.log(pickZenModels(t).join(' ')); }
   else if (cmd === 'classify') { let t = ''; try { t = readFileSync(a[0], 'utf8'); } catch {} console.log(classifyFailure(t)); }
   else { console.error('usage: pending|mark|classify'); process.exit(2); }

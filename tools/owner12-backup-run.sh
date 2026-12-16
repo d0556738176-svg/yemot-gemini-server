@@ -15,7 +15,7 @@ B=/tmp/owner12-backup; mkdir -p "$B"
 KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
 SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}
 RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
-hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g'; }
+hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g; s/nvapi-[A-Za-z0-9_-]{16,}/[hidden]/g; s/gsk_[A-Za-z0-9]{16,}/[hidden]/g'; }
 
 answers_now() { git fetch -q origin owner/answers 2>/dev/null; git show origin/owner/answers:answers.json > "$1" 2>/dev/null || echo '{"answers":{}}' > "$1"; }
 # Claude finished well: only the request that started this run is checked.
@@ -52,20 +52,57 @@ mark_answers() {
 finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; }
 
 
+# 16.12 (owner): keys he pastes in GitHub (Settings > Secrets and variables > Actions)
+# are used too, even when the server cannot be reached. Names: GEMINI_API_KEYS (one or
+# more, separated by commas or new lines), NVIDIA_API_KEY, OPENROUTER_API_KEY,
+# MISTRAL_API_KEY, GROQ_API_KEY, DEEPSEEK_API_KEY. Models are chosen from each live list.
+merge_secrets() {
+  local f="$B/eng.json" ks k list
+  jq -e . "$f" >/dev/null 2>&1 || echo '{}' > "$f"
+  ks=$(printf '%s' "${GEMINI_API_KEYS:-}" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' || true)
+  for k in $ks; do echo "::add-mask::$k"; done
+  if [ -n "$ks" ]; then jq --arg k "$ks" '.gemini = {keys: (($k|split("\n")|map(select(length>0))) + (.gemini.keys // []) | unique), models: (.gemini.models // ["gemini-4-hydrogen","gemini-3.8-flash","gemini-3.6-flash"])}' "$f" > "$f.n" && mv "$f.n" "$f"; fi
+  addpv() { # name key models
+    [ -n "$2" ] && [ -n "$3" ] || return 0; echo "::add-mask::$2"
+    jq --arg n "$1" --arg k "$2" --arg m "$3" '.[$n] = {key: $k, models: ($m|split(" "))}' "$f" > "$f.n" && mv "$f.n" "$f"; }
+  if [ -n "${NVIDIA_API_KEY:-}" ]; then curl -s -m 30 -H "Authorization: Bearer $NVIDIA_API_KEY" https://integrate.api.nvidia.com/v1/models > "$B/nv.json"
+    addpv nvidia "$NVIDIA_API_KEY" "$(node "$KIT/owner12-backup.js" nvidia "$B/nv.json")"; fi
+  if [ -n "${OPENROUTER_API_KEY:-}" ]; then curl -s -m 30 https://openrouter.ai/api/v1/models > "$B/or.json"
+    addpv openrouter "$OPENROUTER_API_KEY" "$(node "$KIT/owner12-backup.js" openrouter "$B/or.json")"; fi
+  if [ -n "${MISTRAL_API_KEY:-}" ]; then curl -s -m 30 -H "Authorization: Bearer $MISTRAL_API_KEY" https://api.mistral.ai/v1/models > "$B/mi.json"
+    addpv mistral "$MISTRAL_API_KEY" "$(node "$KIT/owner12-backup.js" mistral "$B/mi.json")"; fi
+  if [ -n "${GROQ_API_KEY:-}" ]; then curl -s -m 30 -H "Authorization: Bearer $GROQ_API_KEY" https://api.groq.com/openai/v1/models > "$B/gq.json"
+    addpv groq "$GROQ_API_KEY" "$(node "$KIT/owner12-backup.js" groq "$B/gq.json")"; fi
+  if [ -n "${DEEPSEEK_API_KEY:-}" ]; then echo "::add-mask::$DEEPSEEK_API_KEY"; jq --arg k "$DEEPSEEK_API_KEY" '.deepseek = {key: $k, model: "deepseek-v4-pro"}' "$f" > "$f.n" && mv "$f.n" "$f"; fi
+  echo "engines: gemini $(jq '.gemini.keys|length // 0' "$f") keys $(jq -c '.gemini.models // []' "$f"); nvidia $(jq -c '.nvidia.models // "none"' "$f"); openrouter $(jq -c '.openrouter.models // "none"' "$f"); mistral $(jq -c '.mistral.models // "none"' "$f"); groq $(jq -c '.groq.models // "none"' "$f"); deepseek $(jq '.deepseek != null' "$f")"
+}
 # Gemini CLI refuses an untrusted folder in headless runs (exit 55): this run's folder is trusted.
 gm_setup() { mkdir -p ~/.gemini; echo '{"security":{"auth":{"selectedType":"gemini-api-key"},"folderTrust":{"enabled":false}}}' > ~/.gemini/settings.json
   printf '{"%s":"TRUST_FOLDER","/tmp":"TRUST_FOLDER","%s":"TRUST_PARENT"}' "${GITHUB_WORKSPACE:-$PWD}" "$(dirname "${GITHUB_WORKSPACE:-$PWD}")" > ~/.gemini/trustedFolders.json; export GEMINI_CLI_TRUST_WORKSPACE=true; }
 # OpenRouter (free models) and Groq run through OpenCode, an open agent that
 # can run commands, read pages and edit files like the other engines.
 oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev/null 2>&1 || echo "opencode install failed"
-  mkdir -p ~/.config/opencode; echo '{"$schema":"https://opencode.ai/config.json","permission":{"edit":"allow","bash":"allow","webfetch":"allow","external_directory":"allow"}}' > ~/.config/opencode/opencode.json; OC_READY=1; }
+  mkdir -p ~/.config/opencode
+  # NVIDIA Build and Mistral as OpenAI-compatible providers, with the models chosen for this run.
+  jq -n --argjson nv "$(jq -c '.nvidia.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" --argjson mi "$(jq -c '.mistral.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" '{
+    "$schema": "https://opencode.ai/config.json",
+    permission: {edit: "allow", bash: "allow", webfetch: "allow", external_directory: "allow"},
+    provider: {
+      nvidiafree: {npm: "@ai-sdk/openai-compatible", name: "NVIDIA Build", options: {baseURL: "https://integrate.api.nvidia.com/v1", apiKey: "{env:NVIDIA_API_KEY}"},
+        models: ($nv | map({key: ., value: {name: ., tool_call: true, limit: {context: 200000, output: 16000}}}) | from_entries)},
+      mistralfree: {npm: "@ai-sdk/openai-compatible", name: "Mistral", options: {baseURL: "https://api.mistral.ai/v1", apiKey: "{env:MISTRAL_API_KEY}"},
+        models: ($mi | map({key: ., value: {name: ., tool_call: true, limit: {context: 128000, output: 16000}}}) | from_entries)}
+    }}' > ~/.config/opencode/opencode.json
+  OC_READY=1; }
 oc_run() { # provider model key prompt-text -> output; exit code
-  local envk=OPENROUTER_API_KEY pv=$1; [ "$1" = groq ] && envk=GROQ_API_KEY; [ "$1" = zen ] && { envk=OC_NONE; pv=opencode; }
+  local envk=OPENROUTER_API_KEY pv=$1
+  case "$1" in groq) envk=GROQ_API_KEY;; zen) envk=OC_NONE; pv=opencode;; nvidia) envk=NVIDIA_API_KEY; pv=nvidiafree;; mistral) envk=MISTRAL_API_KEY; pv=mistralfree;; esac
   env "$envk=$3" timeout "${OC_TIMEOUT:-45m}" opencode run -m "$pv/$2" "$4"
 }
 if [ -n "${BACKUP_CHECK:-}" ]; then
   code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
   [ "$code" = 200 ] && jq -e . "$B/eng.json" >/dev/null 2>&1 || echo '{}' > "$B/eng.json"
+  merge_secrets
   echo "server: $code, gemini keys: $(jq '.gemini.keys|length' "$B/eng.json" 2>/dev/null), models: $(jq -c '.gemini.models' "$B/eng.json" 2>/dev/null), deepseek: $(jq '.deepseek!=null' "$B/eng.json" 2>/dev/null)"
   jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.groq.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
   npm i -g @google/gemini-cli@latest >/dev/null 2>&1; gm_setup
@@ -80,7 +117,7 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
   echo "OpenCode Zen free models: ${ZEN:-none} (all: $(tr '\n' ' ' < "$B/zen.txt" | head -c 400))"
   [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
-  for pv in openrouter zen groq; do
+  for pv in nvidia openrouter mistral zen groq; do
     jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not offered"; continue; }
     oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
     for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
@@ -97,6 +134,7 @@ git checkout -q -f -B main origin/main 2>/dev/null || git checkout -q -f main; g
 # Engines the server allows this run (its own keys, never stored in GitHub).
 code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
 [ "$code" = 200 ] || { echo "server answered $code for the backup engines"; echo '{}' > "$B/eng.json"; }
+merge_secrets
 jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.groq.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
 
 # Code pushes to the live servers go out only when the tests pass (tools/owner12-prepush.sh).
@@ -107,6 +145,17 @@ mkprompt() { # engine
   { sed -e "s/__REQUEST_ID__/$RID/g" -e "s#\$OWNER12_SERVER#$SERVER#g" -e "s#\$OWNER12_EXT2#${SERVER/https:\/\/main./https://ext2.}#g" "$KIT/owner12-prompt.md"
     sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"; } > "$B/prompt.txt"
 }
+
+# ---- 1b. The Claude chat's own backup: a paid Claude API key (ANTHROPIC_API_KEY), only for the Claude chat ----
+if [ "${ENGINE:-claude}" != "free" ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+  echo "::add-mask::$ANTHROPIC_API_KEY"
+  npm i -g @anthropic-ai/claude-code@latest >/dev/null 2>&1 || echo "claude code install failed"
+  mkprompt "claude-api"; LAST="claude-api"; log="$B/claude-api.log"
+  env -u CLAUDE_CODE_OAUTH_TOKEN -u ANTHROPIC_BASE_URL -u ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+    timeout 60m claude -p "$(cat "$B/prompt.txt")" --dangerously-skip-permissions --max-turns 150 > "$log" 2>&1; rc=$?
+  echo "claude API key: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log")"; tail -c 1200 "$log" | hide
+  [ -z "$(pending)" ] && { finish "claude-api"; exit 0; }
+fi
 
 # ---- 2. Gemini ----
 if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
@@ -135,13 +184,13 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   done
 else echo "no Gemini keys for the backup chain"; fi
 
-# ---- 3. Free models on OpenRouter, 4. OpenCode Zen (free, no key), 5. Groq (free) ----
+# ---- 3. NVIDIA Build (Kimi, no daily cap), 4. OpenRouter free models, 5. Mistral, 6. OpenCode Zen (free, no key), 7. Groq ----
 oc_setup
 opencode models opencode > "$B/zen.txt" 2>/dev/null || true
 ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
 [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
 echo "OpenCode Zen free models: ${ZEN:-none}"
-for pv in openrouter zen groq; do
+for pv in nvidia openrouter mistral zen groq; do
   jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not available"; continue; }
   oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
   for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do

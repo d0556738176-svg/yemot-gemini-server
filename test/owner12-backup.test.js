@@ -106,3 +106,10 @@ test('OpenCode Zen: only its free models, strongest first', async () => {
   assert.deepEqual(pickZenModels('opencode/gpt-6\nopencode/nemotron-3-ultra-free\nopencode/muse-ember-1.1-free\nopenrouter/x-free\nopencode/big-pickle'),
     ['muse-ember-1.1-free', 'nemotron-3-ultra-free']);
 });
+
+test('NVIDIA and Mistral: strongest free models first', async () => {
+  const { pickNvidiaModels, pickMistralModels } = await import('../owner12-backup.js');
+  assert.deepEqual(pickNvidiaModels([{ id: 'z-ai/glm-5.3-flash' }, { id: 'moonshotai/kimi-k3' }, { id: 'moonshotai/kimi-k3.1-pro' }, { id: 'meta/llama-3.1-8b' }]),
+    ['moonshotai/kimi-k3.1-pro', 'moonshotai/kimi-k3', 'z-ai/glm-5.3-flash']);
+  assert.deepEqual(pickMistralModels([{ id: 'mistral-small-latest' }, { id: 'devstral-latest' }, { id: 'mistral-medium-latest' }]), ['mistral-medium-latest', 'devstral-latest']);
+});

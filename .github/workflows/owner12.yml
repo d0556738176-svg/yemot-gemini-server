@@ -39,6 +39,8 @@ jobs:
   handle:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    env:
+      HAS_TOKEN2: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 != '' && '1' || '' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -129,6 +131,18 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: "--max-turns 200 --allowedTools Bash,Read,Edit,Write,Glob,Grep,WebFetch,WebSearch"
           prompt: ${{ steps.prompt.outputs.text }}
+      # 16.12 (owner): a second Claude sign-in as backup (GitHub secret CLAUDE_CODE_OAUTH_TOKEN_2,
+      # e.g. another Claude subscription) runs when the first one could not answer.
+      - name: Claude backup sign-in (only if the first failed)
+        id: claude2
+        if: ${{ steps.claude.outcome == 'failure' && (inputs.engine || 'claude') == 'claude' && !inputs.backup_check && env.HAS_TOKEN2 == '1' }}
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: "--max-turns 200 --allowedTools Bash,Read,Edit,Write,Glob,Grep,WebFetch,WebSearch"
+          prompt: ${{ steps.prompt.outputs.text }}
       - name: Show why Claude stopped (error text only)
         if: steps.claude.outcome == 'failure'
         run: |
@@ -140,10 +154,18 @@ jobs:
       - name: Free engines (the free chat, or when Claude could not answer)
         if: ${{ always() && inputs.engine != 'store' }}
         env:
-          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          CLAUDE_OUTCOME: ${{ steps.claude2.outcome == 'success' && 'success' || steps.claude.outcome }}
           REQUEST_ID: ${{ inputs.request_id }}
           CLAUDE_REASON_FILE: /tmp/claude-reason.txt
           OC_TIMEOUT: 45m
           ENGINE: ${{ inputs.engine || 'claude' }}
+          # 16.12: keys he pastes in GitHub (Settings > Secrets and variables > Actions).
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           BACKUP_CHECK: ${{ inputs.backup_check && '1' || '' }}
         run: bash /tmp/owner12-kit/owner12-backup-run.sh
