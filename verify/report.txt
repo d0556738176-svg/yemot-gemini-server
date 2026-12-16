@@ -1,34 +1,50 @@
-log extract, last 1 h, units main, pattern OWNER12_PROGRESS
+log extract, last 1 h, units main, pattern OWNER12_PROGRESS|request from|requests
 
-==== yemot-main: 67 entries ====
-2026-12-16T19:03:07+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 1, logBytes: 26, at: '2026-12-16T19:03:07.248Z' }
-2026-12-16T19:04:07+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 2, logBytes: 26, at: '2026-12-16T19:04:07.949Z' }
-2026-12-16T19:05:08+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 3, logBytes: 26, at: '2026-12-16T19:05:08.841Z' }
-2026-12-16T19:06:09+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 4, logBytes: 41, at: '2026-12-16T19:06:09.899Z' }
-2026-12-16T19:07:10+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 5, logBytes: 38594, at: '2026-12-16T19:07:10.638Z' }
+==== yemot-main: 174 entries ====
 2026-12-16T19:08:11+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 6, logBytes: 62788, at: '2026-12-16T19:08:11.351Z' }
 2026-12-16T19:09:12+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 7, logBytes: 68734, at: '2026-12-16T19:09:12.110Z' }
+2026-12-16T19:09:46+00:00 EM-208 node[1030660]: [120c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:09:51+00:00 EM-208 node[1030660]: [120c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1200000 is defined)
 2026-12-16T19:10:13+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 8, logBytes: 68734, at: '2026-12-16T19:10:13.206Z' }
 2026-12-16T19:11:13+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 9, logBytes: 69937, at: '2026-12-16T19:11:13.933Z' }
 2026-12-16T19:12:14+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 10, logBytes: 69937, at: '2026-12-16T19:12:14.725Z' }
 2026-12-16T19:13:15+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 11, logBytes: 69937, at: '2026-12-16T19:13:15.506Z' }
+2026-12-16T19:13:34+00:00 EM-208 node[1030660]: [7b0e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:13:59+00:00 EM-208 node[1030660]: [7b0e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1200000 is defined)
 2026-12-16T19:14:16+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 12, logBytes: 69937, at: '2026-12-16T19:14:16.598Z' }
 2026-12-16T19:15:17+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 13, logBytes: 69937, at: '2026-12-16T19:15:17.408Z' }
+2026-12-16T19:15:41+00:00 EM-208 node[1030660]: [7b0e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:15:53+00:00 EM-208 node[1030660]: [7b0e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:16:05+00:00 EM-208 node[1030660]: [7b0e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:16:11+00:00 EM-208 node[1030660]: [7b0e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:16:18+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 14, logBytes: 71639, at: '2026-12-16T19:16:18.202Z' }
 2026-12-16T19:17:19+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 15, logBytes: 71639, at: '2026-12-16T19:17:19.001Z' }
 2026-12-16T19:18:20+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 16, logBytes: 71639, at: '2026-12-16T19:18:20.037Z' }
 2026-12-16T19:19:20+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 17, logBytes: 71639, at: '2026-12-16T19:19:20.794Z' }
+2026-12-16T19:20:11+00:00 EM-208 node[1030660]: [1aae…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:20:16+00:00 EM-208 node[1030660]: [1aae…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:20:21+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 18, logBytes: 71639, at: '2026-12-16T19:20:21.519Z' }
 2026-12-16T19:21:22+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 19, logBytes: 73506, at: '2026-12-16T19:21:22.315Z' }
+2026-12-16T19:22:10+00:00 EM-208 node[1030660]: [1aae…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:22:18+00:00 EM-208 node[1030660]: [1aae…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1200000 is defined)
 2026-12-16T19:22:23+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 20, logBytes: 73506, at: '2026-12-16T19:22:23.401Z' }
 2026-12-16T19:23:24+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 21, logBytes: 73506, at: '2026-12-16T19:23:24.226Z' }
 2026-12-16T19:24:26+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 22, logBytes: 73506, at: '2026-12-16T19:24:26.429Z' }
+2026-12-16T19:24:32+00:00 EM-208 node[1030660]: [1aae…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:24:45+00:00 EM-208 node[1030660]: [1aae…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:24:57+00:00 EM-208 node[1030660]: [1aae…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:25:26+00:00 EM-208 node[1030660]: [1aae…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:25:27+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 23, logBytes: 73506, at: '2026-12-16T19:25:27.130Z' }
+2026-12-16T19:26:14+00:00 EM-208 node[1041864]: [KEY_REPORT] OPENROUTER_API_KEY: *** of quota | {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day:
 2026-12-16T19:26:29+00:00 EM-208 node[1041864]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:deepseek-v4.1-flash-free', min: 24, logBytes: 62458, at: '2026-12-16T19:26:29.097Z' }
 2026-12-16T19:27:29+00:00 EM-208 node[1041864]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:deepseek-v4.1-flash-free', min: 25, logBytes: 112595, at: '2026-12-16T19:27:29.914Z' }
+2026-12-16T19:28:17+00:00 EM-208 node[1041864]: [2552…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:28:22+00:00 EM-208 node[1041864]: [2552…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:29:11+00:00 EM-208 node[1041864]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'gemini:pool pool: gemini-3.8-flash key *** -> 400 other', min: 1, logBytes: 521, at: '2026-12-16T19:29:11.011Z' }
 2026-12-16T19:30:11+00:00 EM-208 node[1041864]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 2, logBytes: 10077, at: '2026-12-16T19:30:11.822Z' }
 2026-12-16T19:31:12+00:00 EM-208 node[1041864]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 3, logBytes: 21346, at: '2026-12-16T19:31:12.407Z' }
+2026-12-16T19:32:07+00:00 EM-208 node[1045787]: [KEY_REPORT] OPENROUTER_API_KEY: *** of quota | {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day:
+2026-12-16T19:32:13+00:00 EM-208 node[1045787]: [94fa…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:32:14+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 4, logBytes: 28771, at: '2026-12-16T19:32:14.197Z' }
 2026-12-16T19:33:15+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 5, logBytes: 34360, at: '2026-12-16T19:33:15.100Z' }
 2026-12-16T19:34:15+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 6, logBytes: 47436, at: '2026-12-16T19:34:15.830Z' }
@@ -36,37 +52,128 @@ log extract, last 1 h, units main, pattern OWNER12_PROGRESS
 2026-12-16T19:36:17+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 8, logBytes: 67781, at: '2026-12-16T19:36:17.413Z' }
 2026-12-16T19:37:18+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 9, logBytes: 68349, at: '2026-12-16T19:37:18.136Z' }
 2026-12-16T19:38:18+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 10, logBytes: 68349, at: '2026-12-16T19:38:18.703Z' }
+2026-12-16T19:38:43+00:00 EM-208 node[1045787]: [2fd5…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:38:56+00:00 EM-208 node[1045787]: [2fd5…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1200000 is defined)
+2026-12-16T19:39:10+00:00 EM-208 node[1045787]: [OWNER12] backup chain used { at: '2026-12-16T19:39:10.616Z', engine: '', reason: 'the owner asked the free chat (extension 12, keys 4-6)', requests: [ '134' ], ok: false }
 2026-12-16T19:39:19+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 11, logBytes: 68349, at: '2026-12-16T19:39:19.255Z' }
 2026-12-16T19:40:20+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 12, logBytes: 69335, at: '2026-12-16T19:40:20.135Z' }
 2026-12-16T19:40:33+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool ', min: 1, logBytes: 26, at: '2026-12-16T19:40:33.531Z' }
 2026-12-16T19:41:20+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 13, logBytes: 69335, at: '2026-12-16T19:41:20.841Z' }
 2026-12-16T19:41:34+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool ', min: 2, logBytes: 29586, at: '2026-12-16T19:41:34.212Z' }
+2026-12-16T19:42:02+00:00 EM-208 node[1045787]: [2fd5…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:42:07+00:00 EM-208 node[1045787]: [2fd5…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:42:10+00:00 EM-208 node[1045787]: [2fd5…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:42:13+00:00 EM-208 node[1045787]: [2fd5…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:42:21+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 14, logBytes: 69544, at: '2026-12-16T19:42:21.594Z' }
 2026-12-16T19:42:34+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 429 day', min: 3, logBytes: 30440, at: '2026-12-16T19:42:34.899Z' }
+2026-12-16T19:42:53+00:00 EM-208 node[1045787]: [53e3…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:43:14+00:00 EM-208 node[1045787]: [58a8…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:43:18+00:00 EM-208 node[1045787]: [58a8…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:43:22+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 15, logBytes: 74651, at: '2026-12-16T19:43:22.193Z' }
+2026-12-16T19:43:23+00:00 EM-208 node[1045787]: [58a8…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:43:35+00:00 EM-208 node[1045787]: [029c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:43:35+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 429 day', min: 4, logBytes: 70264, at: '2026-12-16T19:43:35.908Z' }
+2026-12-16T19:43:45+00:00 EM-208 node[1045787]: [029c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:43:50+00:00 EM-208 node[1045787]: [029c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:44:03+00:00 EM-208 node[1045787]: [029c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:44:23+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49882165902', phase: 'zen:muse-ember-1.1-free pool: gemini-3.8-flash key *** -> 400 other', min: 16, logBytes: 74651, at: '2026-12-16T19:44:23.195Z' }
+2026-12-16T19:44:25+00:00 EM-208 node[1045787]: [e87c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:44:30+00:00 EM-208 node[1045787]: [e87c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:44:36+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 429 day', min: 5, logBytes: 70264, at: '2026-12-16T19:44:36.629Z' }
+2026-12-16T19:44:42+00:00 EM-208 node[1045787]: [e87c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:45:00+00:00 EM-208 node[1045787]: [e87c…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:45:16+00:00 EM-208 node[1045787]: [c54f…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:45:17+00:00 EM-208 node[1045787]: [c54f…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1200000 is defined)
 2026-12-16T19:45:37+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 429 day', min: 6, logBytes: 79917, at: '2026-12-16T19:45:37.351Z' }
 2026-12-16T19:46:38+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.7-flash key *** -> 429 day', min: 7, logBytes: 81596, at: '2026-12-16T19:46:38.070Z' }
+2026-12-16T19:46:56+00:00 EM-208 node[1045787]: [c54f…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:46:59+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 1, logBytes: 26, at: '2026-12-16T19:46:59.914Z' }
+2026-12-16T19:47:00+00:00 EM-208 node[1045787]: [c54f…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:47:02+00:00 EM-208 node[1045787]: [c54f…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:47:39+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 8, logBytes: 84224, at: '2026-12-16T19:47:39.083Z' }
 2026-12-16T19:48:00+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 2, logBytes: 2622, at: '2026-12-16T19:48:00.388Z' }
+2026-12-16T19:48:36+00:00 EM-208 node[1045787]: [77b0…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:48:39+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 9, logBytes: 94249, at: '2026-12-16T19:48:39.794Z' }
+2026-12-16T19:48:40+00:00 EM-208 node[1045787]: [77b0…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:48:52+00:00 EM-208 node[1045787]: [77b0…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:49:00+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 3, logBytes: 2622, at: '2026-12-16T19:49:00.928Z' }
+2026-12-16T19:49:10+00:00 EM-208 node[1045787]: [77b0…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:49:20+00:00 EM-208 node[1045787]: [09cb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:49:23+00:00 EM-208 node[1045787]: [09cb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:49:40+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 503 busy', min: 10, logBytes: 105954, at: '2026-12-16T19:49:40.504Z' }
+2026-12-16T19:49:43+00:00 EM-208 node[1045787]: [09cb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:50:01+00:00 EM-208 node[1045787]: [09cb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
 2026-12-16T19:50:01+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 4, logBytes: 3440, at: '2026-12-16T19:50:01.506Z' }
+2026-12-16T19:50:15+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:50:22+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 2026-12-16T19:50:41+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 503 busy', min: 11, logBytes: 109524, at: '2026-12-16T19:50:41.212Z' }
 2026-12-16T19:51:02+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 5, logBytes: 3514, at: '2026-12-16T19:51:02.048Z' }
+2026-12-16T19:51:35+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 2026-12-16T19:51:42+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 503 busy', min: 12, logBytes: 109524, at: '2026-12-16T19:51:42.204Z' }
+2026-12-16T19:51:42+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:51:47+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:51:51+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 2026-12-16T19:52:02+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 503 busy', min: 6, logBytes: 6317, at: '2026-12-16T19:52:02.579Z' }
+2026-12-16T19:52:16+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 2026-12-16T19:52:42+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 503 busy', min: 13, logBytes: 109524, at: '2026-12-16T19:52:42.887Z' }
+2026-12-16T19:52:47+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:52:51+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 2026-12-16T19:53:03+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 503 busy', min: 7, logBytes: 13812, at: '2026-12-16T19:53:03.047Z' }
+2026-12-16T19:53:30+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 2026-12-16T19:53:43+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 503 busy', min: 14, logBytes: 109524, at: '2026-12-16T19:53:43.570Z' }
+2026-12-16T19:53:50+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:53:54+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:53:57+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:54:00+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 2026-12-16T19:54:03+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 429 minute', min: 8, logBytes: 19401, at: '2026-12-16T19:54:03.603Z' }
 2026-12-16T19:54:44+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:muse-ember-1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 15, logBytes: 41, at: '2026-12-16T19:54:44.264Z' }
 2026-12-16T19:55:04+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 429 minute', min: 9, logBytes: 19873, at: '2026-12-16T19:55:04.198Z' }
+2026-12-16T19:55:17+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:55:33+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 2026-12-16T19:55:45+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:muse-ember-1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 16, logBytes: 41, at: '2026-12-16T19:55:45.260Z' }
+2026-12-16T19:55:54+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:56:03+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
 2026-12-16T19:56:04+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884930719', phase: 'gemini:pool pool: gemini-3.5-flash-lite key *** -> 429 minute', min: 10, logBytes: 19873, at: '2026-12-16T19:56:04.744Z' }
+2026-12-16T19:56:43+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:56:44+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:56:45+00:00 EM-208 node[1045787]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:muse-ember-1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 17, logBytes: 41, at: '2026-12-16T19:56:45.970Z' }
+2026-12-16T19:56:48+00:00 EM-208 node[1045787]: [3ddb…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 1800000 is defined)
+2026-12-16T19:56:58+00:00 EM-208 node[1045787]: [OWNER12] backup chain used { at: '2026-12-16T19:56:58.595Z', engine: 'zen:muse-ember-1.1-free', reason: 'the owner asked the free chat (extension 12, keys 4-6)', requests: [ '135' ], ok: true }
+2026-12-16T19:57:34+00:00 EM-208 node[1055853]: [a7c3…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:57:45+00:00 EM-208 node[1055853]: [a7c3…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:57:47+00:00 EM-208 node[1055853]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:muse-ember-1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 18, logBytes: 41, at: '2026-12-16T19:57:47.250Z' }
+2026-12-16T19:57:49+00:00 EM-208 node[1055853]: [KEY_REPORT] OPENROUTER_API_KEY: *** of quota | {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day:
+2026-12-16T19:58:06+00:00 EM-208 node[1055853]: [a7c3…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:58:07+00:00 EM-208 node[1055853]: [a7c3…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:58:11+00:00 EM-208 node[1055853]: [a7c3…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:58:47+00:00 EM-208 node[1055853]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:deepseek-v4.1-flash-free pool: gemini-3.6-flash key *** -> 503 busy', min: 19, logBytes: 0, at: '2026-12-16T19:58:47.954Z' }
+2026-12-16T19:59:09+00:00 EM-208 node[1055853]: [OWNER12] request from the browser { id: 140, channel: 'free' }
+2026-12-16T19:59:32+00:00 EM-208 node[1055853]: [a7c3…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T19:59:48+00:00 EM-208 node[1055853]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:deepseek-v4.1-flash-free pool: gemini-3.6-flash key *** -> 503 busy', min: 20, logBytes: 46, at: '2026-12-16T19:59:48.954Z' }
+2026-12-16T20:00:23+00:00 EM-208 node[1055853]: [OWNER12_PROGRESS] { run: '49891160601', phase: 'gemini:pool pool: gemini-3.8-flash key *** -> 429 day', min: 1, logBytes: 97, at: '2026-12-16T20:00:23.536Z' }
+2026-12-16T20:00:49+00:00 EM-208 node[1055853]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:deepseek-v4.1-flash-free pool: gemini-3.6-flash key *** -> 503 busy', min: 21, logBytes: 46, at: '2026-12-16T20:00:49.641Z' }
+2026-12-16T20:01:24+00:00 EM-208 node[1055853]: [OWNER12_PROGRESS] { run: '49891160601', phase: 'gemini:pool pool: gemini-3.8-flash key *** -> 429 day', min: 2, logBytes: 1041, at: '2026-12-16T20:01:24.097Z' }
+2026-12-16T20:01:49+00:00 EM-208 node[1058965]: [KEY_REPORT] OPENROUTER_API_KEY: *** of quota | {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day:
+2026-12-16T20:01:51+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:deepseek-v4.1-flash-free pool: gemini-3.6-flash key *** -> 503 busy', min: 22, logBytes: 46, at: '2026-12-16T20:01:51.001Z' }
+2026-12-16T20:02:24+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49891160601', phase: 'gemini:pool pool: gemini-3.8-flash key *** -> 429 day', min: 3, logBytes: 1041, at: '2026-12-16T20:02:24.679Z' }
+2026-12-16T20:02:51+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:deepseek-v4.1-flash-free pool: gemini-3.6-flash key *** -> 503 busy', min: 23, logBytes: 46, at: '2026-12-16T20:02:51.709Z' }
+2026-12-16T20:03:25+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49891160601', phase: 'gemini:pool pool: gemini-3.8-flash key *** -> 429 day', min: 4, logBytes: 1281, at: '2026-12-16T20:03:25.452Z' }
+2026-12-16T20:03:52+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:flint-v1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 24, logBytes: 37, at: '2026-12-16T20:03:52.783Z' }
+2026-12-16T20:03:59+00:00 EM-208 node[1058965]: [6c05…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T20:04:08+00:00 EM-208 node[1058965]: [6c05…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T20:04:26+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49891160601', phase: 'gemini:pool pool: gemini-3.8-flash key *** -> 429 day', min: 5, logBytes: 1281, at: '2026-12-16T20:04:26.079Z' }
+2026-12-16T20:04:34+00:00 EM-208 node[1058965]: [6c05…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T20:04:53+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:flint-v1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 25, logBytes: 37, at: '2026-12-16T20:04:53.483Z' }
+2026-12-16T20:04:59+00:00 EM-208 node[1058965]: [6c05…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T20:05:26+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49891160601', phase: 'gemini:pool pool: gemini-3.7-flash key *** -> 429 day', min: 6, logBytes: 1769, at: '2026-12-16T20:05:26.646Z' }
+2026-12-16T20:05:39+00:00 EM-208 node[1058965]: [6c05…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T20:05:54+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:flint-v1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 26, logBytes: 37, at: '2026-12-16T20:05:54.175Z' }
+2026-12-16T20:06:15+00:00 EM-208 node[1058965]: [994e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T20:06:22+00:00 EM-208 node[1058965]: [994e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T20:06:27+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49891160601', phase: 'gemini:pool pool: gemini-3.7-flash key *** -> 429 day', min: 7, logBytes: 1769, at: '2026-12-16T20:06:27.501Z' }
+2026-12-16T20:06:54+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49884934938', phase: 'zen:flint-v1.1-free pool: gemini-3.6-flash key *** -> 503 busy', min: 27, logBytes: 37, at: '2026-12-16T20:06:54.900Z' }
+2026-12-16T20:06:56+00:00 EM-208 node[1058965]: [994e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T20:06:58+00:00 EM-208 node[1058965]: [994e…]: 🔒 fn running blocked - waiting to next request from yemot (timeout 600000 is defined)
+2026-12-16T20:07:28+00:00 EM-208 node[1058965]: [OWNER12_PROGRESS] { run: '49891160601', phase: 'gemini:pool pool: gemini-3.6-flash key *** -> 429 day', min: 8, logBytes: 9173, at: '2026-12-16T20:07:28.418Z' }
 
 exit=0
