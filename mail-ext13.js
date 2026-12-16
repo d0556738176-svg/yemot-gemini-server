@@ -25,6 +25,19 @@ import path from 'node:path';
 // Sound files made ready for the phone stay ready for a while (last 3), so
 // opening the same file again plays at once.
 const media = new Map();
+// 16.12 (owner: a PDF as fast as possible): a document's reading is kept for
+// 30 minutes (opening it again is at once), and the PDF / document of a mail
+// is read in the background as soon as the mail is heard, before he asks.
+const docs = new Map();
+export function readOnce(key, make) {
+  const hit = docs.get(key);
+  if (hit && Date.now() - hit.at < 30 * 60e3) return hit.p;
+  const p = make();
+  docs.set(key, { at: Date.now(), p });
+  p.catch(() => docs.delete(key));
+  while (docs.size > 8) docs.delete(docs.keys().next().value);
+  return p;
+}
 function rememberMedia(key, M) {
   if (!key) return;
   media.set(key, M);
@@ -276,6 +289,11 @@ export function createMailHandler(d) {
         const m = await G.getMessage(ids[i]);
         if (m.unread && !isSent(kind)) void G.markRead(m.id).catch(() => {});
         if (!isSent(kind)) await noteHeard(m.date).catch(() => {});
+        for (const a of m.attachments.slice(0, 3)) {
+          if (!['pdf', 'office', 'text'].includes(kindOf(a.name, a.mime)) || a.size > 30e6) continue;
+          const key = 'att:' + m.id + ':' + a.index;
+          void readOnce(key, async () => readAttachment(await G.attachmentBytes(m.id, a), a.name, a.mime, readOpts())).catch(() => {});
+        }
         const head = 'מייל ' + (i + 1) + '. ' + (m.spam ? 'בספאם. ' : '') + (isSent(kind) ? 'אל ' + G.senderName(m.to).name : 'מאת ' + m.from.name) + '. ' + spokenWhen(m.date) + '. הנושא: ' + (m.subject || 'בלי נושא') + '. '
           + (m.attachments.length ? (m.attachments.length === 1 ? 'יש בו קובץ מצורף אחד. ' : 'יש בו ' + m.attachments.length + ' קבצים מצורפים. ') : '')
           + (m.links.length ? (m.links.length === 1 ? 'יש בו קישור אחד. ' : 'יש בו ' + m.links.length + ' קישורים. ') : '');
@@ -486,8 +504,16 @@ export function createMailHandler(d) {
       }
     }
     // A file of any kind: sound and video are played, the rest read or described.
+    function readOpts() { return { ffmpegPath: d.ffmpegPath, geminiKeys: d.geminiKeys(), geminiModels: d.geminiModels(), describeImage: d.describeImage }; }
     async function openBytes(getBytes, a) {
       const kind = kindOf(a.name, a.mime);
+      // Already being read (or read) in the background: no need to fetch it again.
+      const ready = a.key && !['audio', 'video'].includes(kind) && docs.get(a.key);
+      if (ready && Date.now() - ready.at < 30 * 60e3) {
+        try { const got = await waitFor(ready.p, kind === 'image' ? 'רגע, אני מתאר את התמונה.' : 'רגע, אני קורא את ' + theWord(kind) + '.');
+          return readDoc(got.text, { links: G.linksOf((got.links || []).join('\n')), back: a.back || 'למייל' }); }
+        catch { /* read it again below */ }
+      }
       let bytes;
       try { bytes = await waitFor(getBytes(), 'רגע, אני מביא את ' + theWord(kind) + '.'); }
       catch (e) {
@@ -499,7 +525,7 @@ export function createMailHandler(d) {
       if (k2 === 'audio' || k2 === 'video') return playMedia(bytes, a);
       let got;
       try {
-        got = await waitFor(readAttachment(bytes, a.name, a.mime, { ffmpegPath: d.ffmpegPath, geminiKeys: d.geminiKeys(), geminiModels: d.geminiModels(), describeImage: d.describeImage }),
+        got = await waitFor(readOnce(a.key || ('x:' + bytes.length + ':' + a.name), () => readAttachment(bytes, a.name, a.mime, readOpts())),
           k2 === 'image' ? 'רגע, אני מתאר את התמונה.' : 'רגע, אני קורא את ' + theWord(k2) + '.');
       } catch (e) {
         log('file failed', { kind: k2, drive: !!a.driveId, message: String(e?.message || e).slice(0, 160) });
