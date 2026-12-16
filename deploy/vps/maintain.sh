@@ -55,6 +55,8 @@ Description=Update yt-dlp of extension 2
 [Service]
 Type=oneshot
 ExecStart=/bin/sh -c 'curl -fsSL --retry 3 -o /usr/local/bin/yt-dlp.new https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux && chmod 755 /usr/local/bin/yt-dlp.new && /usr/local/bin/yt-dlp.new --version && mv -f /usr/local/bin/yt-dlp.new /usr/local/bin/yt-dlp'
+# 16.12: after each update, the JavaScript runtime setting is checked again (deploy/vps/ytdlp-js.sh).
+ExecStartPost=-/bin/bash /opt/yemot/main/deploy/vps/ytdlp-js.sh
 UNIT
 cat > /etc/systemd/system/yemot-ytdlp.timer <<'UNIT'
 [Unit]
@@ -68,6 +70,7 @@ UNIT
 systemctl daemon-reload
 systemctl enable --now yemot-ytdlp.timer
 systemctl start yemot-ytdlp.service || true
+bash /opt/yemot/main/deploy/vps/ytdlp-js.sh >/dev/null 2>&1 || true
 # Local map of Israel for "the nearest X to Y" (19.11): built now if missing,
 # refreshed every week.
 cat > /etc/systemd/system/yemot-osm.service <<'UNIT'
