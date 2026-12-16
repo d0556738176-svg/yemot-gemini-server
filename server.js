@@ -6518,7 +6518,8 @@ app.get('/owner-digest',async(req,res)=>{
       for(const k of Object.keys(N.TOPICS)) { const ti=await N.readIndexForLookup(io,k).catch(()=>({})); items[k]=Object.values(ti.items||{}); }
       news=D.newsSummary(N.TOPICS, items, N.status); } catch(e) { news={error:String(e?.message||e).slice(0,120)}; }
     let route=null; try { const Y=await import('./yt-route.js'); const r=Y.youtubeRoutes(); route={ways:r.map(x=>x.via),warp:!!Y.warpProxy()}; } catch {}
-    res.json({ at:new Date().toISOString(), replays, news, youtubeRoute:route, disk:diskInfo() });
+    const rd=f=>{ try { return JSON.parse(fs.readFileSync('/var/lib/yemot-data/'+f,'utf8')); } catch { return null; } };
+    res.json({ at:new Date().toISOString(), replays, news, youtubeRoute:route, ytHealth:rd('yt-health.json'), ytdlpJs:rd('ytdlp-js.json'), disk:diskInfo() });
   } catch(e) { res.status(500).json({error:String(e?.message||e).slice(0,160)}); }
 });
 // Plays 8 seconds of every channel through the relay's engine, to nowhere
