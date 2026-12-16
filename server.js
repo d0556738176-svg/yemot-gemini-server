@@ -6673,20 +6673,29 @@ app.get('/live-probe/yt-split',rateLimit(12,60*60*1000,'yt-split-probe'),async (
 let ytEngineProbe=null;
 app.get('/live-probe/yt-engine',rateLimit(4,60*60*1000,'yt-engine-probe'),async (req,res)=>{
   res.set('cache-control','no-store');
-  if(ytEngineProbe&&ytEngineProbe.running)return res.json({running:true,since:Math.round((Date.now()-ytEngineProbe.at)/1000)+'s'});
-  if(ytEngineProbe&&Date.now()-ytEngineProbe.at<10*60*1000)return res.json(ytEngineProbe.out);
   const qv=String(req.query.v||''); const vid=/^[A-Za-z0-9_-]{11}$/.test(qv)?qv:'fW1eDLg9z2U';
-  const job={at:Date.now(),running:true};ytEngineProbe=job;
+  const splitMode=req.query.split==='1';
+  if(ytEngineProbe&&ytEngineProbe.running)return res.json({running:true,since:Math.round((Date.now()-ytEngineProbe.at)/1000)+'s'});
+  if(ytEngineProbe&&ytEngineProbe.v===vid&&ytEngineProbe.split===splitMode&&Date.now()-ytEngineProbe.at<10*60*1000)return res.json(ytEngineProbe.out);
+  const job={at:Date.now(),running:true,v:vid,split:splitMode};ytEngineProbe=job;
   (async()=>{
-    const { directDownload } = await import('./youtube-direct.js');
+    const mod = await import('./youtube-direct.js');
+    const { directDownload } = mod;
     const fsp=await import('node:fs/promises'); const os=await import('node:os'); const path=await import('node:path');
     const dir=await fsp.mkdtemp(path.join(os.tmpdir(),'yt-engine-')); const out=path.join(dir,'audio.m4a');
     const events=[]; const add=(level,m,d)=>events.push({level,m:String(m).slice(0,160),...d});
     const log={info:(m,d)=>String(m).startsWith('[DIRECT]')&&add('info',m,d||{}),warn:(m,d)=>String(m).startsWith('[DIRECT]')&&add('warn',m,d||{})};
     const t0=Date.now();
     try {
-      const r=await directDownload(vid,out,{mode:'audio',withCaptions:false,log});
-      job.out={at:new Date().toISOString(),video:vid,ok:true,ms:Date.now()-t0,bytes:r?.bytes,title:r?.title,client:r?.client,events};
+      if(splitMode){
+        const split=await mod.tryWarpSplit({videoId:vid,output:out,mode:'audio',height:undefined,ffmpegPath:undefined,signal:undefined,onProgress:undefined,log,proxy:process.env.YT_WARP_PROXY||'socks5://127.0.0.1:40000',maxBytes:Infinity,stallMs:60000,bin:mod.ytdlpPath(),withCaptions:false,deferCaptions:false});
+        if(!split?.result)throw new Error(split?.blocked?('split blocked: '+split.blocked):'split failed');
+        const r=split.result;
+        job.out={at:new Date().toISOString(),video:vid,via:'split',ok:true,ms:Date.now()-t0,bytes:r?.bytes,title:r?.title,client:r?.client,events};
+      }else{
+        const r=await directDownload(vid,out,{mode:'audio',withCaptions:false,log});
+        job.out={at:new Date().toISOString(),video:vid,via:'auto',ok:true,ms:Date.now()-t0,bytes:r?.bytes,title:r?.title,client:r?.client,events};
+      }
     } catch(e) {
       job.out={at:new Date().toISOString(),video:vid,ok:false,ms:Date.now()-t0,error:String(e?.message||e).slice(0,500),events};
     } finally {

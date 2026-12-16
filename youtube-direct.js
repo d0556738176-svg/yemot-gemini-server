@@ -193,7 +193,7 @@ function captureInfo(bin, args, { signal, timeoutMs = 120000 } = {}) {
 // downloaded straight from the server at 8-15 Mbit/s (vs ~1 Mbit/s through
 // WARP itself). So on the WARP way, ask WARP only for the info JSON, then try
 // the media directly first; if the media refuses, use the same info via WARP.
-async function tryWarpSplit({ videoId, output, mode, height, ffmpegPath, signal, onProgress, log, proxy, maxBytes, stallMs, bin, withCaptions, deferCaptions }) {
+export async function tryWarpSplit({ videoId, output, mode, height, ffmpegPath, signal, onProgress, log, proxy, maxBytes, stallMs, bin, withCaptions, deferCaptions }) {
   const infoFile = output + '.warp-info.json';
   try {
     let raw;
