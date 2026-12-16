@@ -67,9 +67,9 @@ export function officeText(buf) {
   return '';
 }
 
-function run(bin, args, timeoutMs = 300000) {
+function run(bin, args, timeoutMs = 300000, env = null) {
   return new Promise((ok, bad) => {
-    const c = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const c = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], ...(env ? { env: { ...process.env, ...env } } : {}) });
     let out = '', err = '';
     const t = setTimeout(() => c.kill('SIGKILL'), timeoutMs);
     c.stdout.on('data', d => { if (out.length < 4e6) out += d; });
@@ -117,6 +117,8 @@ export function cleanPdfPage(text) {
   if (/[\u0591-\u05c7]/.test(t)) {
     t = t.replace(/[ \t]*\n[ \t]*(?=[\u0591-\u05c7])/g, '').replace(/[ \t]+(?=[\u0591-\u05c7])/g, '').replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '');
   }
+  // Direction marks removed leave "עשן ,בהם" / "בגיל 39גילה": spaces put back where they are read.
+  t = t.replace(/ ([,.:;!?])(?=[\u05d0-\u05ea"(])/g, '$1 ').replace(/(\d)(?=[\u05d0-\u05ea])/g, '$1 ').replace(/([\u05d0-\u05ea])(?=\d)/g, (m, a, o, str) => /[בלמהוש]/.test(a) && /[\s(]$|^$/.test(str.slice(Math.max(0, o - 1), o)) ? m : a + ' ');
   const lines = t.split('\n').map(l => l.trim()).filter(Boolean);
   const out = [];
   for (const l of lines) {
@@ -156,9 +158,9 @@ async function ocrPage(bytes, n) {
   const dir = await mkdtemp(path.join(tmpdir(), 'mailocr-'));
   try {
     await writeFile(path.join(dir, 'a.pdf'), bytes);
-    await run('pdftoppm', ['-f', String(n), '-l', String(n), '-r', '220', '-gray', '-png', '-singlefile', path.join(dir, 'a.pdf'), path.join(dir, 'p')], 60000);
+    await run('pdftoppm', ['-f', String(n), '-l', String(n), '-r', '170', '-gray', '-png', '-singlefile', path.join(dir, 'a.pdf'), path.join(dir, 'p')], 60000);
     pdfTiming.picture = Date.now() - t0;
-    await run('tesseract', [path.join(dir, 'p.png'), path.join(dir, 'o'), '-l', 'heb', '--psm', '3'], 90000);
+    await run('tesseract', [path.join(dir, 'p.png'), path.join(dir, 'o'), '-l', 'heb', '--psm', '3', '--oem', '1'], 90000, { OMP_THREAD_LIMIT: '1' });
     pdfTiming.ocr = Date.now() - t0;
     return cleanPdfPage((await readFile(path.join(dir, 'o.txt'), 'utf8')).replace(/[֑-ׇֽֿׁׂׅׄ]/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().split('\n').filter(l => (l.match(/[\u05d0-\u05ea]/g) || []).length >= 2 || /\d{2,}/.test(l)).join('\n'));
   } finally { await rm(dir, { recursive: true, force: true }); }
