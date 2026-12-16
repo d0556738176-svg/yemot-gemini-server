@@ -6667,6 +6667,35 @@ app.get('/live-probe/yt-split',rateLimit(12,60*60*1000,'yt-split-probe'),async (
   })().catch(e=>{job.out={error:String(e?.message||e).slice(0,320)};job.running=false;job.at=Date.now();});
   res.json({running:true,started:true});
 });
+// 16.12 (owner request 131): run the real extension 2 direct download once
+// on a temp file and delete it, so the live route (direct, split, WARP) is
+// verified end to end without touching the owner's files or Yemot.
+let ytEngineProbe=null;
+app.get('/live-probe/yt-engine',rateLimit(4,60*60*1000,'yt-engine-probe'),async (req,res)=>{
+  res.set('cache-control','no-store');
+  if(ytEngineProbe&&ytEngineProbe.running)return res.json({running:true,since:Math.round((Date.now()-ytEngineProbe.at)/1000)+'s'});
+  if(ytEngineProbe&&Date.now()-ytEngineProbe.at<10*60*1000)return res.json(ytEngineProbe.out);
+  const qv=String(req.query.v||''); const vid=/^[A-Za-z0-9_-]{11}$/.test(qv)?qv:'fW1eDLg9z2U';
+  const job={at:Date.now(),running:true};ytEngineProbe=job;
+  (async()=>{
+    const { directDownload } = await import('./youtube-direct.js');
+    const fsp=await import('node:fs/promises'); const os=await import('node:os'); const path=await import('node:path');
+    const dir=await fsp.mkdtemp(path.join(os.tmpdir(),'yt-engine-')); const out=path.join(dir,'audio.m4a');
+    const events=[]; const add=(level,m,d)=>events.push({level,m:String(m).slice(0,160),...d});
+    const log={info:(m,d)=>String(m).startsWith('[DIRECT]')&&add('info',m,d||{}),warn:(m,d)=>String(m).startsWith('[DIRECT]')&&add('warn',m,d||{})};
+    const t0=Date.now();
+    try {
+      const r=await directDownload(vid,out,{mode:'audio',withCaptions:false,log});
+      job.out={at:new Date().toISOString(),video:vid,ok:true,ms:Date.now()-t0,bytes:r?.bytes,title:r?.title,client:r?.client,events};
+    } catch(e) {
+      job.out={at:new Date().toISOString(),video:vid,ok:false,ms:Date.now()-t0,error:String(e?.message||e).slice(0,500),events};
+    } finally {
+      await fsp.rm(dir,{recursive:true,force:true}).catch(()=>{});
+      job.at=Date.now(); job.running=false;
+    }
+  })().catch(e=>{job.out={error:String(e?.message||e).slice(0,300)};job.at=Date.now();job.running=false;});
+  res.json({running:true,started:true});
+});
 app.get('/branch2-diag',async (req,res)=>{ let commit=''; try { commit=String(readFileSync(new URL('./.git/HEAD',import.meta.url),'utf8')).trim(); if(commit.startsWith('ref:')) commit=String(readFileSync(new URL('./.git/'+commit.slice(5).trim(),import.meta.url),'utf8')).trim(); } catch {} let downloadEvents=[]; try { downloadEvents=await (await import('./download-events.js')).recentDownloadEvents(60); } catch {}
   let engineTest=null, webEvents=[], browserEvents=[]; try { engineTest=(await import('./web-engine-selftest.js')).state; webEvents=(await import('./youtube-direct.js')).webEvents; browserEvents=(await import('./browser-media.js')).browserEvents; } catch {} res.json({commit:commit.slice(0,12), startedAt:BRANCH2_STARTED_AT, keys:branch2Keys.slice(-100), downloadEvents, engineTest, webEvents:webEvents.slice(-40), browserEvents:browserEvents.slice(-40)}); });
 // Owner, 19.11: what one download really left in Yemot (phone file quality,
