@@ -104,7 +104,7 @@ RUN_START=$(date +%s); RUN_BUDGET=${RUN_BUDGET:-2700}
 echo starting > "$B/phase"
 ( while sleep 60; do ph=$(cat "$B/phase" 2>/dev/null); lb=$(ls -t "$B"/*.log 2>/dev/null | head -1 | xargs -r stat -c %s 2>/dev/null)
     curl -s -m 10 -o /dev/null -X POST -H "Authorization: Bearer $(jwt)" -H 'content-type: application/json' \
-      -d "$(jq -nc --arg r "${GITHUB_RUN_ID:-}" --arg p "$ph" --argjson m $(( ($(date +%s) - RUN_START) / 60 )) --argjson b "${lb:-0}" '{run:$r,phase:$p,min:$m,logBytes:$b}')" "$SERVER/owner12/progress"
+      -d "$(jq -nc --arg r "${GITHUB_RUN_ID:-}" --arg p "$ph $(grep -E '^pool:' "$B/pool.err" 2>/dev/null | tail -1 | cut -c1-60)" --argjson m $(( ($(date +%s) - RUN_START) / 60 )) --argjson b "${lb:-0}" '{run:$r,phase:$p,min:$m,logBytes:$b}')" "$SERVER/owner12/progress"
   done ) >/dev/null 2>&1 &
 HEARTBEAT=$!
 left() { local l=$(( RUN_BUDGET - ($(date +%s) - RUN_START) )); [ $l -lt 0 ] && l=0; echo $l; }
@@ -115,7 +115,17 @@ oc_run() { # provider model key prompt-text -> output; exit code
   local lim=${OC_TIMEOUT:-1200}; lim=${lim%m}; [ "$lim" -lt 100 ] 2>/dev/null && lim=$((lim*60)); case "${OC_TIMEOUT:-}" in *s) lim=${OC_TIMEOUT%s};; esac
   [ "$1" = openrouter ] && [ "$lim" -gt 480 ] && lim=480   # OpenRouter's free models are often silent: 8 minutes at most
   [ -z "${BACKUP_CHECK:-}" ] && lim=$(cap "$lim"); [ "$lim" -lt 30 ] && return 124
-  env "$envk=$3" timeout "$lim" opencode run -m "$pv/$2" "$4"
+  # 16.12: an engine that prints nothing for 4 minutes is stuck (request 135 waited 15 minutes
+  # on a silent free model): stop it and go on to the next one.
+  local me=$BASHPID out; out=$(readlink /proc/$me/fd/1 2>/dev/null)
+  env "$envk=$3" timeout "$lim" opencode run -m "$pv/$2" "$4" &
+  local pid=$! last=-1 still=0 sz
+  while kill -0 $pid 2>/dev/null; do sleep 15
+    [ -f "$out" ] || continue; sz=$(stat -c %s "$out" 2>/dev/null || echo 0)
+    if [ "$sz" = "$last" ]; then still=$((still+15)); else still=0; last=$sz; fi
+    if [ $still -ge ${OC_STALL:-240} ]; then echo; echo "no progress for $still s - stopped (stuck)"; pkill -P $pid 2>/dev/null; kill $pid 2>/dev/null; wait $pid 2>/dev/null; return 124; fi
+  done
+  wait $pid
 }
 if [ -n "${BACKUP_CHECK:-}" ]; then
   code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
