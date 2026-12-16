@@ -1,6 +1,6 @@
 log extract, last 1 h, units main, pattern OWNER12_PROGRESS
 
-==== yemot-main: 7 entries ====
+==== yemot-main: 18 entries ====
 2026-12-16T19:03:07+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 1, logBytes: 26, at: '2026-12-16T19:03:07.248Z' }
 2026-12-16T19:04:07+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 2, logBytes: 26, at: '2026-12-16T19:04:07.949Z' }
 2026-12-16T19:05:08+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'gemini:pool', min: 3, logBytes: 26, at: '2026-12-16T19:05:08.841Z' }
@@ -8,5 +8,16 @@ log extract, last 1 h, units main, pattern OWNER12_PROGRESS
 2026-12-16T19:07:10+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 5, logBytes: 38594, at: '2026-12-16T19:07:10.638Z' }
 2026-12-16T19:08:11+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 6, logBytes: 62788, at: '2026-12-16T19:08:11.351Z' }
 2026-12-16T19:09:12+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 7, logBytes: 68734, at: '2026-12-16T19:09:12.110Z' }
+2026-12-16T19:10:13+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 8, logBytes: 68734, at: '2026-12-16T19:10:13.206Z' }
+2026-12-16T19:11:13+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 9, logBytes: 69937, at: '2026-12-16T19:11:13.933Z' }
+2026-12-16T19:12:14+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 10, logBytes: 69937, at: '2026-12-16T19:12:14.725Z' }
+2026-12-16T19:13:15+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 11, logBytes: 69937, at: '2026-12-16T19:13:15.506Z' }
+2026-12-16T19:14:16+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 12, logBytes: 69937, at: '2026-12-16T19:14:16.598Z' }
+2026-12-16T19:15:17+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 13, logBytes: 69937, at: '2026-12-16T19:15:17.408Z' }
+2026-12-16T19:16:18+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 14, logBytes: 71639, at: '2026-12-16T19:16:18.202Z' }
+2026-12-16T19:17:19+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 15, logBytes: 71639, at: '2026-12-16T19:17:19.001Z' }
+2026-12-16T19:18:20+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 16, logBytes: 71639, at: '2026-12-16T19:18:20.037Z' }
+2026-12-16T19:19:20+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 17, logBytes: 71639, at: '2026-12-16T19:19:20.794Z' }
+2026-12-16T19:20:21+00:00 EM-208 node[1030660]: [OWNER12_PROGRESS] { run: '49878643200', phase: 'zen:muse-ember-1.1-free', min: 18, logBytes: 71639, at: '2026-12-16T19:20:21.519Z' }
 
 exit=0
