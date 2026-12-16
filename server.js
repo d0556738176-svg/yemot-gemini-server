@@ -6586,7 +6586,7 @@ app.get('/mail13-pdf-check/:id', rateLimit(6, 60 * 1000, 'mail13-pdf-check'), as
     const got=await A.readAttachment(bytes,a.name,a.mime,{ffmpegPath:f.default||'ffmpeg',geminiKeys:apiKeys,geminiModels:configuredModelNames,describeImage:describeImageIndependently});
     const pages=String(got.text||'').split(/\n(?=עמוד \d+\.\n)/);
     const n=Number(req.query.page)||0;
-    res.set('cache-control','no-store').json({name:a.name,mb:Math.round(bytes.length/1e5)/10,fetchMs:t1-t0,readMs:Date.now()-t1,pages:pages.length,
+    res.set('cache-control','no-store').json({name:a.name,mb:Math.round(bytes.length/1e5)/10,fetchMs:t1-t0,readMs:Date.now()-t1,timing:A.pdfTiming,pages:pages.length,
       sizes:pages.map(p=>p.length), page:n?pages[n-1]?.slice(0,4000):undefined, starts:n?undefined:pages.map(p=>p.slice(0,90))});
   } catch(e) { res.status(500).json({error:String(e?.message||e).slice(0,200)}); }
 });

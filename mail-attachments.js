@@ -150,12 +150,16 @@ export function badPdfText(p) {
   return (la > 400 && la > he * 0.6) || (nq > 60 && sp > nq * 0.2);
 }
 // One page read from its picture, on the server (no key needed, ~3 s).
+export const pdfTiming = {};
 async function ocrPage(bytes, n) {
+  const t0 = Date.now();
   const dir = await mkdtemp(path.join(tmpdir(), 'mailocr-'));
   try {
     await writeFile(path.join(dir, 'a.pdf'), bytes);
     await run('pdftoppm', ['-f', String(n), '-l', String(n), '-r', '220', '-gray', '-png', '-singlefile', path.join(dir, 'a.pdf'), path.join(dir, 'p')], 60000);
+    pdfTiming.picture = Date.now() - t0;
     await run('tesseract', [path.join(dir, 'p.png'), path.join(dir, 'o'), '-l', 'heb', '--psm', '3'], 90000);
+    pdfTiming.ocr = Date.now() - t0;
     return cleanPdfPage((await readFile(path.join(dir, 'o.txt'), 'utf8')).replace(/[֑-ׇֽֿׁׂׅׄ]/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().split('\n').filter(l => (l.match(/[\u05d0-\u05ea]/g) || []).length >= 2 || /\d{2,}/.test(l)).join('\n'));
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
@@ -168,6 +172,7 @@ async function rereadPage(bytes, n, g, extraMs = 5000) {
   const ocr = await ocrPage(bytes, n).catch(() => '');
   if (gem) {
     const t = await Promise.race([gem, new Promise(r => setTimeout(() => r(''), ocr ? extraMs : 30000))]);
+    pdfTiming.gemini = t ? t.length : 0;
     if (t && t.length > 80) return t;
   }
   return ocr;
@@ -188,12 +193,16 @@ async function pdfPart(bytes, from, to) {
 const pageMark = n => 'עמוד ' + n + '.';
 // The text of a PDF, every page marked "עמוד N." on a line of its own.
 export async function readPdf(bytes, g) {
+  const t0 = Date.now();
   const { pages, bad = [], count } = await pdfPages(bytes);
+  pdfTiming.text = Date.now() - t0; pdfTiming.bad = bad.map((b, i) => b ? i + 1 : 0).filter(Boolean);
   const letters = pages.join(' ').replace(/[^\p{L}]/gu, '').length;
   if (letters >= Math.max(40, (count || 1) * 25)) {
     // Pages whose text is not readable are read again from their picture, side by side.
     const redo = pages.map((_, i) => i).filter(i => bad[i]).slice(0, 12);
+    const t1 = Date.now();
     await Promise.all(redo.map(async i => { const t = await rereadPage(bytes, i + 1, g).catch(() => ''); if (t) pages[i] = t; }));
+    pdfTiming.reread = Date.now() - t1;
     return pages.map((t, i) => pageMark(i + 1) + '\n' + (t || 'העמוד ריק.')).join('\n');
   }
   // A scanned PDF: Gemini reads it, 4 pages a part, 3 parts at a time.
