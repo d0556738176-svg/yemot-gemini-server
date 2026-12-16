@@ -1,2 +1,17 @@
-old version still
+log extract, last 1 h, units main,ext2, pattern Started yemot|YT_HEALTH|SyntaxError|Error \[
+
+==== yemot-main: 4 entries ====
+2026-12-16T16:56:36+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
+2026-12-16T16:57:35+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
+2026-12-16T17:05:34+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
+2026-12-16T17:28:41+00:00 EM-208 systemd[1]: Started yemot-main.service - Yemot main.
+
+==== yemot-ext2: 6 entries ====
+2026-12-16T17:29:38+00:00 EM-208 systemd[1]: Started yemot-ext2.service - Yemot ext2.
+2026-12-16T17:37:20+00:00 EM-208 node[992937]: [YT_HEALTH] direct: ok { ms: 11155 }
+2026-12-16T17:37:35+00:00 EM-208 node[992937]: [YT_HEALTH] warp: ok { ms: 14989 }
+2026-12-16T17:42:54+00:00 EM-208 systemd[1]: Started yemot-ext2.service - Yemot ext2.
+2026-12-16T17:50:29+00:00 EM-208 node[997117]: [YT_HEALTH] direct: blocked { ms: 4355 }
+2026-12-16T17:50:45+00:00 EM-208 node[997117]: [YT_HEALTH] warp: ok { ms: 15637 }
+
 exit=0
