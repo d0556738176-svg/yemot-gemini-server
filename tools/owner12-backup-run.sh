@@ -12,7 +12,7 @@ set -uo pipefail
 cd "${GITHUB_WORKSPACE:-.}"
 B=/tmp/owner12-backup; mkdir -p "$B"
 # The kit was copied before Claude ran (Claude may have left another branch checked out).
-KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
+KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-quick.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
 SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}
 RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
 hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g; s/nvapi-[A-Za-z0-9_-]{16,}/[hidden]/g; s/gsk_[A-Za-z0-9]{16,}/[hidden]/g'; }
@@ -250,6 +250,22 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   # ONE OpenCode session now gets all keys and models through tools/gemini-pool.mjs: every call
   # goes to a pair that still has quota, so the job continues across keys instead of restarting.
   printf '%s\n' "${KEYS[@]}" > "$B/gkeys.txt"; chmod 600 "$B/gkeys.txt"
+  # 16.12: a short question (one request, "light") is answered by ONE Gemini call with Google
+  # Search - seconds instead of a full agent run; the run writes the answer itself.
+  PIDS=$(pending)
+  if [ "${WEIGHT:-heavy}" = light ] && [ "$(echo $PIDS | wc -w)" = 1 ]; then
+    echo "quick answer" > "$B/phase"
+    jq -r --arg id "$PIDS" '.requests[] | select((.id|tostring)==$id) | .text' /tmp/requests.json > "$B/q.txt"
+    if node "$KIT/owner12-quick.mjs" "$B/gkeys.txt" "gemini-3-flash-preview,gemini-3.8-flash,gemini-3.7-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite" "$B/used.txt" "$B/used-new.txt" "$B/q.txt" > "$B/qa.txt" 2> "$B/qa.err" && [ -s "$B/qa.txt" ]; then
+      cat "$B/qa.err"
+      for t in 1 2 3; do rm -rf /tmp/owner12-qa; git worktree prune
+        git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers && git worktree add -f -q /tmp/owner12-qa origin/owner/answers >/dev/null 2>&1 || break
+        ( cd /tmp/owner12-qa && git checkout -q -B owner12-qa-$$ && jq --arg id "$PIDS" --rawfile t "$B/qa.txt" --arg at "$(date -u +%FT%TZ)" '.answers[$id] = {text: $t, status: "done", at: $at}' answers.json > a.n && mv a.n answers.json &&
+          git add answers.json && git -c user.name=owner12 -c user.email=owner12@users.noreply.github.com commit -qm "owner12: answers (free engine, quick)" && git push -q origin HEAD:refs/heads/owner/answers ) && break; sleep 3; done
+      [ -z "$(pending)" ] && { finish "gemini:quick"; exit 0; }
+      echo "quick answer could not be written - the full engine goes on"
+    else echo "quick answer: none ($(tail -c 200 "$B/qa.err" | hide)) - the full engine goes on"; fi
+  fi
   # Flash-Lite (~500 a day per project) is always the last net of the pool.
   POOLM=$(printf '%s,' "${MODELS[@]}"); printf '%s' "$POOLM" | grep -q flash-lite || POOLM="${POOLM}gemini-3.5-flash-lite,gemini-3.1-flash-lite,"
   node "$KIT/gemini-pool.mjs" 47813 "$B/gkeys.txt" "$POOLM" "$B/used.txt" "$B/used-new.txt" 2> "$B/pool.err" &
