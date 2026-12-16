@@ -154,6 +154,7 @@ jobs:
       # 12.12 (owner): backup chain - Gemini (free), then DeepSeek (if connected).
       - name: Free engines (the free chat, or when Claude could not answer)
         if: ${{ always() && inputs.engine != 'store' }}
+        timeout-minutes: 100
         env:
           CLAUDE_OUTCOME: ${{ steps.claude2.outcome == 'success' && 'success' || steps.claude.outcome }}
           REQUEST_ID: ${{ inputs.request_id }}
