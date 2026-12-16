@@ -267,7 +267,7 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
     else echo "quick answer: none ($(tail -c 200 "$B/qa.err" | hide)) - the full engine goes on"; fi
   fi
   # Flash-Lite (~500 a day per project) is always the last net of the pool.
-  POOLM=$(IFS=,; echo "${MODELS[*]}"),gemini-3-flash-preview; printf '%s' "$POOLM" | grep -q flash-lite || POOLM="${POOLM}gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+  POOLM=$(IFS=,; echo "${MODELS[*]}"),gemini-3-flash-preview; printf '%s' "$POOLM" | grep -q flash-lite || POOLM="${POOLM},gemini-3.5-flash-lite,gemini-3.1-flash-lite"
   node "$KIT/gemini-pool.mjs" 47813 "$B/gkeys.txt" "$POOLM" "$B/used.txt" "$B/used-new.txt" 2> "$B/pool.err" &
   POOL=$!; sleep 2; head -1 "$B/pool.err"
   oc_setup; mkprompt "gemini:pool"; LAST="gemini:pool"; log="$B/gemini-pool.log"
