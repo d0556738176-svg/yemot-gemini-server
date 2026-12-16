@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { pickGeminiModels, pickDeepseekModel, classifyFailure, pendingIds, markEngine, engineNote, GEMINI_DEFAULT } from '../owner12-backup.js';
 import { composeReport } from '../morning-report.js';
 
-test('the best free Gemini model comes first, stable before preview, no lite/tts/image', () => {
+test('the best free Gemini model comes first, stable before preview, Flash-Lite last, no tts/image', () => {
   const list = ['models/gemini-3.8-flash', 'models/gemini-4-hydrogen-preview-11-2026', 'models/gemini-4-hydrogen', 'models/gemini-3.5-flash-lite',
     'models/gemini-2.5-flash-preview-tts', 'models/gemini-2.5-flash', 'models/gemini-4-carbon', 'models/text-embedding-005'];
-  assert.deepEqual(pickGeminiModels(list), ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-2.5-flash']);
+  assert.deepEqual(pickGeminiModels(list), ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite']);
   assert.deepEqual(pickGeminiModels([{ name: 'models/gemini-3.6-flash' }]), ['gemini-3.6-flash']);
   assert.deepEqual(pickGeminiModels([]), GEMINI_DEFAULT);
 });

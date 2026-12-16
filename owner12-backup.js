@@ -13,17 +13,19 @@ import { readFileSync } from 'node:fs';
 
 // Best free Gemini model first. Stable names before preview/experimental.
 const GEMINI_ORDER = [/^gemini-4-hydrogen/, /^gemini-3\.8-flash(?!-lite)/, /^gemini-3\.7-flash(?!-lite)/, /^gemini-3\.6-flash(?!-lite)/,
-  /^gemini-3-flash(?!-lite)/, /^gemini-2\.5-flash(?!-lite)/];
+  /^gemini-3-flash(?!-lite)/, /^gemini-2\.5-flash(?!-lite)/,
+  // 16.12: Flash-Lite last - weaker, but ~500 requests a day per project instead of ~20.
+  /^gemini-3\.5-flash-lite/, /^gemini-3\.1-flash-lite/];
 export const GEMINI_DEFAULT = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-2.5-flash'];
 export function pickGeminiModels(list = []) {
   const names = [...new Set(list.map(m => String(m?.name ?? m).replace(/^models\//, ''))
-    .filter(n => /^gemini-/.test(n) && !/(tts|image|audio|live|embedding|transcribe|lite)/i.test(n)))];
+    .filter(n => /^gemini-/.test(n) && !/(tts|image|audio|live|embedding|transcribe)/i.test(n)))];
   const out = [];
   for (const re of GEMINI_ORDER) {
     const hit = names.filter(n => re.test(n)).sort((a, b) => (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length || a.localeCompare(b));
     if (hit[0]) out.push(hit[0]);
   }
-  return out.length ? out.slice(0, 4) : [...GEMINI_DEFAULT];
+  return out.length ? out.slice(0, 5) : [...GEMINI_DEFAULT];
 }
 export function pickDeepseekModel(list = []) {
   const ids = list.map(m => String(m?.id ?? m));
