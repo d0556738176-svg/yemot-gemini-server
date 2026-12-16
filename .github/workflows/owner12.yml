@@ -72,7 +72,7 @@ jobs:
       - name: Keep the backup kit (used if Claude cannot answer)
         run: |
           mkdir -p /tmp/owner12-kit
-          cp owner12-backup.js tools/owner12-backup-run.sh tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md /tmp/owner12-kit/
+          cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-backup-run.sh tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md /tmp/owner12-kit/
           # owner12-backup.js is an ES module; outside the repo there is no package.json, so mark it here.
           echo '{"type":"module"}' > /tmp/owner12-kit/package.json
       # 15.12: the request travels with the run and is kept on branch owner/requests,

@@ -12,7 +12,7 @@ set -uo pipefail
 cd "${GITHUB_WORKSPACE:-.}"
 B=/tmp/owner12-backup; mkdir -p "$B"
 # The kit was copied before Claude ran (Claude may have left another branch checked out).
-KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
+KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
 SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}
 RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
 hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g; s/nvapi-[A-Za-z0-9_-]{16,}/[hidden]/g; s/gsk_[A-Za-z0-9]{16,}/[hidden]/g'; }
@@ -90,6 +90,8 @@ oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev
     provider: {
       nvidiafree: {npm: "@ai-sdk/openai-compatible", name: "NVIDIA Build", options: {baseURL: "https://integrate.api.nvidia.com/v1", apiKey: "{env:NVIDIA_API_KEY}"},
         models: ($nv | map({key: ., value: {name: ., tool_call: true, limit: {context: 200000, output: 16000}}}) | from_entries)},
+      geminipool: {npm: "@ai-sdk/openai-compatible", name: "Gemini pool", options: {baseURL: "http://127.0.0.1:47813/v1", apiKey: "pool"},
+        models: {auto: {name: "auto", tool_call: true, limit: {context: 900000, output: 32000}}}},
       mistralfree: {npm: "@ai-sdk/openai-compatible", name: "Mistral", options: {baseURL: "https://api.mistral.ai/v1", apiKey: "{env:MISTRAL_API_KEY}"},
         models: ($mi | map({key: ., value: {name: ., tool_call: true, limit: {context: 128000, output: 16000}}}) | from_entries)}
     }}' > ~/.config/opencode/opencode.json
@@ -109,7 +111,7 @@ left() { local l=$(( RUN_BUDGET - ($(date +%s) - RUN_START) )); [ $l -lt 0 ] && 
 cap() { local want=$1 l; l=$(left); [ $want -lt $l ] && echo $want || echo $l; }
 oc_run() { # provider model key prompt-text -> output; exit code
   local envk=OPENROUTER_API_KEY pv=$1
-  case "$1" in groq) envk=GROQ_API_KEY;; zen) envk=OC_NONE; pv=opencode;; nvidia) envk=NVIDIA_API_KEY; pv=nvidiafree;; mistral) envk=MISTRAL_API_KEY; pv=mistralfree;; esac
+  case "$1" in geminipool) envk=OC_NONE;; groq) envk=GROQ_API_KEY;; zen) envk=OC_NONE; pv=opencode;; nvidia) envk=NVIDIA_API_KEY; pv=nvidiafree;; mistral) envk=MISTRAL_API_KEY; pv=mistralfree;; esac
   local lim=${OC_TIMEOUT:-1200}; lim=${lim%m}; [ "$lim" -lt 100 ] 2>/dev/null && lim=$((lim*60)); case "${OC_TIMEOUT:-}" in *s) lim=${OC_TIMEOUT%s};; esac
   [ "$1" = openrouter ] && [ "$lim" -gt 480 ] && lim=480   # OpenRouter's free models are often silent: 8 minutes at most
   [ -z "${BACKUP_CHECK:-}" ] && lim=$(cap "$lim"); [ "$lim" -lt 30 ] && return 124
@@ -180,9 +182,6 @@ fi
 
 # ---- 2. Gemini ----
 if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
-  echo "installing gemini cli" > "$B/phase"
-  npm i -g @google/gemini-cli@latest >/dev/null 2>&1 || echo "gemini cli install failed"
-  gm_setup
   mapfile -t KEYS < <(jq -r '.gemini.keys[]' "$B/eng.json")
   mapfile -t MODELS < <(jq -r '.gemini.models[]' "$B/eng.json")
   # 16.12: a light request keeps the best model's small daily quota for heavy work.
@@ -231,22 +230,20 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
     done
     wait $pid
   }
-  for m in "${MODELS[@]}"; do
-    for i in "${!KEYS[@]}"; do
-      [ $tries -ge 20 ] && break 2
-      [ "$(left)" -lt 900 ] && { echo "Gemini: time budget used, next engines"; break 2; }   # leave 15 minutes for the reliable engines
-      used "$m" "${KEYS[$i]}" && continue
-      gm_probe "$m" "${KEYS[$i]}" || { echo "gemini $m key $((i+1))/${#KEYS[@]}: used up today or refused, skipped"; continue; }
-      tries=$((tries+1))
-      mkprompt "gemini:$m"; LAST="gemini:$m"; log="$B/gemini-$tries.log"
-      gm_run "$m" "${KEYS[$i]}" "$log"; rc=$?
-      kind=$(node "$KIT/owner12-backup.js" classify "$log")
-      echo "gemini $m key $((i+1))/${#KEYS[@]}: exit $rc, $kind"; tail -c 1200 "$log" | hide
-      [ -z "$(pending)" ] && { finish "gemini:$m"; exit 0; }
-      case "$kind" in quota|auth) continue;; model) continue 2;; esac
-      [ $rc -eq 0 ] && break 2   # it ran to the end but did not answer: next engine
-    done
-  done
+  # 16.12 (request 134 burnt the day's keys: each key restarted the whole job and died half-way).
+  # ONE OpenCode session now gets all keys and models through tools/gemini-pool.mjs: every call
+  # goes to a pair that still has quota, so the job continues across keys instead of restarting.
+  printf '%s\n' "${KEYS[@]}" > "$B/gkeys.txt"; chmod 600 "$B/gkeys.txt"
+  # Flash-Lite (~500 a day per project) is always the last net of the pool.
+  POOLM=$(printf '%s,' "${MODELS[@]}"); printf '%s' "$POOLM" | grep -q flash-lite || POOLM="${POOLM}gemini-3.5-flash-lite,gemini-3.1-flash-lite,"
+  node "$KIT/gemini-pool.mjs" 47813 "$B/gkeys.txt" "$POOLM" "$B/used.txt" "$B/used-new.txt" 2> "$B/pool.err" &
+  POOL=$!; sleep 2; head -1 "$B/pool.err"
+  oc_setup; mkprompt "gemini:pool"; LAST="gemini:pool"; log="$B/gemini-pool.log"
+  OC_TIMEOUT=$(cap 2100)s oc_run geminipool auto none "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+  echo "gemini pool: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log"); calls $(curl -s -m 5 http://127.0.0.1:47813/stats)"
+  grep -E '^pool:' "$B/pool.err" | sort | uniq -c | sort -rn | head -12; tail -c 1200 "$log" | hide
+  kill $POOL 2>/dev/null
+  [ -z "$(pending)" ] && { finish "gemini:pool"; exit 0; }
 else echo "no Gemini keys for the backup chain"; fi
 
 # ---- 3. NVIDIA Build (Kimi, no daily cap), 4. OpenRouter free models, 5. Mistral, 6. OpenCode Zen (free, no key), 7. Groq ----
