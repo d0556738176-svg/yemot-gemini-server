@@ -10,5 +10,5 @@ jobs:
         run: |
           printf '%s' "$K" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' > /tmp/k.txt; echo "keys: $(wc -l < /tmp/k.txt)"
           : > /tmp/u.txt; echo 'כמה ימים יש בשבוע? ומה מזג האוויר היום בירושלים?' > /tmp/q.txt
-          time node tools/owner12-quick.mjs /tmp/k.txt gemini-3-flash-preview,gemini-3.8-flash,gemini-3.5-flash-lite /tmp/u.txt /tmp/un.txt /tmp/q.txt; echo "exit $?"
+          set +e; time node tools/owner12-quick.mjs /tmp/k.txt gemini-3-flash-preview,gemini-3.8-flash,gemini-3.5-flash-lite /tmp/u.txt /tmp/un.txt /tmp/q.txt; echo "exit $?"
           k=$(head -1 /tmp/k.txt); curl -s -m 60 -H "x-goog-api-key: $k" -H 'content-type: application/json' https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent -d '{"contents":[{"role":"user","parts":[{"text":"מה מזג האוויר בירושלים היום?"}]}],"tools":[{"google_search":{}}]}' | head -c 700
