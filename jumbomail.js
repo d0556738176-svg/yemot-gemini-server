@@ -38,7 +38,14 @@ export function shapeGallery(id, boot, folders, byFolder) {
 }
 const cache = new Map();
 export async function jumboList(url, { browser, log = console, fetchImpl = fetch } = {}) {
-  const id = mailIdOf(url);
+  let id = mailIdOf(url);
+  // A short share link (/j/...) leads to the gallery address with the id.
+  if (!id) {
+    try {
+      const r = await fetchImpl(url, { redirect: 'follow', signal: AbortSignal.timeout(10000), headers: { 'user-agent': UA, 'accept-language': 'he-IL,he;q=0.9' } });
+      id = mailIdOf(r.url) || mailIdOf((await r.text()).match(/gallery\/[0-9A-F]{24,}/i)?.[0] || '');
+    } catch { /* the browser engine below */ }
+  }
   const hit = cache.get(id || url);
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.v;
   let v = null;
