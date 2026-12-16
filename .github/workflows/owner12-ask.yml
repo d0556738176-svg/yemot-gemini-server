@@ -1,0 +1,53 @@
+# Extension 12 from the browser (owner, 16.12): David types a request here
+# (GitHub > Actions > "שלוחה 12 - בקשה מהדפדפן" > Run workflow) and it becomes a
+# request of extension 12, exactly like one said on the phone: it gets a number,
+# goes to the chat he chose, the answer is heard on the phone (keys 3/6/9) and
+# comes by mail when he asks for a mail. Only people with write access to this
+# repository (he alone) can run it; the server checks GitHub's signed proof.
+name: "שלוחה 12 - בקשה מהדפדפן"
+run-name: "בקשה מהדפדפן: ${{ inputs.chat }}"
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: "הבקשה שלך (כתוב כאן מה אתה רוצה)"
+        required: true
+        type: string
+      chat:
+        description: "לאיזה צ׳אט"
+        required: true
+        type: choice
+        default: "free - הצ׳אט החינמי"
+        options:
+          - "free - הצ׳אט החינמי"
+          - "claude - צ׳אט קלוד"
+          - "sched - הצ׳אט המתוזמן"
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the request to extension 12
+        env:
+          TEXT: ${{ inputs.request }}
+          CHAT: ${{ inputs.chat }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ch=$(printf '%s' "$CHAT" | cut -d' ' -f1)
+          srv=$(curl -s -m 20 -H "Authorization: Bearer $GH_TOKEN" -H 'accept: application/vnd.github.raw' "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/requests.json?ref=owner/requests" | jq -r '.server // empty' 2>/dev/null | grep -Eo '^https://[a-z0-9.-]+\.sslip\.io$' || true)
+          srv=${srv:-https://main.176-97-205-33.sslip.io}
+          jwt=$(curl -s -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r '.value // empty')
+          body=$(jq -n --arg t "$TEXT" --arg c "$ch" '{text:$t, channel:$c}')
+          code=$(curl -s -m 60 -o /tmp/r.json -w '%{http_code}' -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data "$body" "$srv/owner12/ask")
+          if [ "$code" = 200 ]; then
+            id=$(jq -r .id /tmp/r.json)
+            echo "### ✔ הבקשה נשלחה - מספר $id ($ch)" >> "$GITHUB_STEP_SUMMARY"
+            echo "התשובה תגיע לשלוחה 12 (מקש 3 / 6 / 9), ובמייל אם ביקשת מייל." >> "$GITHUB_STEP_SUMMARY"
+            echo "sent: request $id to $ch"
+          else
+            echo "### ✘ הבקשה לא נשלחה (השרת ענה $code). נסה שוב בעוד כמה דקות." >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/r.json; exit 1
+          fi

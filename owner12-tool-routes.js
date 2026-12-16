@@ -21,7 +21,7 @@ export const DEEPSEEK_FILE = '/var/lib/yemot-data/deepseek-key.json';
 export const BACKUP_LOG = '/var/lib/yemot-data/owner12-backup.json';
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-export function installOwner12Tools(app, { express, rateLimit, verify, yemotToken, sendTextMail, page, geminiKeys = () => [], otherKeys = () => ({}) }) {
+export function installOwner12Tools(app, { express, rateLimit, verify, yemotToken, sendTextMail, page, geminiKeys = () => [], otherKeys = () => ({}), verifyAsk = null, addRequest = null }) {
   app.post('/owner12/tool/:name', rateLimit(120, 60 * 1000, 'owner12tool'), express.json({ limit: '60mb' }), async (req, res) => {
     res.set('cache-control', 'no-store');
     let pl;
@@ -175,6 +175,19 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
     res.json(out);
   });
   // The run reports which engine answered (or that none could), for key 5 and the morning report.
+  // 16.12 (owner): a request typed in his browser - the GitHub form "owner12-ask"
+  // (only he can run it; GitHub signs that it is that workflow). It becomes a
+  // request of extension 12 like one said on the phone: same numbers, same chats,
+  // the answer is heard on the phone and comes by mail when asked.
+  app.post('/owner12/ask', rateLimit(20, 60 * 1000, 'owner12ask'), express.json({ limit: '16kb' }), async (req, res) => {
+    if (!verifyAsk || !addRequest) return res.status(503).json({ error: 'not ready' });
+    try { await verifyAsk(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
+    const text = String(req.body?.text || '').trim().slice(0, 3000), channel = ['claude', 'free', 'sched'].includes(req.body?.channel) ? req.body.channel : 'free';
+    if (text.length < 2) return res.status(400).json({ error: 'empty' });
+    const id = await addRequest(text + ' (נשלח מהדפדפן)', channel);
+    console.info('[OWNER12] request from the browser', { id, channel });
+    res.json({ ok: true, id, channel });
+  });
   app.post('/owner12/backup-used', rateLimit(30, 60 * 1000, 'owner12bku'), express.json({ limit: '8kb' }), async (req, res) => {
     try { await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
     const b = req.body || {};
