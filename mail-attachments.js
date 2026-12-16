@@ -161,11 +161,13 @@ async function ocrPage(bytes, n) {
 }
 // A page that is not readable from its text: Gemini reads the page (best),
 // the server's own reading of its picture if Gemini is not there in time.
-async function rereadPage(bytes, n, g, capMs = 30000) {
-  const ocr = ocrPage(bytes, n).catch(() => '');
-  if (g) {
-    const gem = pdfPart(bytes, n, n).then(b => g(b, 'application/pdf', READ_DOC)).then(t => String(t || '').replace(/^\s*עמוד\s*\d+\.?\s*/, '').trim()).catch(() => '');
-    const t = await Promise.race([gem, new Promise(r => setTimeout(() => r(''), capMs))]);
+// 16.12 (owner: as fast as possible): the server's reading is ready in ~3 s;
+// Gemini's better reading is taken only if it comes at most 5 s after that.
+async function rereadPage(bytes, n, g, extraMs = 5000) {
+  const gem = g ? pdfPart(bytes, n, n).then(b => g(b, 'application/pdf', READ_DOC)).then(t => String(t || '').replace(/^\s*עמוד\s*\d+\.?\s*/, '').trim()).catch(() => '') : null;
+  const ocr = await ocrPage(bytes, n).catch(() => '');
+  if (gem) {
+    const t = await Promise.race([gem, new Promise(r => setTimeout(() => r(''), ocr ? extraMs : 30000))]);
     if (t && t.length > 80) return t;
   }
   return ocr;
