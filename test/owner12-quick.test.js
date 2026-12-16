@@ -18,3 +18,14 @@ test('quick answer: a used-up key is skipped, a full minute moves on, the first 
   assert.equal(again, null);
   assert.equal(answerText({}), '');
 });
+
+test('quick answer: Google Search refused -> without search; current facts go to the full engine', async () => {
+  const bodies = [];
+  const mk = reply => async (url, o) => { const b = JSON.parse(o.body); bodies.push(b);
+    if (b.tools) return new Response('quota', { status: 429 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: reply }] } }] }), { status: 200 }); };
+  const r = await quickAnswer({ keys: ['k1'], models: ['m'], question: 'כמה ימים בשבוע?', fetchImpl: mk('שבעה ימים.') });
+  assert.equal(r.text, 'שבעה ימים.'); assert.ok(!bodies[1].tools);
+  const r2 = await quickAnswer({ keys: ['k1'], models: ['m'], question: 'מזג האוויר?', fetchImpl: mk('NEED_SEARCH') });
+  assert.deepEqual(r2, { needSearch: true });
+});
