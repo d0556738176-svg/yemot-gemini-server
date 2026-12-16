@@ -292,16 +292,26 @@ export function jumboGallery(pageUrl, { timeoutMs = 40000, debug = false, env = 
       for (const f of folderList.slice(0, 30)) {
         const fid = f.id ?? f.folderId ?? f.Id;
         if (fid == null || left() < 3000) continue;
-        byFolder.push({ folder: f, files: await call('ReactGetGalleryFiles', { encryptedMailId: id, isCollection: false, folderId: fid, page: 1, perPage: 200, sortBy: 'name', sortAsc: true }) });
+        byFolder.push({ folder: f, files: await call('ReactGetGalleryFiles', { encryptedMailId: id, isCollection: false, folderId: fid, page: 1, perPage: 100, sortBy: 'name', sortAsc: true }) });
       }
-      let dl = null;
+      let dl = null, tries = null;
       if (debug) {
+        const first = byFolder.map(x => x.files?.items || []).flat()[0];
+        if (first) {
+          tries = {};
+          const fid = first.id ?? first.fileId;
+          for (const [name, body] of [
+            ['single', { downloadType: 'single', fileList: [fid] }], ['file', { downloadType: 'file', fileList: [fid] }],
+            ['zipList', { downloadType: 'zip', fileList: [fid] }], ['ids', { downloadType: 'single', fileIds: [fid] }]]) {
+            tries[name] = await call('ReactGetDownloadLink', { encryptedMailId: id, isCollection: false, folderPathId: null, culture: 'he', isProxySuccess: true, ...body });
+          }
+        }
         const btn = await page.getByText('הורדה', { exact: true }).first().elementHandle({ timeout: 1500 }).catch(() => null);
         if (btn) { await btn.click({ timeout: 2000, force: true }).catch(() => {}); await page.waitForTimeout(3000); }
         dl = Object.keys(seen);
       }
       log.info?.('[BROWSER] jumbo gallery', { folders: folderList.length, ms: Date.now() - started });
-      return { id, boot, root, folders, byFolder, seen: debug ? Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, { url: v.url.slice(0, 300), post: v.post.slice(0, 500), headers: Object.keys(v.headers) }])) : undefined, extra: debug ? extra : undefined, dl, ms: Date.now() - started };
+      return { id, boot, root, folders, byFolder, seen: debug ? Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, { url: v.url.slice(0, 300), post: v.post.slice(0, 500), headers: Object.keys(v.headers) }])) : undefined, extra: debug ? extra : undefined, dl, tries, ms: Date.now() - started };
     } catch (e) {
       log.warn?.('[BROWSER] jumbo gallery failed', { message: String(e?.message || e).slice(0, 160) });
       return { error: String(e?.message || e).slice(0, 160) };
