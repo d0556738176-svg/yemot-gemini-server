@@ -8,7 +8,10 @@ jobs:
       - uses: actions/checkout@v5
       - env: { K: "${{ secrets.GEMINI_API_KEYS }}" }
         run: |
+          set +e
           printf '%s' "$K" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' > /tmp/k.txt; echo "keys: $(wc -l < /tmp/k.txt)"
-          : > /tmp/u.txt; echo 'כמה ימים יש בשבוע? ומה מזג האוויר היום בירושלים?' > /tmp/q.txt
-          set +e; time node tools/owner12-quick.mjs /tmp/k.txt gemini-3-flash-preview,gemini-3.8-flash,gemini-3.5-flash-lite /tmp/u.txt /tmp/un.txt /tmp/q.txt; echo "exit $?"
-          k=$(head -1 /tmp/k.txt); curl -s -m 60 -H "x-goog-api-key: $k" -H 'content-type: application/json' https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent -d '{"contents":[{"role":"user","parts":[{"text":"מה מזג האוויר בירושלים היום?"}]}],"tools":[{"google_search":{}}]}' | head -c 700
+          for k in $(cat /tmp/k.txt); do for t in search plain; do
+            [ $t = search ] && tools=',"tools":[{"google_search":{}}]' || tools=''
+            curl -s -m 60 -H "x-goog-api-key: $k" -H 'content-type: application/json' https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent -d '{"contents":[{"role":"user","parts":[{"text":"מה השעה?"}]}]'"$tools"'}' > /tmp/o.json
+            echo "$t: $(jq -c '[.error.code, (.error.details[]? | select(.violations) | .violations[] | .quotaMetric+" "+.quotaId+" "+(.quotaValue//""))] // "ok"' /tmp/o.json 2>/dev/null | head -c 300) $(jq -r '.candidates[0].content.parts[0].text // empty' /tmp/o.json | head -c 40)"
+          done; done
