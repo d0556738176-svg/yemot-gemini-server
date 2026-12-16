@@ -5928,6 +5928,11 @@ if (process.env.BRANCH2_TV_WARM !== 'off') {
   setTimeout(warm,90*1000).unref?.();
   setInterval(warm,15*60*1000).unref?.();
 }
+// 16.12 (owner: "never blocked"): about once an hour each way out to YouTube
+// (own address, WARP) is checked with a few kilobytes of one public video; a
+// refused way rests before a request meets it (yt-health.js).
+setTimeout(async()=>{ try { const H=await import('./yt-health.js'); const D=await import('./youtube-direct.js'); const R=await import('./yt-route.js');
+  H.startYtHealth({ bin: D.ytdlpPath(), pluginDir: D.POT_PLUGIN_DIR, busy: R.userBusy, log: console }); } catch(e) { console.warn('[YT_HEALTH] not started', String(e?.message||e).slice(0,120)); } }, 30000).unref?.();
 // Replays (5/9): every channel is recorded around the clock (owner, 19.11).
 setTimeout(async()=>{ try {
   const TV=await import('./branch2-tv.js'); const { startRecorders }=await import('./tv-recorder.js');

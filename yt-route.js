@@ -26,6 +26,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 export const background = new AsyncLocalStorage();
 export const isBg = () => !!background.getStore();
 let userActive = 0;
+export const userBusy = () => userActive > 0;
 export function userDownloadStarted() { userActive++; let done = false; return () => { if (!done) { done = true; userActive = Math.max(0, userActive - 1); } }; }
 export async function waitForUserDownloads(maxMs = 10 * 60e3, stepMs = 5000) {
   const until = Date.now() + maxMs;
