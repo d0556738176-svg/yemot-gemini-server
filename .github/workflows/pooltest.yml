@@ -5,10 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v5
-      - env: { K: "${{ secrets.GEMINI_API_KEYS }}" }
-        run: |
+      - run: |
           set +e
-          printf '%s' "$K" | tr ',;' '\n\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9._-]{20,}$' > /tmp/k.txt; : > /tmp/u.txt
-          for q in 'כמה ימים יש בשבוע?' 'מה מזג האוויר היום בירושלים?'; do echo "$q" > /tmp/q.txt
-            s=$(date +%s); node tools/owner12-quick.mjs /tmp/k.txt gemini-3-flash-preview,gemini-3.8-flash,gemini-3.5-flash-lite /tmp/u.txt /tmp/un.txt /tmp/q.txt 2>/tmp/e.txt; echo "QEXIT $? in $(( $(date +%s)-s ))s"; grep -v "^quick: gemini" /tmp/e.txt; done
+          UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36'
+          for u in https://apkpure.com/ https://apkpure.com/search?q=asphalt "https://d.apkpure.com/b/APK/com.gameloft.android.ANMP.GloftA9HM?version=latest" https://www.apkmirror.com/ https://f-droid.org/api/v1/packages/org.supertuxkart.stk; do
+            curl -s -L -m 40 -A "$UA" -o /tmp/o -w "$u -> %{http_code} %{size_download} %{content_type} %{url_effective}\n" "$u"; head -c 120 /tmp/o | tr -d '\n' | tr -c '[:print:]' '.'; echo; done
