@@ -1,2 +1,28 @@
-no extract
+log extract, last 24 h, units ext2, pattern JavaScript runtime|js runtime|n challenge|Sign in to confirm|not a bot|HTTP Error 403
+
+==== yemot-ext2: 23 entries ====
+2026-12-15T17:21:12+00:00 EM-208 node[390938]: [DIRECT] try failed { videoId: 'ay_3M1M1QN4', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: [youtube] ay_3M1M1QN4: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-' }
+2026-12-15T17:21:12+00:00 EM-208 node[390938]: [YouTube IVR] direct download failed { videoId: 'ay_3M1M1QN4', consent: false, web: false, message: 'ERROR: [youtube] ay_3M1M1QN4: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dl' }
+2026-12-15T17:21:12+00:00 EM-208 node[390938]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'ay_3M1M1QN4', topic: '1' }
+2026-12-15T17:31:23+00:00 EM-208 node[390938]: [YouTube IVR] direct download failed { videoId: 'UpBXpgR483I', consent: false, web: false, message: 'Sign in to confirm you’re not a bot (YouTube is resting this server; tried again later)' }
+2026-12-15T17:31:23+00:00 EM-208 node[390938]: [NEWS11] not published: YouTube asks to confirm not a bot; waiting { videoId: 'UpBXpgR483I', topic: '1' }
+2026-12-15T18:25:39+00:00 EM-208 node[390938]: [DIRECT] try failed { videoId: 'dAjqR4m5veM', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-15T18:25:39+00:00 EM-208 node[390938]: [YouTube IVR] direct download failed { videoId: 'dAjqR4m5veM', consent: false, web: false, message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-15T18:31:28+00:00 EM-208 node[489110]: [DIRECT] try failed { videoId: 'tXQGvD7eOXI', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-15T18:31:28+00:00 EM-208 node[489110]: [YouTube IVR] direct download failed { videoId: 'tXQGvD7eOXI', consent: false, web: false, message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-15T18:32:19+00:00 EM-208 node[489110]: [DIRECT] try failed { videoId: 'QBtSuAmZ-0c', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-15T18:32:19+00:00 EM-208 node[489110]: [YouTube IVR] direct download failed { videoId: 'QBtSuAmZ-0c', consent: false, web: false, message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-16T07:18:14+00:00 EM-208 node[562583]: [DIRECT] try failed { videoId: 'RAbDQApVHBk', mode: 'audio', client: 'tv,web_safari', via: 'direct', message: 'ERROR: [youtube] RAbDQApVHBk: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-d' }
+2026-12-16T08:06:44+00:00 EM-208 node[769832]: [DIRECT] try failed { videoId: 'YIWKA2N6LYs', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-16T08:06:44+00:00 EM-208 node[769832]: [YouTube IVR] direct download failed { videoId: 'YIWKA2N6LYs', consent: false, web: false, message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-16T08:23:08+00:00 EM-208 node[769832]: [DIRECT] try failed { videoId: 'LG8H7m0cKm0', mode: 'audio', client: 'default', via: 'direct', message: 'ERROR: [youtube] LG8H7m0cKm0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-d' }
+2026-12-16T10:09:11+00:00 EM-208 node[769832]: [DIRECT] try failed { videoId: '2gIKdTkK9cE', mode: 'audio', client: 'default', via: 'direct', message: 'ERROR: [youtube] 2gIKdTkK9cE: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-d' }
+2026-12-16T10:09:44+00:00 EM-208 node[769832]: [DIRECT] try failed { videoId: '2gIKdTkK9cE', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-16T10:09:44+00:00 EM-208 node[769832]: [YouTube IVR] direct download failed { videoId: '2gIKdTkK9cE', consent: false, web: false, message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-16T12:07:05+00:00 EM-208 node[848384]: [DIRECT] try failed { videoId: 'U32DZ_5wG2M', mode: 'audio', client: 'default', via: 'direct', message: 'ERROR: [youtube] U32DZ_5wG2M: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-d' }
+2026-12-16T13:33:52+00:00 EM-208 node[848384]: [DIRECT] try failed { videoId: 'fWXJc56x-3s', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-16T13:34:10+00:00 EM-208 node[848384]: [DIRECT] try failed { videoId: 'fWXJc56x-3s', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-16T15:01:35+00:00 EM-208 node[848384]: [DIRECT] try failed { videoId: 'dEd83oCc5Tc', mode: 'audio', client: 'default', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+2026-12-16T15:01:53+00:00 EM-208 node[848384]: [DIRECT] try failed { videoId: 'dEd83oCc5Tc', mode: 'audio', client: 'android_vr', via: 'warp', message: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' }
+
 exit=0
