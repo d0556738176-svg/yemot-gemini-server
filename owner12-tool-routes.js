@@ -52,7 +52,24 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
         console.info('[OWNER12] tool mail sent', { run: pl.run_id, toHim: !to, files: files.length, inline: inline.length, rich: !!cfg });
         return res.json({ ok: true, rich: !!cfg });
       }
+      if (name === 'drive' && (b.upload === 'start' || b.upload === 'chunk')) {
+        // A file from the run's own disk, piece by piece (tools/owner12-upload.mjs): any size.
+        const out = b.upload === 'start'
+          ? await T.extrasCall(cfg, { op: 'drive_start', name: String(b.name || 'file'), mime: String(b.mime || 'application/octet-stream'), folder: b.folder ? String(b.folder) : '' })
+          : await T.extrasCall(cfg, { op: 'drive_chunk', session: String(b.session || ''), mime: String(b.mime || 'application/octet-stream'), start: Number(b.start), total: b.total == null ? null : Number(b.total), share: !!b.share, data: String(b.data || '') });
+        return res.json(out);
+      }
       if (name === 'drive') {
+        if (b.file?.url && !b.file?.data && cfg) {
+          // Any size: stream it in pieces (needs the updated Google script); a small file may still use the old one-shot way.
+          const head = await fetch(T.checkPublicUrl(b.file.url), { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(30e3) }).catch(() => null);
+          const len = Number(head?.headers?.get('content-length') || 0);
+          if (b.large || !len || len > 20e6) {
+            const out = await T.driveUploadStream(cfg, { url: b.file.url, name: String(b.name || b.file.name || ''), mime: b.file.mime, folder: b.folder ? String(b.folder) : '', share: !!b.share });
+            console.info('[OWNER12] tool drive streamed', { run: pl.run_id, bytes: out.bytes });
+            return res.json(out);
+          }
+        }
         const [f] = await T.loadFiles([b.file || {}]); if (!f) return res.status(400).json({ error: 'no file' });
         const out = await T.extrasCall(cfg, { op: 'drive', name: String(b.name || f.name), mime: f.mime, data: f.data, folder: b.folder ? String(b.folder) : '', share: !!b.share });
         console.info('[OWNER12] tool drive saved', { run: pl.run_id, folder: !!b.folder });
@@ -68,6 +85,19 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
 
   // One time: he pastes the script into his own Google account and gives its address.
   // The first script connected stays (a second one is refused), so nobody else can take its place.
+  // The script is already installed in his account, so this page never shows the key:
+  // he keeps the first line (var KEY = ...) of his script and replaces the rest.
+  app.get('/owner12/google-update', rateLimit(20, 60 * 1000, 'gx-update'), async (req, res) => {
+    try {
+      const code = (await readFile(new URL('./google-extras.gs.txt', import.meta.url), 'utf8')).split('\n').filter(l => !/^var KEY = /.test(l)).join('\n');
+      page(res, '<h2>עדכון התוסף של שלוחה 12: העלאת קבצים בכל גודל לדרייב</h2><ol>' +
+        '<li>היכנס ל־script.google.com ופתח את הפרויקט הקיים של התוסף.</li>' +
+        '<li>השאר את השורה שמתחילה ב־var KEY (המפתח שלך) ומחק את כל מה שמתחתיה. הדבק במקומה את הקוד שבתיבה (לחיצה בתוכה, Ctrl+A, Ctrl+C).</li>' +
+        '<li>שמור. בחר את הפונקציה authorize ולחץ "הפעלה", ואשר את ההרשאה החדשה (חיבור לשירותים חיצוניים).</li>' +
+        '<li>"פריסה" ואז "ניהול פריסות", ליד הפריסה הקיימת לחץ על העיפרון, בגרסה בחר "גרסה חדשה" ולחץ "פריסה". הכתובת נשארת אותה כתובת.</li></ol>' +
+        '<textarea readonly style="width:100%;height:260px;direction:ltr" onclick="this.select()">' + esc(code) + '</textarea>');
+    } catch { page(res.status(500), '<h2>שגיאה</h2>'); }
+  });
   app.get('/owner12/google-setup', rateLimit(20, 60 * 1000, 'gx-setup'), async (req, res) => {
     try {
       if (await T.extrasConfig(readFile)) return page(res, '<h2>התוסף כבר מחובר ✔</h2><p>שלוחה 12 יכולה לשלוח מיילים עם תמונות וקבצים ולשמור קבצים בדרייב שלך.</p>');

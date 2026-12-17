@@ -79,3 +79,42 @@ export async function extrasCall(cfg, body, fetchImpl = fetch) {
   if (j.error) throw new Error('script: ' + String(j.error).slice(0, 200));
   return j;
 }
+
+// Big files (owner, 17.12: any size, even over a gigabyte): the file is streamed
+// from its public address in 8 MB pieces through the Google script's
+// "drive_start"/"drive_chunk" ops (Drive resumable upload). Nothing is kept whole in memory.
+export const CHUNK = 8 * 1024 * 1024;
+export function checkPublicUrl(raw) {
+  const u = new URL(raw);
+  if (!/^https?:$/.test(u.protocol) || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(u.hostname)) throw new Error('not a public address: ' + u.hostname);
+  return u;
+}
+export async function driveUploadStream(cfg, { url, name, mime, folder = '', share = false }, fetchImpl = fetch, chunk = CHUNK) {
+  const u = checkPublicUrl(url);
+  const r = await fetchImpl(u, { redirect: 'follow', headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36' } });
+  if (!r.ok || !r.body) throw new Error('HTTP ' + r.status + ' for ' + u.hostname);
+  const type = mime || String(r.headers.get('content-type') || 'application/octet-stream').split(';')[0];
+  const fname = String(name || decodeURIComponent(u.pathname.split('/').pop() || 'file'));
+  let started;
+  try { started = await extrasCall(cfg, { op: 'drive_start', name: fname, mime: type, folder }, fetchImpl); }
+  catch (e) { if (/unknown op/.test(String(e?.message))) throw new Error('the Google script is old: update it once at /owner12/google-update'); throw e; }
+  const session = started.session;
+  const send = async (buf, start, total) => {
+    for (let attempt = 0; ; attempt++) {
+      try { return await extrasCall(cfg, { op: 'drive_chunk', session, mime: type, start, total, share, data: buf.toString('base64') }, fetchImpl); }
+      catch (e) { if (attempt >= 3) throw e; await new Promise(r => setTimeout(r, 2000 * (attempt + 1))); }
+    }
+  };
+  let pending = Buffer.alloc(0), sent = 0, done;
+  const flushFull = async () => {
+    while (pending.length > chunk) {   // keep at least one byte back: the last piece carries the total
+      const piece = pending.subarray(0, chunk); pending = pending.subarray(chunk);
+      await send(piece, sent, null); sent += piece.length;
+    }
+  };
+  for await (const part of r.body) { pending = Buffer.concat([pending, Buffer.from(part)]); await flushFull(); }
+  if (!pending.length && sent === 0) throw new Error('empty file');
+  done = await send(pending, sent, sent + pending.length);
+  if (!done?.id) throw new Error('upload did not finish');
+  return { ...done, bytes: sent + pending.length };
+}

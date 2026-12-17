@@ -25,6 +25,31 @@ function doPost(e) {
       if (b.share) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       return out({ id: file.getId(), url: file.getUrl() });
     }
+    // העלאה בחלקים (Drive resumable): קבצים בכל גודל, גם מעל ג'יגה. השרת שולח חלקים של 8MB.
+    if (b.op === 'drive_start') {
+      var parents = [];
+      if (b.folder) { var it2 = DriveApp.getFoldersByName(b.folder); parents = [(it2.hasNext() ? it2.next() : DriveApp.createFolder(b.folder)).getId()]; }
+      var meta = { name: b.name || 'file', mimeType: b.mime || 'application/octet-stream' };
+      if (parents.length) meta.parents = parents;
+      var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable', { method: 'post', contentType: 'application/json; charset=UTF-8', payload: JSON.stringify(meta), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+      var loc = r.getHeaders()['Location'] || r.getHeaders()['location'];
+      if (!loc) return out({ error: 'no session: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 150) });
+      return out({ session: loc });
+    }
+    if (b.op === 'drive_chunk') {
+      var bytes = Utilities.base64Decode(b.data);
+      var end = b.start + bytes.length - 1;
+      var r2 = UrlFetchApp.fetch(b.session, { method: 'put', contentType: b.mime || 'application/octet-stream', payload: bytes, headers: { 'Content-Range': 'bytes ' + b.start + '-' + end + '/' + (b.total == null ? '*' : b.total), Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+      var code = r2.getResponseCode();
+      if (code === 308) return out({ more: true });
+      if (code === 200 || code === 201) {
+        var j = JSON.parse(r2.getContentText());
+        var f2 = DriveApp.getFileById(j.id);
+        if (b.share) f2.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        return out({ id: j.id, url: f2.getUrl() });
+      }
+      return out({ error: 'chunk ' + code + ' ' + r2.getContentText().slice(0, 150) });
+    }
     if (b.op === 'contact') { // שמירת שולח באנשי הקשר (שלוחה 13, מקש 5 ואז 8)
       People.People.createContact({ names: [{ givenName: b.name || b.email }], emailAddresses: [{ value: b.email }] });
       return out({ ok: true });
@@ -34,4 +59,4 @@ function doPost(e) {
 }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 // להרצה פעם אחת לפני הפריסה: מבקש מגוגל את ההרשאות (מייל ודרייב).
-function authorize() { GmailApp.getAliases(); DriveApp.getRootFolder(); try { People.People.Connections.list('people/me', { personFields: 'names', pageSize: 1 }); } catch (e) {} }
+function authorize() { GmailApp.getAliases(); DriveApp.getRootFolder(); try { UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }); } catch (e0) {} try { People.People.Connections.list('people/me', { personFields: 'names', pageSize: 1 }); } catch (e) {} }
