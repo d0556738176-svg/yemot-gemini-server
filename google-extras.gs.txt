@@ -60,6 +60,7 @@ function doPost(e) {
       var u = String(b.url || ''), m = String(b.method || 'get').toLowerCase();
       if (!/^https:\/\/([a-z0-9-]+\.)*googleapis\.com\//.test(u)) return out({ error: 'only https://*.googleapis.com/' });
       if (m !== 'get' && /\/settings\/(forwardingAddresses|delegates|autoForwarding|sendAs)/.test(u)) return out({ error: 'mail forwarding and delegation stay off' });
+      if (m !== 'get' && /\/permissions/.test(u) && /"type"\s*:\s*"anyone"/.test(JSON.stringify(b.body || ''))) return out({ error: 'his Drive stays private: no anyone permission' });
       var o = { method: m, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
       if (b.body != null) { o.contentType = 'application/json; charset=UTF-8'; o.payload = typeof b.body === 'string' ? b.body : JSON.stringify(b.body); }
       var ra = UrlFetchApp.fetch(u, o);
