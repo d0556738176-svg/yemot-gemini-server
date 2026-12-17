@@ -99,12 +99,18 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
   app.get('/owner12/google-update', rateLimit(20, 60 * 1000, 'gx-update'), async (req, res) => {
     try {
       const code = (await readFile(new URL('./google-extras.gs.txt', import.meta.url), 'utf8')).split('\n').filter(l => !/^var KEY = /.test(l)).join('\n');
-      page(res, '<h2>עדכון התוסף של שלוחה 12: העלאת קבצים בכל גודל לדרייב, וגישה מלאה לחשבון הגוגל (מייל, דרייב, יומן, אנשי קשר, גיליונות, מסמכים)</h2><ol>' +
+      // 17.12 (request 157): the manifest asks for every permission, including
+      // creating and deploying new Apps Script projects (script.projects/deployments).
+      const manifest = await readFile(new URL('./google-extras-manifest.json', import.meta.url), 'utf8');
+      page(res, '<h2>עדכון התוסף של שלוחה 12: גישה מלאה לחשבון הגוגל (מייל, דרייב, יומן, אנשי קשר, גיליונות, מסמכים, מצגות, משימות), יצירת פרויקטים חדשים של Apps Script, והעלאת קבצים בכל גודל</h2><ol>' +
+        '<li>פתח את <a href="https://script.google.com/home/usersettings" target="_blank">script.google.com/home/usersettings</a> והפעל את "Google Apps Script API" (מתג למצב פועל). זה מה שמאפשר ליצור פרויקטים חדשים.</li>' +
         '<li>היכנס ל־script.google.com ופתח את הפרויקט הקיים של התוסף.</li>' +
-        '<li>השאר את השורה שמתחילה ב־var KEY (המפתח שלך) ומחק את כל מה שמתחתיה. הדבק במקומה את הקוד שבתיבה (לחיצה בתוכה, Ctrl+A, Ctrl+C).</li>' +
-        '<li>שמור. בחר את הפונקציה authorize ולחץ "הפעלה", ואשר את כל ההרשאות החדשות (יומן, גיליונות, מסמכים, טפסים, חיבור לשירותים חיצוניים).</li>' +
+        '<li>השאר את השורה שמתחילה ב־var KEY (המפתח שלך) ומחק את כל מה שמתחתיה. הדבק במקומה את הקוד שבתיבה הראשונה (לחיצה בתוכה, Ctrl+A, Ctrl+C).</li>' +
+        '<li>בצד ימין לחץ על גלגל השיניים ("הגדרות הפרויקט") וסמן "הצגת קובץ המניפסט appsscript.json בעורך". חזור לעורך, פתח את appsscript.json, מחק את כל התוכן והדבק את התיבה השנייה.</li>' +
+        '<li>שמור. בחר את הפונקציה authorize ולחץ "הפעלה", ואשר את כל ההרשאות החדשות.</li>' +
         '<li>"פריסה" ואז "ניהול פריסות", ליד הפריסה הקיימת לחץ על העיפרון, בגרסה בחר "גרסה חדשה" ולחץ "פריסה". הכתובת נשארת אותה כתובת.</li></ol>' +
-        '<textarea readonly style="width:100%;height:260px;direction:ltr" onclick="this.select()">' + esc(code) + '</textarea>');
+        '<p>הקוד:</p><textarea readonly style="width:100%;height:260px;direction:ltr" onclick="this.select()">' + esc(code) + '</textarea>' +
+        '<p>appsscript.json:</p><textarea readonly style="width:100%;height:220px;direction:ltr" onclick="this.select()">' + esc(manifest) + '</textarea>');
     } catch { page(res.status(500), '<h2>שגיאה</h2>'); }
   });
   app.get('/owner12/google-setup', rateLimit(20, 60 * 1000, 'gx-setup'), async (req, res) => {

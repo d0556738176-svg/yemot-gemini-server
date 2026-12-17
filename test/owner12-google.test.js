@@ -25,3 +25,13 @@ test('the Google script has the api op with the same guards, and asks for the wi
   assert.match(s, /forwardingAddresses\|delegates\|autoForwarding/);
   assert.match(s, /CalendarApp\.getDefaultCalendar\(\)/);
 });
+
+test('the manifest asks for every permission, including new Apps Script projects (request 157)', () => {
+  const m = JSON.parse(fs.readFileSync(new URL('../google-extras-manifest.json', import.meta.url), 'utf8'));
+  for (const sc of ['https://mail.google.com/', 'https://www.googleapis.com/auth/drive', 'https://www.googleapis.com/auth/script.external_request', 'https://www.googleapis.com/auth/script.projects', 'https://www.googleapis.com/auth/script.deployments', 'https://www.googleapis.com/auth/contacts', 'https://www.googleapis.com/auth/userinfo.email'])
+    assert.ok(m.oauthScopes.includes(sc), sc);
+  assert.equal(m.dependencies.enabledAdvancedServices[0].userSymbol, 'People');
+  assert.equal(googleApiCheck({ method: 'POST', url: 'https://script.googleapis.com/v1/projects', body: { title: 'x' } }).method, 'POST');
+  const p = fs.readFileSync(new URL('../.github/owner12-prompt.md', import.meta.url), 'utf8');
+  assert.match(p, /SEND HIM A MAIL/);
+});
