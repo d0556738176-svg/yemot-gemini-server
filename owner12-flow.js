@@ -95,14 +95,16 @@ export function stepText(line) {
 }
 function ago(at, now) { const m = Math.round((now - (Date.parse(at) || now)) / 60000); return m < 1 ? 'עכשיו' : m === 1 ? 'לפני דקה' : m < 60 ? 'לפני ' + m + ' דקות' : 'לפני ' + Math.round(m / 60) + ' שעות'; }
 export function statusText(requests = [], runs = [], quota = null, now = Date.now()) {
-  const open = (requests || []).filter(r => !r.answer || r.status === 'in_progress' || r.status === 'needs_confirmation')
-    .filter(r => now - (Date.parse(r.at) || 0) < 3 * 24 * 3600e3).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)).slice(0, 6);
+  // Short on the phone (17.12): open requests of the last day (or still without any answer, 3 days), at most 4.
+  const age = r => now - (Date.parse(r.at) || 0);
+  const open = (requests || []).filter(r => (!r.answer && age(r) < 3 * 24 * 3600e3) || ((r.status === 'in_progress' || r.status === 'needs_confirmation') && age(r) < 24 * 3600e3))
+    .sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)).slice(0, 4);
   const parts = [];
   if (!open.length) parts.push('אין כרגע בקשות שבטיפול.');
   else parts.push(open.length === 1 ? 'יש בקשה אחת שבטיפול.' : 'יש ' + open.length + ' בקשות שבטיפול.');
   for (const r of open) {
     const ch = CHANNELS[channelOf(r)];
-    let t = 'בקשה מספר ' + r.id + ' ב' + ch.name.replace(/^ה/, '') + ', נשלחה ' + ago(r.at, now) + ': ' + String(r.said || r.text || '').slice(0, 120) + '. ';
+    let t = 'בקשה מספר ' + r.id + ' ב' + ch.name.replace(/^ה/, '') + ', נשלחה ' + ago(r.at, now) + ': ' + String(r.said || r.text || '').replace(/^תגובה לבקשה מספר (\d+)[\s\S]*התגובה שלי:\s*/, 'תגובה לבקשה $1: ').slice(0, 90) + '. ';
     const run = (runs || []).filter(x => (x.ids || []).map(String).includes(String(r.id))).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0))[0];
     if (r.status === 'needs_confirmation') t += 'היא מחכה לאישור שלך, שמע אותה במקש ' + ch.keys[2] + '. ';
     if (run) {
@@ -111,7 +113,7 @@ export function statusText(requests = [], runs = [], quota = null, now = Date.no
       const st = (run.steps || []).map(stepText).filter(Boolean);
       if (st.length) t += 'מה נעשה עד עכשיו: ' + st.join('. ') + '. ';
       if (run.cmds) t += 'המנוע הריץ עד עכשיו ' + run.cmds + ' פעולות במערכת. ';
-    } else if (r.status === 'in_progress' && r.answer) t += 'עדכון אחרון: ' + String(r.answer).slice(0, 400) + ' ';
+    } else if (r.status === 'in_progress' && r.answer) t += 'עדכון אחרון: ' + String(r.answer).slice(0, 220) + '. ';
     else if (!r.answer) t += channelOf(r) === 'sched' ? 'הצ׳אט המתוזמן מטפל בבקשות פעם בשעה. ' : 'עוד לא הגיע דיווח מהטיפול. ';
     parts.push(t);
   }
