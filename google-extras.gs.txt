@@ -54,9 +54,22 @@ function doPost(e) {
       People.People.createContact({ names: [{ givenName: b.name || b.email }], emailAddresses: [{ value: b.email }] });
       return out({ ok: true });
     }
+    // גישה מלאה לחשבון הגוגל (בעלים, 17.12): כל שירות של גוגל (ג'ימייל, דרייב, יומן, אנשי קשר, גיליונות, מסמכים...)
+    // דרך הכתובות הרשמיות googleapis.com, בהרשאות שאישרת ב-authorize. הגנה: אין העברת מייל אוטומטית לאחרים ואין האצלה.
+    if (b.op === 'api') {
+      var u = String(b.url || ''), m = String(b.method || 'get').toLowerCase();
+      if (!/^https:\/\/([a-z0-9-]+\.)*googleapis\.com\//.test(u)) return out({ error: 'only https://*.googleapis.com/' });
+      if (m !== 'get' && /\/settings\/(forwardingAddresses|delegates|autoForwarding|sendAs)/.test(u)) return out({ error: 'mail forwarding and delegation stay off' });
+      var o = { method: m, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+      if (b.body != null) { o.contentType = 'application/json; charset=UTF-8'; o.payload = typeof b.body === 'string' ? b.body : JSON.stringify(b.body); }
+      var ra = UrlFetchApp.fetch(u, o);
+      if (b.binary) return out({ status: ra.getResponseCode(), mime: String(ra.getHeaders()['Content-Type'] || ''), data: Utilities.base64Encode(ra.getContent()) });
+      var t = ra.getContentText();
+      return out({ status: ra.getResponseCode(), body: t.length > 5e6 ? t.slice(0, 5e6) : t, truncated: t.length > 5e6 });
+    }
     return out({ error: 'unknown op' });
   } catch (err) { return out({ error: String(err) }); }
 }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-// להרצה פעם אחת לפני הפריסה: מבקש מגוגל את ההרשאות (מייל ודרייב).
-function authorize() { GmailApp.getAliases(); DriveApp.getRootFolder(); try { UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }); } catch (e0) {} try { People.People.Connections.list('people/me', { personFields: 'names', pageSize: 1 }); } catch (e) {} }
+// להרצה פעם אחת לפני הפריסה: מבקש מגוגל את ההרשאות (מייל, דרייב, יומן, אנשי קשר, גיליונות, מסמכים, טפסים).
+function authorize() { GmailApp.getAliases(); DriveApp.getRootFolder(); try { CalendarApp.getDefaultCalendar(); } catch (c1) {} try { SpreadsheetApp.getActiveSpreadsheet(); } catch (c2) {} try { DocumentApp.getActiveDocument(); } catch (c3) {} try { FormApp.getActiveForm(); } catch (c4) {} try { UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }); } catch (e0) {} try { People.People.Connections.list('people/me', { personFields: 'names', pageSize: 1 }); } catch (e) {} }

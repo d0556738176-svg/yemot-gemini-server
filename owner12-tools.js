@@ -118,3 +118,16 @@ export async function driveUploadStream(cfg, { url, name, mime, folder = '', sha
   if (!done?.id) throw new Error('upload did not finish');
   return { ...done, bytes: sent + pending.length };
 }
+
+// Owner, 17.12: full access to his Google account for every engine of extension 12,
+// through the Google script's "api" op (any *.googleapis.com address, his own sign-in).
+// Two things stay off: mail forwarding/delegation to others, and making a Drive file public.
+export function googleApiCheck({ method = 'GET', url = '', body = null } = {}) {
+  const m = String(method).toUpperCase();
+  if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(m)) throw Object.assign(new Error('bad method'), { status: 400 });
+  let u; try { u = new URL(String(url)); } catch { throw Object.assign(new Error('bad url'), { status: 400 }); }
+  if (u.protocol !== 'https:' || !/(^|\.)googleapis\.com$/.test(u.hostname)) throw Object.assign(new Error('only https://*.googleapis.com/'), { status: 400 });
+  if (m !== 'GET' && /\/settings\/(forwardingAddresses|delegates|autoForwarding|sendAs)/.test(u.pathname)) throw Object.assign(new Error('mail forwarding and delegation stay off'), { status: 403 });
+  if (m !== 'GET' && /\/permissions/.test(u.pathname) && /"type"\s*:\s*"anyone"/.test(typeof body === 'string' ? body : JSON.stringify(body ?? ''))) throw Object.assign(new Error('his Drive stays private: no "anyone" permission'), { status: 403 });
+  return { method: m, url: u.toString() };
+}

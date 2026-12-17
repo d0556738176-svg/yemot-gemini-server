@@ -4,6 +4,7 @@
 //   POST /owner12/tool/yemot  {cmd, params, file?}   any Yemot action except extension 12
 //   POST /owner12/tool/mail   {to?, subject, text, html?, files?, inline?}  (no "to" = to him)
 //   POST /owner12/tool/drive  {file:{url|data,name,mime}, name?, folder?, share?}
+//   POST /owner12/tool/google {method, url, body?, binary?}  any Google API of his account (17.12)
 //   POST /owner12/tool/status
 // Every tool call needs GitHub's signed proof that it is the owner12.yml run on main.
 import crypto from 'node:crypto';
@@ -75,6 +76,14 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
         console.info('[OWNER12] tool drive saved', { run: pl.run_id, folder: !!b.folder });
         return res.json(out);
       }
+      if (name === 'google') {
+        const { method, url } = T.googleApiCheck(b);
+        let out;
+        try { out = await T.extrasCall(cfg, { op: 'api', method, url, body: b.body ?? null, binary: !!b.binary }); }
+        catch (e) { if (/unknown op/.test(String(e?.message))) throw Object.assign(new Error('the Google script is old: the owner updates it once at /owner12/google-update'), { status: 409 }); throw e; }
+        console.info('[OWNER12] tool google', { run: pl.run_id, method, host: new URL(url).hostname, status: out?.status ?? null });
+        return res.json(out);
+      }
       if (name === 'status') return res.json({ googleExtras: !!cfg, packages: JSON.parse(await readFile('/var/lib/yemot-data/packages.json', 'utf8').catch(() => 'null')) });
       res.status(404).json({ error: 'unknown tool' });
     } catch (e) {
@@ -90,10 +99,10 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
   app.get('/owner12/google-update', rateLimit(20, 60 * 1000, 'gx-update'), async (req, res) => {
     try {
       const code = (await readFile(new URL('./google-extras.gs.txt', import.meta.url), 'utf8')).split('\n').filter(l => !/^var KEY = /.test(l)).join('\n');
-      page(res, '<h2>עדכון התוסף של שלוחה 12: העלאת קבצים בכל גודל לדרייב</h2><ol>' +
+      page(res, '<h2>עדכון התוסף של שלוחה 12: העלאת קבצים בכל גודל לדרייב, וגישה מלאה לחשבון הגוגל (מייל, דרייב, יומן, אנשי קשר, גיליונות, מסמכים)</h2><ol>' +
         '<li>היכנס ל־script.google.com ופתח את הפרויקט הקיים של התוסף.</li>' +
         '<li>השאר את השורה שמתחילה ב־var KEY (המפתח שלך) ומחק את כל מה שמתחתיה. הדבק במקומה את הקוד שבתיבה (לחיצה בתוכה, Ctrl+A, Ctrl+C).</li>' +
-        '<li>שמור. בחר את הפונקציה authorize ולחץ "הפעלה", ואשר את ההרשאה החדשה (חיבור לשירותים חיצוניים).</li>' +
+        '<li>שמור. בחר את הפונקציה authorize ולחץ "הפעלה", ואשר את כל ההרשאות החדשות (יומן, גיליונות, מסמכים, טפסים, חיבור לשירותים חיצוניים).</li>' +
         '<li>"פריסה" ואז "ניהול פריסות", ליד הפריסה הקיימת לחץ על העיפרון, בגרסה בחר "גרסה חדשה" ולחץ "פריסה". הכתובת נשארת אותה כתובת.</li></ol>' +
         '<textarea readonly style="width:100%;height:260px;direction:ltr" onclick="this.select()">' + esc(code) + '</textarea>');
     } catch { page(res.status(500), '<h2>שגיאה</h2>'); }

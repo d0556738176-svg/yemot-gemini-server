@@ -34,13 +34,18 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
-  actions: read
+  actions: write
+  issues: write
+  pull-requests: write
   id-token: write
 jobs:
   handle:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
+      # 17.12 (owner): every engine may use GitHub (gh): this repository with the run's own
+      # token, or his personal token OWNER12_GH_PAT if he adds that secret (his other repositories too).
+      GH_TOKEN: ${{ secrets.OWNER12_GH_PAT || github.token }}
       HAS_TOKEN2: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 != '' && '1' || '' }}
     steps:
       - uses: actions/checkout@v5
