@@ -23,6 +23,25 @@ export const BACKUP_LOG = '/var/lib/yemot-data/owner12-backup.json';
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export function installOwner12Tools(app, { express, rateLimit, verify, yemotToken, sendTextMail, page, geminiKeys = () => [], otherKeys = () => ({}), verifyAsk = null, addRequest = null }) {
+  // 17.12 (owner: the engines may use everything of his system, YouTube and sites included):
+  // a YouTube video or any media page, downloaded by extension 2's downloader on this server
+  // (WARP, resting blocked routes, PO token, nightly yt-dlp) and streamed to the run.
+  app.post('/owner12/media', rateLimit(20, 60 * 1000, 'owner12media'), express.json({ limit: '8kb' }), async (req, res) => {
+    try { await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); }
+    catch { return res.status(403).json({ error: 'denied' }); }
+    const b = req.body || {}, v = String(b.v || b.url || '').trim();
+    if (!v || v.length > 2000) return res.status(400).json({ error: 'give v: a YouTube id/address or a media page address' });
+    const base = (process.env.EXT2_LOCAL_URL || 'http://127.0.0.1:3001').replace(/\/$/, '');
+    const q = new URLSearchParams({ v, mode: b.mode === 'video' ? 'video' : 'audio', height: String(Number(b.height) || 720) });
+    let r;
+    try { r = await fetch(base + '/yt-file?' + q, { signal: AbortSignal.timeout(40 * 60e3) }); }
+    catch (e) { return res.status(502).json({ error: 'extension 2 did not answer: ' + String(e?.message || e).slice(0, 120) }); }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); return res.status(r.status).json({ error: j.error || ('extension 2: ' + r.status) }); }
+    res.set({ 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'x-title': r.headers.get('x-title') || '', 'cache-control': 'no-store' });
+    if (r.headers.get('content-length')) res.set('content-length', r.headers.get('content-length'));
+    const { Readable } = await import('node:stream');
+    Readable.fromWeb(r.body).pipe(res);
+  });
   app.post('/owner12/tool/:name', rateLimit(120, 60 * 1000, 'owner12tool'), express.json({ limit: '60mb' }), async (req, res) => {
     res.set('cache-control', 'no-store');
     let pl;
