@@ -94,7 +94,10 @@ export function stepText(line) {
   return '';
 }
 function ago(at, now) { const m = Math.round((now - (Date.parse(at) || now)) / 60000); return m < 1 ? 'עכשיו' : m === 1 ? 'לפני דקה' : m < 60 ? 'לפני ' + m + ' דקות' : 'לפני ' + Math.round(m / 60) + ' שעות'; }
-export function statusText(requests = [], runs = [], quota = null, now = Date.now()) {
+export function statusText(requests = [], runs = [], quota = null, now = Date.now()) { return statusParts(requests, runs, quota, now).join(' '); }
+// Key 0 is heard in short parts (17.12, owner: "key 0 is silent" - one long reading of ~2,000 letters
+// played nothing on the phone): the summary, one part per request, then the keys.
+export function statusParts(requests = [], runs = [], quota = null, now = Date.now()) {
   // Short on the phone (17.12): open requests of the last day (or still without any answer, 3 days), at most 4.
   const age = r => now - (Date.parse(r.at) || 0);
   const open = (requests || []).filter(r => (!r.answer && age(r) < 3 * 24 * 3600e3) || ((r.status === 'in_progress' || r.status === 'needs_confirmation') && age(r) < 24 * 3600e3))
@@ -126,7 +129,8 @@ export function statusText(requests = [], runs = [], quota = null, now = Date.no
     q += 'המכסה של ג׳מיני מתחדשת כל יום בעשר בבוקר, שעון ישראל.';
     parts.push(q);
   } else parts.push('עוד אין מידע על המכסה של המפתחות. הוא יגיע אחרי הבקשה הבאה לצ׳אט החינמי.');
-  return parts.join(' ');
+  if (open.length) parts.splice(0, 2, parts[0] + ' ' + parts[1]);
+  return parts.map(x => x.length > 700 ? x.slice(0, 700).replace(/\s+\S*$/, '') + '.' : x);
 }
 
 export async function owner12Flow(call, d) {
@@ -200,8 +204,15 @@ export async function owner12Flow(call, d) {
       if (k === '*') return { exit: true };
       if (k === '0') {
         let p = {}; try { p = (await d.progress?.()) || {}; } catch {}
-        const text = statusText(await d.requests(), p.runs || [], p.quota || null);
-        while ((await key(text + ' לשמיעה חוזרת הקש 2. לתפריט הקש 3.', ['2', '3', '*'], 8)) === '2');
+        const parts = statusParts(await d.requests(), p.runs || [], p.quota || null);
+        for (let i = 0; i < parts.length;) {
+          const last = i === parts.length - 1;
+          const k0 = await key(parts[i] + (last ? ' לשמיעה חוזרת הקש 2. לתפריט הקש 3.' : ' להמשך הקש 1. לשמיעה חוזרת הקש 2. לתפריט הקש 3.'), ['1', '2', '3', '*'], last ? 8 : 4);
+          if (k0 === '3' || k0 === '*') break;
+          if (k0 === '2') continue;
+          if (last) break;
+          i++;
+        }
         empty = 0; continue;
       }
       const act = KEY_ACTION[k];

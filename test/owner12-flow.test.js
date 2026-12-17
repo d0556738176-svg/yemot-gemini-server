@@ -71,9 +71,10 @@ test('key 0: open requests, the steps so far and the keys quota', async () => {
   assert.match(t, /יש 14 מפתחות/); assert.match(t, /עוד 9 מפתחות עובדים/);
   assert.ok(!/מספר 150/.test(t));
   assert.equal(stepText('21:00|done|gemini:pool|'), 'בשעה 21:00, התשובה נכתבה, על ידי ג׳מיני עם כל המפתחות');
-  const d = deps(rs, { progress: async () => ({ runs, quota: null }) }); const call = fakeCall(['0', '3', '*']);
+  const d = deps(rs, { progress: async () => ({ runs, quota: null }) }); const call = fakeCall(['0', '1', '3', '*']);
   await owner12Flow(call, d);
-  assert.ok(call.said.some(s => /בקשה מספר 160/.test(s.text) && /עוד אין מידע על המכסה/.test(s.text)));
+  assert.ok(call.said.some(s => /בקשה מספר 160/.test(s.text) && /להמשך הקש 1/.test(s.text)));
+  assert.ok(call.said.some(s => /עוד אין מידע על המכסה/.test(s.text) && s.text.length < 800));
 });
 
 test('key 1: spoken request, read back, 1 sends it to the Claude chat', async () => {
