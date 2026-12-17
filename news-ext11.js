@@ -1187,9 +1187,18 @@ async function runOne(videoId, q, lane, deps) {
     note({ failed: videoId, topic: t, ch: q.ch, error: msg });
     if (BOT.test(msg)) {
       // 29.11: YouTube blocking this server is not the video's fault: it waits for the pause to end, and never counts toward giving up (before, 8 such failures dropped a news item for good).
+      // 17.12 (alert 145): ONE video refused through WARP (others went through) was tried every hour and each refusal
+      // paused every download - 7 hours without a main-news file. After 3 refusals the same video is set aside
+      // (revived later by reviveGivenUp) and no longer pauses the others.
+      const bf = (q.botFails || 0) + 1;
+      if (bf >= 3) {
+        update(videoId, st => giveUpRevivable(st, videoId, 'bot-stuck'));
+        log.warn?.('[NEWS11] video refused 3 times by the bot check; set aside, the others go on', { videoId, topic: t });
+        return;
+      }
       botPause();
-      log.warn?.('[NEWS11] not published: YouTube asks to confirm not a bot; waiting', { videoId, topic: t });
-      update(videoId, st => { const x = st.queue[videoId]; if (x) { x.wait = 'bot check'; x.nextAt = bot.until; } });
+      log.warn?.('[NEWS11] not published: YouTube asks to confirm not a bot; waiting', { videoId, topic: t, botFails: bf });
+      update(videoId, st => { const x = st.queue[videoId]; if (x) { x.wait = 'bot check'; x.botFails = bf; x.nextAt = bot.until; } });
       return;
     }
     if (e?.code === 'job_timeout') {
