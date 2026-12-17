@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { owner12Flow, welcomeText, channelItems, unheard, answerKey, MENU_TEXT } from '../owner12-flow.js';
+import { owner12Flow, welcomeText, channelItems, unheard, answerKey, isNew, statusText, stepText, MENU_TEXT } from '../owner12-flow.js';
 
 // A fake phone call: each read gets the next scripted answer; what was said is kept.
 function fakeCall(answers) {
@@ -33,11 +33,47 @@ test('on entering: how many new answers in each chat', () => {
   assert.equal(welcomeText([]), 'שלום דוד. אין תשובות חדשות. ');
 });
 
-test('an updated answer counts as new again', () => {
-  const r = { id: 1, channel: 'claude', answer: 'first', answerAt: 't1' }; r.heardKey = answerKey(r);
+test('an answer is new again only when it reaches a later stage (17.12)', () => {
+  const r = { id: 1, channel: 'claude', answer: 'so far', answerAt: 't1', status: 'in_progress' }; r.heardKey = answerKey(r);
   assert.equal(unheard([r], 'claude'), 0);
-  r.answer = 'first, and now finished'; r.answerAt = 't2';
-  assert.equal(unheard([r], 'claude'), 1);
+  r.answer = 'so far, more'; r.answerAt = 't2';
+  assert.equal(unheard([r], 'claude'), 0, 'a progress update he already heard is not new');
+  r.answer = 'finished'; r.status = 'done'; r.answerAt = 't3';
+  assert.equal(unheard([r], 'claude'), 1, 'the finished answer is new');
+  r.heardKey = answerKey(r);
+  r.answer = 'finished again by a re-run'; r.answerAt = 't4';
+  assert.equal(unheard([r], 'claude'), 0, 'a re-run of a finished answer is not new');
+});
+
+test('an older answer is not new after he heard a newer request, or the answer to his reply (17.12)', () => {
+  const old = { id: 5, at: '2026-12-17T10:00:00Z', channel: 'free', text: 'a', answer: 'x', answerAt: '2026-12-17T10:05:00Z', status: 'in_progress', heardKey: 'v2:1' };
+  const newer = { id: 6, at: '2026-12-17T11:00:00Z', channel: 'free', text: 'b', answer: 'y', answerAt: '2026-12-17T11:05:00Z', status: 'done', heardKey: 'v2:3', heardAt: '2026-12-17T12:00:00Z' };
+  old.status = 'done'; old.answerAt = '2026-12-17T11:30:00Z';
+  assert.equal(isNew(old, [old, newer]), false);
+  old.answerAt = '2026-12-17T12:30:00Z';
+  assert.equal(isNew(old, [old, newer]), true, 'finished after he last listened: new');
+  const never = { id: 7, at: '2026-12-17T09:00:00Z', channel: 'free', text: 'c', answer: 'z', answerAt: '2026-12-17T09:10:00Z', status: 'done' };
+  assert.equal(isNew(never, [never, newer]), true, 'an answer he never heard stays new');
+  const reply = { id: 8, at: '2026-12-17T13:00:00Z', channel: 'free', text: 'תגובה לבקשה מספר 7 (ביקשתי...)', answer: 'r', answerAt: '2026-12-17T13:05:00Z', status: 'done', heardKey: 'v2:3', heardAt: '2026-12-17T13:10:00Z' };
+  assert.equal(isNew(never, [never, reply]), false, 'he replied to it and heard the reply');
+  const legacy = { id: 9, at: 'x', channel: 'claude', answer: 'q', answerAt: 't9', status: 'done', heardKey: 't1|5' };
+  assert.equal(isNew(legacy, [legacy]), false, 'an answer heard in the old format is not new');
+});
+
+test('key 0: open requests, the steps so far and the keys quota', async () => {
+  const now = Date.parse('2026-12-17T18:40:00Z');
+  const rs = [{ id: 160, at: '2026-12-17T18:30:00Z', channel: 'free', text: 'בדיקה' }, { id: 150, at: '2026-12-17T10:00:00Z', channel: 'claude', text: 'x', answer: 'y', status: 'done' }];
+  const runs = [{ ids: ['160'], at: '2026-12-17T18:39:30Z', min: 9, steps: ['20:31|start||3', '20:32|result|gemini:pool|exhausted', '20:33|engine|zen:muse|'], cmds: 7 }];
+  const t = statusText(rs, runs, { at: '2026-12-17T18:39:00Z', keys: 14, allUsed: 5, partlyUsed: 3 }, now);
+  assert.match(t, /יש בקשה אחת שבטיפול/); assert.match(t, /בקשה מספר 160 בצ׳אט החינמי/);
+  assert.match(t, /הטיפול רץ עכשיו, 9 דקות/); assert.match(t, /נגמרה המכסה של כל המפתחות להיום/);
+  assert.match(t, /התחיל לעבוד המנוע החינמי זן/); assert.match(t, /7 פעולות/);
+  assert.match(t, /יש 14 מפתחות/); assert.match(t, /עוד 9 מפתחות עובדים/);
+  assert.ok(!/מספר 150/.test(t));
+  assert.equal(stepText('21:00|done|gemini:pool|'), 'בשעה 21:00, התשובה נכתבה, על ידי ג׳מיני עם כל המפתחות');
+  const d = deps(rs, { progress: async () => ({ runs, quota: null }) }); const call = fakeCall(['0', '3', '*']);
+  await owner12Flow(call, d);
+  assert.ok(call.said.some(s => /בקשה מספר 160/.test(s.text) && /עוד אין מידע על המכסה/.test(s.text)));
 });
 
 test('key 1: spoken request, read back, 1 sends it to the Claude chat', async () => {

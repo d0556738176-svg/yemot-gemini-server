@@ -12,7 +12,7 @@ set -uo pipefail
 cd "${GITHUB_WORKSPACE:-.}"
 B=/tmp/owner12-backup; mkdir -p "$B"
 # The kit was copied before Claude ran (Claude may have left another branch checked out).
-KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-quick.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
+KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-quick.mjs tools/owner12-quota.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
 SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}
 RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
 hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g; s/nvapi-[A-Za-z0-9_-]{16,}/[hidden]/g; s/gsk_[A-Za-z0-9]{16,}/[hidden]/g'; }
@@ -49,7 +49,7 @@ mark_answers() {
     sleep 5; git fetch -q origin owner/answers
   done
 }
-finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; }
+finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; step "done|$1|"; }
 
 
 # 16.12 (owner): keys he pastes in GitHub (Settings > Secrets and variables > Actions)
@@ -101,11 +101,22 @@ oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev
 # hold a request for hours (request 134 ran over an hour: OpenRouter's free models each sat
 # 20 minutes without answering).
 RUN_START=$(date +%s); RUN_BUDGET=${RUN_BUDGET:-2700}
-echo starting > "$B/phase"
-( while sleep 60; do ph=$(cat "$B/phase" 2>/dev/null); lb=$(ls -t "$B"/*.log 2>/dev/null | head -1 | xargs -r stat -c %s 2>/dev/null)
-    curl -s -m 10 -o /dev/null -X POST -H "Authorization: Bearer $(jwt)" -H 'content-type: application/json' \
-      -d "$(jq -nc --arg r "${GITHUB_RUN_ID:-}" --arg p "$ph $(grep -E '^pool:' "$B/pool.err" 2>/dev/null | tail -1 | cut -c1-60)" --argjson m $(( ($(date +%s) - RUN_START) / 60 )) --argjson b "${lb:-0}" '{run:$r,phase:$p,min:$m,logBytes:$b}')" "$SERVER/owner12/progress"
-  done ) >/dev/null 2>&1 &
+echo starting > "$B/phase"; : > "$B/steps.txt"
+# 17.12 (owner: "a key to know where the answer stands, what was done so far, and which keys ran
+# out"): every step of the run goes to the server as "time|event|engine|detail" (translated to
+# Hebrew on the phone), with how many commands the engine ran and how many Gemini keys still have
+# quota today (counts only, never a key).
+beat() { local ph lb lg cm q='null'
+  ph=$(cat "$B/phase" 2>/dev/null); lg=$(ls -t "$B"/*.log 2>/dev/null | head -1); lb=$(stat -c %s "$lg" 2>/dev/null || echo 0)
+  cm=$(sed 's/\x1b\[[0-9;]*m//g' "$lg" 2>/dev/null | grep -cE '^\$ ' || true)
+  [ -s "$B/gkeys.txt" ] && q=$(node "$KIT/owner12-quota.mjs" "$B/gkeys.txt" "$(cat "$B/models.txt" 2>/dev/null)" "$B/used.txt" "$B/used-new.txt" 2>/dev/null || echo null)
+  curl -s -m 10 -o /dev/null -X POST -H "Authorization: Bearer $(jwt)" -H 'content-type: application/json' \
+    -d "$(jq -nc --arg r "${GITHUB_RUN_ID:-}" --arg p "$ph $(grep -E '^pool:' "$B/pool.err" 2>/dev/null | tail -1 | cut -c1-60)" --argjson m $(( ($(date +%s) - RUN_START) / 60 )) \
+      --argjson b "${lb:-0}" --arg ids "$P" --arg ch "${ENGINE:-claude}" --rawfile st "$B/steps.txt" --argjson c "${cm:-0}" --argjson q "${q:-null}" \
+      '{run:$r,phase:$p,min:$m,logBytes:$b,ids:($ids|split(" ")|map(select(length>0))),channel:$ch,steps:($st|split("\n")|map(select(length>0))|.[-10:]),cmds:$c,quota:$q}')" "$SERVER/owner12/progress" || true; }
+step() { printf '%s|%s\n' "$(TZ=Asia/Jerusalem date +%H:%M)" "$*" | hide | cut -c1-120 >> "$B/steps.txt"; beat >/dev/null 2>&1; }
+step "start||${#P}"
+( while sleep 60; do beat; done ) >/dev/null 2>&1 &
 HEARTBEAT=$!
 left() { local l=$(( RUN_BUDGET - ($(date +%s) - RUN_START) )); [ $l -lt 0 ] && l=0; echo $l; }
 cap() { local want=$1 l; l=$(left); [ $want -lt $l ] && echo $want || echo $l; }
@@ -179,7 +190,7 @@ jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.
 mkdir -p /tmp/owner12-hooks; cp "$KIT/owner12-prepush.sh" /tmp/owner12-hooks/pre-push; chmod +x /tmp/owner12-hooks/pre-push; git config core.hooksPath /tmp/owner12-hooks
 
 mkprompt() { # engine
-  echo "$1" > "$B/phase"
+  echo "$1" > "$B/phase"; step "engine|$1|"
   local now; now=$(pending)
   { sed -e "s/__REQUEST_ID__/$RID/g" -e "s#\$OWNER12_SERVER#$SERVER#g" -e "s#\$OWNER12_EXT2#${SERVER/https:\/\/main./https://ext2.}#g" "$KIT/owner12-prompt.md"
     sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"; } > "$B/prompt.txt"
@@ -249,12 +260,12 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   # 16.12 (request 134 burnt the day's keys: each key restarted the whole job and died half-way).
   # ONE OpenCode session now gets all keys and models through tools/gemini-pool.mjs: every call
   # goes to a pair that still has quota, so the job continues across keys instead of restarting.
-  printf '%s\n' "${KEYS[@]}" > "$B/gkeys.txt"; chmod 600 "$B/gkeys.txt"
+  printf '%s\n' "${KEYS[@]}" > "$B/gkeys.txt"; chmod 600 "$B/gkeys.txt"; (IFS=,; echo "${MODELS[*]}") > "$B/models.txt"
   # 16.12: a short question (one request, "light") is answered by ONE Gemini call with Google
   # Search - seconds instead of a full agent run; the run writes the answer itself.
   PIDS=$(pending)
   if [ "${WEIGHT:-heavy}" = light ] && [ "$(echo $PIDS | wc -w)" = 1 ]; then
-    echo "quick answer" > "$B/phase"
+    echo "quick answer" > "$B/phase"; step "engine|quick|"
     jq -r --arg id "$PIDS" '.requests[] | select((.id|tostring)==$id) | .text' /tmp/requests.json > "$B/q.txt"
     if node "$KIT/owner12-quick.mjs" "$B/gkeys.txt" "gemini-3-flash-preview,gemini-3.8-flash,gemini-3.7-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite" "$B/used.txt" "$B/used-new.txt" "$B/q.txt" > "$B/qa.txt" 2> "$B/qa.err" && [ -s "$B/qa.txt" ]; then
       cat "$B/qa.err"
@@ -268,11 +279,13 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   fi
   # Flash-Lite (~500 a day per project) is always the last net of the pool.
   POOLM=$(IFS=,; echo "${MODELS[*]}"),gemini-3-flash-preview; printf '%s' "$POOLM" | grep -q flash-lite || POOLM="${POOLM},gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+  echo "$POOLM" > "$B/models.txt"
   node "$KIT/gemini-pool.mjs" 47813 "$B/gkeys.txt" "$POOLM" "$B/used.txt" "$B/used-new.txt" 2> "$B/pool.err" &
   POOL=$!; sleep 2; head -1 "$B/pool.err"
   oc_setup; mkprompt "gemini:pool"; LAST="gemini:pool"; log="$B/gemini-pool.log"
   OC_TIMEOUT=$(cap 2100)s oc_run geminipool auto none "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
   echo "gemini pool: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log"); calls $(curl -s -m 5 http://127.0.0.1:47813/stats)"
+  step "result|gemini:pool|$( [ -z "$(pending)" ] && echo ok || { grep -q '^pool: exhausted' "$B/pool.err" && echo exhausted || { [ $rc = 124 ] && echo stopped || echo failed; }; } )"
   grep -E '^pool:' "$B/pool.err" | sort | uniq -c | sort -rn | head -12; tail -c 1200 "$log" | hide
   kill $POOL 2>/dev/null
   [ -z "$(pending)" ] && { finish "gemini:pool"; exit 0; }
@@ -290,7 +303,8 @@ for pv in nvidia zen groq mistral openrouter; do
   for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
     mkprompt "$pv:$m"; LAST="$pv:$m"; log="$B/$pv.log"
     oc_run "$pv" "$m" "$k" "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
-    echo "$pv $m: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log")"; tail -c 1200 "$log" | hide
+    cl=$(node "$KIT/owner12-backup.js" classify "$log"); echo "$pv $m: exit $rc, $cl"; tail -c 1200 "$log" | hide
+    [ -n "$(pending)" ] && step "result|$pv:$m|$([ $rc = 124 ] && echo stopped || echo "$cl")"
     [ -z "$(pending)" ] && { finish "$pv:$m"; exit 0; }
   done
 done
@@ -310,6 +324,6 @@ else echo "DeepSeek is not connected (optional: $SERVER/owner12/deepseek-setup)"
 
 # Some requests answered by a backup engine before it stopped: they carry its name too.
 [ -n "${LAST:-}" ] && mark_answers "$LAST"
-echo "no engine could answer requests: $(pending). The server tries again later."
+echo "no engine could answer requests: $(pending). The server tries again later."; step "fail||"
 report "" false
 exit 1

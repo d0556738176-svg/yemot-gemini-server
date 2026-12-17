@@ -22,17 +22,40 @@ export const KEY_ACTION = {
 };
 export const MENU_TEXT = 'לצ׳אט קלוד בדיבור הקש 1. בהקלדה הקש 2. לתשובות של קלוד הקש 3. ' +
   'לצ׳אט החינמי בדיבור הקש 4. בהקלדה הקש 5. לתשובות שלו הקש 6. ' +
-  'לצ׳אט המתוזמן בדיבור הקש 7. בהקלדה הקש 8. לתשובות שלו הקש 9. לתפריט הראשי הקש כוכבית.';
+  'לצ׳אט המתוזמן בדיבור הקש 7. בהקלדה הקש 8. לתשובות שלו הקש 9. ' +
+  'למצב הבקשות שבטיפול, מה נעשה בהן עד עכשיו, ומצב המכסה של המפתחות, הקש 0. לתפריט הראשי הקש כוכבית.';
 
 const channelOf = r => (r && CHANNELS[r.channel]) ? r.channel : 'claude';
 // The requests of one chat, newest first.
 export function channelItems(requests, channel) {
   return (requests || []).filter(r => channelOf(r) === channel).slice().sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0) || b.id - a.id);
 }
-// "Not heard": an answer (or a newer version of it) he has not listened to.
-export const answerKey = r => r.answer ? String(r.answerAt || '') + '|' + String(r.answer).length : '';
+// "Not heard" (17.12, owner: "it says I have new answers, but I already heard a newer one"):
+// an answer is new only when it reached a later stage than the one he heard (in handling ->
+// waiting for him -> finished). A re-run that rewrites a finished answer, or a progress
+// update he already heard, is not new again. An answer he heard once is not new again
+// either after he has heard a newer request of the same chat, and a request he replied to
+// (key 4) counts as heard once he heard the answer to his reply.
+const STAGE = r => r.status === 'in_progress' ? 1 : r.status === 'needs_confirmation' ? 2 : 3;
+export const answerKey = r => r.answer ? 'v2:' + STAGE(r) : '';
+const heardStage = r => { const k = String(r.heardKey || ''); if (!k) return 0; const m = /^v2:(\d)$/.exec(k); return m ? Number(m[1]) : 3; };
+const t = x => Date.parse(x) || 0;
+export function isNew(r, all = []) {
+  if (!r || !r.answer) return false;
+  if (STAGE(r) <= heardStage(r)) return false;
+  const ch = channelOf(r);
+  for (const x of all) {
+    if (!x || x === r || x.id === r.id || channelOf(x) !== ch || !x.heardKey) continue;
+    const reply = new RegExp('^תגובה לבקשה מספר ' + r.id + '\\D').test(String(x.text || x.said || ''));
+    const heardAt = t(x.heardAt) || t(x.answerAt);
+    if (reply && heardAt >= t(r.answerAt)) return false;
+    if (heardStage(r) > 0 && t(x.at) > t(r.at) && heardAt >= t(r.answerAt)) return false;
+  }
+  return true;
+}
 export function unheard(requests, channel) {
-  return channelItems(requests, channel).filter(r => r.answer && r.heardKey !== answerKey(r)).length;
+  const all = requests || [];
+  return channelItems(all, channel).filter(r => isNew(r, all)).length;
 }
 const count = (n, one, many) => n === 1 ? one : n + ' ' + many;
 export function welcomeText(requests) {
@@ -48,6 +71,60 @@ export function answerText(r, i, n) {
   if (!r.answer) return head + 'עדיין בטיפול, התשובה תגיע לכאן.';
   const st = r.status === 'in_progress' ? 'עדיין בטיפול. עד עכשיו: ' : r.status === 'needs_confirmation' ? 'מחכה לאישור שלך: ' : 'התשובה: ';
   return head + st + r.answer;
+}
+
+// Key 0 (owner, 17.12): where each open request stands, the steps done so far (from the run's
+// own reports), and how many Gemini keys still have quota today.
+const ENGINE_HE = e => {
+  const [k, m] = String(e || '').split(':');
+  const n = { quick: 'תשובה מהירה של ג׳מיני', gemini: 'ג׳מיני עם כל המפתחות', nvidia: 'אנבידיה', zen: 'המנוע החינמי זן', groq: 'גרוק', mistral: 'מיסטרל',
+    openrouter: 'אופן ראוטר', deepseek: 'דיפסיק', 'claude-api': 'קלוד בתשלום' }[k];
+  return n || (k ? 'מנוע ' + k : 'המנוע');
+};
+const RESULT_HE = { ok: 'ענה', exhausted: 'נגמרה המכסה של כל המפתחות להיום', stopped: 'נעצר כי נתקע או שנגמר הזמן', failed: 'לא הצליח',
+  quota: 'נגמרה לו המכסה', auth: 'המפתח שלו נדחה', model: 'המודל לא זמין', other: 'לא הצליח' };
+export function stepText(line) {
+  const [time, ev, eng, det] = String(line || '').split('|');
+  const at = time ? 'בשעה ' + time + ', ' : '';
+  if (ev === 'start') return at + 'הריצה התחילה';
+  if (ev === 'engine') return at + 'התחיל לעבוד ' + ENGINE_HE(eng);
+  if (ev === 'result') return at + ENGINE_HE(eng) + ' ' + (RESULT_HE[det] || 'סיים') + ', ועובר למנוע הבא';
+  if (ev === 'done') return at + 'התשובה נכתבה, על ידי ' + ENGINE_HE(eng);
+  if (ev === 'fail') return at + 'אף מנוע לא הצליח לענות. המערכת תנסה שוב מאוחר יותר';
+  return '';
+}
+function ago(at, now) { const m = Math.round((now - (Date.parse(at) || now)) / 60000); return m < 1 ? 'עכשיו' : m === 1 ? 'לפני דקה' : m < 60 ? 'לפני ' + m + ' דקות' : 'לפני ' + Math.round(m / 60) + ' שעות'; }
+export function statusText(requests = [], runs = [], quota = null, now = Date.now()) {
+  const open = (requests || []).filter(r => !r.answer || r.status === 'in_progress' || r.status === 'needs_confirmation')
+    .filter(r => now - (Date.parse(r.at) || 0) < 3 * 24 * 3600e3).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)).slice(0, 6);
+  const parts = [];
+  if (!open.length) parts.push('אין כרגע בקשות שבטיפול.');
+  else parts.push(open.length === 1 ? 'יש בקשה אחת שבטיפול.' : 'יש ' + open.length + ' בקשות שבטיפול.');
+  for (const r of open) {
+    const ch = CHANNELS[channelOf(r)];
+    let t = 'בקשה מספר ' + r.id + ' ב' + ch.name.replace(/^ה/, '') + ', נשלחה ' + ago(r.at, now) + ': ' + String(r.said || r.text || '').slice(0, 120) + '. ';
+    const run = (runs || []).filter(x => (x.ids || []).map(String).includes(String(r.id))).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0))[0];
+    if (r.status === 'needs_confirmation') t += 'היא מחכה לאישור שלך, שמע אותה במקש ' + ch.keys[2] + '. ';
+    if (run) {
+      const live = now - (Date.parse(run.at) || 0) < 3 * 60000;
+      t += (live ? 'הטיפול רץ עכשיו, ' + (run.min || 0) + ' דקות מתחילתו. ' : 'הדיווח האחרון מהטיפול היה ' + ago(run.at, now) + '. ');
+      const st = (run.steps || []).map(stepText).filter(Boolean);
+      if (st.length) t += 'מה נעשה עד עכשיו: ' + st.join('. ') + '. ';
+      if (run.cmds) t += 'המנוע הריץ עד עכשיו ' + run.cmds + ' פעולות במערכת. ';
+    } else if (r.status === 'in_progress' && r.answer) t += 'עדכון אחרון: ' + String(r.answer).slice(0, 400) + ' ';
+    else if (!r.answer) t += channelOf(r) === 'sched' ? 'הצ׳אט המתוזמן מטפל בבקשות פעם בשעה. ' : 'עוד לא הגיע דיווח מהטיפול. ';
+    parts.push(t);
+  }
+  if (quota && quota.keys) {
+    const left = quota.keys - quota.allUsed;
+    let q = 'מצב המפתחות של ג׳מיני, לפי הבדיקה ' + ago(quota.at, now) + ': יש ' + quota.keys + ' מפתחות. ';
+    q += quota.allUsed ? 'ב' + (quota.allUsed === 1 ? 'מפתח אחד' : '־' + quota.allUsed + ' מפתחות') + ' נגמרה היום המכסה של כל המודלים. ' : 'באף מפתח לא נגמרה כל המכסה. ';
+    if (quota.partlyUsed) q += 'ב' + (quota.partlyUsed === 1 ? 'מפתח אחד' : '־' + quota.partlyUsed + ' מפתחות') + ' נגמרה המכסה של חלק מהמודלים. ';
+    q += left > 0 ? 'עוד ' + left + ' מפתחות עובדים. ' : 'כרגע אין מפתח עם מכסה, והמנוע עובר למנועים החינמיים האחרים. ';
+    q += 'המכסה של ג׳מיני מתחדשת כל יום בעשר בבוקר, שעון ישראל.';
+    parts.push(q);
+  } else parts.push('עוד אין מידע על המכסה של המפתחות. הוא יגיע אחרי הבקשה הבאה לצ׳אט החינמי.');
+  return parts.join(' ');
 }
 
 export async function owner12Flow(call, d) {
@@ -90,13 +167,13 @@ export async function owner12Flow(call, d) {
       ' התשובה תחכה לך במקש ' + CHANNELS[channel].keys[2] + '.' : 'לא הצלחתי לשמור את ההודעה. נסה שוב.');
   }
   async function answers(channel) {
-    const list = channelItems(await d.requests(), channel);
+    const all = await d.requests(), list = channelItems(all, channel);
     if (!list.length) { await say('אין עדיין בקשות ב' + CHANNELS[channel].name + '.'); return; }
-    const fresh = list.filter(r => r.answer && r.heardKey !== answerKey(r)).length;
+    const fresh = list.filter(r => isNew(r, all)).length;
     let intro = (fresh ? 'יש ' + count(fresh, 'תשובה חדשה אחת', 'תשובות חדשות') + '. ' : '') + 'מהחדשה לישנה. ';
     for (let i = 0; i < list.length;) {
       const r = list[i];
-      if (r.answer && r.heardKey !== answerKey(r)) await d.markHeard(r.id, answerKey(r)).catch(() => {});
+      if (r.answer && STAGE(r) > heardStage(r)) { await d.markHeard(r.id, answerKey(r)).catch(() => {}); r.heardKey = answerKey(r); r.heardAt = new Date().toISOString(); }
       const k = await key(intro + answerText(r, i, list.length) + ' לבקשה הבאה הקש 1. לשמיעה חוזרת הקש 2. ' +
         (r.answer ? 'להגיב על התשובה הזאת הקש 4. ' : '') + 'לתפריט הקש 3.', ['1', '2', '3', '4', '*'], 10);
       intro = '';
@@ -116,9 +193,15 @@ export async function owner12Flow(call, d) {
   try {
     let first = true, empty = 0;
     while (true) {
-      const k = await key((first ? welcomeText(await d.requests()) : '') + MENU_TEXT, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*'], 8);
+      const k = await key((first ? welcomeText(await d.requests()) : '') + MENU_TEXT, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '*'], 8);
       first = false;
       if (k === '*') return { exit: true };
+      if (k === '0') {
+        let p = {}; try { p = (await d.progress?.()) || {}; } catch {}
+        const text = statusText(await d.requests(), p.runs || [], p.quota || null);
+        while ((await key(text + ' לשמיעה חוזרת הקש 2. לתפריט הקש 3.', ['2', '3', '*'], 8)) === '2');
+        empty = 0; continue;
+      }
       const act = KEY_ACTION[k];
       if (!act) { if (++empty >= 3) return { exit: true }; continue; }
       empty = 0;

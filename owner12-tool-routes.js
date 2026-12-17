@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // Owner, 12.12: the HTTP side of owner12-tools.js - what extension 12's
 // Claude run may do directly in his system, and the one-time page where he
 // adds the Google extras script (mail with pictures and files, Drive).
@@ -254,15 +255,34 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
   });
   // 16.12: a run of the free chat says once a minute where it is (engine, minutes), so a slow
   // request can be seen while it runs (GitHub shows a run's log only after it ends).
+  // 17.12 (owner: key 0 of extension 12): the steps so far, the request numbers, and how many
+  // Gemini keys still have quota today (counts only). Kept in a file, so a restart keeps them.
+  const PROGRESS_FILE = '/var/lib/yemot-data/owner12-progress.json';
   const progress = new Map();
-  app.post('/owner12/progress', rateLimit(120, 60 * 1000, 'owner12prog'), express.json({ limit: '2kb' }), async (req, res) => {
+  let quota = null;
+  try { const j = JSON.parse(readFileSync(PROGRESS_FILE, 'utf8')); for (const r of j.runs || []) progress.set(r.run, r); quota = j.quota || null; } catch {}
+  const saveProgress = async () => { try { const { writeFile, mkdir } = await import('node:fs/promises'); await mkdir('/var/lib/yemot-data', { recursive: true }); await writeFile(PROGRESS_FILE, JSON.stringify({ runs: [...progress.values()], quota })); } catch {} };
+  app.post('/owner12/progress', rateLimit(240, 60 * 1000, 'owner12prog'), express.json({ limit: '16kb' }), async (req, res) => {
     try { await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
-    const b = req.body || {}, item = { run: String(b.run || '').slice(0, 20), phase: String(b.phase || '').slice(0, 80), min: Number(b.min) || 0, logBytes: Number(b.logBytes) || 0, at: new Date().toISOString() };
-    progress.set(item.run, item); if (progress.size > 30) progress.delete(progress.keys().next().value);
-    console.info('[OWNER12_PROGRESS]', item);
+    const b = req.body || {}, num = x => Math.max(0, Math.min(1e9, Number(x) || 0));
+    const item = { run: String(b.run || '').slice(0, 20), phase: String(b.phase || '').slice(0, 80), min: num(b.min), logBytes: num(b.logBytes), at: new Date().toISOString(),
+      ids: (Array.isArray(b.ids) ? b.ids : []).map(x => String(x).replace(/\D/g, '')).filter(Boolean).slice(0, 20),
+      channel: ['free', 'claude', 'sched'].includes(b.channel) ? b.channel : 'claude',
+      steps: (Array.isArray(b.steps) ? b.steps : []).map(x => String(x).slice(0, 120)).slice(-10), cmds: num(b.cmds) };
+    const prev = progress.get(item.run); item.started = prev?.started || item.at;
+    progress.delete(item.run); progress.set(item.run, item); while (progress.size > 30) progress.delete(progress.keys().next().value);
+    if (b.quota && typeof b.quota === 'object' && Number(b.quota.keys) > 0) {
+      const q = b.quota; quota = { at: item.at, keys: num(q.keys), models: num(q.models), allUsed: num(q.allUsed), partlyUsed: num(q.partlyUsed), fresh: num(q.fresh) };
+    }
+    console.info('[OWNER12_PROGRESS]', { run: item.run, phase: item.phase, min: item.min, ids: item.ids, cmds: item.cmds });
+    await saveProgress();
     res.json({ ok: true });
   });
-  app.get('/owner12/progress', (req, res) => res.json({ runs: [...progress.values()] }));
+  app.get('/owner12/progress', (req, res) => {
+    // his request texts' steps stay on the server: local callers only (the phone menu reads the file)
+    if (!/^(?:::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(String(req.socket?.remoteAddress || ''))) return res.status(403).json({ error: 'local only' });
+    res.json({ runs: [...progress.values()], quota });
+  });
   app.post('/owner12/backup-used', rateLimit(30, 60 * 1000, 'owner12bku'), express.json({ limit: '8kb' }), async (req, res) => {
     try { await verify(String(req.get('authorization') || '').replace(/^Bearer\s+/i, '')); } catch { return res.status(403).json({ error: 'denied' }); }
     const b = req.body || {};

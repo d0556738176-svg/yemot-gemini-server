@@ -126,10 +126,14 @@ export function requestWeight(texts = []) {
   const t = texts.map(x => String(x || '')).join(' \n ');
   return (!t.trim() || HEAVY_RE.test(t) || t.length > 220) ? 'heavy' : 'light';
 }
+// 17.12 (owner: "as good and as fast as possible, without limits"; request 158: an agent job on
+// Hydrogen made 31 calls in 17 minutes - each call thinks ~30 s - and burnt its ~20-a-day quota).
+// An agent job makes many short tool calls, so a heavy request now starts on the newest full
+// Flash model (fast, strong at tools, a much larger daily quota); Hydrogen comes right after it.
 export function orderForWeight(models = [], weight = 'heavy') {
-  if (weight !== 'light') return [...models];
-  const best = models.filter(m => /hydrogen/.test(m));
-  return [...models.filter(m => !/hydrogen/.test(m)), ...best];
+  const best = models.filter(m => /hydrogen/.test(m)), lite = models.filter(m => /lite/.test(m) && !/hydrogen/.test(m));
+  const flash = models.filter(m => !best.includes(m) && !lite.includes(m));
+  return weight === 'light' ? [...flash, ...lite, ...best] : [...flash.slice(0, 1), ...best, ...flash.slice(1), ...lite];
 }
 if (import.meta.url === 'file://' + process.argv[1]) {
   const [cmd, ...a] = process.argv.slice(2);

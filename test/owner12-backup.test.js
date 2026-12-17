@@ -121,7 +121,7 @@ test('a light question keeps the best model for heavy work', () => {
   assert.equal(requestWeight(['תתקן את שלוחה 2']), 'heavy');
   assert.equal(requestWeight([]), 'heavy');
   assert.deepEqual(orderForWeight(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'], 'light'), ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen']);
-  assert.deepEqual(orderForWeight(['gemini-4-hydrogen', 'gemini-3.8-flash'], 'heavy'), ['gemini-4-hydrogen', 'gemini-3.8-flash']);
+  assert.deepEqual(orderForWeight(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite'], 'heavy'), ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3.7-flash', 'gemini-3.5-flash-lite']);
 });
 
 test('Flash-Lite (large daily quota) is always kept among the Gemini models', () => {

@@ -6541,7 +6541,8 @@ router.get('/yemot-owner', async call => {
     const F=await import('./owner12-flow.js');
     const r=await F.owner12Flow(call,{items:t=>owner12Items(t),isHangup:isCallerHangupError,log:(m,o)=>console.info('[OWNER12] '+m,o||''),
       requests:async()=>(await owner12Requests()).requests||[],addRequest:(t,ch)=>owner12AddRequest(t,ch),
-      markHeard:async(id,k)=>{ const raw=await owner12Read(OWNER12_FILE,{requests:[]}); for(const x of raw.requests||[]) if(x.id===id) { x.heardKey=k; x.heard=true; } await owner12Write(raw); },
+      markHeard:async(id,k)=>{ const raw=await owner12Read(OWNER12_FILE,{requests:[]}); for(const x of raw.requests||[]) if(x.id===id) { x.heardKey=k; x.heard=true; x.heardAt=new Date().toISOString(); } await owner12Write(raw); },
+      progress:async()=>owner12Read('/var/lib/yemot-data/owner12-progress.json',{runs:[],quota:null}),
       transcribe:async p=>{ const b=await downloadPhoneRecording(p,{timeoutMs:20000,attempts:3}); return correctKnownSpeechNames(await transcribePhoneAudio(b.data,{failFastOnNoSpeech:true,secondOpinion:true})); }});
     if(r?.hangup) return;
     return call.go_to_folder('/');
@@ -7058,11 +7059,15 @@ async function owner12NotifyTick(){
   const d=await owner12Requests();
   const prev=await owner12Read(OWNER12_NOTIFIED,null);
   const seen=prev?.seen||{}, now={}; let ring=0;
-  for(const r of d.requests||[]) {
+  // 17.12 (owner): rings only for an answer that is really new to him (owner12-flow.js isNew):
+  // a re-run that rewrites a finished answer, or a request he already moved past, never rings.
+  const F=await import('./owner12-flow.js'); const all=d.requests||[];
+  const migrating=prev&&Object.values(seen).some(v=>!String(v).startsWith('v2:')); // the old key format: record only, no ring
+  for(const r of all) {
     if(!r.answer) continue;
-    const k=String(r.answerAt||'')+'|'+String(r.answer).length+'|'+String(r.status||'');
+    const k=F.answerKey(r);
     now[r.id]=k;
-    if(prev&&seen[r.id]!==k&&r.heardKey!==String(r.answerAt||'')+'|'+String(r.answer).length) ring++;
+    if(prev&&!migrating&&seen[r.id]!==k&&F.isNew(r,all)) ring++;
   }
   if(JSON.stringify(now)===JSON.stringify(seen)&&prev) return;
   const { writeFile, mkdir }=await import('node:fs/promises');
