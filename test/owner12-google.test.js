@@ -35,6 +35,7 @@ test('the manifest asks for every permission, including new Apps Script projects
   assert.equal(googleApiCheck({ method: 'POST', url: 'https://script.googleapis.com/v1/projects', body: { title: 'x' } }).method, 'POST');
   const p = fs.readFileSync(new URL('../.github/owner12-prompt.md', import.meta.url), 'utf8');
   assert.match(p, /SEND HIM A MAIL/);
-  assert.match(p, /"deploymentConfig":\{"scriptId"/);
-  assert.match(p, /"versionNumber":<versionNumber>/);
+  assert.match(p, /application\/vnd\.google-apps\.script"/);
+  assert.match(p, /uploadType=media/);
+  assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/drive.scripts'));
 });
