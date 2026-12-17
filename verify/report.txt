@@ -1,7 +1,6 @@
-log extract, last 1 h, units main, pattern OWNER12_PROGRESS|google|script.googleapis|drive saved|mail
+log extract, last 1 h, units main, pattern tool google|tool mail|tool drive|OWNER12_PROGRESS
 
-==== yemot-main: 25 entries ====
-2026-12-17T17:56:35+00:00 EM-208 node[1505624]: [OWNER12] tool failed { tool: 'google', message: 'the Google script is old: the owner updates it once at /owner12/google-update' }
+==== yemot-main: 26 entries ====
 2026-12-17T18:00:31+00:00 EM-208 node[1528004]: [OWNER12_PROGRESS] { run: '50120362077', phase: 'gemini:pool ', min: 1, logBytes: 26, at: '2026-12-17T18:00:31.010Z' }
 2026-12-17T18:01:31+00:00 EM-208 node[1528004]: [OWNER12_PROGRESS] { run: '50120362077', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 503 busy', min: 2, logBytes: 97, at: '2026-12-17T18:01:31.705Z' }
 2026-12-17T18:02:18+00:00 EM-208 node[1528004]: [OWNER12] tool google { run: '50120362077', method: 'POST', host: 'script.googleapis.com', status: 403 }
@@ -26,5 +25,7 @@ log extract, last 1 h, units main, pattern OWNER12_PROGRESS|google|script.google
 2026-12-17T18:07:43+00:00 EM-208 node[1531661]: [OWNER12] tool google { run: '50120362077', method: 'GET', host: 'sheets.googleapis.com', status: 403 }
 2026-12-17T18:07:45+00:00 EM-208 node[1531661]: [OWNER12] tool google { run: '50120362077', method: 'GET', host: 'docs.googleapis.com', status: 403 }
 2026-12-17T18:08:37+00:00 EM-208 node[1531661]: [OWNER12_PROGRESS] { run: '50120362077', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 503 busy', min: 9, logBytes: 26632, at: '2026-12-17T18:08:37.504Z' }
+2026-12-17T18:09:38+00:00 EM-208 node[1531661]: [OWNER12_PROGRESS] { run: '50120362077', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 503 busy', min: 10, logBytes: 26780, at: '2026-12-17T18:09:38.222Z' }
+2026-12-17T18:10:39+00:00 EM-208 node[1531661]: [OWNER12_PROGRESS] { run: '50120362077', phase: 'gemini:pool pool: gemini-4-hydrogen key *** -> 503 busy', min: 11, logBytes: 26780, at: '2026-12-17T18:10:39.005Z' }
 
 exit=0
