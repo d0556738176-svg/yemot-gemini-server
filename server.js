@@ -6579,6 +6579,31 @@ app.get('/jumbo-raw', rateLimit(6, 60 * 1000, 'jumbo-raw'), async (req,res)=>{
   res.set('cache-control','no-store').json(r||{error:'no browser'});
 });
 // 16.12 (owner, extension 13): a JumboMail share - every folder and file, and each file itself.
+// 17.12 (owner: the ext 12 engines may use everything of his system, YouTube and
+// sites included): one file - a YouTube video or any page yt-dlp or the browser
+// engine knows - downloaded here with all of extension 2's protections (WARP,
+// resting blocked routes, PO token, nightly yt-dlp) and streamed back. Only the
+// main server on this same machine may ask (no proxy header, loopback address).
+app.get('/yt-file', rateLimit(10, 60 * 1000, 'yt-file'), async (req,res)=>{
+  const ip=String(req.socket?.remoteAddress||'');
+  if(req.get('x-forwarded-for')||!/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ip)) return res.status(403).json({error:'local only'});
+  const v=String(req.query.v||'').trim(); const mode=req.query.mode==='video'?'video':'audio';
+  const height=Math.min(2160,Math.max(144,Number(req.query.height)||720));
+  if(!v||v.length>2000) return res.status(400).json({error:'give v (YouTube id or page address)'});
+  const fsp=await import('node:fs/promises'); const os=await import('node:os'); const path=await import('node:path'); const fs=await import('node:fs');
+  const dir=await fsp.mkdtemp(path.join(os.tmpdir(),'yt-file-')); const out=path.join(dir,mode==='video'?'file.mp4':'file.m4a');
+  const done=userDownloadStartedSafe();
+  try {
+    const { directDownload }=await import('./youtube-direct.js');
+    const r=await directDownload(v,out,{mode,height,withCaptions:false,maxBytes:4e9,log:console});
+    const st=await fsp.stat(out);
+    res.set({'content-type':mode==='video'?'video/mp4':'audio/mp4','content-length':String(st.size),'x-title':encodeURIComponent(String(r?.title||'').slice(0,200)),'cache-control':'no-store'});
+    await new Promise((ok,bad)=>{ const rs=fs.createReadStream(out); rs.on('error',bad); res.on('close',ok); rs.pipe(res); });
+  } catch(e) { if(!res.headersSent) res.status(502).json({error:String(e?.message||e).slice(0,200)}); }
+  finally { done(); await fsp.rm(dir,{recursive:true,force:true}).catch(()=>{}); }
+});
+function userDownloadStartedSafe(){ try { return ytRouteMod?.userDownloadStarted?.() || (()=>{}); } catch { return ()=>{}; } }
+let ytRouteMod=null; import('./yt-route.js').then(m=>{ ytRouteMod=m; }).catch(()=>{});
 app.get('/jumbo-files', rateLimit(20, 60 * 1000, 'jumbo-files'), async (req,res)=>{
   const J=await import('./jumbomail.js');
   const u=String(req.query.u||'');
