@@ -134,7 +134,17 @@ export function statusParts(requests = [], runs = [], quota = null, now = Date.n
 }
 
 export async function owner12Flow(call, d) {
-  const key = async (text, allowed, wait = 8) => String(await call.read(d.items(text), 'tap',
+  // 17.12: a very long reading is sent to Yemot in pieces of up to ~1,200 letters (one long
+  // reading of ~2,000 letters played silence on key 0); only the last piece waits for a key.
+  const chunks = text => { const out = []; let rest = String(text || '');
+    while (rest.length > 1200) { let cut = rest.lastIndexOf('. ', 1100); if (cut < 400) cut = rest.lastIndexOf(' ', 1100); if (cut < 400) cut = 1100; out.push(rest.slice(0, cut + 1)); rest = rest.slice(cut + 1); }
+    out.push(rest); return out; };
+  const key = async (text, allowed, wait = 8) => {
+    const parts = chunks(text);
+    for (const p of parts.slice(0, -1)) await call.read(d.items(p), 'tap', { max_digits: 1, min_digits: 1, sec_wait: 1, typing_playback_mode: 'No', allow_empty: true, empty_val: 'None', digits_allowed: ['1'], timeout: 10 * 60 * 1000 });
+    return key1(parts[parts.length - 1], allowed, wait);
+  };
+  const key1 = async (text, allowed, wait = 8) => String(await call.read(d.items(text), 'tap',
     { max_digits: 1, min_digits: 1, sec_wait: wait, typing_playback_mode: 'No', allow_empty: true, empty_val: 'None', digits_allowed: allowed, timeout: 10 * 60 * 1000 }) || '').trim();
   const say = async text => { await key(text, ['1'], 1).catch(e => { if (d.isHangup(e)) throw e; }); };
 

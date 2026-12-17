@@ -128,3 +128,13 @@ test('no key three times: back to the main menu', async () => {
 test('channelItems: old requests without a chat count as the Claude chat', () => {
   assert.deepEqual(channelItems([{ id: 1, at: '2026-01-01' }, { id: 2, channel: 'free', at: '2026-01-02' }], 'claude').map(r => r.id), [1]);
 });
+
+test('a long reading goes to the phone in pieces of at most ~1,200 letters (17.12)', async () => {
+  const long = Array.from({ length: 60 }, (_, i) => 'משפט ארוך מספר ' + i + ' עם עוד כמה מילים').join('. ');
+  const store = [{ id: 1, at: '2026-12-17T10:00:00Z', channel: 'claude', text: 'x', answer: long, answerAt: 'a', status: 'done' }];
+  const d = deps(store); const call = fakeCall(['3', '3', '*']);
+  await owner12Flow(call, d);
+  const reads = call.said.filter(s => /משפט ארוך/.test(s.text));
+  assert.ok(reads.length >= 2);
+  assert.ok(reads.every(s => s.text.length <= 1250));
+});
