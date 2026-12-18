@@ -1,0 +1,22 @@
+# Owner, 18.12: connects the virtual number 053-3472997 to SMS-to-mail.
+# The password comes only from the repository secret SMS_VIRTUAL_PASSWORD
+# (added by the owner in GitHub settings); GitHub hides it in every log.
+name: sms-connect
+on:
+  push:
+    branches: [sms-connect-run]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          PW: ${{ secrets.SMS_VIRTUAL_PASSWORD }}
+        run: |
+          [ -n "$PW" ] || { echo "no secret SMS_VIRTUAL_PASSWORD yet"; exit 1; }
+          code=$(curl -s -m 40 -o /tmp/r.html -w '%{http_code}' -X POST --data-urlencode "password=$PW" https://main.176-97-205-33.sslip.io/sms-mail/connect)
+          echo "server answered: $code"
+          grep -q 'חובר' /tmp/r.html && echo "CONNECTED" || { echo "NOT CONNECTED (password refused by Yemot?)"; exit 1; }
