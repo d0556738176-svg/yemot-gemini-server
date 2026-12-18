@@ -394,6 +394,8 @@ for pv in nvidia ollama zen groq mistral openrouter; do
     cl=$(node "$KIT/owner12-backup.js" classify "$log"); echo "$pv $m: exit $rc, $cl"; tail -c 1200 "$log" | hide
     [ -n "$(pending)" ] && { step "result|$pv:$m|$([ $rc = 124 ] && echo stopped || echo "$cl")"; save_notes; }
     [ -z "$(pending)" ] && { finish "$pv:$m"; exit 0; }
+    # 18.12: Ollama Cloud has no free use since late October 2026 - one "credits" answer skips the rest
+    [ "$pv" = ollama ] && grep -q 'usage credits' "$log" && { echo "ollama: no credits on the account, skipped"; break; }
   done
 done
 
