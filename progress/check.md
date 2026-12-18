@@ -128,3 +128,4 @@ check openrouter nvidia/nemotron-3-ultra-550b-a55b:free: exit 124 :: [0m > buil
 check openrouter ~z-ai/glm-latest:free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_15bffe22"   } }
 check zen glm-5.3-flash-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_ab6c9058"   } }
 check zen deepseek-v4.1-flash-free: exit 0 :: [0m > build · deepseek-v4.1-flash-free [0m OK
+check zen beam-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_4ccd644e"   } }
