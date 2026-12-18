@@ -96,8 +96,12 @@ merge_secrets() {
     addpv mistral "$MISTRAL_API_KEY" "$(node "$KIT/owner12-backup.js" mistral "$B/mi.json")"; fi
   if [ -n "${GROQ_API_KEY:-}" ]; then curl -s -m 30 -H "Authorization: Bearer $GROQ_API_KEY" https://api.groq.com/openai/v1/models > "$B/gq.json"
     addpv groq "$GROQ_API_KEY" "$(node "$KIT/owner12-backup.js" groq "$B/gq.json")"; fi
+  # 18.12: Ollama Cloud (owner's free account): big open models with tools; the model list is read
+  # live and the best agent models are taken first (names change often).
+  if [ -n "${OLLAMA_API_KEY:-}" ]; then curl -s -m 30 -H "Authorization: Bearer $OLLAMA_API_KEY" https://ollama.com/api/tags > "$B/ol.json"
+    addpv ollama "$OLLAMA_API_KEY" "$(jq -r '.models[]?.name' "$B/ol.json" 2>/dev/null | awk '{n=$0; p=9; if(n~/qwen3-coder/)p=1; else if(n~/kimi-k2/)p=2; else if(n~/glm-4/)p=3; else if(n~/deepseek-v3/)p=4; else if(n~/gpt-oss:120b/)p=5; if(p<9) print p" "n}' | sort -n | head -3 | cut -d' ' -f2 | tr '\n' ' ' | sed 's/ $//')"; fi
   if [ -n "${DEEPSEEK_API_KEY:-}" ]; then echo "::add-mask::$DEEPSEEK_API_KEY"; jq --arg k "$DEEPSEEK_API_KEY" '.deepseek = {key: $k, model: "deepseek-v4-pro"}' "$f" > "$f.n" && mv "$f.n" "$f"; fi
-  echo "engines: gemini $(jq '.gemini.keys|length // 0' "$f") keys $(jq -c '.gemini.models // []' "$f"); nvidia $(jq -c '.nvidia.models // "none"' "$f"); openrouter $(jq -c '.openrouter.models // "none"' "$f"); mistral $(jq -c '.mistral.models // "none"' "$f"); groq $(jq -c '.groq.models // "none"' "$f"); deepseek $(jq '.deepseek != null' "$f")"
+  echo "engines: gemini $(jq '.gemini.keys|length // 0' "$f") keys $(jq -c '.gemini.models // []' "$f"); nvidia $(jq -c '.nvidia.models // "none"' "$f"); openrouter $(jq -c '.openrouter.models // "none"' "$f"); mistral $(jq -c '.mistral.models // "none"' "$f"); groq $(jq -c '.groq.models // "none"' "$f"); ollama $(jq -c '.ollama.models // "none"' "$f"); deepseek $(jq '.deepseek != null' "$f")"
 }
 # Gemini CLI refuses an untrusted folder in headless runs (exit 55): this run's folder is trusted.
 gm_setup() { mkdir -p ~/.gemini; echo '{"security":{"auth":{"selectedType":"gemini-api-key"},"folderTrust":{"enabled":false}}}' > ~/.gemini/settings.json
@@ -107,7 +111,7 @@ gm_setup() { mkdir -p ~/.gemini; echo '{"security":{"auth":{"selectedType":"gemi
 oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev/null 2>&1 || echo "opencode install failed"
   mkdir -p ~/.config/opencode
   # NVIDIA Build and Mistral as OpenAI-compatible providers, with the models chosen for this run.
-  jq -n --argjson nv "$(jq -c '.nvidia.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" --argjson mi "$(jq -c '.mistral.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" '{
+  jq -n --argjson nv "$(jq -c '.nvidia.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" --argjson mi "$(jq -c '.mistral.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" --argjson ol "$(jq -c '.ollama.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" '{
     "$schema": "https://opencode.ai/config.json",
     permission: {edit: "allow", bash: "allow", webfetch: "allow", external_directory: "allow"},
     # 18.12 (owner: save the keys): every tool is described to the model in EVERY call - the to-do
@@ -121,7 +125,9 @@ oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev
       geminipool: {npm: "@ai-sdk/openai-compatible", name: "Gemini pool", options: {baseURL: "http://127.0.0.1:47813/v1", apiKey: "pool"},
         models: {auto: {name: "auto", tool_call: true, limit: {context: 900000, output: 32000}}}},
       mistralfree: {npm: "@ai-sdk/openai-compatible", name: "Mistral", options: {baseURL: "https://api.mistral.ai/v1", apiKey: "{env:MISTRAL_API_KEY}"},
-        models: ($mi | map({key: ., value: {name: ., tool_call: true, limit: {context: 128000, output: 16000}}}) | from_entries)}
+        models: ($mi | map({key: ., value: {name: ., tool_call: true, limit: {context: 128000, output: 16000}}}) | from_entries)},
+      ollamacloud: {npm: "@ai-sdk/openai-compatible", name: "Ollama Cloud", options: {baseURL: "https://ollama.com/v1", apiKey: "{env:OLLAMA_API_KEY}"},
+        models: ($ol | map({key: ., value: {name: ., tool_call: true, limit: {context: 128000, output: 16000}}}) | from_entries)}
     }}' > ~/.config/opencode/opencode.json
   OC_READY=1; }
 # 16.12 (owner: about half an hour a request, never hours). One budget for the whole run: every
@@ -152,7 +158,7 @@ left() { local l=$(( RUN_BUDGET - ($(date +%s) - RUN_START) )); [ $l -lt 0 ] && 
 cap() { local want=$1 l; l=$(left); [ $want -lt $l ] && echo $want || echo $l; }
 oc_run() { # provider model key prompt-text -> output; exit code
   local envk=OPENROUTER_API_KEY pv=$1
-  case "$1" in geminipool) envk=OC_NONE;; groq) envk=GROQ_API_KEY;; zen) envk=OC_NONE; pv=opencode;; nvidia) envk=NVIDIA_API_KEY; pv=nvidiafree;; mistral) envk=MISTRAL_API_KEY; pv=mistralfree;; esac
+  case "$1" in geminipool) envk=OC_NONE;; groq) envk=GROQ_API_KEY;; zen) envk=OC_NONE; pv=opencode;; nvidia) envk=NVIDIA_API_KEY; pv=nvidiafree;; mistral) envk=MISTRAL_API_KEY; pv=mistralfree;; ollama) envk=OLLAMA_API_KEY; pv=ollamacloud;; esac
   local lim=${OC_TIMEOUT:-1200}; lim=${lim%m}; [ "$lim" -lt 100 ] 2>/dev/null && lim=$((lim*60)); case "${OC_TIMEOUT:-}" in *s) lim=${OC_TIMEOUT%s};; esac
   [ "$1" = openrouter ] && [ "$lim" -gt 480 ] && lim=480
   # 16.12 (request 138: the owner: "the free engine is so slow"): one free engine of the other kind
@@ -221,7 +227,7 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
   echo "OpenCode Zen free models: ${ZEN:-none} (all: $(tr '\n' ' ' < "$B/zen.txt" | head -c 400))"
   [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
-  for pv in nvidia openrouter mistral zen groq; do
+  for pv in nvidia ollama openrouter mistral zen groq; do
     jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not offered"; continue; }
     oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
     for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
@@ -359,7 +365,7 @@ opencode models opencode > "$B/zen.txt" 2>/dev/null || true
 ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
 [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
 echo "OpenCode Zen free models: ${ZEN:-none}"
-for pv in nvidia zen groq mistral openrouter; do
+for pv in nvidia ollama zen groq mistral openrouter; do
   jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not available"; continue; }
   oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
   for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
