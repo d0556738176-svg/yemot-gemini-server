@@ -216,17 +216,8 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
       st=$(case "$c" in 200) echo works;; 429) echo "quota used up today";; 000) echo "slow (thinking; fine for real work)";; 503) echo "busy now";; *) echo "refused $c";; esac); line="$line $m=$st;"; [ "$c" = 200 ] && ok=$((ok+1)); done
     echo "check gemini $line" | tee -a "$B/check-lines.txt"; done
   echo "working gemini (model,key) pairs: $ok" | tee -a "$B/check-lines.txt"
-  # 18.12: which keys share one Google project (Gemini's limits are per PROJECT, not per key):
-  # an API that the project never turned on answers "...has not been used in project <number>".
-  # Only the last 4 digits are printed.
-  for i in "${!KEYS[@]}"; do
-    pr=""; for u in "https://youtube.googleapis.com/youtube/v3/videos?part=id&id=x" "https://www.googleapis.com/customsearch/v1?cx=x&q=x" "https://www.googleapis.com/books/v1/volumes?q=x"; do
-      # AI Studio keys are limited to Gemini: other APIs answer "blocked" with "consumer": "projects/<number>"
-      pr=$(curl -s -m 10 "$u&key=${KEYS[$i]}" | grep -oE 'projects?[ /][0-9]{6,}' | head -1 | grep -oE '[0-9]+'); [ -n "$pr" ] && break; done
-    [ -n "$pr" ] || [ "$i" -gt 0 ] || echo "check project raw: $(curl -s -m 10 "https://youtube.googleapis.com/youtube/v3/videos?part=id&id=x&key=${KEYS[$i]}" | hide | tr -s ' \n' ' ' | sed -E 's/[0-9]{6,}/N/g' | head -c 300)" | tee -a "$B/check-lines.txt"
-    echo "check project key $((i+1)): ...${pr: -4}" | tee -a "$B/check-lines.txt"; echo "$pr" >> "$B/projects.txt"
-  done
-  echo "check projects: ${#KEYS[@]} keys in $(grep -c . <(sort -u "$B/projects.txt" | grep .)) different projects" | tee -a "$B/check-lines.txt"
+  # (18.12: which keys share a Google project can't be read with these keys - every other Google
+  # API refuses them - the owner sees each key's project on aistudio.google.com/apikey.)
   # 18.12: Gemma 4 on the same keys - does it answer, and does it call a tool (needed for agent work)?
   for gm in gemma-4-31b-it gemma-4-26b-a4b-it; do
     r=$(curl -s -m 60 -H "Authorization: Bearer ${KEYS[0]}" -H 'content-type: application/json' https://generativelanguage.googleapis.com/v1beta/openai/chat/completions \
