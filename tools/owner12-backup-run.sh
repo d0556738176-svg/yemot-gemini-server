@@ -51,6 +51,29 @@ mark_answers() {
 }
 finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; step "done|$1|"; }
 
+# 18.12 (owner: "when one key's quota ends, the next must CONTINUE the work, not start again"):
+# a work diary. Every engine appends one line per finished step (file downloaded, Drive link,
+# mail sent, project id) to $NOTES; the next engine - and the next run of the same request -
+# gets the diary in its prompt and continues from there. The diary is kept on the answers
+# branch as progress/<request>.md, so a later run (the server's follow-up) also continues.
+NOTES="$B/notes.md"; : > "$NOTES"
+git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers 2>/dev/null
+for id in $P; do git show "origin/owner/answers:progress/$id.md" >> "$NOTES" 2>/dev/null || true; done
+[ -s "$NOTES" ] && echo "work diary from earlier runs: $(wc -l < "$NOTES") lines"
+save_notes() {
+  [ -s "$NOTES" ] || return 0
+  for t in 1 2 3; do
+    rm -rf /tmp/owner12-notes; git worktree prune
+    git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers 2>/dev/null
+    git worktree add -f /tmp/owner12-notes origin/owner/answers >/dev/null 2>&1 || break
+    ( cd /tmp/owner12-notes && git checkout -q -B owner12-notes-$$ && mkdir -p progress &&
+      for id in $P; do hide < "$NOTES" | tail -n 200 > "progress/$id.md"; done && git add progress &&
+      { git diff --cached --quiet || { git commit -qm "owner12: work diary for $P" && git push -q origin HEAD:refs/heads/owner/answers; }; } ) && break
+    sleep 5
+  done
+  rm -rf /tmp/owner12-notes; git worktree prune
+}
+
 
 # 16.12 (owner): keys he pastes in GitHub (Settings > Secrets and variables > Actions)
 # are used too, even when the server cannot be reached. Names: GEMINI_API_KEYS (one or
@@ -100,7 +123,7 @@ oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev
 # engine gets only the time left (at most its own limit), so a slow or silent engine can never
 # hold a request for hours (request 134 ran over an hour: OpenRouter's free models each sat
 # 20 minutes without answering).
-RUN_START=$(date +%s); RUN_BUDGET=${RUN_BUDGET:-2700}
+RUN_START=$(date +%s); RUN_BUDGET=${RUN_BUDGET:-6000}
 echo starting > "$B/phase"; : > "$B/steps.txt"
 # 17.12 (owner: "a key to know where the answer stands, what was done so far, and which keys ran
 # out"): every step of the run goes to the server as "time|event|engine|detail" (translated to
@@ -198,7 +221,13 @@ mkprompt() { # engine
   echo "$1" > "$B/phase"; step "engine|$1|"
   local now; now=$(pending)
   { sed -e "s/__REQUEST_ID__/$RID/g" -e "s#\$OWNER12_SERVER#$SERVER#g" -e "s#\$OWNER12_EXT2#${SERVER/https:\/\/main./https://ext2.}#g" "$KIT/owner12-prompt.md"
-    sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"; } > "$B/prompt.txt"
+    sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"
+    echo; echo "## Work diary of this request - CONTINUE from here, do not start again"
+    echo "Another engine (or an earlier run) may have started this request and was stopped (quota, time). The lines below are what is ALREADY DONE."
+    echo "Do not repeat a step listed here: reuse its files, Drive links, ids and mails. Files under /tmp listed here still exist in this run (check with ls first)."
+    echo "Keep the diary going: after EVERY step that produced something (a file downloaded, an upload with its link, a mail sent, a project or file id, a decision), append ONE short line:  echo 'step: <what> -> <result/link/path>' >> $NOTES"
+    echo "Never write a key, token or password into the diary."
+    echo '```'; if [ -s "$NOTES" ]; then tail -n 120 "$NOTES"; else echo "(nothing yet - you are the first)"; fi; echo '```'; } > "$B/prompt.txt"
 }
 
 # ---- 1b. The Claude chat's own backup: a paid Claude API key (ANTHROPIC_API_KEY), only for the Claude chat ----
@@ -288,9 +317,10 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   node "$KIT/gemini-pool.mjs" 47813 "$B/gkeys.txt" "$POOLM" "$B/used.txt" "$B/used-new.txt" 2> "$B/pool.err" &
   POOL=$!; sleep 2; head -1 "$B/pool.err"
   oc_setup; mkprompt "gemini:pool"; LAST="gemini:pool"; log="$B/gemini-pool.log"
-  OC_TIMEOUT=$(cap 2100)s oc_run geminipool auto none "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+  OC_TIMEOUT=$(( $(left) > 1500 ? $(left) - 900 : $(left) ))s oc_run geminipool auto none "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
   echo "gemini pool: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log"); calls $(curl -s -m 5 http://127.0.0.1:47813/stats)"
   step "result|gemini:pool|$( [ -z "$(pending)" ] && echo ok || { grep -q '^pool: exhausted' "$B/pool.err" && echo exhausted || { [ $rc = 124 ] && echo stopped || echo failed; }; } )"
+  [ -n "$(pending)" ] && save_notes
   grep -E '^pool:' "$B/pool.err" | sort | uniq -c | sort -rn | head -12; tail -c 1200 "$log" | hide
   kill $POOL 2>/dev/null
   [ -z "$(pending)" ] && { finish "gemini:pool"; exit 0; }
@@ -309,7 +339,7 @@ for pv in nvidia zen groq mistral openrouter; do
     mkprompt "$pv:$m"; LAST="$pv:$m"; log="$B/$pv.log"
     oc_run "$pv" "$m" "$k" "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
     cl=$(node "$KIT/owner12-backup.js" classify "$log"); echo "$pv $m: exit $rc, $cl"; tail -c 1200 "$log" | hide
-    [ -n "$(pending)" ] && step "result|$pv:$m|$([ $rc = 124 ] && echo stopped || echo "$cl")"
+    [ -n "$(pending)" ] && { step "result|$pv:$m|$([ $rc = 124 ] && echo stopped || echo "$cl")"; save_notes; }
     [ -z "$(pending)" ] && { finish "$pv:$m"; exit 0; }
   done
 done
@@ -329,6 +359,6 @@ else echo "DeepSeek is not connected (optional: $SERVER/owner12/deepseek-setup)"
 
 # Some requests answered by a backup engine before it stopped: they carry its name too.
 [ -n "${LAST:-}" ] && mark_answers "$LAST"
-echo "no engine could answer requests: $(pending). The server tries again later."; step "fail||"
+echo "no engine could answer requests: $(pending). The server tries again later."; step "fail||"; save_notes
 report "" false
 exit 1
