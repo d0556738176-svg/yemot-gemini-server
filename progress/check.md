@@ -81,4 +81,6 @@ check gemma gemma-4-31b-it:
 check gemma gemma-4-26b-a4b-it: 
 check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: cd3ee17c-a5e4-477b-807a-e4a3c3d4fa23)
 check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 9e466d77-0481-4385-97fb-f20ab4167346)
-check ollama gpt-oss:120b: exit 1 :: [0m > build · gpt-oss:120b [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 31a33807-ac72-48f2-9a8f-ff4e8cbe9663)
+check step 10:39:49: started
+check step 10:39:51: engines read (server 200)
+check step 10:40:05: gemini probes done
