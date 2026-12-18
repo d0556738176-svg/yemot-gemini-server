@@ -175,3 +175,4 @@ check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError:
 check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: c78752ed-0f9c-4d9f-a642-423d09e6c855)
 check ollama gpt-oss:120b: exit 1 :: [0m > build · gpt-oss:120b [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 030e8d49-9887-4e2b-8e3e-5a0d4807950c)
 check openrouter z-ai/glm-5.3:free: exit 124 :: [0m > build · z-ai/glm-5.3:free [0m
+check openrouter nvidia/nemotron-3-ultra-550b-a55b:free: exit 124 :: [0m > build · nvidia/nemotron-3-ultra-550b-a55b:free [0m OK
