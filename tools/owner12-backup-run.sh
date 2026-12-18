@@ -197,6 +197,21 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
       st=$(case "$c" in 200) echo works;; 429) echo "quota used up today";; 000) echo "slow (thinking; fine for real work)";; 503) echo "busy now";; *) echo "refused $c";; esac); line="$line $m=$st;"; [ "$c" = 200 ] && ok=$((ok+1)); done
     echo "check gemini $line"; done
   echo "working gemini (model,key) pairs: $ok"
+  # 18.12: which keys share one Google project (Gemini's limits are per PROJECT, not per key):
+  # an API that the project never turned on answers "...has not been used in project <number>".
+  # Only the last 4 digits are printed.
+  for i in "${!KEYS[@]}"; do
+    pr=""; for u in "https://texttospeech.googleapis.com/v1/voices" "https://vision.googleapis.com/v1/operations" "https://translation.googleapis.com/language/translate/v2/languages"; do
+      pr=$(curl -s -m 10 "$u?key=${KEYS[$i]}" | grep -o 'project [0-9]\+' | head -1 | grep -o '[0-9]\+'); [ -n "$pr" ] && break; done
+    echo "check project key $((i+1)): ...${pr: -4}"; echo "$pr" >> "$B/projects.txt"
+  done
+  echo "check projects: ${#KEYS[@]} keys in $(grep -c . <(sort -u "$B/projects.txt" | grep .)) different projects"
+  # 18.12: Gemma 4 on the same keys - does it answer, and does it call a tool (needed for agent work)?
+  for gm in gemma-4-31b-it gemma-4-26b-a4b-it; do
+    r=$(curl -s -m 60 -H "Authorization: Bearer ${KEYS[0]}" -H 'content-type: application/json' https://generativelanguage.googleapis.com/v1beta/openai/chat/completions \
+      -d "{\"model\":\"$gm\",\"messages\":[{\"role\":\"user\",\"content\":\"What is the weather in Paris? Use the tool.\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}]}")
+    echo "check gemma $gm: $(printf '%s' "$r" | jq -c '{tool:(.choices[0].message.tool_calls[0].function // null), text:(.choices[0].message.content // null), err:(.error.message // .[0].error.message // null)}' 2>/dev/null | head -c 300)"
+  done
   oc_setup; opencode models opencode > "$B/zen.txt" 2>/dev/null || true
   ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
   echo "OpenCode Zen free models: ${ZEN:-none} (all: $(tr '\n' ' ' < "$B/zen.txt" | head -c 400))"
