@@ -192,9 +192,13 @@ oc_run() { # provider model key prompt-text -> output; exit code
   wait $pid
 }
 if [ -n "${BACKUP_CHECK:-}" ]; then
+  # 18.12: a check never runs more than 25 minutes, and says on the answers branch how far it got.
+  ( sleep 1500; echo "check: 25 minutes passed, stopping"; kill -TERM $$ ) & CHECK_GUARD=$!
+  ckpt() { echo "check step $(date -u +%H:%M:%S): $*" >> "$NOTES"; save_notes >/dev/null 2>&1; }
+  ckpt "started"
   code=$(curl -s -m 60 -o "$B/eng.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $(jwt)" "$SERVER/owner12/backup-engines")
   [ "$code" = 200 ] && jq -e . "$B/eng.json" >/dev/null 2>&1 || echo '{}' > "$B/eng.json"
-  merge_secrets
+  merge_secrets; ckpt "engines read (server $code)"
   echo "server: $code, gemini keys: $(jq '.gemini.keys|length' "$B/eng.json" 2>/dev/null), models: $(jq -c '.gemini.models' "$B/eng.json" 2>/dev/null), deepseek: $(jq '.deepseek!=null' "$B/eng.json" 2>/dev/null)"
   jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.groq.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
   # 16.12: a quick check - all keys at once (in parallel), one tiny request per key and model, 12 seconds at most.
@@ -206,7 +210,7 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   done; done
   # 18.12: wait for THESE probes only - a bare "wait" also waited for the heartbeat loop (which never
   # ends), so every check since 17.12 hung until GitHub stopped it.
-  wait "${PIDS[@]}" 2>/dev/null
+  wait "${PIDS[@]}" 2>/dev/null; ckpt "gemini probes done"
   for i in "${!KEYS[@]}"; do line="key $((i+1))/${#KEYS[@]}:"
     for m in "${MODELS[@]}"; do c=$(cat "$B/probe/$i-$m" 2>/dev/null)
       st=$(case "$c" in 200) echo works;; 429) echo "quota used up today";; 000) echo "slow (thinking; fine for real work)";; 503) echo "busy now";; *) echo "refused $c";; esac); line="$line $m=$st;"; [ "$c" = 200 ] && ok=$((ok+1)); done
@@ -229,7 +233,6 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   done
   # 18.12: keep these first results on the answers branch (progress/check.md) right away - a
   # check that is stopped later loses its whole log.
-  : > "$NOTES"
   { echo "check at $(date -u +%FT%TZ)"; grep -h . "$B/check-lines.txt" 2>/dev/null; } >> "$NOTES"; save_notes
   oc_setup; timeout 90 opencode models opencode > "$B/zen.txt" 2>/dev/null || true
   ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
