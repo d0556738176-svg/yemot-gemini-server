@@ -81,46 +81,7 @@ check gemma gemma-4-31b-it:
 check gemma gemma-4-26b-a4b-it: 
 check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: cd3ee17c-a5e4-477b-807a-e4a3c3d4fa23)
 check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 9e466d77-0481-4385-97fb-f20ab4167346)
-check step 10:39:49: started
-check step 10:39:51: engines read (server 200)
-check step 10:40:05: gemini probes done
-check at 2026-12-18T10:40:24Z
-check gemini key 1/14: gemini-4-hydrogen=works; gemini-3.8-flash=works; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 2/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 3/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=works; gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 4/14: gemini-4-hydrogen=works; gemini-3.8-flash=busy now; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 5/14: gemini-4-hydrogen=busy now; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 6/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 7/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 8/14: gemini-4-hydrogen=works; gemini-3.8-flash=quota used up today; gemini-3.7-flash=quota used up today; gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 9/14: gemini-4-hydrogen=busy now; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=works; gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 10/14: gemini-4-hydrogen=works; gemini-3.8-flash=quota used up today; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 11/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 12/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 13/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=quota used up today; gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 14/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=quota used up today; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-working gemini (model,key) pairs: 27
-check project raw: { "error": { "code": 401, "message": "API keys are not supported by this API. Expected OAuth2 access token or other authentication credentials that assert a principal. See https://cloud.google.com/docs/authentication", "status": "UNAUTHENTICATED", "details": [ { "@type": "type.googleapis.com/google.
-check project key 1: ...
-check project key 2: ...
-check project key 3: ...
-check project key 4: ...
-check project key 5: ...
-check project key 6: ...
-check project key 7: ...
-check project key 8: ...
-check project key 9: ...
-check project key 10: ...
-check project key 11: ...
-check project key 12: ...
-check project key 13: ...
-check project key 14: ...
-check projects: 14 keys in 0 different projects
-check gemma raw gemma-4-31b-it: [{ "error": { "code": 503, "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.", "status": "UNAVAILABLE" } } ]
-check gemma gemma-4-31b-it: 
-check gemma raw gemma-4-26b-a4b-it: {"choices":[{"finish_reason":"tool_calls","index":0,"message":{"content":"<thought>The user is asking for the weather in Paris and specifically requested to use a tool. I should look for a tool that c
-check gemma gemma-4-26b-a4b-it: 
-check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: c2c24493-6de6-46d2-8352-7c230d06b0a6)
-check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: c20a1e19-dcbb-4263-9212-2dc7fe4e475f)
-check ollama gpt-oss:120b: exit 1 :: [0m > build · gpt-oss:120b [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 9229529e-09f7-4cff-a2c8-93bab8878b77)
+check ollama gpt-oss:120b: exit 1 :: [0m > build · gpt-oss:120b [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 31a33807-ac72-48f2-9a8f-ff4e8cbe9663)
 check openrouter z-ai/glm-5.3:free: exit 124 :: [0m > build · z-ai/glm-5.3:free [0m
+check openrouter nvidia/nemotron-3-ultra-550b-a55b:free: exit 124 :: [0m > build · nvidia/nemotron-3-ultra-550b-a55b:free [0m OK
+check openrouter ~z-ai/glm-latest:free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_792962d3"   } }
