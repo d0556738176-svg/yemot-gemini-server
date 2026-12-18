@@ -74,8 +74,21 @@ async function claim(k) {
   catch (e) { if (e?.code === 'EEXIST') return false; throw e; }
 }
 
-async function fetchRows() {
+// Owner, 18.12: his virtual number 053-3472997 is its own Yemot account
+// ("virtual plus"), so it is read with its own login. Its password is set by him
+// on the server (set-key.sh main sms-mail-virtual-password); never in the code.
+export function accounts(env = process.env) {
+  const list = [];
   const t = token();
+  if (t) list.push({ name: 'main', token: t });
+  const num = String(env.SMS_MAIL_VIRTUAL_NUMBER || '0533472997').replace(/\D/g, '');
+  const pw = String(env.SMS_MAIL_VIRTUAL_PASSWORD || '').trim();
+  if (num && pw) list.push({ name: 'virtual-' + num, token: num + ':' + pw });
+  for (const x of String(env.SMS_MAIL_EXTRA_TOKENS || '').split(',').map(v => v.trim()).filter(Boolean)) list.push({ name: 'extra-' + x.split(':')[0], token: x });
+  return list;
+}
+
+async function fetchRows(t) {
   if (!t) throw new Error('no Yemot token');
   const r = await fetch(API + '?' + new URLSearchParams({ token: t, limit: '300' }), { signal: AbortSignal.timeout(20000) });
   const j = await r.json().catch(() => null);
@@ -106,22 +119,35 @@ async function selfTest() {
 
 export async function smsMailTick() {
   await mkdir(CLAIMS, { recursive: true });
-  const rows = await fetchRows();
-  // state only (no content): how many SMS Yemot holds and when the newest arrived
-  smsMailStatus.inYemot = rows.length;
-  smsMailStatus.newestReceived = rows.map(m => m.when).filter(Boolean).sort().pop() || null;
-  // which of his own numbers the SMS came in on (no senders, no content)
+  const accs = accounts();
+  if (!accs.length) throw new Error('no Yemot token');
+  const st = (await readState()) || {};
+  st.seededAccounts = st.seededAccounts || (st.startedAt ? ['main'] : []);
+  const per = {}, errors = [];
+  let rows = [];
+  for (const a of accs) {
+    let got;
+    try { got = await fetchRows(a.token); }
+    catch (e) { per[a.name] = { error: String(e?.message || e).slice(0, 100) }; errors.push(a.name + ': ' + per[a.name].error); continue; }
+    per[a.name] = { inYemot: got.length, newest: got.map(m => m.when).filter(Boolean).sort().pop() || null };
+    if (!st.seededAccounts.includes(a.name)) {
+      // First read of this account: what is already there is history, not new.
+      for (const m of got) await claim(keyOf(m)).catch(() => {});
+      st.seededAccounts.push(a.name); st.startedAt = st.startedAt || new Date().toISOString();
+      await writeState(st);
+      log('account added: recorded existing messages without mailing', { account: a.name, count: got.length });
+      continue;
+    }
+    rows = rows.concat(got);
+  }
+  // state only (no content)
+  smsMailStatus.accounts = per;
+  smsMailStatus.inYemot = Object.values(per).reduce((n, x) => n + (x.inYemot || 0), 0);
   smsMailStatus.toNumbers = [...new Set(rows.map(m => localNumber(m.dst)).filter(Boolean))].slice(0, 20);
   await selfTest().catch(e => { smsMailStatus.selfTest = 'failed: ' + String(e?.message || e).slice(0, 100); });
-  const st = await readState();
-  if (!st) {
-    // First run: what is already there is history, not new.
-    for (const m of rows) await claim(keyOf(m)).catch(() => {});
-    await writeState({ startedAt: new Date().toISOString(), seeded: rows.length });
-    log('started: recorded existing messages without mailing', { count: rows.length });
-    smsMailStatus.at = new Date().toISOString(); smsMailStatus.lastError = null;
-    return 0;
-  }
+  smsMailStatus.at = new Date().toISOString();
+  smsMailStatus.lastError = errors.length ? { at: smsMailStatus.at, error: errors.join(' | ').slice(0, 200) } : null;
+  if (!rows.length) return 0;
   const G = await import('./gmail-client.js');
   if (!(await G.isConnected())) throw new Error('Gmail not connected');
   let sent = 0;
@@ -139,7 +165,6 @@ export async function smsMailTick() {
     }
   }
   if (sent) { smsMailStatus.mailed += sent; log('mailed new SMS', { count: sent }); }
-  smsMailStatus.at = new Date().toISOString(); smsMailStatus.lastError = null;
   return sent;
 }
 

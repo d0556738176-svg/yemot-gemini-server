@@ -20,6 +20,14 @@ test('same SMS -> same key, different -> different', () => {
   assert.equal(localNumber('Google'), 'Google');
 });
 
+test('virtual number account only when its password is set', async () => {
+  const { accounts } = await import('../sms-to-mail.js');
+  assert.equal(accounts({}).some(a => a.name.startsWith('virtual')), false);
+  const v = accounts({ SMS_MAIL_VIRTUAL_PASSWORD: 'abc12345' }).find(a => a.name.startsWith('virtual'));
+  assert.equal(v.name, 'virtual-0533472997');
+  assert.equal(v.token, '0533472997:abc12345');
+});
+
 test('bad answers give no rows', () => {
   assert.deepEqual(rowsOf(null), []);
   assert.deepEqual(rowsOf({ responseStatus: 'ERROR' }), []);
