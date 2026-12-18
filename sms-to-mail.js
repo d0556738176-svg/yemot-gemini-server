@@ -1,6 +1,6 @@
 // Owner, 18.12: every SMS that reaches his Yemot system (main number and any
 // secondary number) is sent to his Gmail. Yemot has no push for incoming SMS,
-// so the server asks Yemot's GetIncomingSms once a minute and mails only the
+// so the server asks Yemot's GetIncomingSms every half minute and mails only the
 // ones it has not mailed before. Free: no paid "SMS to mail" service needed.
 //
 // Safe by design:
@@ -107,7 +107,7 @@ export async function smsMailTick() {
       await G.send({ to: G.OWNER_GMAIL, subject, text });
       sent++;
     } catch (e) {
-      // free the claim so the next minute tries again
+      // free the claim so the next check tries again
       await import('node:fs/promises').then(f => f.unlink(CLAIMS + '/' + k)).catch(() => {});
       throw e;
     }
@@ -128,5 +128,5 @@ export function startSmsToMail() {
     catch (e) { smsMailStatus.lastError = { at: new Date().toISOString(), error: String(e?.message || e).slice(0, 140) }; console.warn('[SMS_MAIL] tick failed', smsMailStatus.lastError.error); }
     finally { busy = false; }
   };
-  run(); setInterval(run, 60 * 1000).unref?.();
+  run(); setInterval(run, 30 * 1000).unref?.(); // owner, 18.12: every half minute
 }

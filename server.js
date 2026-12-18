@@ -6676,6 +6676,8 @@ app.get('/api/conversations', rateLimit(60, 60 * 1000, 'dashboard'), requireDash
   serverTime:new Date().toISOString()
 }));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
+// SMS to mail (18.12): state only - running, last check, how many mailed, last error. No message content.
+app.get('/sms-mail/status',async(req,res)=>{ try { const m=await import('./sms-to-mail.js'); res.set('cache-control','no-store').json(m.smsMailStatus); } catch(e){ res.status(500).json({error:'unavailable'}); } });
 // 9.12 (owner): an alert from the system itself (the extension 2 server on this
 // machine: a replay hour shorter than 59 minutes) - heard once on 12 / 5. Local only.
 const OWNER12_ALERTS='/var/lib/yemot-data/owner12-alerts.json';
