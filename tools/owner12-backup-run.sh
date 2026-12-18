@@ -108,7 +108,7 @@ gm_setup() { mkdir -p ~/.gemini; echo '{"security":{"auth":{"selectedType":"gemi
   printf '{"%s":"TRUST_FOLDER","/tmp":"TRUST_FOLDER","%s":"TRUST_PARENT"}' "${GITHUB_WORKSPACE:-$PWD}" "$(dirname "${GITHUB_WORKSPACE:-$PWD}")" > ~/.gemini/trustedFolders.json; export GEMINI_CLI_TRUST_WORKSPACE=true; }
 # OpenRouter (free models) and Groq run through OpenCode, an open agent that
 # can run commands, read pages and edit files like the other engines.
-oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev/null 2>&1 || echo "opencode install failed"
+oc_setup() { [ -n "${OC_READY:-}" ] && return; timeout 300 npm i -g opencode-ai@latest >/dev/null 2>&1 || echo "opencode install failed"
   mkdir -p ~/.config/opencode
   # NVIDIA Build and Mistral as OpenAI-compatible providers, with the models chosen for this run.
   jq -n --argjson nv "$(jq -c '.nvidia.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" --argjson mi "$(jq -c '.mistral.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" --argjson ol "$(jq -c '.ollama.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" '{
@@ -206,24 +206,28 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   for i in "${!KEYS[@]}"; do line="key $((i+1))/${#KEYS[@]}:"
     for m in "${MODELS[@]}"; do c=$(cat "$B/probe/$i-$m" 2>/dev/null)
       st=$(case "$c" in 200) echo works;; 429) echo "quota used up today";; 000) echo "slow (thinking; fine for real work)";; 503) echo "busy now";; *) echo "refused $c";; esac); line="$line $m=$st;"; [ "$c" = 200 ] && ok=$((ok+1)); done
-    echo "check gemini $line"; done
-  echo "working gemini (model,key) pairs: $ok"
+    echo "check gemini $line" | tee -a "$B/check-lines.txt"; done
+  echo "working gemini (model,key) pairs: $ok" | tee -a "$B/check-lines.txt"
   # 18.12: which keys share one Google project (Gemini's limits are per PROJECT, not per key):
   # an API that the project never turned on answers "...has not been used in project <number>".
   # Only the last 4 digits are printed.
   for i in "${!KEYS[@]}"; do
     pr=""; for u in "https://texttospeech.googleapis.com/v1/voices" "https://vision.googleapis.com/v1/operations" "https://translation.googleapis.com/language/translate/v2/languages"; do
       pr=$(curl -s -m 10 "$u?key=${KEYS[$i]}" | grep -o 'project [0-9]\+' | head -1 | grep -o '[0-9]\+'); [ -n "$pr" ] && break; done
-    echo "check project key $((i+1)): ...${pr: -4}"; echo "$pr" >> "$B/projects.txt"
+    echo "check project key $((i+1)): ...${pr: -4}" | tee -a "$B/check-lines.txt"; echo "$pr" >> "$B/projects.txt"
   done
-  echo "check projects: ${#KEYS[@]} keys in $(grep -c . <(sort -u "$B/projects.txt" | grep .)) different projects"
+  echo "check projects: ${#KEYS[@]} keys in $(grep -c . <(sort -u "$B/projects.txt" | grep .)) different projects" | tee -a "$B/check-lines.txt"
   # 18.12: Gemma 4 on the same keys - does it answer, and does it call a tool (needed for agent work)?
   for gm in gemma-4-31b-it gemma-4-26b-a4b-it; do
     r=$(curl -s -m 60 -H "Authorization: Bearer ${KEYS[0]}" -H 'content-type: application/json' https://generativelanguage.googleapis.com/v1beta/openai/chat/completions \
       -d "{\"model\":\"$gm\",\"messages\":[{\"role\":\"user\",\"content\":\"What is the weather in Paris? Use the tool.\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}]}")
-    echo "check gemma $gm: $(printf '%s' "$r" | jq -c '{tool:(.choices[0].message.tool_calls[0].function // null), text:(.choices[0].message.content // null), err:(.error.message // .[0].error.message // null)}' 2>/dev/null | head -c 300)"
+    echo "check gemma $gm: $(printf '%s' "$r" | jq -c '{tool:(.choices[0].message.tool_calls[0].function // null), text:(.choices[0].message.content // null), err:(.error.message // .[0].error.message // null)}' 2>/dev/null | head -c 300)" | tee -a "$B/check-lines.txt"
   done
-  oc_setup; opencode models opencode > "$B/zen.txt" 2>/dev/null || true
+  # 18.12: keep these first results on the answers branch (progress/check.md) right away - a
+  # check that is stopped later loses its whole log.
+  : > "$NOTES"
+  { echo "check at $(date -u +%FT%TZ)"; grep -h . "$B/check-lines.txt" 2>/dev/null; } >> "$NOTES"; save_notes
+  oc_setup; timeout 90 opencode models opencode > "$B/zen.txt" 2>/dev/null || true
   ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
   echo "OpenCode Zen free models: ${ZEN:-none} (all: $(tr '\n' ' ' < "$B/zen.txt" | head -c 400))"
   [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
@@ -232,10 +236,10 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
     oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
     for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
       out=$(OC_TIMEOUT=60s oc_run "$pv" "$m" "$k" "Reply with exactly the word OK and nothing else." 2>&1); rc=$?
-      echo "check $pv $m: exit $rc :: $(printf '%s' "$out" | hide | tail -c 200 | tr '\n' ' ')"; [ $rc -eq 0 ] && grep -qi ok <<<"$out" && ok=$((ok+1))
+      echo "check $pv $m: exit $rc :: $(printf '%s' "$out" | hide | tail -c 200 | tr '\n' ' ')" | tee -a "$NOTES"; save_notes; [ $rc -eq 0 ] && grep -qi ok <<<"$out" && ok=$((ok+1))
     done
   done
-  echo "working engines in all: $ok"; [ $ok -gt 0 ]; exit $?
+  echo "working engines in all: $ok" | tee -a "$NOTES"; save_notes; [ $ok -gt 0 ]; exit $?
 fi
 
 # A clean main for the backup engine (whatever Claude left half done is not deployed anyway).
@@ -361,7 +365,7 @@ else echo "no Gemini keys for the backup chain"; fi
 
 # ---- 3. NVIDIA Build (Kimi, no daily cap), 4. OpenRouter free models, 5. Mistral, 6. OpenCode Zen (free, no key), 7. Groq ----
 oc_setup
-opencode models opencode > "$B/zen.txt" 2>/dev/null || true
+timeout 90 opencode models opencode > "$B/zen.txt" 2>/dev/null || true
 ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
 [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
 echo "OpenCode Zen free models: ${ZEN:-none}"
