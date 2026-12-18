@@ -134,3 +134,4 @@ check groq openai/gpt-oss-120b: exit 0 :: [0m > build · openai/gpt-oss-120b [
 working engines in all: 29
 check step 10:50:07: started
 check step 10:50:15: engines read (server 200)
+check step 10:50:29: gemini probes done
