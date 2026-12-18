@@ -132,3 +132,4 @@ check zen beam-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",  
 check groq qwen/qwen3.8-27b: exit 124 :: [0m > build · qwen/qwen3.8-27b [0m OK
 check groq openai/gpt-oss-120b: exit 0 :: [0m > build · openai/gpt-oss-120b [0m OK
 working engines in all: 29
+check step 10:50:07: started
