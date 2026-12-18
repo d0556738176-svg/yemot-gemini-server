@@ -131,3 +131,4 @@ check zen deepseek-v4.1-flash-free: exit 0 :: [0m > build · deepseek-v4.1-flas
 check zen beam-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_4ccd644e"   } }
 check groq qwen/qwen3.8-27b: exit 124 :: [0m > build · qwen/qwen3.8-27b [0m OK
 check groq openai/gpt-oss-120b: exit 0 :: [0m > build · openai/gpt-oss-120b [0m OK
+working engines in all: 29
