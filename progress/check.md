@@ -172,3 +172,4 @@ check gemma gemma-4-31b-it: {"tool":null,"text":null,"err":"This model is curren
 check gemma raw gemma-4-26b-a4b-it: [{ "error": { "code": 503, "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.", "status": "UNAVAILABLE" } } ]
 check gemma gemma-4-26b-a4b-it: 
 check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 3206789f-2b17-4c1f-b229-d4d0767a28fd)
+check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: c78752ed-0f9c-4d9f-a642-423d09e6c855)
