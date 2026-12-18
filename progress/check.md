@@ -32,3 +32,4 @@ check projects: 14 keys in 0 different projects
 check gemma gemma-4-31b-it: 
 check gemma gemma-4-26b-a4b-it: 
 check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 20c73c30-5eca-4ad7-9700-24573c19d477)
+check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: bcd614a8-10ce-4a85-9ce7-169588615604)
