@@ -8054,6 +8054,8 @@ app.listen(port,async()=>{
   // every 6 hours, so a setting changed by anything else is put back.
   { const ownerLine=()=>import('./owner-line.js').then(m=>m.setupOwnerLine()).catch(e=>console.warn('[OWNER_LINE] failed',String(e?.message||e).slice(0,200)));
     setTimeout(ownerLine,35000); setInterval(ownerLine,6*3600e3).unref?.(); }
+  // Owner, 18.12: every SMS reaching the Yemot system is mailed to his Gmail (sms-to-mail.js).
+  setTimeout(()=>import('./sms-to-mail.js').then(m=>m.startSmsToMail()).catch(e=>console.warn('[SMS_MAIL] failed to start',String(e?.message||e).slice(0,200))),40000);
   // What the main menu, extensions 1/3 and the account's star menu are set to
   // (06.11, star = main menu everywhere).
   void (async () => {

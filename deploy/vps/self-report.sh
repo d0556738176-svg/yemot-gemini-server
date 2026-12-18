@@ -26,6 +26,7 @@ R=$( {
   u=$(grep -E '^PUBLIC_BASE_URL=' /opt/yemot/main.env | cut -d= -f2- | tr -d '"')
   echo "local 127.0.0.1:3000/health: $(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/health)"
   echo "self by public address $u/health: $(curl -s -m 15 -o /dev/null -w '%{http_code}' "$u/health" 2>&1)"
+  echo "sms to mail (last 6, counts only):"; journalctl -u yemot-main -u yemot-ext2 --since '-30min' --no-pager 2>/dev/null | grep -F '[SMS_MAIL]' | tail -6 | cut -c1-200
   echo "caddy errors (last 6):"; journalctl -u caddy --since '-6h' --no-pager 2>/dev/null | grep -iE 'error|fail' | tail -6 | cut -c1-220
   echo "network events (last 8):"; journalctl --since '-3d' --no-pager 2>/dev/null | grep -iE 'warp|dhcp|link (up|down)|carrier|address' | tail -8 | cut -c1-200
 } 2>&1 | head -c 40000 )
