@@ -137,7 +137,9 @@ beat() { local ph lb lg cm q='null'
     -d "$(jq -nc --arg r "${GITHUB_RUN_ID:-}" --arg p "$ph $(grep -E '^pool:' "$B/pool.err" 2>/dev/null | tail -1 | cut -c1-60)" --argjson m $(( ($(date +%s) - RUN_START) / 60 )) \
       --argjson b "${lb:-0}" --arg ids "$P" --arg ch "${ENGINE:-claude}" --rawfile st "$B/steps.txt" --argjson c "${cm:-0}" --argjson q "${q:-null}" \
       '{run:$r,phase:$p,min:$m,logBytes:$b,ids:($ids|split(" ")|map(select(length>0))),channel:$ch,steps:($st|split("\n")|map(select(length>0))|.[-10:]),cmds:$c,quota:$q}')" "$SERVER/owner12/progress" || true; }
-step() { printf '%s|%s\n' "$(TZ=Asia/Jerusalem date +%H:%M)" "$*" | hide | cut -c1-120 >> "$B/steps.txt"; beat >/dev/null 2>&1; }
+step() { printf '%s|%s\n' "$(TZ=Asia/Jerusalem date +%H:%M)" "$*" | hide | cut -c1-120 >> "$B/steps.txt"
+  case "$*" in result*) [ -n "${NOTES:-}" ] && echo "run note: engine ${*#result|} was stopped here (quota or time); the next engine continues from the lines above" >> "$NOTES";; esac
+  beat >/dev/null 2>&1; }
 step "start||${#P}"
 ( while sleep 60; do beat; done ) >/dev/null 2>&1 &
 HEARTBEAT=$!
