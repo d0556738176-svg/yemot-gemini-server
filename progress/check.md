@@ -121,3 +121,4 @@ check gemma gemma-4-31b-it:
 check gemma raw gemma-4-26b-a4b-it: {"choices":[{"finish_reason":"tool_calls","index":0,"message":{"content":"<thought>The user is asking for the weather in Paris and specifically requested to use a tool. I should look for a tool that c
 check gemma gemma-4-26b-a4b-it: 
 check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: c2c24493-6de6-46d2-8352-7c230d06b0a6)
+check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: c20a1e19-dcbb-4263-9212-2dc7fe4e475f)
