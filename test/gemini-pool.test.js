@@ -44,3 +44,12 @@ test('pool: tool-call thought signatures go back to Gemini', async () => {
   assert.equal(b.messages[1].tool_calls[1].extra_content.google.thought_signature, SKIP_SIG);
   assert.equal(b.messages[0].content, 'x');
 });
+
+test('two busy answers rest the whole model, so the next model works (18.12)', async () => {
+  const { Pool } = await import('../tools/gemini-pool.mjs');
+  let t = 0; const p = new Pool({ keys: ['a', 'b', 'c'], models: ['m1', 'm2'], now: () => t });
+  let x = p.pick().pair; assert.equal(x.m, 'm1'); p.note(x, 'busy');
+  x = p.pick().pair; assert.equal(x.m, 'm1'); p.note(x, 'busy');
+  x = p.pick().pair; assert.equal(x.m, 'm2', 'after two busy answers the next model is used');
+  t = 91000; x = p.pick().pair; assert.equal(x.m, 'm1', 'the model is back after 90 s');
+});

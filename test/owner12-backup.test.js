@@ -128,3 +128,10 @@ test('Flash-Lite (large daily quota) is always kept among the Gemini models', ()
   const m = pickGeminiModels(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite'].map(name => ({ name })));
   assert.equal(m.length, 5); assert.equal(m[4], 'gemini-3.5-flash-lite'); assert.equal(m[0], 'gemini-4-hydrogen');
 });
+
+test('an answer left in_progress keeps the request open for the next engine (18.12)', () => {
+  const req = { requests: [{ id: 7, at: '2026-12-18T00:00:00Z' }] };
+  assert.deepEqual(pendingIds(req, { answers: {} }, { answers: { 7: { text: 'half', status: 'in_progress' } } }), ['7']);
+  assert.deepEqual(pendingIds(req, { answers: {} }, { answers: { 7: { text: 'all', status: 'done' } } }), []);
+  assert.deepEqual(pendingIds(req, { answers: {} }, { answers: { 7: { text: 'ok?', status: 'needs_confirmation' } } }), []);
+});

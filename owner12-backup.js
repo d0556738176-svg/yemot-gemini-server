@@ -95,7 +95,9 @@ export function pendingIds(requests, before, after, onlyId = '', now = Date.now(
   // "recent": requests of the last 3 days (old open ones wait for Claude).
   return (requests?.requests || []).filter(r => onlyId !== 'recent' || (now - (Date.parse(r.at) || 0) < 3 * 24 * 3600e3 && (r.channel || 'claude') === 'claude')).map(r => String(r.id))
     .filter(id => !onlyId || onlyId === 'recent' || id === String(onlyId))
-    .filter(id => !done(B[id]) && same(A[id], B[id]));
+    // 18.12: an answer the engine left "in_progress" is not the end - the next engine continues
+    // it now (with the work diary), instead of a full new run two hours later (request 164 ran 4 times).
+    .filter(id => !done(B[id]) && (same(A[id], B[id]) || A[id]?.status === 'in_progress'));
 }
 // The answers this engine wrote get its name, so the phone says who answered.
 export function markEngine(before, after, engine) {

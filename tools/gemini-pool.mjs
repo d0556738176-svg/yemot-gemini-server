@@ -30,7 +30,7 @@ export function refusalKind(status, text) {
 export class Pool {
   constructor({ keys, models, used = new Set(), onDayUsed = () => {}, now = () => Date.now() }) {
     this.keys = keys; this.models = models; this.used = used; this.onDayUsed = onDayUsed; this.now = now;
-    this.rest = new Map(); this.badKey = new Set(); this.badModel = new Set(); this.next = 0;
+    this.rest = new Map(); this.modelRest = new Map(); this.busyRun = new Map(); this.badKey = new Set(); this.badModel = new Set(); this.next = 0;
     this.stats = { calls: 0, ok: 0, day: 0, minute: 0, busy: 0 };
   }
   // Best model first; within a model the keys take turns, so the minute limits are spread.
@@ -42,7 +42,7 @@ export class Pool {
       for (let j = 0; j < n; j++) {
         const k = this.keys[(this.next + j) % n];
         if (this.badKey.has(k) || this.used.has(pairId(m, k))) continue;
-        out.push({ m, k, restUntil: this.rest.get(m + '|' + k) || 0 });
+        out.push({ m, k, restUntil: Math.max(this.rest.get(m + '|' + k) || 0, this.modelRest.get(m) || 0) });
       }
     }
     return out;
@@ -57,8 +57,14 @@ export class Pool {
     const id = pair.m + '|' + pair.k;
     if (kind === 'day') { this.used.add(pairId(pair.m, pair.k)); this.onDayUsed(pairId(pair.m, pair.k)); this.stats.day++; }
     else if (kind === 'minute') { this.rest.set(id, this.now() + 62000); this.stats.minute++; }
-    else if (kind === 'busy') { this.rest.set(id, this.now() + 20000); this.stats.busy++; }
+    // 18.12 (request 164: 49 of 96 calls were "503 busy", key after key on the same model):
+    // "busy" is Google's model being overloaded, not the key - another key of the same model
+    // is busy too. Two busy answers in a row rest the whole model 90 s and the next model works.
+    else if (kind === 'busy') { this.rest.set(id, this.now() + 20000); this.stats.busy++;
+      const b = (this.busyRun.get(pair.m) || 0) + 1; this.busyRun.set(pair.m, b);
+      if (b >= 2) { this.modelRest.set(pair.m, this.now() + 90000); this.busyRun.set(pair.m, 0); } }
     else if (kind === 'key') this.badKey.add(pair.k);
+    if (kind !== 'busy') this.busyRun.set(pair.m, 0);
     else if (kind === 'model') this.badModel.add(pair.m);
     else this.rest.set(id, this.now() + 10000);
   }
