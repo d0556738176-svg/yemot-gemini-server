@@ -180,3 +180,4 @@ check openrouter ~z-ai/glm-latest:free: exit 1 :: [91m[1mError: [0m{   "name"
 check zen glm-5.3-flash-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_d39c9dbf"   } }
 check zen deepseek-v4.1-flash-free: exit 0 :: [0m > build · deepseek-v4.1-flash-free [0m OK
 check zen beam-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_79a9ac32"   } }
+check groq qwen/qwen3.8-27b: exit 124 :: [0m > build · qwen/qwen3.8-27b [0m OK
