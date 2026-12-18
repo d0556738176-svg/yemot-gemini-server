@@ -1,0 +1,19 @@
+name: check sms-mail live
+on:
+  push:
+    branches: [check/sms-mail-live]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          for h in main ext2; do
+            u=https://$h.176-97-205-33.sslip.io
+            echo "$h health: $(curl -s -m 20 $u/health)"
+            echo "$h sms-mail: $(curl -s -m 20 $u/sms-mail/status)"
+          done
+          sleep 75
+          for h in main ext2; do echo "$h sms-mail (75s later): $(curl -s -m 20 https://$h.176-97-205-33.sslip.io/sms-mail/status)"; done
