@@ -110,6 +110,8 @@ export async function smsMailTick() {
   // state only (no content): how many SMS Yemot holds and when the newest arrived
   smsMailStatus.inYemot = rows.length;
   smsMailStatus.newestReceived = rows.map(m => m.when).filter(Boolean).sort().pop() || null;
+  // which of his own numbers the SMS came in on (no senders, no content)
+  smsMailStatus.toNumbers = [...new Set(rows.map(m => localNumber(m.dst)).filter(Boolean))].slice(0, 20);
   await selfTest().catch(e => { smsMailStatus.selfTest = 'failed: ' + String(e?.message || e).slice(0, 100); });
   const st = await readState();
   if (!st) {
