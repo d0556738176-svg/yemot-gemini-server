@@ -182,7 +182,8 @@ oc_run() { # provider model key prompt-text -> output; exit code
     # 18.12 (owner: "while files download/upload to Drive the engine must not be wasted - it should
     # wait until it ends"): a running download, upload or conversion is work, not a stuck engine.
     # The model makes no calls while it waits for that command, so waiting costs no quota.
-    pgrep -f 'owner12-(upload|tool|media)|yt-dlp|aria2c|ffmpeg|7z |unzip |wget |curl .*(-o|--output|-O|googleapis|winudf|apkpure)' >/dev/null 2>&1 && still=0
+    # (18.12: not the engine itself - its prompt text names these tools - and not our heartbeat's curl)
+    pgrep -af 'owner12-(upload|tool|media)|yt-dlp|aria2c|ffmpeg|7z |unzip |wget |curl .*(-o|--output|-O|googleapis|winudf|apkpure)' 2>/dev/null | grep -v -e 'opencode' -e 'timeout ' -e '/dev/null' -e 'pgrep' | grep -q . && still=0
     # the Gemini pool says every key and model is used up for today: nothing more to wait for
     if [ "$1" = geminipool ] && grep -q '^pool: exhausted' "$B/pool.err" 2>/dev/null; then echo; echo "Gemini: every key is used up for today - going on to the other engines"; pkill -P $pid 2>/dev/null; kill $pid 2>/dev/null; wait $pid 2>/dev/null; return 124; fi
     stall=${OC_STALL:-150}; [ "$1" = geminipool ] && stall=${OC_STALL_POOL:-420}
@@ -197,12 +198,15 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   echo "server: $code, gemini keys: $(jq '.gemini.keys|length' "$B/eng.json" 2>/dev/null), models: $(jq -c '.gemini.models' "$B/eng.json" 2>/dev/null), deepseek: $(jq '.deepseek!=null' "$B/eng.json" 2>/dev/null)"
   jq -r '.gemini.keys[]?, (.deepseek.key // empty), (.openrouter.key // empty), (.groq.key // empty)' "$B/eng.json" | while read -r k; do [ -n "$k" ] && echo "::add-mask::$k"; done
   # 16.12: a quick check - all keys at once (in parallel), one tiny request per key and model, 12 seconds at most.
-  mapfile -t KEYS < <(jq -r '.gemini.keys[]?' "$B/eng.json"); mapfile -t MODELS < <(jq -r '.gemini.models[]?' "$B/eng.json"); ok=0
+  mapfile -t KEYS < <(jq -r '.gemini.keys[]?' "$B/eng.json"); mapfile -t MODELS < <(jq -r '.gemini.models[]?' "$B/eng.json"); ok=0; PIDS=()
   mkdir -p "$B/probe"
   for i in "${!KEYS[@]}"; do for m in "${MODELS[@]}"; do
     ( c=$(curl -s -m 12 -o /dev/null -w '%{http_code}' -H "x-goog-api-key: ${KEYS[$i]}" -H 'content-type: application/json' \
-        -d '{"contents":[{"parts":[{"text":"OK"}]}],"generationConfig":{"maxOutputTokens":4}}' "https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent"); echo "$c" > "$B/probe/$i-$m" ) &
-  done; done; wait
+        -d '{"contents":[{"parts":[{"text":"OK"}]}],"generationConfig":{"maxOutputTokens":4}}' "https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent"); echo "$c" > "$B/probe/$i-$m" ) & PIDS+=($!)
+  done; done
+  # 18.12: wait for THESE probes only - a bare "wait" also waited for the heartbeat loop (which never
+  # ends), so every check since 17.12 hung until GitHub stopped it.
+  wait "${PIDS[@]}" 2>/dev/null
   for i in "${!KEYS[@]}"; do line="key $((i+1))/${#KEYS[@]}:"
     for m in "${MODELS[@]}"; do c=$(cat "$B/probe/$i-$m" 2>/dev/null)
       st=$(case "$c" in 200) echo works;; 429) echo "quota used up today";; 000) echo "slow (thinking; fine for real work)";; 503) echo "busy now";; *) echo "refused $c";; esac); line="$line $m=$st;"; [ "$c" = 200 ] && ok=$((ok+1)); done
