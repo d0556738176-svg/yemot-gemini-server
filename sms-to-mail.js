@@ -16,7 +16,7 @@ const DIR = '/var/lib/yemot-data';
 const STATE = DIR + '/sms-mail.json';
 const CLAIMS = DIR + '/sms-mail-sent';
 const log = (...a) => console.info('[SMS_MAIL]', ...a);
-export const smsMailStatus = { at: null, mailed: 0, lastError: null, started: false };
+export const smsMailStatus = { at: null, mailed: 0, lastError: null, started: false, inYemot: null, newestReceived: null, selfTest: null };
 
 function token() {
   const t = String(process.env.YEMOT_TOKEN || '').trim();
@@ -84,9 +84,33 @@ async function fetchRows() {
   return rowsOf(j).map(norm).filter(m => m.src || m.msg);
 }
 
+// Owner, 18.12: "verify it really mails". One test mail, once only (claimed
+// by file, so a restart or the second service never sends it again), built by
+// the same code a real SMS goes through.
+const SELFTEST = '2026-12-18a';
+async function selfTest() {
+  if (smsMailStatus.selfTest && !String(smsMailStatus.selfTest).startsWith('failed')) return;
+  const G = await import('./gmail-client.js');
+  if (!(await G.isConnected())) throw new Error('Gmail not connected');
+  if (!(await claim('selftest-' + SELFTEST))) { smsMailStatus.selfTest = 'sent before'; return; }
+  try {
+    const { subject, text } = mailOf({ src: 'בדיקת מערכת', dst: '972772296638', when: new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' }), msg: 'בדיקה: העברת SMS למייל פועלת. קוד לדוגמה 123456' });
+    await G.send({ to: G.OWNER_GMAIL, subject: 'בדיקה - ' + subject, text });
+    smsMailStatus.selfTest = 'sent ' + new Date().toISOString();
+    log('self-test mail sent');
+  } catch (e) {
+    await import('node:fs/promises').then(f => f.unlink(CLAIMS + '/selftest-' + SELFTEST)).catch(() => {});
+    throw e;
+  }
+}
+
 export async function smsMailTick() {
   await mkdir(CLAIMS, { recursive: true });
   const rows = await fetchRows();
+  // state only (no content): how many SMS Yemot holds and when the newest arrived
+  smsMailStatus.inYemot = rows.length;
+  smsMailStatus.newestReceived = rows.map(m => m.when).filter(Boolean).sort().pop() || null;
+  await selfTest().catch(e => { smsMailStatus.selfTest = 'failed: ' + String(e?.message || e).slice(0, 100); });
   const st = await readState();
   if (!st) {
     // First run: what is already there is history, not new.
