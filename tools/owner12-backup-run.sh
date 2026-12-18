@@ -221,7 +221,9 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   # Only the last 4 digits are printed.
   for i in "${!KEYS[@]}"; do
     pr=""; for u in "https://texttospeech.googleapis.com/v1/voices" "https://vision.googleapis.com/v1/operations" "https://translation.googleapis.com/language/translate/v2/languages"; do
-      pr=$(curl -s -m 10 "$u?key=${KEYS[$i]}" | grep -o 'project [0-9]\+' | head -1 | grep -o '[0-9]\+'); [ -n "$pr" ] && break; done
+      # AI Studio keys are limited to Gemini: other APIs answer "blocked" with "consumer": "projects/<number>"
+      pr=$(curl -s -m 10 "$u?key=${KEYS[$i]}" | grep -oE 'projects?[ /][0-9]{6,}' | head -1 | grep -oE '[0-9]+'); [ -n "$pr" ] && break; done
+    [ -n "$pr" ] || [ "$i" -gt 0 ] || echo "check project raw: $(curl -s -m 10 "https://texttospeech.googleapis.com/v1/voices?key=${KEYS[$i]}" | hide | tr -s ' \n' ' ' | sed -E 's/[0-9]{6,}/N/g' | head -c 300)" | tee -a "$B/check-lines.txt"
     echo "check project key $((i+1)): ...${pr: -4}" | tee -a "$B/check-lines.txt"; echo "$pr" >> "$B/projects.txt"
   done
   echo "check projects: ${#KEYS[@]} keys in $(grep -c . <(sort -u "$B/projects.txt" | grep .)) different projects" | tee -a "$B/check-lines.txt"
@@ -229,6 +231,9 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   for gm in gemma-4-31b-it gemma-4-26b-a4b-it; do
     r=$(curl -s -m 60 -H "Authorization: Bearer ${KEYS[0]}" -H 'content-type: application/json' https://generativelanguage.googleapis.com/v1beta/openai/chat/completions \
       -d "{\"model\":\"$gm\",\"messages\":[{\"role\":\"user\",\"content\":\"What is the weather in Paris? Use the tool.\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}]}")
+    [ -n "$r" ] || r=$(curl -s -m 90 -H "x-goog-api-key: ${KEYS[1]}" -H 'content-type: application/json' "https://generativelanguage.googleapis.com/v1beta/models/$gm:generateContent" \
+      -d '{"contents":[{"role":"user","parts":[{"text":"What is the weather in Paris? Use the tool."}]}],"tools":[{"functionDeclarations":[{"name":"get_weather","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}]}]}' | jq -c '{choices:[{message:{tool_calls:[{function:(.candidates[0].content.parts[]?|select(.functionCall)|.functionCall)}],content:(.candidates[0].content.parts[0].text // null)}}],error:.error}' 2>/dev/null)
+    echo "check gemma raw $gm: $(printf '%s' "$r" | hide | tr -s ' \n' ' ' | head -c 200)" | tee -a "$B/check-lines.txt"
     echo "check gemma $gm: $(printf '%s' "$r" | jq -c '{tool:(.choices[0].message.tool_calls[0].function // null), text:(.choices[0].message.content // null), err:(.error.message // .[0].error.message // null)}' 2>/dev/null | head -c 300)" | tee -a "$B/check-lines.txt"
   done
   # 18.12: keep these first results on the answers branch (progress/check.md) right away - a
