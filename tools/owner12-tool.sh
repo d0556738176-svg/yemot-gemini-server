@@ -16,5 +16,12 @@ if [ -z "$jwt" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
   jwt=$(curl -s -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r '.value // empty')
 fi
 [ -n "$jwt" ] || { echo '{"error":"no GitHub proof (id-token) in this run"}'; exit 1; }
-{ if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | curl -s -m 900 -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data-binary @- "${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}/owner12/tool/$name"
-echo
+out=/tmp/owner12-last-$name.json
+{ if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | curl -s -m 900 -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data-binary @- "${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}/owner12/tool/$name" > "$out"
+# 18.12 (owner: save the free engine's keys): everything printed here is sent to the model again in
+# EVERY later call. For the free engines (OWNER12_SHORT=1) a big answer is cut; the whole answer
+# stays in the file, to read with jq/grep.
+n=$(stat -c %s "$out")
+if [ -n "${OWNER12_SHORT:-}" ] && [ "$n" -gt 16000 ]; then
+  head -c 8000 "$out"; printf '\n...[cut: the answer is %s bytes. The WHOLE answer is in %s - read only what you need with jq or grep]\n' "$n" "$out"
+else cat "$out"; echo; fi

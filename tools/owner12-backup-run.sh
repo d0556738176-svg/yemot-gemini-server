@@ -164,7 +164,7 @@ oc_run() { # provider model key prompt-text -> output; exit code
   # on a silent free model): stop it and go on to the next one.
   local me=$BASHPID out; out=$(readlink /proc/$me/fd/1 2>/dev/null)
   # one command (a big download or upload) may run up to 30 minutes and the model just waits for it
-  env "$envk=$3" OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS=1800000 OPENCODE_EXPERIMENTAL_BASH_MAX_TIMEOUT_MS=3600000 timeout "$lim" opencode run -m "$pv/$2" "$4" &
+  env "$envk=$3" OWNER12_SHORT=1 OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS=1800000 OPENCODE_EXPERIMENTAL_BASH_MAX_TIMEOUT_MS=3600000 timeout "$lim" opencode run -m "$pv/$2" "$4" &
   local pid=$! last=-1 still=0 sz stall
   while kill -0 $pid 2>/dev/null; do sleep 15
     [ -f "$out" ] || continue; sz=$(stat -c %s "$out" 2>/dev/null || echo 0)
