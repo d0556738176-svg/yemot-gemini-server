@@ -110,6 +110,11 @@ oc_setup() { [ -n "${OC_READY:-}" ] && return; npm i -g opencode-ai@latest >/dev
   jq -n --argjson nv "$(jq -c '.nvidia.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" --argjson mi "$(jq -c '.mistral.models // []' "$B/eng.json" 2>/dev/null || echo '[]')" '{
     "$schema": "https://opencode.ai/config.json",
     permission: {edit: "allow", bash: "allow", webfetch: "allow", external_directory: "allow"},
+    # 18.12 (owner: save the keys): every tool is described to the model in EVERY call - the to-do
+    # list and the sub-agent tools are not needed (a sub-agent doubles the calls); old tool output
+    # is pruned from the history so each next call sends less.
+    tools: {todowrite: false, todoread: false, task: false},
+    compaction: {auto: true, prune: true},
     provider: {
       nvidiafree: {npm: "@ai-sdk/openai-compatible", name: "NVIDIA Build", options: {baseURL: "https://integrate.api.nvidia.com/v1", apiKey: "{env:NVIDIA_API_KEY}"},
         models: ($nv | map({key: ., value: {name: ., tool_call: true, limit: {context: 200000, output: 16000}}}) | from_entries)},
