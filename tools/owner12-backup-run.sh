@@ -220,10 +220,10 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
   # an API that the project never turned on answers "...has not been used in project <number>".
   # Only the last 4 digits are printed.
   for i in "${!KEYS[@]}"; do
-    pr=""; for u in "https://texttospeech.googleapis.com/v1/voices" "https://vision.googleapis.com/v1/operations" "https://translation.googleapis.com/language/translate/v2/languages"; do
+    pr=""; for u in "https://youtube.googleapis.com/youtube/v3/videos?part=id&id=x" "https://www.googleapis.com/customsearch/v1?cx=x&q=x" "https://www.googleapis.com/books/v1/volumes?q=x"; do
       # AI Studio keys are limited to Gemini: other APIs answer "blocked" with "consumer": "projects/<number>"
-      pr=$(curl -s -m 10 "$u?key=${KEYS[$i]}" | grep -oE 'projects?[ /][0-9]{6,}' | head -1 | grep -oE '[0-9]+'); [ -n "$pr" ] && break; done
-    [ -n "$pr" ] || [ "$i" -gt 0 ] || echo "check project raw: $(curl -s -m 10 "https://texttospeech.googleapis.com/v1/voices?key=${KEYS[$i]}" | hide | tr -s ' \n' ' ' | sed -E 's/[0-9]{6,}/N/g' | head -c 300)" | tee -a "$B/check-lines.txt"
+      pr=$(curl -s -m 10 "$u&key=${KEYS[$i]}" | grep -oE 'projects?[ /][0-9]{6,}' | head -1 | grep -oE '[0-9]+'); [ -n "$pr" ] && break; done
+    [ -n "$pr" ] || [ "$i" -gt 0 ] || echo "check project raw: $(curl -s -m 10 "https://youtube.googleapis.com/youtube/v3/videos?part=id&id=x&key=${KEYS[$i]}" | hide | tr -s ' \n' ' ' | sed -E 's/[0-9]{6,}/N/g' | head -c 300)" | tee -a "$B/check-lines.txt"
     echo "check project key $((i+1)): ...${pr: -4}" | tee -a "$B/check-lines.txt"; echo "$pr" >> "$B/projects.txt"
   done
   echo "check projects: ${#KEYS[@]} keys in $(grep -c . <(sort -u "$B/projects.txt" | grep .)) different projects" | tee -a "$B/check-lines.txt"
@@ -362,6 +362,10 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   fi
   # Flash-Lite (~500 a day per project) is always the last net of the pool.
   POOLM=$(IFS=,; echo "${MODELS[*]}"),gemini-3-flash-preview; printf '%s' "$POOLM" | grep -q flash-lite || POOLM="${POOLM},gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+  # 18.12 (owner: upgrade the free engine): Gemma 4 on the same keys has its OWN daily quota per
+  # project, answers through the same endpoint and calls tools (checked 18.12: gemma-4-26b-a4b-it
+  # returned a tool call) - the last reserve after every Gemini model is used up.
+  POOLM="${POOLM},gemma-4-26b-a4b-it,gemma-4-31b-it"
   echo "$POOLM" > "$B/models.txt"
   node "$KIT/gemini-pool.mjs" 47813 "$B/gkeys.txt" "$POOLM" "$B/used.txt" "$B/used-new.txt" 2> "$B/pool.err" &
   POOL=$!; sleep 2; head -1 "$B/pool.err"
