@@ -158,7 +158,8 @@ oc_run() { # provider model key prompt-text -> output; exit code
   # 16.12: an engine that prints nothing for 7 minutes is stuck (request 135 waited 15 minutes
   # on a silent free model): stop it and go on to the next one.
   local me=$BASHPID out; out=$(readlink /proc/$me/fd/1 2>/dev/null)
-  env "$envk=$3" timeout "$lim" opencode run -m "$pv/$2" "$4" &
+  # one command (a big download or upload) may run up to 30 minutes and the model just waits for it
+  env "$envk=$3" OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS=1800000 OPENCODE_EXPERIMENTAL_BASH_MAX_TIMEOUT_MS=3600000 timeout "$lim" opencode run -m "$pv/$2" "$4" &
   local pid=$! last=-1 still=0 sz stall
   while kill -0 $pid 2>/dev/null; do sleep 15
     [ -f "$out" ] || continue; sz=$(stat -c %s "$out" 2>/dev/null || echo 0)
@@ -167,6 +168,10 @@ oc_run() { # provider model key prompt-text -> output; exit code
     # its call counter are progress too, and a silent wait gets 7 minutes, not 2.5.
     [ "$1" = geminipool ] && sz="$sz.$(stat -c %s "$B/pool.err" 2>/dev/null || echo 0).$(curl -s -m 3 http://127.0.0.1:47813/stats 2>/dev/null | tr -cd 0-9)"
     if [ "$sz" = "$last" ]; then still=$((still+15)); else still=0; last=$sz; fi
+    # 18.12 (owner: "while files download/upload to Drive the engine must not be wasted - it should
+    # wait until it ends"): a running download, upload or conversion is work, not a stuck engine.
+    # The model makes no calls while it waits for that command, so waiting costs no quota.
+    pgrep -f 'owner12-(upload|tool|media)|yt-dlp|aria2c|ffmpeg|7z |unzip |wget |curl .*(-o|--output|-O|googleapis|winudf|apkpure)' >/dev/null 2>&1 && still=0
     # the Gemini pool says every key and model is used up for today: nothing more to wait for
     if [ "$1" = geminipool ] && grep -q '^pool: exhausted' "$B/pool.err" 2>/dev/null; then echo; echo "Gemini: every key is used up for today - going on to the other engines"; pkill -P $pid 2>/dev/null; kill $pid 2>/dev/null; wait $pid 2>/dev/null; return 124; fi
     stall=${OC_STALL:-150}; [ "$1" = geminipool ] && stall=${OC_STALL_POOL:-420}
