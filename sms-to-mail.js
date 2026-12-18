@@ -77,13 +77,38 @@ async function claim(k) {
 // Owner, 18.12: his virtual number 053-3472997 is its own Yemot account
 // ("virtual plus"), so it is read with its own login. Its password is set by him
 // on the server (set-key.sh main sms-mail-virtual-password); never in the code.
-export function accounts(env = process.env) {
+// Owner, 18.12: the virtual number's password can also be given once on a page
+// of his own server (/sms-mail/connect). It is kept only on this machine (0600),
+// never shown again; the page accepts only a login that really opens 053-3472997.
+const ACCOUNTS_FILE = DIR + '/sms-mail-accounts.json';
+let savedAccounts = null;
+async function loadSaved() {
+  if (savedAccounts) return savedAccounts;
+  try { savedAccounts = JSON.parse(await readFile(ACCOUNTS_FILE, 'utf8')); } catch { savedAccounts = {}; }
+  return savedAccounts;
+}
+export const VIRTUAL_NUMBER = () => String(process.env.SMS_MAIL_VIRTUAL_NUMBER || '0533472997').replace(/\D/g, '');
+export async function connectVirtual(password) {
+  const pw = String(password || '').trim();
+  if (!pw || pw.length > 64 || /\s/.test(pw)) throw new Error('bad password');
+  const num = VIRTUAL_NUMBER();
+  await fetchRows(num + ':' + pw); // throws when Yemot refuses the login
+  await mkdir(DIR, { recursive: true });
+  const next = { ...(await loadSaved()), [num]: pw };
+  await writeFile(ACCOUNTS_FILE, JSON.stringify(next), { mode: 0o600 });
+  savedAccounts = next;
+  return num;
+}
+export async function isVirtualConnected() { return !!(await loadSaved())[VIRTUAL_NUMBER()] || !!String(process.env.SMS_MAIL_VIRTUAL_PASSWORD || '').trim(); }
+
+export function accounts(env = process.env, saved = savedAccounts || {}) {
   const list = [];
   const t = token();
   if (t) list.push({ name: 'main', token: t });
   const num = String(env.SMS_MAIL_VIRTUAL_NUMBER || '0533472997').replace(/\D/g, '');
   const pw = String(env.SMS_MAIL_VIRTUAL_PASSWORD || '').trim();
   if (num && pw) list.push({ name: 'virtual-' + num, token: num + ':' + pw });
+  for (const [n, p] of Object.entries(saved)) if (p && !list.some(a => a.name === 'virtual-' + n)) list.push({ name: 'virtual-' + n, token: n + ':' + p });
   for (const x of String(env.SMS_MAIL_EXTRA_TOKENS || '').split(',').map(v => v.trim()).filter(Boolean)) list.push({ name: 'extra-' + x.split(':')[0], token: x });
   return list;
 }
@@ -119,7 +144,7 @@ async function selfTest() {
 
 export async function smsMailTick() {
   await mkdir(CLAIMS, { recursive: true });
-  const accs = accounts();
+  const accs = accounts(process.env, await loadSaved());
   if (!accs.length) throw new Error('no Yemot token');
   const st = (await readState()) || {};
   st.seededAccounts = st.seededAccounts || (st.startedAt ? ['main'] : []);

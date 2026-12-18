@@ -6677,6 +6677,15 @@ app.get('/api/conversations', rateLimit(60, 60 * 1000, 'dashboard'), requireDash
 }));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
 // SMS to mail (18.12): state only - running, last check, how many mailed, last error. No message content.
+// Owner, 18.12: one-time page to connect the virtual number (053-3472997) to SMS-to-mail.
+// Only a password that really opens that Yemot account is accepted; it is never shown back.
+const smsConnectPage=(msg='',ok=false)=>`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>חיבור מספר וירטואלי ל-SMS למייל</title><style>body{font-family:Arial,sans-serif;max-width:460px;margin:40px auto;padding:0 16px;font-size:18px}input,button{font-size:20px;padding:10px;width:100%;box-sizing:border-box;margin:8px 0}button{background:#1a73e8;color:#fff;border:0;border-radius:6px}.m{padding:12px;border-radius:6px;background:${ok?'#e6f4ea':'#fce8e6'}}</style></head><body><h2>חיבור המספר 053-3472997</h2>${msg?`<p class="m">${msg}</p>`:''}${ok?'':`<p>הקלד את הסיסמה של המספר הווירטואלי בימות המשיח (אותה סיסמה שנכנסים איתה לאתר ימות). היא נשמרת רק בשרת שלך ולא מוצגת שוב.</p><form method="post" action="/sms-mail/connect" autocomplete="off"><input type="password" name="password" placeholder="סיסמה" required autofocus><button type="submit">חבר</button></form>`}</body></html>`;
+app.get('/sms-mail/connect',async(req,res)=>{ try { const m=await import('./sms-to-mail.js'); const on=await m.isVirtualConnected(); res.set('cache-control','no-store').type('html').send(smsConnectPage(on?'המספר כבר מחובר. כל SMS חדש אליו נשלח למייל תוך חצי דקה. (אפשר להקליד סיסמה חדשה אם שינית אותה.)':'',false)); } catch { res.status(500).send('error'); } });
+app.post('/sms-mail/connect',rateLimit(8,60*60*1000,'sms-mail-connect'),express.urlencoded({extended:false,limit:'2kb'}),async(req,res)=>{
+  res.set('cache-control','no-store').type('html');
+  try { const m=await import('./sms-to-mail.js'); await m.connectVirtual(req.body?.password); console.info('[SMS_MAIL] virtual number connected'); res.send(smsConnectPage('✔ המספר 053-3472997 חובר. מעכשיו כל SMS חדש אליו (גם מחו"ל) נשלח ל-Gmail שלך תוך חצי דקה. אפשר לסגור את הדף.',true)); }
+  catch(e){ console.warn('[SMS_MAIL] connect refused',String(e?.message||e).slice(0,80)); res.status(400).send(smsConnectPage('הסיסמה לא נכונה או שימות לא ענתה. נסה שוב.')); }
+});
 app.get('/sms-mail/status',async(req,res)=>{ try { const m=await import('./sms-to-mail.js'); res.set('cache-control','no-store').json(m.smsMailStatus); } catch(e){ res.status(500).json({error:'unavailable'}); } });
 // 9.12 (owner): an alert from the system itself (the extension 2 server on this
 // machine: a replay hour shorter than 59 minutes) - heard once on 12 / 5. Local only.
