@@ -21,7 +21,10 @@ or a bank detail. Only an API key or access token, which the owner can cancel at
    slot map: "ENGINE_KEY_<n> = <service> (<what kind of key>), asked in request <id>" - the map is the file
    keys-map.md on branch owner/answers (names and services only, never a value); commit and push it with
    your answer. The next engine reads it to know which slot holds which service.
-3. Mail him (tools/owner12-tool.sh mail, to him) a FULL, DETAILED and CLEAR guide (owner, 19.12: "explain
+3. Mail him a FULL, DETAILED and CLEAR guide. Send it with "to":"" (empty = to him; NEVER type or guess
+   his address - the tool refuses an address he did not write) and an "html" body with real
+   <a href="..."> links, numbered <ol> steps and the secret name in <b><code>. Check the tool answered ok.
+   The guide (owner, 19.12: "explain
    everything at length, in full detail, with links, so I understand exactly what to do"). He does not
    read English and his phone takes voice calls only (no SMS), so write it like this, in simple Hebrew:
    - Subject: "מפתח חסר: <service> - הוראות מלאות (בקשה <id>)".
@@ -69,5 +72,15 @@ retry in a loop: tell him in the answer and in the mail exactly what the site sa
 - His live system runs on his Empire VPS, NOT on Render. The old Render services are suspended on purpose
   (the main one can be resumed by him). Do not resume, repoint or delete them, and never point a Yemot
   extension at Render, unless the request says so. New free Render services for a new project are fine.
-- Key steps for him (if missing): render.com -> sign in -> his picture at the top -> Account Settings ->
-  API Keys -> Create API Key -> copy -> GitHub secret ENGINE_RENDER_API_KEY.
+- Guide for him when the key is missing (put all of this in the mail, in Hebrew, adapted to the request):
+  what Render is (a site that runs servers and websites; the free plan is enough) and why the request
+  needs it; free, no SMS and no card needed for the key; then:
+  1. open https://dashboard.render.com/login and sign in (the same way as always - Google or e-mail);
+  2. open https://dashboard.render.com/u/settings#api-keys (or: his round picture at the top right ->
+     "Account Settings" = הגדרות חשבון -> the section "API Keys" = מפתחות);
+  3. press "Create API Key" (צור מפתח), type the name engine, press "Create API Key" again;
+  4. the key appears ONCE (starts with rnd_) - press the copy button next to it;
+  5. the GitHub part, exactly as in step 3 above, with the name ENGINE_RENDER_API_KEY;
+  6. answer this request on the phone with "הוספתי".
+  Cancel later: the same API Keys page -> the bin/"Delete" next to the key "engine".
+  Note: the key controls the whole Render account; the engine only reads unless a request asks more.

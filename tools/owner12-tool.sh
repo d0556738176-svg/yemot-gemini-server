@@ -9,6 +9,19 @@ set -euo pipefail
 name=$1; body=${2:-'{}'}
 # A body from a file is sent straight from the file (an upload piece is ~11 MB).
 bodyfile=""; [ "${body:0:1}" = "@" ] && { bodyfile=${body:1}; body=""; }
+# 19.12 (request 178: the engine made up an address for the owner and the mail bounced - he never got it).
+# A mail to HIM leaves "to" empty (the server knows his address). Any other address must be written in
+# one of his requests - an address nobody gave is refused here, before it is sent.
+if [ "$name" = mail ]; then
+  to=$({ if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | jq -r '.to // "" | if type=="array" then join(",") else . end' 2>/dev/null || true)
+  if [ -n "$to" ]; then
+    for a in $(printf '%s' "$to" | tr ',; ' '\n\n\n' | grep -v '^$'); do
+      if ! grep -qiF -- "$a" /tmp/requests.json 2>/dev/null; then
+        echo "{\"error\":\"refused: the address $a is not written in any of his requests. To send to HIM leave \\\"to\\\" empty (\\\"to\\\":\\\"\\\") - the server knows his address. Never make up an address.\"}"; exit 1
+      fi
+    done
+  fi
+fi
 # The proof comes from the run's helper (tools/owner12-proof.mjs): the agents'
 # commands do not see GitHub's id-token variables themselves.
 jwt=$(curl -s -m 25 http://127.0.0.1:47812/jwt 2>/dev/null || true)
