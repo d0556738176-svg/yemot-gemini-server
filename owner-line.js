@@ -14,7 +14,7 @@ const API = 'https://www.call2all.co.il/ym/api';
 const log = (...a) => console.info('[OWNER_LINE]', ...a);
 export const OWNER_PHONE = String(process.env.OWNER_PHONE || '0556738176').replace(/[^0-9]/g, '');
 const GREETING = new URL('./assets/kinor-david-menu.wav', import.meta.url);
-const MARK = 'ivr2:/kinor-david-menu.txt';
+const MARK = 'ivr2:/kinor-david-pure-speech.txt';
 
 function token() {
   const t = String(process.env.YEMOT_TOKEN || '').trim();
@@ -53,30 +53,18 @@ async function rootFiles() {
 }
 
 async function setGreeting(st) {
-  const wav = readFileSync(GREETING);
-  const hash = createHash('sha1').update(wav).digest('hex').slice(0, 16);
-  if ((await getText(MARK))?.trim() === hash) { st.greeting = 'already set'; return; }
+  // Owner, 19.12: remove the opening greeting file (M1000.wav) so the main menu
+  // does not play a melody/greeting file, and relies purely on TTS/speech.
   const files = await rootFiles();
   if (!files) throw new Error('main menu folder not readable');
-  // The greeting that was there is kept once (never overwritten later).
-  for (const f of files.filter(n => /^M1000\.[a-z0-9]+$/i.test(n))) {
-    const ext = f.split('.').pop();
-    if (files.includes('M1000_before.' + ext)) continue;
-    const j = await api('FileAction', { action: 'move', what: 'ivr2:/' + f, target: 'ivr2:/M1000_before.' + ext });
-    st.keptOld = (st.keptOld || []).concat(f + (j?.responseStatus === 'OK' ? ' -> M1000_before.' + ext : ' (not kept: ' + String(j?.message || '').slice(0, 60) + ')'));
+  if (files.some(n => /^M1000\./i.test(n))) {
+    for (const f of files.filter(n => /^M1000\./i.test(n))) {
+      await api('FileAction', { action: 'delete', what: 'ivr2:/' + f });
+    }
+    st.greeting = 'removed M1000 for pure speech menu';
+  } else {
+    st.greeting = 'already clean (no M1000)';
   }
-  // Another greeting form (mp3 etc.) would play instead of the new wav: moved aside too.
-  for (const f of (await rootFiles() || []).filter(n => /^M1000\.(?!wav$)[a-z0-9]+$/i.test(n)))
-    await api('FileAction', { action: 'delete', what: 'ivr2:/' + f });
-  const form = new FormData();
-  form.append('file', new Blob([wav], { type: 'audio/wav' }), 'M1000.wav');
-  const u = new URL(API + '/UploadFile');
-  for (const [k, v] of Object.entries({ token: token(), path: 'ivr2:/M1000.wav', convertAudio: '1', autoNumbering: 'false' })) u.searchParams.set(k, v);
-  const r = await fetch(u, { method: 'POST', body: form, signal: AbortSignal.timeout(120000) });
-  const j = await r.json().catch(() => null);
-  if (j?.responseStatus !== 'OK') throw new Error('greeting upload: ' + String(j?.message || r.status).slice(0, 100));
-  await putText(MARK, hash);
-  st.greeting = 'uploaded';
 }
 
 async function setWhiteList(st) {
