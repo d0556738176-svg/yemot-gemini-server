@@ -1,0 +1,46 @@
+<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.7">
+<h2>מפתח חסר: Render (בקשה __ID__)</h2>
+<p><b>למה צריך את זה:</b> __WHY__</p>
+<p><b>מה זה Render:</b> אתר שמריץ שרתים ואתרים באינטרנט. יש לך שם חשבון מהזמן שהמערכת רצה שם. המפתח נותן למנוע החינמי גישה לחשבון הזה, כדי שיוכל לעבוד בו בשבילך.</p>
+<p><b>עלות ודרישות:</b> המפתח חינמי. לא צריך קוד בהודעת SMS ולא כרטיס אשראי. כל התהליך לוקח בערך שלוש דקות.</p>
+
+<h3>חלק א: יצירת המפתח ב־Render</h3>
+<ol>
+<li><b>היכנס לחשבון.</b> פתח את הקישור <a href="https://dashboard.render.com/login">https://dashboard.render.com/login</a> והתחבר כמו תמיד (עם Google או עם האימייל שלך).</li>
+<li><b>פתח את עמוד המפתחות.</b> אחרי ההתחברות לחץ על הקישור <a href="https://dashboard.render.com/u/settings?add-api-key">https://dashboard.render.com/u/settings?add-api-key</a>.<br>
+אמור להיפתח עמוד הגדרות החשבון (<span dir="ltr">"Account Settings"</span>) עם חלון ליצירת מפתח חדש.<br>
+<i>אם החלון לא נפתח:</i> לחץ על התמונה העגולה שלך למעלה מימין, בחר <span dir="ltr">"Account Settings"</span>, גלול למטה עד לכותרת <span dir="ltr">"API Keys"</span> (מפתחות), ולחץ על הכפתור <span dir="ltr">"Create API key"</span> (צור מפתח).</li>
+<li><b>שם המפתח.</b> בשדה <span dir="ltr">"Name"</span> (שם) כתוב: <b dir="ltr">engine</b></li>
+<li><b>סביבת העבודה.</b> בשדה <span dir="ltr">"Workspace"</span> בחר את סביבת העבודה שלך (<span dir="ltr">"דוד's workspace"</span>).</li>
+<li><b>הרשאות.</b> אם מופיעה רשימת הרשאות (<span dir="ltr">"Permissions"</span>), סמן: __PERMS__<br>
+אם לא מופיעה רשימה כזו, המשך לשלב הבא.</li>
+<li><b>יצירה.</b> לחץ על הכפתור <span dir="ltr">"Create API key"</span>.</li>
+<li><b>העתקה.</b> יופיע מפתח ארוך שמתחיל באותיות <b dir="ltr">rnd_</b>. לחץ על כפתור ההעתקה שליד המפתח.<br>
+<b>שים לב:</b> Render מציג את המפתח <u>פעם אחת בלבד</u>. אל תסגור את החלון לפני שתסיים את חלק ב. אם המפתח אבד, פשוט מוחקים אותו ויוצרים חדש.</li>
+</ol>
+
+<h3>חלק ב: הדבקת המפתח ב־GitHub (מקום שמור וסודי)</h3>
+<ol>
+<li>פתח את הקישור <a href="https://github.com/d0556738176-svg/yemot-gemini-server/settings/secrets/actions/new">https://github.com/d0556738176-svg/yemot-gemini-server/settings/secrets/actions/new</a><br>
+(אם GitHub מבקש להתחבר, התחבר לחשבון שלך.)</li>
+<li>בשדה <span dir="ltr">"Name"</span> כתוב בדיוק את השם הזה, באותיות גדולות ועם קווים תחתונים:<br>
+<p style="font-size:22px;font-family:monospace;background:#f2f2f2;padding:8px;display:inline-block" dir="ltr"><b>ENGINE_RENDER_API_KEY</b></p></li>
+<li>בשדה <span dir="ltr">"Secret"</span> הדבק את המפתח שהעתקת מ־Render.</li>
+<li>לחץ על הכפתור הירוק <span dir="ltr">"Add secret"</span>.</li>
+<li>השם יופיע ברשימת הסודות. הערך עצמו לא יוצג לאף אחד, וזה תקין.</li>
+</ol>
+
+<h3>חלק ג: ממשיכים</h3>
+<p>התקשר לשלוחה 12, היכנס לתשובה של בקשה __ID__, ענה עליה (תגובה) ואמור: <b>הוספתי</b>.<br>
+המנוע יבדוק קודם שהמפתח עובד, ואז ימשיך מהמקום שבו עצר. אם משהו לא יעבוד, הוא יגיד לך בדיוק מה.</p>
+
+<h3>ביטול הגישה בכל זמן</h3>
+<p>היכנס ל־<a href="https://dashboard.render.com/u/settings">https://dashboard.render.com/u/settings</a> וגלול אל <span dir="ltr">"API Keys"</span>.<br>
+ליד המפתח <span dir="ltr">engine</span> יש פח אשפה: לחיצה עליו מבטלת את הגישה מיד.<br>
+אם תרצה לשנות את ההרשאות בלבד, לחץ על סמל גלגל השיניים שליד המפתח.</p>
+
+<h3>אם משהו נראה אחרת</h3>
+<p>אתרים משנים לפעמים את העיצוב. חפש את המילים <span dir="ltr">"Account Settings"</span> ו־<span dir="ltr">"API Keys"</span>.<br>
+אם אתה תקוע, השאר בקשה בשלוחה 12 ותאר מה אתה רואה על המסך.</p>
+<p>חשוב: לעולם אל תמסור סיסמה או קוד מהודעה בטלפון. אנחנו צריכים רק את המפתח הזה.</p>
+</div>

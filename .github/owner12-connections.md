@@ -21,7 +21,10 @@ or a bank detail. Only an API key or access token, which the owner can cancel at
    slot map: "ENGINE_KEY_<n> = <service> (<what kind of key>), asked in request <id>" - the map is the file
    keys-map.md on branch owner/answers (names and services only, never a value); commit and push it with
    your answer. The next engine reads it to know which slot holds which service.
-3. Mail him a FULL, DETAILED and CLEAR guide. Send it with "to":"" (empty = to him; NEVER type or guess
+3. For a service that has a READY guide (the files .github/key-guides/<service>.html - now: render), send it
+   with ONE command, as is - do not write your own shorter one:
+     bash tools/owner12-keyguide.sh <service> <request id> "<why this request needs it, one Hebrew sentence>" "<which permissions to tick, Hebrew, as few as needed>"
+   For any other service, mail him a FULL, DETAILED and CLEAR guide yourself. Send it with "to":"" (empty = to him; NEVER type or guess
    his address - the tool refuses an address he did not write) and an "html" body with real
    <a href="..."> links, numbered <ol> steps and the secret name in <b><code>. Check the tool answered ok.
    The guide (owner, 19.12: "explain
