@@ -179,8 +179,30 @@ jobs:
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          # 19.12 (owner): every secret named ENGINE_* is the engine's key to one of his accounts; the run
-          # passes only those on (by name), masked
-          ENGINE_SECRETS_JSON: ${{ toJSON(secrets) }}
+          # 19.12 (owner): his keys to other accounts, one secret each (GitHub refuses to run a workflow that
+          # hands over ALL secrets at once - flagged as possibly malicious). Ready names for common services
+          # and ten free slots ENGINE_KEY_1..10 for any other service; empty ones are simply not there.
+          ENGINE_RENDER_API_KEY: ${{ secrets.ENGINE_RENDER_API_KEY }}
+          ENGINE_CLOUDFLARE_API_TOKEN: ${{ secrets.ENGINE_CLOUDFLARE_API_TOKEN }}
+          ENGINE_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.ENGINE_CLOUDFLARE_ACCOUNT_ID }}
+          ENGINE_ZAI_API_KEY: ${{ secrets.ENGINE_ZAI_API_KEY }}
+          ENGINE_COHERE_API_KEY: ${{ secrets.ENGINE_COHERE_API_KEY }}
+          ENGINE_SAMBANOVA_API_KEY: ${{ secrets.ENGINE_SAMBANOVA_API_KEY }}
+          ENGINE_HF_TOKEN: ${{ secrets.ENGINE_HF_TOKEN }}
+          ENGINE_GITHUB_TOKEN: ${{ secrets.ENGINE_GITHUB_TOKEN }}
+          ENGINE_NETLIFY_TOKEN: ${{ secrets.ENGINE_NETLIFY_TOKEN }}
+          ENGINE_VERCEL_TOKEN: ${{ secrets.ENGINE_VERCEL_TOKEN }}
+          ENGINE_SUPABASE_TOKEN: ${{ secrets.ENGINE_SUPABASE_TOKEN }}
+          ENGINE_TELEGRAM_BOT_TOKEN: ${{ secrets.ENGINE_TELEGRAM_BOT_TOKEN }}
+          ENGINE_KEY_1: ${{ secrets.ENGINE_KEY_1 }}
+          ENGINE_KEY_2: ${{ secrets.ENGINE_KEY_2 }}
+          ENGINE_KEY_3: ${{ secrets.ENGINE_KEY_3 }}
+          ENGINE_KEY_4: ${{ secrets.ENGINE_KEY_4 }}
+          ENGINE_KEY_5: ${{ secrets.ENGINE_KEY_5 }}
+          ENGINE_KEY_6: ${{ secrets.ENGINE_KEY_6 }}
+          ENGINE_KEY_7: ${{ secrets.ENGINE_KEY_7 }}
+          ENGINE_KEY_8: ${{ secrets.ENGINE_KEY_8 }}
+          ENGINE_KEY_9: ${{ secrets.ENGINE_KEY_9 }}
+          ENGINE_KEY_10: ${{ secrets.ENGINE_KEY_10 }}
           BACKUP_CHECK: ${{ inputs.backup_check && '1' || '' }}
         run: bash /tmp/owner12-kit/owner12-backup-run.sh

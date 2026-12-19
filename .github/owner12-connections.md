@@ -4,12 +4,23 @@ d0556738176-svg/yemot-gemini-server). Each one is already in your environment un
 it as "$ENGINE_..." inside commands. Never print, echo, log, mail or write a key's value anywhere (not in
 the diary, not in a file you push, not in a URL that is printed). Keys connected in this run:
 __ENGINE_SECRETS__
+Slot map (which ENGINE_KEY_<n> holds which service):
+__KEYS_MAP__
 
 ## When you need an account or key that is NOT in the list above
 Do not guess, do not invent a workaround, do not stop silently, and never ask for a password, an SMS code
 or a bank detail. Only an API key or access token, which the owner can cancel at any time.
 1. Finish every part of the request that does not need the missing account, and write it to the work diary.
-2. Pick the secret name: ENGINE_<SERVICE>_<KIND>, capitals and _ only, e.g. ENGINE_CLOUDFLARE_API_TOKEN.
+2. Pick the secret name. ONLY these names reach you (GitHub runs no workflow that hands over every
+   secret, so each name is listed in the workflow): ENGINE_RENDER_API_KEY, ENGINE_CLOUDFLARE_API_TOKEN,
+   ENGINE_CLOUDFLARE_ACCOUNT_ID, ENGINE_ZAI_API_KEY, ENGINE_COHERE_API_KEY, ENGINE_SAMBANOVA_API_KEY,
+   ENGINE_HF_TOKEN, ENGINE_GITHUB_TOKEN, ENGINE_NETLIFY_TOKEN, ENGINE_VERCEL_TOKEN, ENGINE_SUPABASE_TOKEN,
+   ENGINE_TELEGRAM_BOT_TOKEN, and the free slots ENGINE_KEY_1 ... ENGINE_KEY_10 for any other service.
+   Use the service's own name when it is in the list. Otherwise take the first ENGINE_KEY_<n> that is
+   neither connected nor already given to another service in the slot map below, and add one line to the
+   slot map: "ENGINE_KEY_<n> = <service> (<what kind of key>), asked in request <id>" - the map is the file
+   keys-map.md on branch owner/answers (names and services only, never a value); commit and push it with
+   your answer. The next engine reads it to know which slot holds which service.
 3. Mail him (tools/owner12-tool.sh mail, to him) a FULL, DETAILED and CLEAR guide (owner, 19.12: "explain
    everything at length, in full detail, with links, so I understand exactly what to do"). He does not
    read English and his phone takes voice calls only (no SMS), so write it like this, in simple Hebrew:
