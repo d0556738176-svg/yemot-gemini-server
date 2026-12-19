@@ -93,14 +93,20 @@ export function classifyFailure(text = '') {
 // printed. A message too big for the provider's free tier (Groq: 7000 tokens a minute) is its own kind.
 const ANSI = /\x1b\[[0-9;]*m/g;
 export function errorLines(text = '') {
-  return String(text).replace(ANSI, '').split('\n').filter(l =>
-    /^\s*(Error:|\S*Error\b.*:|\[?API Error)|AI_APICallError|Request too large|reduce your message size|rate-limited upstream|"code":\s*\d{3}|status(?: code)?:? (4|5)\d\d/i.test(l)).slice(-12).join('\n');
+  // OpenCode prints its OWN errors in red ("Error: ..."); the work's output (ffmpeg, curl, web pages)
+  // is plain text and must not decide the reason (19.12: a successful run was labelled "other").
+  const lines = String(text).split('\n'), out = [];
+  lines.forEach((l, i) => {
+    if (/\x1b\[91m(\x1b\[1m)?Error:/.test(l)) out.push(lines.slice(i, i + 4).join(' ').replace(ANSI, ''));
+    else if (/Request too large for model|please reduce your message size/i.test(l)) out.push(l.replace(ANSI, ''));
+  });
+  return out.slice(-6).join('\n');
 }
 export function classifyRun(text = '', rc = 1) {
   const t = String(text).replace(ANSI, '');
   if (/^no progress for \d+ s - stopped \(stuck\)/m.test(t)) return 'stuck';
   if (/^Gemini: every key is used up for today/m.test(t)) return 'exhausted';
-  const e = errorLines(t);
+  const e = errorLines(text);
   if (/too large|reduce your message size|context.{0,20}(length|window|limit)|maximum context|too many tokens/i.test(e)) return 'toobig';
   if (e) return classifyFailure(e);
   return Number(rc) === 124 ? 'time' : Number(rc) === 0 ? 'ended' : 'other';

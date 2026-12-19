@@ -143,6 +143,9 @@ test('19.12: the stop reason comes from how the engine ended, not from words in 
   assert.equal(classifyRun('page text: daily quota, rate limit', 0), 'ended');
   assert.equal(classifyRun('\x1b[91mError: \x1b[0mRequest too large for model q on tokens per minute (TPM): Limit 7000, please reduce your message size', 1), 'toobig');
   assert.equal(classifyRun('\x1b[91m\x1b[1mError: \x1b[0m[Decart] z-ai/glm-5.3:free is temporarily rate-limited upstream.', 1), 'quota');
-  assert.equal(classifyRun('Error: [Nvidia] DEGRADED function cannot be invoked', 1), 'other');
+  assert.equal(classifyRun('\x1b[91m\x1b[1mError: \x1b[0m[Nvidia] DEGRADED function cannot be invoked', 1), 'other');
+  // the work's own output (ffmpeg, a web page) never decides the reason
+  assert.equal(classifyRun('[hls] Error opening input: 429 Too Many Requests quota', 0), 'ended');
+  assert.equal(classifyRun('\x1b[91m\x1b[1mError: \x1b[0mAdd usage credits or subscribe', 1), 'quota');
   assert.equal(classifyRun('Gemini: every key is used up for today - going on to the other engines', 124), 'exhausted');
 });
