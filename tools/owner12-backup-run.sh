@@ -413,6 +413,10 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
     auto_notes "$log" "gemini:pool" "$pw"; step "result|gemini:pool|$pw"; save_notes
     grep -E '^pool:' "$B/pool.err" | sort | uniq -c | sort -rn | head -12; tail -c 1200 "$log" | hide
     case "$pw" in exhausted|quota|auth) break;; esac
+    # 19.12 (request 178): a session that ENDED on its own without an answer gets one more session, not
+    # two - the next one drifted into unrelated work. Stuck or time-out sessions still get up to three.
+    [ "$pw" = ended ] && [ "${ended_once:-}" = 1 ] && { echo "gemini pool: ended twice without an answer - on to the next engine"; break; }
+    [ "$pw" = ended ] && { ended_once=1; echo "run note: the last Gemini session ENDED WITHOUT WRITING THE ANSWER. Your first job: do only what request(s) $(pending) ask, then write the answer (rule 4)." >> "$NOTES"; }
     [ "$(left)" -lt 1500 ] && { echo "gemini pool: too little time left for another session"; break; }
     echo "gemini pool: Gemini still has quota - a new session continues from the work diary"
   done

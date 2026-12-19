@@ -123,7 +123,10 @@ export function pendingIds(requests, before, after, onlyId = '', now = Date.now(
     .filter(id => !onlyId || onlyId === 'recent' || id === String(onlyId))
     // 18.12: an answer the engine left "in_progress" is not the end - the next engine continues
     // it now (with the work diary), instead of a full new run two hours later (request 164 ran 4 times).
-    .filter(id => !done(B[id]) && (same(A[id], B[id]) || A[id]?.status === 'in_progress'));
+    // 19.12 (request 178): an answer that waits for HIM ("needs_confirmation" - a key to add, a yes to
+    // give) is not work for the engines: his reply comes as a new request. Re-running it made Gemini
+    // start session after session with nothing to do, and one drifted into unrelated work.
+    .filter(id => !done(B[id]) && A[id]?.status !== 'needs_confirmation' && (same(A[id], B[id]) || A[id]?.status === 'in_progress'));
 }
 // The answers this engine wrote get its name, so the phone says who answered.
 export function markEngine(before, after, engine) {

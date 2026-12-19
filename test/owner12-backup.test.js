@@ -149,3 +149,13 @@ test('19.12: the stop reason comes from how the engine ended, not from words in 
   assert.equal(classifyRun('\x1b[91m\x1b[1mError: \x1b[0mAdd usage credits or subscribe', 1), 'quota');
   assert.equal(classifyRun('Gemini: every key is used up for today - going on to the other engines', 124), 'exhausted');
 });
+
+test('19.12: a request waiting for the owner (needs_confirmation) is not re-run by the engines', async () => {
+  const { pendingIds } = await import('../owner12-backup.js');
+  const req = { requests: [{ id: 178, at: new Date().toISOString(), channel: 'free' }] };
+  const wait = { answers: { 178: { status: 'needs_confirmation', text: 'add the key' } } };
+  assert.deepEqual(pendingIds(req, wait, wait, '178'), []);
+  const prog = { answers: { 178: { status: 'in_progress', text: 'half' } } };
+  assert.deepEqual(pendingIds(req, prog, prog, '178'), ['178']);
+  assert.deepEqual(pendingIds(req, { answers: {} }, { answers: {} }, '178'), ['178']);
+});
