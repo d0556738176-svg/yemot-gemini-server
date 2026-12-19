@@ -18,7 +18,8 @@ const deps = (over = {}) => ({
 
 test('ext10 keys 5-8 carry the station own direct stream', () => {
   const byDigit = d => RADIO_CHANNELS.find(c => c.digit === d);
-  assert.match(byDigit('5').streams[0], /kan_reshet_bet\/live\.livx\/playlist\.m3u8/);
+  assert.match(byDigit('5').streams[0], /kan_reshet_bet\/live\.livx\/playlist\.m3u8\?renditions/);
+  assert.equal(byDigit('5').streams[1], 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_BET_SC');
   assert.equal(byDigit('6').streams[0], 'https://cdn.cybercdn.live/103FM/Live/icecast.audio');
   assert.equal(byDigit('7').streams[0], 'https://cdn.cybercdn.live/Galei_Israel/Live/icecast.audio');
   assert.equal(byDigit('8').streams[0], 'https://glzwizzlv.bynetcdn.com/glz_mp3');
@@ -82,7 +83,7 @@ test('bare station mounts are direct streams (no yt-dlp)', async () => {
     'https://cdn.cybercdn.live/Galei_Israel/Live/icecast.audio',
     'https://glzwizzlv.bynetcdn.com/glz_mp3',
     'https://radiomood.co.il/api/radio-stream?stationId=station003&sourceIndex=0',
-    'https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/radio/kan_reshet_bet/live.livx/playlist.m3u8',
+    'https://r.il.cdn-redge.media/livehls/oil/kancdn-live/live/radio/kan_reshet_bet/live.livx/playlist.m3u8?renditions',
   ]) {
     assert.equal(isDirectStreamUrl(u), true, u);
     const info = await resolveStreamInfo(u);

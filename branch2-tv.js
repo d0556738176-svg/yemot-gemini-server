@@ -46,7 +46,7 @@ export const RADIO_CHANNELS = Object.freeze([
   // direct stream first (below, "streams"), with radiomood (list fetched
   // from the home page when a slug page fails) and the station page after.
   { key: 'r5', digit: '5', title: 'כאן ב', rm: { slug: 'kan-bet', name: 'כאן ב' },
-    streams: ['https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/radio/kan_reshet_bet/live.livx/playlist.m3u8'],
+    streams: ['https://r.il.cdn-redge.media/livehls/oil/kancdn-live/live/radio/kan_reshet_bet/live.livx/playlist.m3u8?renditions', 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_BET_SC'],
     pages: ['https://www.kan.org.il/content/kan/kan-b/'] },
   { key: 'r6', digit: '6', title: '103 אף אם', rm: { slug: '103fm', name: '103' },
     streams: ['https://cdn.cybercdn.live/103FM/Live/icecast.audio'],
