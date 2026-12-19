@@ -105,6 +105,9 @@ test('radiomood: the station number comes from the site list by name, never the 
   TV.forget(ch.key);
   const played = [];
   const r = await TV.findChannelSource(ch, { fetchText: async () => raw, resolveStream: async u => { played.push(u); return { url: u }; }, overrides: {} }, { fresh: true });
-  assert.equal(r.page, 'https://radiomood.co.il/api/radio-stream?stationId=station002&sourceIndex=0');
+  // 19.12: Galei Tzahal plays from its own direct stream first (like ext 5);
+  // the radiomood number above is then only the fallback - still never 001.
+  assert.equal(r.page, 'https://glzwizzlv.bynetcdn.com/glz_mp3');
+  assert.equal(r.how, 'stream');
   assert.ok(!played.some(u => /station001/.test(u)), 'never the default station');
 });

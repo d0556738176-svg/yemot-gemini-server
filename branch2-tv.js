@@ -39,10 +39,24 @@ export const RADIO_CHANNELS = Object.freeze([
   { key: 'r2', digit: '2', title: 'קול פליי', rm: { slug: 'kol-play', name: 'קול פליי' }, pages: [] },
   { key: 'r3', digit: '3', title: 'קול חי מיוזיק', rm: { slug: 'kol-chai-music', name: 'קול חי מיוזיק' }, pages: [] },
   { key: 'r4', digit: '4', title: 'קול ברמה', rm: { slug: 'kol-barama', name: 'קול ברמה' }, pages: ['https://kol-barama.co.il/live/'] },
-  { key: 'r5', digit: '5', title: 'כאן ב', rm: { slug: 'kan-bet', name: 'כאן ב' }, pages: [] },
-  { key: 'r6', digit: '6', title: '103 אף אם', rm: { slug: '103fm', name: '103' }, pages: ['https://103fm.maariv.co.il/include/OnLineView.aspx'] },
-  { key: 'r7', digit: '7', title: 'גלי ישראל', rm: { slug: 'galei-israel', name: 'גלי ישראל' }, pages: [] },
-  { key: 'r8', digit: '8', title: 'גלי צהל', rm: { slug: 'galei-tzahal', name: 'גלי צהל' }, pages: ['https://glzwizzlv.bynetcdn.com/glz_mp3'] },
+  // Owner, 19.12: pressing 5-8 in extension 10 said "not available" - the
+  // radiomood station list never arrived from the server (its slug pages
+  // answer 500 there), so every station fell through to nothing. Like the
+  // extension 5 TV channels, these four now play from the station's own
+  // direct stream first (below, "streams"), with radiomood (list fetched
+  // from the home page when a slug page fails) and the station page after.
+  { key: 'r5', digit: '5', title: 'כאן ב', rm: { slug: 'kan-bet', name: 'כאן ב' },
+    streams: ['https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/radio/kan_reshet_bet/live.livx/playlist.m3u8'],
+    pages: ['https://www.kan.org.il/content/kan/kan-b/'] },
+  { key: 'r6', digit: '6', title: '103 אף אם', rm: { slug: '103fm', name: '103' },
+    streams: ['https://cdn.cybercdn.live/103FM/Live/icecast.audio'],
+    pages: ['https://103fm.maariv.co.il/include/OnLineView.aspx'] },
+  { key: 'r7', digit: '7', title: 'גלי ישראל', rm: { slug: 'galei-israel', name: 'גלי ישראל' },
+    streams: ['https://cdn.cybercdn.live/Galei_Israel/Live/icecast.audio'],
+    pages: ['https://gly.co.il/'] },
+  { key: 'r8', digit: '8', title: 'גלי צהל', rm: { slug: 'galei-tzahal', name: 'גלי צהל' },
+    streams: ['https://glzwizzlv.bynetcdn.com/glz_mp3'],
+    pages: ['https://glzwizzlv.bynetcdn.com/glz_mp3'] },
 ]);
 
 // radiomood.co.il plays every station through its own relay,
@@ -66,7 +80,10 @@ async function rmStreamFor(ch, deps) {
   if (!ch.rm) return null;
   if (Date.now() - rmCache.at > 6 * 3600 * 1000 || !rmCache.list.length) {
     const get = deps.fetchText || (async u => { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36' }, signal: AbortSignal.timeout(15000) }); return r.ok ? r.text() : ''; });
-    const list = rmStations(await get('https://radiomood.co.il/stations/' + ch.rm.slug).catch(() => ''));
+    let list = rmStations(await get('https://radiomood.co.il/stations/' + ch.rm.slug).catch(() => ''));
+    // 19.12: the slug pages answer 500 from the server, so no station was
+    // ever "in the site list". The home page carries the same station list.
+    if (!list.length) list = rmStations(await get('https://radiomood.co.il/').catch(() => ''));
     if (list.length) Object.assign(rmCache, { at: Date.now(), list });
   }
   const st = rmPick(rmCache.list, ch.rm.name);
@@ -139,6 +156,13 @@ export async function findChannelSource(ch, deps, { fresh = false } = {}) {
     tried.push('radiomood ' + rm.id + ' (no sound)');
     return null;
   };
+  // The station's own direct stream first (19.12, ext 10 keys 5-8): the same
+  // way extension 5's TV channels play from their own CDN address.
+  for (const u of ch.streams || []) {
+    const ok = await deps.resolveStream(u, { direct: true }).catch(() => null);
+    if (ok) { const r = { page: u, at: Date.now(), how: 'stream', impersonate: false }; cache.set(ch.key, r); return r; }
+    tried.push(u + ' (direct stream did not answer)');
+  }
   if (ch.rm && !own.length) { const r = await rmFirst(); if (r) return r; }
   for (const page of candidatesFor(ch, deps.overrides || {})) {
     const src = await deps.resolveStream(page, { impersonate: true }).catch(() => null);

@@ -60,9 +60,20 @@ export async function resolveStream(url, opts = {}) {
 // The address and the request headers the broadcaster's server expects
 // (User-Agent, Referer, Origin, cookies the extractor got). Many live streams
 // answer 403 to a request without them, which was a cause of failed relays.
-export function resolveStreamInfo(url, { bin = ytdlpPath(), timeoutMs = 45000, impersonate = false, referer = null } = {}) {
+// A stream address that IS the broadcast, no page extraction needed:
+// HLS/audio files, the icecast mounts the stations serve (103FM, Galei
+// Israel on cdn.cybercdn.live), Galei Tzahal's bynetcdn mount (.../glz_mp3)
+// and radiomood's own relay. yt-dlp answers "unsupported" on the bare
+// mounts, which left extension 10's stations with no source at all (19.12).
+export function isDirectStreamUrl(url) {
+  return /\.(?:m3u8|mp3|aac|ogg|opus)(?:\?|$)/i.test(String(url || '')) ||
+    /\/icecast\.audio(?:\?|$)/i.test(String(url || '')) ||
+    /_mp3(?:\?|$)/i.test(String(url || '')) ||
+    /radiomood\.co\.il\/api\/radio-stream/i.test(String(url || ''));
+}
+export function resolveStreamInfo(url, { bin = ytdlpPath(), timeoutMs = 45000, impersonate = false, referer = null, direct = false } = {}) {
   return new Promise(resolve => {
-    if (/\.(?:m3u8|mp3|aac|ogg|opus)(?:\?|$)/i.test(url)) return resolve({ url, headers: referer ? { Referer: referer } : {} });
+    if (direct || isDirectStreamUrl(url)) return resolve({ url, headers: referer ? { Referer: referer } : {} });
     const p = spawn(bin, ['--no-warnings', '-j', '-f', 'bestaudio/best[height<=480]/best', '--no-playlist', ...(impersonate ? ['--impersonate', 'chrome'] : []), ...(referer ? ['--referer', referer] : []), '--', url], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     const t = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
