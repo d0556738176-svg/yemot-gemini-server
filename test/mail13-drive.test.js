@@ -61,8 +61,9 @@ test('10.12 links inside a PDF are found', async () => {
 
 test('10.12 a sound file plays at once in parts; 5 pauses and 5 goes on from the same place', async () => {
   const { execFileSync } = await import('node:child_process');
+  const ffmpegPath = (await import('../ffmpeg-path.js')).default;
   const mp3 = join(dir, 'a.mp3');
-  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=300', '-ac', '1', mp3]);
+  execFileSync(ffmpegPath, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=300', '-ac', '1', mp3]);
   const { readFileSync } = await import('node:fs');
   const data = readFileSync(mp3).toString('base64');
   const prev = globalThis.fetch;
