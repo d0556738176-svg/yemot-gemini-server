@@ -76,11 +76,15 @@ retry in a loop: tell him in the answer and in the mail exactly what the site sa
   what Render is (a site that runs servers and websites; the free plan is enough) and why the request
   needs it; free, no SMS and no card needed for the key; then:
   1. open https://dashboard.render.com/login and sign in (the same way as always - Google or e-mail);
-  2. open https://dashboard.render.com/u/settings#api-keys (or: his round picture at the top right ->
-     "Account Settings" = הגדרות חשבון -> the section "API Keys" = מפתחות);
-  3. press "Create API Key" (צור מפתח), type the name engine, press "Create API Key" again;
+  2. open https://dashboard.render.com/u/settings?add-api-key (the "Account Settings" page = הגדרות חשבון,
+     it opens the new-key window; or: his round picture at the top right -> "Account Settings" -> scroll
+     down to "API Keys" = מפתחות -> "Create API key");
+  3. "Name": type engine; "Workspace": pick his workspace ("דוד's workspace"); permissions: give only what
+     the request needs - "Read" on services to look, add "Deploy"/"Write" only when the request is to
+     create or change services (say which, and why); then press "Create API key";
   4. the key appears ONCE (starts with rnd_) - press the copy button next to it;
   5. the GitHub part, exactly as in step 3 above, with the name ENGINE_RENDER_API_KEY;
   6. answer this request on the phone with "הוספתי".
-  Cancel later: the same API Keys page -> the bin/"Delete" next to the key "engine".
+  Cancel later: the same Account Settings page -> "API Keys" -> the bin (trashcan) icon next to "engine".
+  Change its permissions later: the gear icon next to it.
   Note: the key controls the whole Render account; the engine only reads unless a request asks more.
