@@ -31,7 +31,7 @@ export class Pool {
   constructor({ keys, models, used = new Set(), onDayUsed = () => {}, now = () => Date.now() }) {
     this.keys = keys; this.models = models; this.used = used; this.onDayUsed = onDayUsed; this.now = now;
     this.rest = new Map(); this.modelRest = new Map(); this.busyRun = new Map(); this.badKey = new Set(); this.badModel = new Set(); this.next = 0;
-    this.stats = { calls: 0, ok: 0, day: 0, minute: 0, busy: 0 };
+    this.stats = { calls: 0, ok: 0, day: 0, minute: 0, busy: 0, stalled: 0 };
   }
   // Best model first; within a model the keys take turns, so the minute limits are spread.
   candidates() {
@@ -64,9 +64,11 @@ export class Pool {
       const b = (this.busyRun.get(pair.m) || 0) + 1; this.busyRun.set(pair.m, b);
       if (b >= 2) { this.modelRest.set(pair.m, this.now() + 90000); this.busyRun.set(pair.m, 0); } }
     else if (kind === 'key') this.badKey.add(pair.k);
-    if (kind !== 'busy') this.busyRun.set(pair.m, 0);
+    // (19.12: these two hung on the wrong "if" since 18.12 - a missing model was never set aside
+    // and an "other" refusal never rested its pair)
     else if (kind === 'model') this.badModel.add(pair.m);
     else this.rest.set(id, this.now() + 10000);
+    if (kind !== 'busy') this.busyRun.set(pair.m, 0);
   }
 }
 
@@ -96,6 +98,14 @@ export function keepSignatures(text, sigs = SIGS) {
   if (sigs.size > 5000) sigs.delete(sigs.keys().next().value);
 }
 
+// 19.12 (owner, request 176: the session sat 7 minutes on ONE silent call and was stopped as stuck).
+// A call waited up to 4 minutes, and when Google went silent in the MIDDLE of an answer the relay
+// never closed the reply - the agent waited forever. Now: no first word within FIRST_MS, or a silence
+// of IDLE_MS inside the answer, cuts the call. Before anything was sent on, the same step simply goes
+// to the next key/model; inside an answer the reply is closed with an error, and the agent repeats
+// that step (it does not start the job again).
+export const FIRST_MS = Number(process.env.GEMINI_POOL_FIRST_MS) || 150000;
+export const IDLE_MS = Number(process.env.GEMINI_POOL_IDLE_MS) || 90000;
 async function relay(pool, body, res, log) {
   const t0 = Date.now();
   for (let tries = 0; tries < 200 && Date.now() - t0 < 8 * 60e3; tries++) {
@@ -103,19 +113,43 @@ async function relay(pool, body, res, log) {
     if (p.done) { log('pool: exhausted - every key and model is used up for today'); break; }
     if (p.waitMs) { await new Promise(r => setTimeout(r, Math.min(Math.max(p.waitMs, 500), 65000))); continue; }
     const { m, k } = p.pair; pool.stats.calls++;
+    const ctrl = new AbortController(); let timer = null;
+    const arm = ms => { clearTimeout(timer); timer = setTimeout(() => ctrl.abort(new Error('silent')), ms); };
+    const who = `${m} key ${pool.keys.indexOf(k) + 1}/${pool.keys.length}`;
     let up;
+    arm(FIRST_MS);
     try {
       up = await fetch(UPSTREAM, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + k },
-        body: JSON.stringify({ ...withSignatures(body), model: m }), signal: AbortSignal.timeout(240000) });
-    } catch (e) { pool.note(p.pair, 'busy'); continue; }
+        body: JSON.stringify({ ...withSignatures(body), model: m }), signal: ctrl.signal });
+    } catch (e) { clearTimeout(timer); pool.note(p.pair, 'busy'); if (ctrl.signal.aborted) { pool.stats.stalled++; log(`pool: ${who} -> silent, no answer - next pair`); } continue; }
     if (up.ok) {
+      const type = up.headers.get('content-type') || 'application/json';
+      let started = false, tail = '';
+      try {
+        const reader = up.body.getReader();
+        for (;;) {
+          arm(started ? IDLE_MS : FIRST_MS);
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!started) { started = true; res.writeHead(200, { 'content-type': type, 'x-pool-model': m }); }
+          res.write(value); tail += Buffer.from(value).toString();
+          const cut = tail.lastIndexOf('\n'); if (cut >= 0) { keepSignatures(tail.slice(0, cut)); tail = tail.slice(cut + 1); }
+        }
+        clearTimeout(timer);
+      } catch (e) {
+        clearTimeout(timer); try { ctrl.abort(); } catch {}
+        pool.note(p.pair, 'busy'); pool.stats.stalled++;
+        log(`pool: ${who} -> went silent ${started ? 'in the middle of the answer - reply closed, the agent repeats this step' : 'before answering - next pair'}`);
+        if (!started) continue;
+        try { res.destroy(e); } catch {}
+        return;
+      }
       pool.stats.ok++;
-      res.writeHead(200, { 'content-type': up.headers.get('content-type') || 'application/json', 'x-pool-model': m });
-      let tail = '';
-      for await (const chunk of up.body) { res.write(chunk); tail += Buffer.from(chunk).toString(); const cut = tail.lastIndexOf('\n'); if (cut >= 0) { keepSignatures(tail.slice(0, cut)); tail = tail.slice(cut + 1); } }
+      if (!started) res.writeHead(200, { 'content-type': type, 'x-pool-model': m });
       keepSignatures(tail);
       return res.end();
     }
+    clearTimeout(timer);
     const text = await up.text().catch(() => '');
     const kind = refusalKind(up.status, text); pool.note(p.pair, kind);
     log(`pool: ${m} key ${pool.keys.indexOf(k) + 1}/${pool.keys.length} -> ${up.status} ${kind}`);
@@ -132,7 +166,8 @@ export function startPool(port, pool, log = console.log) {
     if (req.method !== 'POST' || !/chat\/completions$/.test(req.url)) { res.writeHead(404); return res.end(); }
     let raw = ''; for await (const c of req) raw += c;
     let body; try { body = JSON.parse(raw); } catch { res.writeHead(400); return res.end('{}'); }
-    try { await relay(pool, body, res, log); } catch (e) { try { res.writeHead(502); res.end(JSON.stringify({ error: { message: String(e?.message || e).slice(0, 200) } })); } catch {} }
+    // (19.12: once part of an answer went out, a 502 header can't be sent - close the reply instead of leaving it open)
+    try { await relay(pool, body, res, log); } catch (e) { try { if (res.headersSent) res.destroy(); else { res.writeHead(502); res.end(JSON.stringify({ error: { message: String(e?.message || e).slice(0, 200) } })); } } catch {} }
   });
   srv.listen(port, '127.0.0.1');
   return srv;

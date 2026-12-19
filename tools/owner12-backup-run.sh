@@ -10,7 +10,7 @@
 # env: CLAUDE_OUTCOME (success|failure|skipped), REQUEST_ID, CLAUDE_REASON_FILE
 set -uo pipefail
 cd "${GITHUB_WORKSPACE:-.}"
-B=/tmp/owner12-backup; mkdir -p "$B"
+B=/tmp/owner12-backup; mkdir -p "$B"; touch "$B/run-start.mark"
 # The kit was copied before Claude ran (Claude may have left another branch checked out).
 KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-quick.mjs tools/owner12-quota.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
 SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}
@@ -149,8 +149,27 @@ beat() { local ph lb lg cm q='null'
       --argjson b "${lb:-0}" --arg ids "$P" --arg ch "${ENGINE:-claude}" --rawfile st "$B/steps.txt" --argjson c "${cm:-0}" --argjson q "${q:-null}" \
       '{run:$r,phase:$p,min:$m,logBytes:$b,ids:($ids|split(" ")|map(select(length>0))),channel:$ch,steps:($st|split("\n")|map(select(length>0))|.[-10:]),cmds:$c,quota:$q}')" "$SERVER/owner12/progress" || true; }
 step() { printf '%s|%s\n' "$(TZ=Asia/Jerusalem date +%H:%M)" "$*" | hide | cut -c1-120 >> "$B/steps.txt"
-  case "$*" in result*) [ -n "${NOTES:-}" ] && echo "run note: engine ${*#result|} was stopped here (quota or time); the next engine continues from the lines above" >> "$NOTES";; esac
+  case "$*" in result*) [ -n "${NOTES:-}" ] && echo "run note: engine ${*#result|} stopped here (that is the real reason); the next engine continues from the lines above" >> "$NOTES";; esac
   beat >/dev/null 2>&1; }
+# 19.12 (owner, request 176: the Gemini session worked 48 minutes and wrote not ONE line in the work
+# diary - the next engines did not know what it had done and checked everything again). When an
+# engine stops, the run itself writes what it really did: the commands it ran, the commits it made,
+# what is changed but not committed, and the new files - the next engine reads it and goes on.
+auto_notes() { # log-file engine reason
+  [ -n "${NOTES:-}" ] && [ -f "$1" ] || return 0
+  local g c st f
+  { echo "auto note - written by the system, what engine $2 really did before it stopped ($3):"
+    sed 's/\x1b\[[0-9;]*m//g' "$1" | grep -E '^\$ ' | tail -12 | cut -c1-220 | sed 's/^\$ /  ran: /'
+    for g in $({ echo "$PWD"; find /tmp -maxdepth 3 -name .git -type d -newer "$B/run-start.mark" 2>/dev/null | sed 's#/\.git$##' | grep -v "^$B"; } | xargs -r -n1 realpath 2>/dev/null | awk '!seen[$0]++' | head -6); do
+      c=$(git -C "$g" log --branches --since="@$RUN_START" --format='%h %s' 2>/dev/null | head -6)
+      [ -n "$c" ] && echo "$c" | sed "s#^#  commit in $g (branch $(git -C "$g" branch --show-current 2>/dev/null)): #"
+      st=$(git -C "$g" status --short 2>/dev/null | grep -v -e '^?? requests.json' | head -10 | tr '\n' ' ')
+      [ -n "$st" ] && echo "  changed and NOT committed in $g: $st"
+    done
+    f=$(find /tmp -maxdepth 2 -type f -newer "$B/run-start.mark" -size +0 2>/dev/null | grep -v -e "^$B" -e '^/tmp/owner12-' -e '/\.' -e '/tmp/req' | head -12 | tr '\n' ' ')
+    [ -n "$f" ] && echo "  new files: $f"
+  } | hide | cut -c1-400 >> "$NOTES"; }
+why() { node "$KIT/owner12-backup.js" why "$1" "$2"; }   # real reason an OpenCode engine stopped
 step "start||${#P}"
 ( while sleep 60; do beat; done ) >/dev/null 2>&1 &
 HEARTBEAT=$!
@@ -267,6 +286,7 @@ mkprompt() { # engine
     echo "Do not repeat a step listed here: reuse its files, Drive links, ids and mails. Files under /tmp listed here still exist in this run (check with ls first)."
     echo "Keep the diary going: after EVERY step that produced something (a file downloaded, an upload with its link, a mail sent, a project or file id, a decision), append ONE short line:  echo 'step: <what> -> <result/link/path>' >> $NOTES"
     echo "Never write a key, token or password into the diary."
+    echo "Lines starting with 'auto note' were written by the system from what the stopped engine REALLY ran, committed and left changed - trust them: go on from there (a change 'NOT committed' still has to be committed and pushed)."
     echo '```'; if [ -s "$NOTES" ]; then tail -n 120 "$NOTES"; else echo "(nothing yet - you are the first)"; fi; echo '```'; } > "$B/prompt.txt"
 }
 
@@ -360,12 +380,23 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   echo "$POOLM" > "$B/models.txt"
   node "$KIT/gemini-pool.mjs" 47813 "$B/gkeys.txt" "$POOLM" "$B/used.txt" "$B/used-new.txt" 2> "$B/pool.err" &
   POOL=$!; sleep 2; head -1 "$B/pool.err"
-  oc_setup; mkprompt "gemini:pool"; LAST="gemini:pool"; log="$B/gemini-pool.log"
-  OC_TIMEOUT=$(( $(left) > 1500 ? $(left) - 900 : $(left) ))s oc_run geminipool auto none "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
-  echo "gemini pool: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log"); calls $(curl -s -m 5 http://127.0.0.1:47813/stats)"
-  step "result|gemini:pool|$( [ -z "$(pending)" ] && echo ok || { grep -q '^pool: exhausted' "$B/pool.err" && echo exhausted || { [ $rc = 124 ] && echo stopped || echo failed; }; } )"
-  [ -n "$(pending)" ] && save_notes
-  grep -E '^pool:' "$B/pool.err" | sort | uniq -c | sort -rn | head -12; tail -c 1200 "$log" | hide
+  oc_setup; LAST="gemini:pool"
+  # 19.12 (owner, request 176): the session got stuck after 48 minutes while Gemini still had plenty
+  # of quota (0 day-limit answers), and the run went on to the weaker engines; Gemini came back only in
+  # the next run, 1.5 hours later. A stuck or ended session now starts again at once, with the diary,
+  # up to 3 sessions - only quota really used up (or too little time) sends the work on.
+  for ps in 1 2 3; do
+    mkprompt "gemini:pool"; log="$B/gemini-pool-$ps.log"
+    OC_TIMEOUT=$(( $(left) > 1500 ? $(left) - 900 : $(left) ))s oc_run geminipool auto none "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+    grep -q '^pool: exhausted' "$B/pool.err" && pw=exhausted || pw=$(why "$log" $rc)
+    echo "gemini pool session $ps: exit $rc, $pw; calls $(curl -s -m 5 http://127.0.0.1:47813/stats)"
+    [ -z "$(pending)" ] && break
+    auto_notes "$log" "gemini:pool" "$pw"; step "result|gemini:pool|$pw"; save_notes
+    grep -E '^pool:' "$B/pool.err" | sort | uniq -c | sort -rn | head -12; tail -c 1200 "$log" | hide
+    case "$pw" in exhausted|quota|auth) break;; esac
+    [ "$(left)" -lt 1500 ] && { echo "gemini pool: too little time left for another session"; break; }
+    echo "gemini pool: Gemini still has quota - a new session continues from the work diary"
+  done
   kill $POOL 2>/dev/null
   [ -z "$(pending)" ] && { finish "gemini:pool"; exit 0; }
 else echo "no Gemini keys for the backup chain"; fi
@@ -382,8 +413,8 @@ for pv in nvidia ollama zen groq mistral openrouter; do
   for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
     mkprompt "$pv:$m"; LAST="$pv:$m"; log="$B/$pv.log"
     oc_run "$pv" "$m" "$k" "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
-    cl=$(node "$KIT/owner12-backup.js" classify "$log"); echo "$pv $m: exit $rc, $cl"; tail -c 1200 "$log" | hide
-    [ -n "$(pending)" ] && { step "result|$pv:$m|$([ $rc = 124 ] && echo stopped || echo "$cl")"; save_notes; }
+    cl=$(why "$log" $rc); echo "$pv $m: exit $rc, $cl"; tail -c 1200 "$log" | hide
+    [ -n "$(pending)" ] && { auto_notes "$log" "$pv:$m" "$cl"; step "result|$pv:$m|$cl"; save_notes; }
     [ -z "$(pending)" ] && { finish "$pv:$m"; exit 0; }
     # 18.12: Ollama Cloud has no free use since late October 2026 - one "credits" answer skips the rest
     [ "$pv" = ollama ] && grep -q 'usage credits' "$log" && { echo "ollama: no credits on the account, skipped"; break; }

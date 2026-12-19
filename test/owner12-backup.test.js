@@ -135,3 +135,14 @@ test('an answer left in_progress keeps the request open for the next engine (18.
   assert.deepEqual(pendingIds(req, { answers: {} }, { answers: { 7: { text: 'all', status: 'done' } } }), []);
   assert.deepEqual(pendingIds(req, { answers: {} }, { answers: { 7: { text: 'ok?', status: 'needs_confirmation' } } }), []);
 });
+
+test('19.12: the stop reason comes from how the engine ended, not from words in its work', async () => {
+  const { classifyRun } = await import('../owner12-backup.js');
+  assert.equal(classifyRun('fetch radiomood... rateLimit(20) quota 429 credit\nno progress for 420 s - stopped (stuck)\n', 124), 'stuck');
+  assert.equal(classifyRun('page text: daily quota, rate limit, 429', 124), 'time');
+  assert.equal(classifyRun('page text: daily quota, rate limit', 0), 'ended');
+  assert.equal(classifyRun('\x1b[91mError: \x1b[0mRequest too large for model q on tokens per minute (TPM): Limit 7000, please reduce your message size', 1), 'toobig');
+  assert.equal(classifyRun('\x1b[91m\x1b[1mError: \x1b[0m[Decart] z-ai/glm-5.3:free is temporarily rate-limited upstream.', 1), 'quota');
+  assert.equal(classifyRun('Error: [Nvidia] DEGRADED function cannot be invoked', 1), 'other');
+  assert.equal(classifyRun('Gemini: every key is used up for today - going on to the other engines', 124), 'exhausted');
+});

@@ -86,6 +86,26 @@ export function classifyFailure(text = '') {
   return 'other';
 }
 
+// 19.12 (owner, request 176: "key 0 said Gemini was NOT used up, the live steps said it was"):
+// the reason an engine stopped was read from its WHOLE log - the work itself (web pages, code with
+// "rateLimit", "quota" in a file) made a stuck engine look like "quota". The reason now comes from
+// how the run ended (the watchdog's own marks), and otherwise only from the error lines the agent
+// printed. A message too big for the provider's free tier (Groq: 7000 tokens a minute) is its own kind.
+const ANSI = /\x1b\[[0-9;]*m/g;
+export function errorLines(text = '') {
+  return String(text).replace(ANSI, '').split('\n').filter(l =>
+    /^\s*(Error:|\S*Error\b.*:|\[?API Error)|AI_APICallError|Request too large|reduce your message size|rate-limited upstream|"code":\s*\d{3}|status(?: code)?:? (4|5)\d\d/i.test(l)).slice(-12).join('\n');
+}
+export function classifyRun(text = '', rc = 1) {
+  const t = String(text).replace(ANSI, '');
+  if (/^no progress for \d+ s - stopped \(stuck\)/m.test(t)) return 'stuck';
+  if (/^Gemini: every key is used up for today/m.test(t)) return 'exhausted';
+  const e = errorLines(t);
+  if (/too large|reduce your message size|context.{0,20}(length|window|limit)|maximum context|too many tokens/i.test(e)) return 'toobig';
+  if (e) return classifyFailure(e);
+  return Number(rc) === 124 ? 'time' : Number(rc) === 0 ? 'ended' : 'other';
+}
+
 const done = a => a && a.status === 'done';
 const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
 // Requests still without a (new) answer after an engine ran. Only the ones
@@ -149,5 +169,6 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     const list = (r.requests || []).filter(x => ids.has(String(x.id))); console.log(requestWeight(list.map(x => x.text))); }
   else if (cmd === 'order') console.log(orderForWeight(a.slice(1), a[0]).join('\n'));
   else if (cmd === 'classify') { let t = ''; try { t = readFileSync(a[0], 'utf8'); } catch {} console.log(classifyFailure(t)); }
-  else { console.error('usage: pending|mark|classify'); process.exit(2); }
+  else if (cmd === 'why') { let t = ''; try { t = readFileSync(a[0], 'utf8'); } catch {} console.log(classifyRun(t, a[1])); }
+  else { console.error('usage: pending|mark|classify|why'); process.exit(2); }
 }

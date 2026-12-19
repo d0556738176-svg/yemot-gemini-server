@@ -70,7 +70,7 @@ test('key 0: open requests, the steps so far and the keys quota', async () => {
   assert.match(t, /התחיל לעבוד המנוע החינמי זן/); assert.match(t, /7 פעולות/);
   assert.match(t, /יש 14 מפתחות/); assert.match(t, /עוד 9 מפתחות עובדים/);
   assert.ok(!/מספר 150/.test(t));
-  assert.equal(stepText('21:00|done|gemini:pool|'), 'בשעה 21:00, התשובה נכתבה, על ידי ג׳מיני עם כל המפתחות');
+  assert.equal(stepText('21:00|done|gemini:pool|'), 'בשעה 21:00, התשובה נכתבה, על ידי ג׳מיני');
   const d = deps(rs, { progress: async () => ({ runs, quota: null }) }); const call = fakeCall(['0', '1', '3', '*']);
   await owner12Flow(call, d);
   assert.ok(call.said.some(s => /בקשה מספר 160/.test(s.text) && /להמשך הקש 1/.test(s.text)));
@@ -137,4 +137,10 @@ test('a long reading goes to the phone in pieces of at most ~1,200 letters (17.1
   const reads = call.said.filter(s => /משפט ארוך/.test(s.text));
   assert.ok(reads.length >= 2);
   assert.ok(reads.every(s => s.text.length <= 1250));
+});
+
+test('19.12: a stuck Gemini says it still has quota and that the work goes on from where it stopped', () => {
+  assert.equal(stepText('19:00|result|gemini:pool|stuck'), 'בשעה 19:00, ג׳מיני נתקע באמצע העבודה, ועוד נשארה לו מכסה. העבודה ממשיכה מהמקום שבו עצר');
+  assert.equal(stepText('19:00|result|gemini:pool|exhausted'), 'בשעה 19:00, ג׳מיני נגמרה המכסה של כל המפתחות להיום, והעבודה עוברת למנוע הבא וממשיכה מהמקום שבו עצר');
+  assert.match(stepText('19:30|result|groq:x|toobig'), /גדולה מדי/);
 });

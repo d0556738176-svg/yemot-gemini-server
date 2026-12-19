@@ -53,3 +53,40 @@ test('two busy answers rest the whole model, so the next model works (18.12)', a
   x = p.pick().pair; assert.equal(x.m, 'm2', 'after two busy answers the next model is used');
   t = 91000; x = p.pick().pair; assert.equal(x.m, 'm1', 'the model is back after 90 s');
 });
+
+test('19.12: a silent call goes to the next pair; silence inside an answer closes the reply', async () => {
+  // key kS never answers, key kH sends headers and goes silent, key kP sends part and goes silent, kG answers
+  const up = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => {
+    const key = req.headers.authorization.split(' ')[1];
+    if (key === 'kS') return; // silent
+    if (key === 'kH') { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.flushHeaders(); return; }
+    if (key === 'kP') { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.write('data: {"choices":[{"delta":{"content":"par"}}]}\n\n'); return; }
+    res.writeHead(200, { 'content-type': 'text/event-stream' }); res.end('data: {"choices":[{"delta":{"content":"good"}}]}\n\ndata: [DONE]\n\n');
+  }); }).listen(0);
+  await new Promise(r => up.once('listening', r));
+  process.env.GEMINI_POOL_UPSTREAM = 'http://127.0.0.1:' + up.address().port + '/c';
+  process.env.GEMINI_POOL_FIRST_MS = '300'; process.env.GEMINI_POOL_IDLE_MS = '300';
+  const { Pool, startPool } = await import('../tools/gemini-pool.mjs?silent' + Date.now());
+  const logs = [];
+  const call = async pool => { const srv = startPool(0, pool, s => logs.push(s)); await new Promise(r => srv.once('listening', r));
+    try { const r = await fetch('http://127.0.0.1:' + srv.address().port + '/v1/chat/completions', { method: 'POST', body: '{"messages":[]}' }); return { status: r.status, text: await r.text().catch(e => 'ERR:' + e.cause?.code) }; }
+    catch (e) { return { status: 0, text: 'ERR' }; } finally { srv.close(); } };
+  // silent before any word: the same step is served by the working key
+  const p1 = new Pool({ keys: ['kS', 'kH', 'kG'], models: ['m1'] });
+  const r1 = await call(p1);
+  assert.equal(r1.status, 200); assert.match(r1.text, /good/); assert.equal(p1.stats.stalled, 2); assert.equal(p1.stats.ok, 1);
+  assert.ok(logs.some(l => /silent/.test(l)));
+  // silent in the middle of an answer: the reply is closed (never left open)
+  const p2 = new Pool({ keys: ['kP'], models: ['m1'] });
+  const t0 = Date.now(); const r2 = await call(p2);
+  assert.ok(Date.now() - t0 < 5000); assert.match(r2.text, /ERR|par/); assert.equal(p2.stats.stalled, 1);
+  delete process.env.GEMINI_POOL_FIRST_MS; delete process.env.GEMINI_POOL_IDLE_MS;
+  up.closeAllConnections?.(); up.close();
+});
+
+test('19.12: a missing model is set aside and an "other" refusal rests its pair', async () => {
+  const { Pool } = await import('../tools/gemini-pool.mjs');
+  const pool = new Pool({ keys: ['k1'], models: ['gone', 'm2'] });
+  pool.note({ m: 'gone', k: 'k1' }, 'model'); assert.ok(pool.badModel.has('gone'));
+  pool.note({ m: 'm2', k: 'k1' }, 'other'); assert.ok(pool.rest.get('m2|k1') > Date.now());
+});

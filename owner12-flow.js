@@ -77,18 +77,25 @@ export function answerText(r, i, n) {
 // own reports), and how many Gemini keys still have quota today.
 const ENGINE_HE = e => {
   const [k, m] = String(e || '').split(':');
-  const n = { quick: 'תשובה מהירה של ג׳מיני', gemini: 'ג׳מיני עם כל המפתחות', nvidia: 'אנבידיה', zen: 'המנוע החינמי זן', groq: 'גרוק', mistral: 'מיסטרל',
+  const n = { quick: 'תשובה מהירה של ג׳מיני', gemini: 'ג׳מיני', nvidia: 'אנבידיה', zen: 'המנוע החינמי זן', groq: 'גרוק', mistral: 'מיסטרל',
     openrouter: 'אופן ראוטר', deepseek: 'דיפסיק', 'claude-api': 'קלוד בתשלום' }[k];
   return n || (k ? 'מנוע ' + k : 'המנוע');
 };
+// 19.12 (owner, request 176: "key 0 said Gemini was not used up, the live steps said it was"): the
+// steps now say the real reason (the run reads it from how the engine ended, not from words in its
+// work), "Gemini with all the keys" is just "Gemini", and a stuck Gemini says that it still has
+// quota and starts again from where it stopped.
 const RESULT_HE = { ok: 'ענה', exhausted: 'נגמרה המכסה של כל המפתחות להיום', stopped: 'נעצר כי נתקע או שנגמר הזמן', failed: 'לא הצליח',
+  stuck: 'נתקע באמצע העבודה', time: 'נגמר לו הזמן שהוקצב', ended: 'סיים בלי לכתוב תשובה', toobig: 'הבקשה גדולה מדי בשביל המסלול החינמי שלו',
   quota: 'נגמרה לו המכסה', auth: 'המפתח שלו נדחה', model: 'המודל לא זמין', other: 'לא הצליח' };
+const GEMINI_GOES_ON = new Set(['stuck', 'time', 'ended', 'stopped', 'other', 'failed']);
 export function stepText(line) {
   const [time, ev, eng, det] = String(line || '').split('|');
   const at = time ? 'בשעה ' + time + ', ' : '';
   if (ev === 'start') return at + 'הריצה התחילה';
   if (ev === 'engine') return at + 'התחיל לעבוד ' + ENGINE_HE(eng);
-  if (ev === 'result') return at + ENGINE_HE(eng) + ' ' + (RESULT_HE[det] || 'סיים') + ', ועובר למנוע הבא';
+  if (ev === 'result') return at + ENGINE_HE(eng) + ' ' + (RESULT_HE[det] || 'סיים')
+    + (/^gemini:/.test(eng) && GEMINI_GOES_ON.has(det) ? ', ועוד נשארה לו מכסה. העבודה ממשיכה מהמקום שבו עצר' : ', והעבודה עוברת למנוע הבא וממשיכה מהמקום שבו עצר');
   if (ev === 'done') return at + 'התשובה נכתבה, על ידי ' + ENGINE_HE(eng);
   if (ev === 'fail') return at + 'אף מנוע לא הצליח לענות. המערכת תנסה שוב מאוחר יותר';
   return '';
