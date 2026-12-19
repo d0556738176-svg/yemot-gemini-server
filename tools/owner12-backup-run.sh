@@ -12,11 +12,26 @@ set -uo pipefail
 cd "${GITHUB_WORKSPACE:-.}"
 B=/tmp/owner12-backup; mkdir -p "$B"; touch "$B/run-start.mark"
 # The kit was copied before Claude ran (Claude may have left another branch checked out).
-KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-quick.mjs tools/owner12-quota.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
+KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-quick.mjs tools/owner12-quota.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md .github/owner12-connections.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
 SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}
 RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
-hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g; s/nvapi-[A-Za-z0-9_-]{16,}/[hidden]/g; s/gsk_[A-Za-z0-9]{16,}/[hidden]/g'; }
+hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g; s/nvapi-[A-Za-z0-9_-]{16,}/[hidden]/g; s/gsk_[A-Za-z0-9]{16,}/[hidden]/g; s/rnd_[A-Za-z0-9]{16,}/[hidden]/g' | { declare -F hide_engine >/dev/null && hide_engine || cat; }; }
 
+# 19.12 (owner: "every account and key the free engine needs - it tells me, I give it"): every GitHub
+# secret named ENGINE_* reaches the engine under its own name - a new account needs no code change.
+# Only the NAMES go into the prompt; the values are masked in the log and hidden in every report.
+ENGINE_NAMES=""
+if [ -n "${ENGINE_SECRETS_JSON:-}" ]; then
+  while IFS= read -r n; do
+    [[ "$n" =~ ^ENGINE_[A-Z0-9_]+$ ]] || continue
+    v=$(printf '%s' "$ENGINE_SECRETS_JSON" | jq -r --arg n "$n" '.[$n] // empty'); [ -n "$v" ] || continue
+    echo "::add-mask::$v"; export "$n=$v"; printf '%s\n' "$v" >> /tmp/owner12-engine-values; ENGINE_NAMES="$ENGINE_NAMES $n"
+  done < <(printf '%s' "$ENGINE_SECRETS_JSON" | jq -r 'keys[]' 2>/dev/null)
+  unset ENGINE_SECRETS_JSON v
+fi
+ENGINE_NAMES=${ENGINE_NAMES# }; echo "owner's account keys for the engine: ${ENGINE_NAMES:-none}"
+# the keys' values never reach a report or the work diary
+hide_engine() { if [ -s /tmp/owner12-engine-values ]; then awk 'NR==FNR { if (length($0) >= 8) v[++n]=$0; next } { for (i=1;i<=n;i++) { while ((p=index($0, v[i])) > 0) $0 = substr($0,1,p-1) "[hidden]" substr($0,p+length(v[i])) } print }' /tmp/owner12-engine-values -; else cat; fi; }
 answers_now() { git fetch -q origin owner/answers 2>/dev/null; git show origin/owner/answers:answers.json > "$1" 2>/dev/null || echo '{"answers":{}}' > "$1"; }
 # Claude finished well: only the request that started this run is checked.
 # Claude failed: every request it should have handled.
@@ -59,6 +74,11 @@ finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; step "don
 NOTES="$B/notes.md"; : > "$NOTES"
 git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers 2>/dev/null
 for id in $P; do git show "origin/owner/answers:progress/$id.md" >> "$NOTES" 2>/dev/null || true; done
+# 19.12: a reply on the phone ("תגובה לבקשה מספר N ... הוספתי", e.g. after he added a missing key) goes on
+# from request N's work diary.
+for id in $P; do for n in $(jq -r --arg i "$id" '.requests[]? | select((.id|tostring)==$i) | (.text // "")' /tmp/requests.json 2>/dev/null | grep -oP '^תגובה לבקשה מספר \K[0-9]+' | head -1); do
+  git show "origin/owner/answers:progress/$n.md" > "$B/reply-notes.md" 2>/dev/null && [ -s "$B/reply-notes.md" ] && { echo "work diary of request $n (this request is his reply to it):"; cat "$B/reply-notes.md"; } >> "$NOTES"
+done; done
 [ -s "$NOTES" ] && echo "work diary from earlier runs: $(wc -l < "$NOTES") lines"
 save_notes() {
   [ -s "$NOTES" ] || return 0
@@ -281,6 +301,7 @@ mkprompt() { # engine
   local now; now=$(pending)
   { sed -e "s/__REQUEST_ID__/$RID/g" -e "s#\$OWNER12_SERVER#$SERVER#g" -e "s#\$OWNER12_EXT2#${SERVER/https:\/\/main./https://ext2.}#g" "$KIT/owner12-prompt.md"
     sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"
+    echo; sed -e "s|__ENGINE_SECRETS__|${ENGINE_NAMES:-(none yet)}|" "$KIT/owner12-connections.md" 2>/dev/null
     echo; echo "## Work diary of this request - CONTINUE from here, do not start again"
     echo "Another engine (or an earlier run) may have started this request and was stopped (quota, time). The lines below are what is ALREADY DONE."
     echo "Do not repeat a step listed here: reuse its files, Drive links, ids and mails. Files under /tmp listed here still exist in this run (check with ls first)."
