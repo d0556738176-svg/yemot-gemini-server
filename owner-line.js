@@ -57,8 +57,10 @@ async function setGreeting(st) {
   // does not play a melody/greeting file, and relies purely on TTS/speech.
   const files = await rootFiles();
   if (!files) throw new Error('main menu folder not readable');
-  if (files.some(n => /^M1000\./i.test(n))) {
-    for (const f of files.filter(n => /^M1000\./i.test(n))) {
+  // Owner, 20.12: the spoken opening is the text file M1000.tts (his key-by-key list): it stays.
+  const melody = files.filter(n => /^M1000\./i.test(n) && !/\.tts$/i.test(n));
+  if (melody.length) {
+    for (const f of melody) {
       await api('FileAction', { action: 'delete', what: 'ivr2:/' + f });
     }
     st.greeting = 'removed M1000 for pure speech menu';
