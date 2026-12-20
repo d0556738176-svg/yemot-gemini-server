@@ -124,3 +124,22 @@ test('typed choices 4-6: the text is typed (Hebrew keyboard), not recorded', asy
     assert.match(joined, expect);
   }
 });
+
+test('spoken prompts never contain the ¶ sentence marker (Yemot answers "שגיאה בהקראה" to it)', async () => {
+  const said = [];
+  const call = {
+    callId: 'song-test-pilcrow', values: {},
+    read: async items => { said.push(items.map(x => x.data).join(' ')); throw new Error('call was disconnected'); },
+    id_list_message: async () => {}, go_to_folder: async () => {}
+  };
+  const handler = createSongCallHandler({
+    yemotApi: {}, transcribePhoneAudio: async () => '', generateText: async () => '',
+    // like the real sanitizeForYemot: sentence ends become ' ¶ '
+    sanitizeForYemot: x => String(x).replace(/\.(?=\s|$)/g, ' ¶ ').replace(/\s+/g, ' ').trim(),
+    withTimeout: p => p, getCallerNumber: () => '0500000003', logDetailedError: () => {}, prewarm: () => {}
+  });
+  await handler(call).catch(() => {});
+  assert.ok(said.length >= 1);
+  assert.doesNotMatch(said.join('\n'), /¶/);
+  assert.match(said[0], /ליצירת שיר לפי נושא הקש 1/);
+});
