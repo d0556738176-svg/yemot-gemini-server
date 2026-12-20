@@ -136,6 +136,30 @@ export function markEngine(before, after, engine) {
   for (const [id, a] of Object.entries(A.answers)) if (!same(a, B[id]) && a && !a.engine) { a.engine = engine; marked.push(id); }
   return { answers: A, marked };
 }
+// 20.12 (owner, request 193): the engine said "done" without reading its Yemot change back (requests
+// 186-190). toolLog = lines "<epoch> <Yemot command>" written by tools/owner12-tool.sh. When a "done"
+// answer has a Yemot write that no read (Get...) followed, it becomes "in_progress" and says so.
+const YEMOT_WRITE = /^(UploadTextFile|UploadFile|UpdateExtension|FileAction|CreateExtension|DeleteExtension|SetExtension|RenameExtension|MoveExtension|CopyExtension)/i;
+const YEMOT_READ = /^(GetTextFile|GetIVR2Dir|GetExtension|GetExt|GetFile|DownloadFile|GetIVR2|GetSession|GetFiles)/i;
+export function unreadYemotWrite(toolLog) {
+  let lastWrite = -1, lastRead = -1;
+  String(toolLog || '').split('\n').map(l => l.trim().match(/^(\d+)\s+(\S+)/)).filter(Boolean).forEach((m, i) => {
+    if (YEMOT_WRITE.test(m[2])) lastWrite = i; else if (YEMOT_READ.test(m[2])) lastRead = i;
+  });
+  return lastWrite >= 0 && lastRead < lastWrite;
+}
+export function verifyReadBack(before, after, toolLog) {
+  const B = before?.answers || {}, A = JSON.parse(JSON.stringify(after || { answers: {} }));
+  A.answers = A.answers || {};
+  const downgraded = [];
+  if (unreadYemotWrite(toolLog)) for (const [id, a] of Object.entries(A.answers)) {
+    if (a && a.status === 'done' && !same(a, B[id]) && !a.verified) {
+      a.status = 'in_progress'; a.text = (a.text || '') + ' שימו לב: המערכת לא מצאה שקראתי בחזרה מימות המשיח את השינוי האחרון, ולכן הבקשה לא מסומנת כגמורה, והמשך הטיפול יבדוק אותו.';
+      downgraded.push(id);
+    }
+  }
+  return { answers: A, downgraded };
+}
 // What the phone says before an answer from a backup engine.
 export function engineNote(engine) {
   if (!engine || /^claude/.test(engine)) return '';
@@ -170,6 +194,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const [cmd, ...a] = process.argv.slice(2);
   const j = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return {}; } };
   if (cmd === 'pending') console.log(pendingIds(j(a[0]), j(a[1]), j(a[2]), a[3] || '').join(' '));
+  else if (cmd === 'verify') { let t = ''; try { t = readFileSync(a[2], 'utf8'); } catch {} const r = verifyReadBack(j(a[0]), j(a[1]), t); process.stderr.write('unread ' + r.downgraded.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
   else if (cmd === 'mark') { const r = markEngine(j(a[0]), j(a[1]), a[2]); process.stderr.write('marked ' + r.marked.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
   else if (['openrouter', 'groq', 'nvidia', 'mistral'].includes(cmd)) { const d = j(a[0]); const list = d.data || d.models || [];
     const f = { openrouter: pickOpenrouterModels, groq: pickGroqModels, nvidia: pickNvidiaModels, mistral: pickMistralModels }[cmd]; console.log(f(list).join(' ')); }

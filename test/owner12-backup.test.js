@@ -159,3 +159,15 @@ test('19.12: a request waiting for the owner (needs_confirmation) is not re-run 
   assert.deepEqual(pendingIds(req, prog, prog, '178'), ['178']);
   assert.deepEqual(pendingIds(req, { answers: {} }, { answers: {} }, '178'), ['178']);
 });
+
+import { verifyReadBack, unreadYemotWrite } from '../owner12-backup.js';
+test('a done answer after a Yemot write with no read-back becomes in_progress', () => {
+  assert.equal(unreadYemotWrite('1 UploadTextFile\n2 GetTextFile'), false);
+  assert.equal(unreadYemotWrite('1 UploadTextFile'), true);
+  assert.equal(unreadYemotWrite(''), false);
+  const after = { answers: { 5: { status: 'done', text: 'x' } } };
+  const r = verifyReadBack({ answers: {} }, after, '1 UploadTextFile');
+  assert.deepEqual(r.downgraded, ['5']);
+  assert.equal(r.answers.answers[5].status, 'in_progress');
+  assert.equal(verifyReadBack({ answers: {} }, after, '1 UploadTextFile\n2 GetIVR2Dir').answers.answers[5].status, 'done');
+});

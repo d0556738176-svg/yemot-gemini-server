@@ -30,6 +30,11 @@ if [ -z "$jwt" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
 fi
 [ -n "$jwt" ] || { echo '{"error":"no GitHub proof (id-token) in this run"}'; exit 1; }
 out=/tmp/owner12-last-$name.json
+# 20.12 (owner, request 193): a log of every Yemot command of this run, so that a "done" answer
+# without reading the change back can be caught (owner12-backup.js, verifyReadBack).
+if [ "$name" = yemot ]; then
+  { if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | jq -r '.cmd // empty' 2>/dev/null | head -1 | sed "s/^/$(date +%s) /" >> /tmp/owner12-toollog 2>/dev/null || true
+fi
 { if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | curl -s -m 900 -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data-binary @- "${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}/owner12/tool/$name" > "$out"
 # 18.12 (owner: save the free engine's keys): everything printed here is sent to the model again in
 # EVERY later call. For the free engines (OWNER12_SHORT=1) a big answer is cut; the whole answer
