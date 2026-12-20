@@ -57,6 +57,29 @@ test('results: other sites first, then YouTube once each, read as a numbered lis
   assert.match(t, /^1, שיעור, מאתר הידברות, אורך 10 דקות, שמע בלבד\. 2, סרטון, מאתר יוטיוב\.$/);
 });
 
+test('results: all sites first priority, YouTube at the end, and YouTube fallback when no other sites', () => {
+  // Both sites and YouTube present
+  const both = mergeResults({
+    items: [
+      { id: 'w1', title: 'שיעור הידברות', site: 'hidabroot.org', durationSec: 300 },
+      { id: 'w2', title: 'כתבה מאקו', site: 'mako.co.il', durationSec: 120 }
+    ],
+    youtube: [{ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'קליפ ביוטיוב' }]
+  });
+  assert.equal(both.length, 3);
+  assert.equal(both[0].site, 'hidabroot.org');
+  assert.equal(both[1].site, 'mako.co.il');
+  assert.equal(both[2].site, 'youtube.com');
+
+  // No sites found, only YouTube
+  const ytOnly = mergeResults({
+    items: [],
+    youtube: [{ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'קליפ ביוטיוב' }]
+  });
+  assert.equal(ytOnly.length, 1);
+  assert.equal(ytOnly[0].site, 'youtube.com');
+});
+
 test('the whole-web search keeps only links that really hold media', async () => {
   const progress = [];
   const r = await searchWebMedia('x', {

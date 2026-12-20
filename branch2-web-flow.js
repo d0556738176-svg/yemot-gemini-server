@@ -50,16 +50,42 @@ export function cleanTitle(t) {
     .replace(/\s+/g, ' ').trim();
 }
 export function mergeResults(found) {
-  const out = (found?.items || []).map(x => ({ videoId: x.id, title: cleanTitle(x.title), site: x.site, durationSeconds: x.durationSec || null, hasVideo: !!x.hasVideo, web: true, live: !!x.live }));
-  // Live broadcasts first when the caller asked for one.
-  out.sort((a, b) => Number(b.live) - Number(a.live));
-  const seen = new Set();
+  const isYt = site => /(?:youtube\.com|youtu\.be)/i.test(site || '');
+  const out = (found?.items || []).map(x => ({
+    videoId: x.id,
+    title: cleanTitle(x.title),
+    site: x.site,
+    durationSeconds: x.durationSec || null,
+    hasVideo: !!x.hasVideo,
+    web: true,
+    live: !!x.live,
+  }));
+
+  const seen = new Set(out.map(x => x.videoId));
   for (const c of found?.youtube || []) {
     const id = youtubeIdOf(c.url);
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    out.push({ videoId: id, title: cleanTitle(c.title).replace(/\s*-\s*YouTube\s*$/i, '').trim() || 'סרטון ביוטיוב', site: 'youtube.com', durationSeconds: null, hasVideo: true, web: false });
+    out.push({
+      videoId: id,
+      title: cleanTitle(c.title).replace(/\s*-\s*YouTube\s*$/i, '').trim() || 'סרטון ביוטיוב',
+      site: 'youtube.com',
+      durationSeconds: null,
+      hasVideo: true,
+      web: false,
+      live: false,
+    });
   }
+
+  // Live broadcasts first when the caller asked for one.
+  // Then non-YouTube website items first, and YouTube items at the end.
+  out.sort((a, b) => {
+    if (Number(b.live) !== Number(a.live)) return Number(b.live) - Number(a.live);
+    const aYt = isYt(a.site) ? 1 : 0;
+    const bYt = isYt(b.site) ? 1 : 0;
+    return aYt - bYt;
+  });
+
   return out;
 }
 
