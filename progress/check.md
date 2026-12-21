@@ -1,4 +1,3 @@
-check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 9e466d77-0481-4385-97fb-f20ab4167346)
 check step 10:39:49: started
 check step 10:39:51: engines read (server 200)
 check step 10:40:05: gemini probes done
@@ -198,3 +197,4 @@ check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m
 check ollama gpt-oss:120b: exit 1 :: [0m > build · gpt-oss:120b [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: ddd94280-b9a0-4a76-b0aa-521760813353)
 check openrouter z-ai/glm-5.3:free: exit 124 :: [0m > build · z-ai/glm-5.3:free [0m
 check openrouter nvidia/nemotron-3-ultra-550b-a55b:free: exit 124 :: [0m > build · nvidia/nemotron-3-ultra-550b-a55b:free [0m
+check openrouter ~z-ai/glm-latest:free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_bba6c1ad"   } }
