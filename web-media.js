@@ -137,10 +137,18 @@ export function probeMediaStreams(url, { timeoutMs = 8000, headers = {}, cookie 
 // The browser engine (browser-media.js): the page opened in a real browser
 // and its player started; the media it requests becomes the item.
 export async function viaBrowser(c, opts = {}) {
+  // Owner (request 203, live logs 21.12): one link took 32-43 s of the search
+  // budget - plain probe, then streamlink (15 s), then a queued browser page
+  // (25 s), then up to 4 stream probes (10 s each) - so the first five links
+  // (TikTok/Facebook/Walla) ate the whole minute and Mako was never reached.
+  // Every stage now shares the caller's deadline.
+  const deadline = Math.min(opts.browserDeadline ?? Infinity, opts.deadline ?? Infinity);
+  const left = () => deadline - Date.now();
   // Streamlink's site plugins first (quick), then the page in a real browser.
-  const sl = (opts.streamlinkOn ?? !!streamlinkPath()) ? await (opts.streamlink || streamlinkResolve)(c.url).catch(() => null) : null;
+  const sl = (opts.streamlinkOn ?? !!streamlinkPath()) && left() > 3000
+    ? await (opts.streamlink || streamlinkResolve)(c.url, { timeoutMs: Math.max(1000, Math.min(15000, left())) }).catch(() => null) : null;
   const s = sl ? { media: [{ url: sl.url, headers: sl.headers, cookie: null }], title: null, image: null, durationSec: null }
-    : (opts.browserOn ?? browserAvailable()) ? await (opts.sniff || sniffPage)(c.url, { timeoutMs: opts.browserMs ?? 25000, deadline: opts.browserDeadline ?? Infinity, first: true }) : null;
+    : (opts.browserOn ?? browserAvailable()) && left() > 3000 ? await (opts.sniff || sniffPage)(c.url, { timeoutMs: Math.min(opts.browserMs ?? 25000, left()), deadline, first: true }) : null;
   // 10.12 (owner: a 47-minute Hidabroot lecture was offered as "38 seconds"):
   // the page also played a short clip (a pre-roll) - every media the page
   // played is measured (up to 4) and the longest recording is the item; a live
@@ -148,7 +156,8 @@ export async function viaBrowser(c, opts = {}) {
   let best = null;
   for (const m of (s?.media || []).slice(0, 4)) {
     if (YT.test(m.url)) continue;
-    const tracks = await (opts.probeStreams || probeMediaStreams)(m.url, { timeoutMs: 10000, headers: m.headers, cookie: m.cookie });
+    if (left() <= 1000) break; // the link's time is up (request 203)
+    const tracks = await (opts.probeStreams || probeMediaStreams)(m.url, { timeoutMs: Math.min(10000, Math.max(1000, left())), headers: m.headers, cookie: m.cookie });
     const streams = tracks?.streams || [];
     const hasAudio = streams.some(x => x.codec_type === 'audio'), hasVideo = streams.some(x => x.codec_type === 'video');
     if (!hasAudio) continue; // the phone needs sound
@@ -237,6 +246,11 @@ export async function followGoogleRedirect(url, { fetchImpl = fetch } = {}) {
 export const BROWSER_FIRST = /^https?:\/\/(?:www\.)?hidabroot\.org\/video\/\d+/i;
 
 export async function inspectLink(c0, opts = {}) {
+  // One deadline for the whole link (request 203): the plain probe, the
+  // browser rescue and the stream checks share opts.timeoutMs instead of
+  // each starting a fresh clock.
+  const deadline = Date.now() + Math.max(1, opts.timeoutMs ?? 30000);
+  const browserOpts = o => ({ ...o, deadline: Math.min(o.deadline ?? Infinity, o.browserDeadline ?? Infinity, deadline), browserDeadline: Math.min(o.browserDeadline ?? Infinity, deadline) });
   const c = { ...c0, url: await (opts.followRedirect || followGoogleRedirect)(unwrapRedirect(c0.url)) };
   if (c.url !== c0.url) { c.site = hostOf(c.url); c.source = c.source && /google/i.test(c.source) ? null : c.source; }
   // Telegram public posts by their own preview page (21.11).
@@ -253,7 +267,7 @@ export async function inspectLink(c0, opts = {}) {
   // read fastest through the browser (8 s against 18 s by the download tool,
   // which held the search's few workers); they go to the browser first.
   if ((opts.browserOn ?? browserAvailable()) && BROWSER_FIRST.test(c.url)) {
-    const b = await viaBrowser(c, opts).catch(() => null);
+    const b = await viaBrowser(c, browserOpts(opts)).catch(() => null);
     if (b) return b;
   }
   let failure = null;
@@ -265,8 +279,9 @@ export async function inspectLink(c0, opts = {}) {
   const r = await inspectLinkPlain(c, { ...opts, ...(plainMs ? { timeoutMs: plainMs } : {}), onFailure: f => { failure = f; } });
   trace(opts, 'plain done', { found: !!r });
   if (r) return r;
-  // Nothing the downloader could read: the page in a real browser (18.11).
-  const b = await viaBrowser(c, opts).catch(() => null);
+  // Nothing the downloader could read: the page in a real browser (18.11) -
+  // only while this link still has time left (request 203).
+  const b = Date.now() < deadline - 3000 ? await viaBrowser(c, browserOpts(opts)).catch(() => null) : null;
   trace(opts, 'browser done', { found: !!b });
   if (b) return b;
   if (failure) opts.onFailure?.(failure);
@@ -391,7 +406,8 @@ export function youtubeLiveNow(q, { bin = ytdlpPath(), timeoutMs = 40000, max = 
 }
 export const LIVE_WORDS = /(?:שידור חי|שידורים חיים|בשידור חי|בלייב|לייב|\blive\b|ערוץ חי|רדיו)/iu;
 // 10.12 (owner: "searches and finds nothing in time"): at most a minute; it
-// stops by itself once 8 recordings are found (after 25 seconds), or when the
+// stops by itself once 9 recordings are found (after 25 seconds; 9 is one
+// phone page, request 203), or when the
 // caller asks for what was found so far (shouldStop).
 // 10.12 (owner, Hidabroot: a free lecture was not found because the engines
 // gave the rabbi's list page, which has no player, and the lecture page itself
@@ -441,11 +457,45 @@ export async function expandListings(list, q, { fetchImpl = fetch, timeoutMs = 8
 
 export const SUBSCRIBERS_ONLY = /^https?:\/\/kids\.hidabroot\.org\/(?:movies?(?:\/item)?|series(?:\/item)?)\/\d+/i;
 
-export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 8, enoughAfterMs = 25000, expand = false, expandFetch = null } = {}) {
+// Candidate pages that hold no playable post (owner, request 203, live logs:
+// the first links checked were a Facebook wall, photo albums, post lists and
+// profile pages - each one burned ~35 s and the search found nothing). Real
+// video/post pages are kept: facebook /videos/ and /reel/, instagram /p/ and
+// /reel/, x /status/, tiktok /video/.
+export function isJunkCandidate(url) {
+  let u; try { u = new URL(url); } catch { return false; }
+  const h = u.hostname.replace(/^www\./, '').toLowerCase(), p = u.pathname.toLowerCase();
+  if (h === 'facebook.com' || h === 'm.facebook.com') return /\/(?:wall|photos|posts|public|groups|pages|profile|login|help|saved|events|marketplace)(?:\/|$)/.test(p);
+  if (h === 'instagram.com' || h === 'accountscenter.instagram.com') return !/^\/(?:p|reel|tv)\//.test(p);
+  if (h === 'x.com' || h === 'twitter.com') return !/^\/[\w]+\/status\/\d+/.test(p);
+  if (h === 'tiktok.com') return !/\/video\/\d+/.test(p) && !/^\/t\/[\w]+/.test(p);
+  return false;
+}
+
+// Check links from many sites in turn (request 203): the engines returned
+// e.g. 10 Dailymotion and 12 Facebook links first, so the five workers all
+// started there and never reached Mako. Round-robin by host keeps the order
+// inside each host and puts one link of every host in the first round.
+export function interleaveHosts(list) {
+  const byHost = new Map();
+  for (const c of list) {
+    const h = hostOf(c.url) || String(c.site || '');
+    if (!byHost.has(h)) byHost.set(h, []);
+    byHost.get(h).push(c);
+  }
+  const out = [];
+  for (let i = 0; [...byHost.values()].some(q => q.length > i); i++) for (const q of byHost.values()) if (q[i]) out.push(q[i]);
+  return out;
+}
+
+export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null } = {}) {
   const started = Date.now();
   const liveNow = live && !candidates ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
   let list = (candidates || await webCandidates(q, { env })).slice(0, 100).map(c => ({ ...c, url: unwrapRedirect(c.url) }));
   if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
+  // Request 203: drop pages with no playable post, then check one link of
+  // every host first so a flood of one site cannot eat the whole minute.
+  list = interleaveHosts(list.filter(c => !isJunkCandidate(c.url)));
   if (!candidates) try { const hosts = {}; for (const c of list) { const h = hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; } console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
   onProgress({ stage: 'checking', total: list.length, done: 0, found: 0 });
   const found = [], youtube = [], unavailable = [];
@@ -457,7 +507,17 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, l
       if (YT.test(c.url) && !live) { youtube.push(c); done++; continue; }
       const left = budgetMs - (Date.now() - started);
       const t0 = Date.now(); let why = null;
-      const it = left > 3000 ? await inspect(c, { timeoutMs: Math.min(25000, left), shouldStop, browserDeadline: started + budgetMs - 1000, onFailure: failure => { why = failure.reason; unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }); } }).catch(e => { why = 'error ' + String(e?.message || e).slice(0, 60); return null; }) : null;
+      // One link gets at most 20 s of the minute (request 203: live links took
+      // 32-43 s each and five of them ate the whole search). The deadline is
+      // shared by every stage inside inspectLink, and this race is the hard
+      // cap for a stage stuck waiting for the single browser.
+      const linkMs = Math.min(20000, left);
+      let capTimer = null, capped = false;
+      const it = left > 3000 ? await Promise.race([
+        inspect(c, { timeoutMs: linkMs, shouldStop, browserDeadline: Math.min(started + budgetMs - 1000, Date.now() + linkMs), onFailure: failure => { why = failure.reason; unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }); } }).catch(e => { why = 'error ' + String(e?.message || e).slice(0, 60); return null; }),
+        new Promise(res => { capTimer = setTimeout(() => { capped = true; res(null); }, linkMs + 2000); }),
+      ]).finally(() => clearTimeout(capTimer)) : null;
+      if (!it && capped && !why) why = 'timeout';
       done++;
       // 10.12 (owner: "check every site one by one"): each link checked is logged
       // (address without its query, found or why not, seconds), to see which sites fail.

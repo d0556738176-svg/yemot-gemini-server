@@ -41,12 +41,12 @@ function harness(keys, choice, { hasVideo = true } = {}) {
   return {deps,reads,audio,video};
 }
 
-test('20 results per page, 0 shows 21-40, selecting 21 invokes audio pipeline', async()=>{
-  const h=harness(['0','21'],'1');const r=await run(h.deps);
-  assert.equal(r.play,'played');assert.equal(h.audio[0].title,'Result 21');
+test('9 results per page, 0 shows 10-18, selecting 10 invokes audio pipeline', async()=>{
+  const h=harness(['0','10'],'1');const r=await run(h.deps);
+  assert.equal(r.play,'played');assert.equal(h.audio[0].title,'Result 10');
   const pages=h.reads.filter(x=>x.text.includes('לבחירה הקש את מספר התוצאה'));
-  assert.ok(pages[0].text.includes('20, Result 20,'));assert.ok(!pages[0].text.includes('21, Result 21,'));
-  assert.ok(pages[1].text.includes('21, Result 21,'));assert.ok(pages[1].text.includes('40, Result 40,'));assert.ok(!pages[1].text.includes('41, Result 41,'));
+  assert.ok(pages[0].text.includes('9, Result 9,'));assert.ok(!pages[0].text.includes('10, Result 10,'));
+  assert.ok(pages[1].text.includes('10, Result 10,'));assert.ok(pages[1].text.includes('18, Result 18,'));assert.ok(!pages[1].text.includes('19, Result 19,'));
   assert.equal(pages[0].opts.max_digits,2);
 });
 

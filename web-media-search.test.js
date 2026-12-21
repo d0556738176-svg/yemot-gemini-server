@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mediaInHtml, inspectLink, searchWebMedia } from './web-media.js';
+import { mediaInHtml, inspectLink, searchWebMedia, isJunkCandidate, interleaveHosts } from './web-media.js';
 import { noResultsText } from './branch2-web-flow.js';
 
 test('nested episode VideoObject prefers exact contentUrl over player', () => {
@@ -97,6 +97,51 @@ test('Mako resolved source uses the authorized UA and referer through registrati
   assert.equal(item.httpHeaders['User-Agent'], 'Ticket-UA');
   assert.equal(item.referer, 'https://www.mako.co.il/');
   assert.equal(item.page, url);
+});
+
+test('request 203: junk social pages are dropped, real post pages are kept, hosts are checked in turn', async () => {
+  assert.equal(isJunkCandidate('https://www.facebook.com/Show/videos/123/'), false);
+  assert.equal(isJunkCandidate('https://www.facebook.com/Show/wall/'), true);
+  assert.equal(isJunkCandidate('https://www.facebook.com/Show/photos/a.1/2/'), true);
+  assert.equal(isJunkCandidate('https://www.facebook.com/public/Show/'), true);
+  assert.equal(isJunkCandidate('https://www.instagram.com/reel/Cabc/'), false);
+  assert.equal(isJunkCandidate('https://www.instagram.com/p/Cabc/'), false);
+  assert.equal(isJunkCandidate('https://www.instagram.com/saved/all-posts/'), true);
+  assert.equal(isJunkCandidate('https://accountscenter.instagram.com/profiles/1/'), true);
+  assert.equal(isJunkCandidate('https://x.com/user'), true);
+  assert.equal(isJunkCandidate('https://x.com/user/status/123'), false);
+  assert.equal(isJunkCandidate('https://www.tiktok.com/@u/video/123'), false);
+  assert.equal(isJunkCandidate('https://www.mako.co.il/mako-vod-keshet/show/VOD-x.htm'), false);
+
+  const mixed = interleaveHosts([
+    { url: 'https://www.dailymotion.com/video/x1' }, { url: 'https://www.dailymotion.com/video/x2' },
+    { url: 'https://www.dailymotion.com/video/x3' }, { url: 'https://www.mako.co.il/mako-vod-keshet/show/VOD-x.htm' },
+    { url: 'https://www.facebook.com/Show/videos/9/' },
+  ]);
+  assert.deepEqual(mixed.map(c => new URL(c.url).hostname.replace('www.', '')), ['dailymotion.com', 'mako.co.il', 'facebook.com', 'dailymotion.com', 'dailymotion.com']);
+
+  const checked = [];
+  const r = await searchWebMedia('ארץ נהדרת', { candidates: [
+    { url: 'https://www.facebook.com/Show/wall/', title: 'קיר' },
+    { url: 'https://www.dailymotion.com/video/x1', title: 'א' },
+    { url: 'https://www.dailymotion.com/video/x2', title: 'ב' },
+    { url: 'https://www.mako.co.il/mako-vod-keshet/show/VOD-x.htm', title: 'מאקו' },
+  ], inspect: async c => { checked.push(c.url); return c.url.includes('mako') ? { id: 'M1', title: 'פרק', site: 'mako.co.il' } : null; } });
+  assert.ok(!checked.some(u => u.includes('facebook.com/Show/wall')), 'the wall page is never checked');
+  assert.equal(checked[1], 'https://www.mako.co.il/mako-vod-keshet/show/VOD-x.htm', 'Mako is checked in the first round, not after a flood of one host');
+  assert.deepEqual(r.items.map(x => x.id), ['M1']);
+});
+
+test('request 203: every stage of one link shares the same deadline', async () => {
+  let sniffMs = null;
+  const item = await inspectLink({ url: 'https://example.com/episode', title: 'Episode' }, {
+    timeoutMs: 12000, browserOn: true, streamlinkOn: false, followRedirect: async u => u,
+    probe: async () => ({ ok: false, err: 'unsupported' }),
+    scan: async () => null,
+    sniff: async (url, o) => { sniffMs = o.timeoutMs; return null; },
+  });
+  assert.equal(item, null);
+  assert.ok(sniffMs !== null && sniffMs <= 12000 && sniffMs > 1000, 'browser rescue got only the time left of this link, got ' + sniffMs);
 });
 
 test('a block page, "index" or a bare file name gives way to the search title', async () => {

@@ -12,7 +12,9 @@ const SITES = {
   'jdn.co.il': 'ג\'י די אן', 'behadrey.co.il': 'בחדרי חרדים', 'tiktok.com': 'טיקטוק', 'twitter.com': 'טוויטר', 'x.com': 'אקס',
 };
 
-export const WEB_PAGE_SIZE = 20;
+// Owner (request 203): 9 results on every page; pressing 0 (and #) brings
+// the next 9 (server.js advances the start by this size).
+export const WEB_PAGE_SIZE = 9;
 
 // "hidabroot.org" -> "הידברות"; an unknown site by its name without the ending.
 export function siteName(host) {

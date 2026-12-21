@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { siteName, lengthText, youtubeIdOf, mergeResults, resultsPageText } from './branch2-web-flow.js';
+import { siteName, lengthText, youtubeIdOf, mergeResults, resultsPageText, WEB_PAGE_SIZE } from './branch2-web-flow.js';
 import { webIdFor, registerWebItem, webItem, webFacts, isWebId } from './web-items.js';
 import { searchWebMedia } from './web-media.js';
 import { argsFor } from './youtube-direct.js';
@@ -81,6 +81,18 @@ test('results: sites only when sites gave results, YouTube fallback when no othe
   });
   assert.equal(ytOnly.length, 1);
   assert.equal(ytOnly[0].site, 'youtube.com');
+});
+
+test('request 203: a page holds 9 results; pressing 0 brings the next 9 with their real numbers', () => {
+  assert.equal(WEB_PAGE_SIZE, 9);
+  const items = Array.from({ length: 12 }, (_, i) => ({ id: 'w' + i, title: 'תוצאה ' + (i + 1), site: i % 2 ? 'mako.co.il' : 'hidabroot.org', hasVideo: true }));
+  const first = resultsPageText(items, 0, WEB_PAGE_SIZE);
+  assert.match(first, /^1, תוצאה 1,/);
+  assert.match(first, /9, תוצאה 9,/);
+  assert.doesNotMatch(first, /10, תוצאה 10,/);
+  const second = resultsPageText(items, WEB_PAGE_SIZE, WEB_PAGE_SIZE);
+  assert.match(second, /^10, תוצאה 10,/);
+  assert.match(second, /12, תוצאה 12, מאתר מאקו\.$/);
 });
 
 test('the whole-web search keeps only links that really hold media', async () => {
