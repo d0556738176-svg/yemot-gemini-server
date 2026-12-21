@@ -1,1 +1,9 @@
-{"name":"3ab2cfca209f2610e053a912","hours":12,"units":["main","ext2"],"grep":"WEB_SEARCH|WEB_MEDIA|WEB_VIDEOS|web-videos|webFlow"}
+{
+  "name": "19ac3796b0029f379c4d520c",
+  "hours": 1,
+  "units": [
+    "main",
+    "ext2"
+  ],
+  "grep": "WEB_SEARCH|WEB_MEDIA|WEB_VIDEOS|serper"
+}
