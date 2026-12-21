@@ -26,3 +26,41 @@ run 50815161949 1797867017 CALL 2 keys:4|wait:3|1|מה|wait:40
 run 50815161949 1797867017 GetTextFile
 run 50815161949 1797867036 CALL 2 keys:5|מה|wait:40|1
 run 50815161949 1797867036 GetTextFile
+run 50835014312 1797867281 CALL 2 keys:4|wait:3|1|מה|wait:30|1
+run 50835014312 1797867281 GetTextFile
+run 50835014312 1797867440 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|wait:5|1|wait:30|1
+run 50835014312 1797867440 GetTextFile
+run 50835014312 1797867880 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|wait:5|1|wait:25|1
+run 50835014312 1797867880 GetTextFile
+run 50835014312 1797868134 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|wait:2|1|wait:35|1
+run 50835014312 1797868134 GetTextFile
+run 50835014312 1797868502 CALL 2 keys:5|מתכון_לפלאפל|1|wait:35|1
+run 50835014312 1797868502 GetTextFile
+run 50835014312 1797868625 CALL 2 keys:5|מתכון_לפלאפל|wait:65|1
+run 50835014312 1797868625 GetTextFile
+run 50835014312 1797868701 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|1|wait:45|1
+run 50835014312 1797868701 GetTextFile
+run 50835014312 1797868899 CALL 2 keys:5|מתכון_לפלאפל|1|wait:45|1
+run 50835014312 1797868899 GetTextFile
+run 50835014312 1797868963 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|wait:55|1
+run 50835014312 1797868963 GetTextFile
+run 50835014312 1797869245 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|1|wait:35|1|wait:35|1
+run 50835014312 1797869245 GetTextFile
+run 50835014312 1797870037 CALL 2 keys:5|מתכון_לפלאפל|wait:65|1
+run 50835014312 1797870037 GetTextFile
+run 50835014312 1797870107 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|wait:70|1
+run 50835014312 1797870107 GetTextFile
+run 50835014312 1797870209 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|wait:25|1|wait:25|1|wait:25|1|wait:25|1
+run 50835014312 1797870209 GetTextFile
+run 50835014312 1797870418 CALL 2 keys:5|מתכון_לפלאפל|wait:65|1|wait:20|1
+run 50835014312 1797870418 GetTextFile
+run 50835014312 1797870519 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|wait:65|1|wait:20|1
+run 50835014312 1797870519 GetTextFile
+run 50835014312 1797870684 CALL 2 keys:5|הרב_יגאל_כהן_הידברות|wait:110|1
+run 50835014312 1797870684 GetTextFile
+run 50835014312 1797871442 CALL 2 keys:5|מתכון_לפלאפל|wait:65|1
+run 50835014312 1797871442 GetTextFile
+run 50835014312 1797871511 CALL 2 keys:5|מתכון_לפלאפל|wait:2|1|wait:65|1
+run 50835014312 1797871511 GetTextFile
+run 50835014312 1797871836 CALL 2 keys:5|מתכון_לפלאפל|wait:75|1
+run 50835014312 1797871836 GetTextFile
