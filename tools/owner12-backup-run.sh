@@ -11,8 +11,11 @@
 set -uo pipefail
 cd "${GITHUB_WORKSPACE:-.}"
 B=/tmp/owner12-backup; mkdir -p "$B"; touch "$B/run-start.mark"
+# 21.12: the code branches as they were when the run started - a "deployed" answer must have moved one
+HEADS() { git ls-remote origin refs/heads/main refs/heads/work/branch-2-confirm-yes-20261025 2>/dev/null | sort; }
+HEADS > "$B/heads-start"
 # The kit was copied before Claude ran (Claude may have left another branch checked out).
-KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-quick.mjs tools/owner12-quota.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md .github/owner12-connections.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
+KIT=/tmp/owner12-kit; [ -f "$KIT/owner12-backup.js" ] || { mkdir -p "$KIT"; cp owner12-backup.js tools/gemini-pool.mjs tools/owner12-quick.mjs tools/owner12-quota.mjs tools/owner12-prepush.sh .github/owner12-prompt.md .github/owner12-backup-prompt.md .github/owner12-connections.md .github/owner12-selfwork.md "$KIT/" 2>/dev/null; echo '{"type":"module"}' > "$KIT/package.json"; }
 SERVER=${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}
 RID=$(printf '%s' "${REQUEST_ID:-}" | tr -cd '0-9')
 hide() { sed -E 's/AIza[0-9A-Za-z_-]{30,}/[hidden]/g; s/sk-[A-Za-z0-9_-]{16,}/[hidden]/g; s/nvapi-[A-Za-z0-9_-]{16,}/[hidden]/g; s/gsk_[A-Za-z0-9]{16,}/[hidden]/g; s/rnd_[A-Za-z0-9]{16,}/[hidden]/g' | { declare -F hide_engine >/dev/null && hide_engine || cat; }; }
@@ -56,12 +59,12 @@ mark_answers() {
   for t in 1 2 3; do
     rm -rf /tmp/owner12-mark; git worktree prune
     git worktree add -f /tmp/owner12-mark origin/owner/answers >/dev/null 2>&1 || break
-    ( cd /tmp/owner12-mark && git checkout -q -B owner12-mark-$$ && node "$KIT/owner12-backup.js" mark "$B/start.json" answers.json "$1" > "$B/m.json" && cp "$B/m.json" answers.json && node "$KIT/owner12-backup.js" verify "$B/start.json" answers.json /tmp/owner12-toollog > "$B/v.json" && cp "$B/v.json" answers.json &&
+    ( cd /tmp/owner12-mark && git checkout -q -B owner12-mark-$$ && node "$KIT/owner12-backup.js" mark "$B/start.json" answers.json "$1" > "$B/m.json" && cp "$B/m.json" answers.json && node "$KIT/owner12-backup.js" verify "$B/start.json" answers.json /tmp/owner12-toollog /tmp/requests.json "$( [ "$(HEADS)" != "$(cat "$B/heads-start")" ] && echo 1 || echo 0)" > "$B/v.json" && cp "$B/v.json" answers.json &&
       { git diff --quiet || { git commit -qam "owner12: mark answers written by $1" && git push -q origin HEAD:refs/heads/owner/answers; }; } ) && break
     sleep 5; git fetch -q origin owner/answers
   done
 }
-finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; step "done|$1|"; }
+finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; step "done|$1|"; echo "run note: answered by $1 at $(date -u +%H:%M)" >> "$NOTES"; save_notes; }
 
 # 18.12 (owner: "when one key's quota ends, the next must CONTINUE the work, not start again"):
 # a work diary. Every engine appends one line per finished step (file downloaded, Drive link,
@@ -84,7 +87,10 @@ save_notes() {
     git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers 2>/dev/null
     git worktree add -f /tmp/owner12-notes origin/owner/answers >/dev/null 2>&1 || break
     ( cd /tmp/owner12-notes && git checkout -q -B owner12-notes-$$ && mkdir -p progress &&
-      for id in $P; do hide < "$NOTES" | tail -n 200 > "progress/$id.md"; done && git add progress &&
+      for id in $P; do hide < "$NOTES" | tail -n 200 > "progress/$id.md"
+        # 21.12: the Yemot commands and simulated calls of every run, kept for the engine's self-check
+        [ -s /tmp/owner12-toollog ] && { grep -v "run ${GITHUB_RUN_ID:-x} " "progress/$id.tools" 2>/dev/null; sed "s/^/run ${GITHUB_RUN_ID:-x} /" /tmp/owner12-toollog; } | tail -n 300 > "$B/tools.tmp" && mv "$B/tools.tmp" "progress/$id.tools"
+      done && git add progress &&
       { git diff --cached --quiet || { git commit -qm "owner12: work diary for $P" && git push -q origin HEAD:refs/heads/owner/answers; }; } ) && break
     sleep 5
   done
@@ -151,7 +157,11 @@ oc_setup() { [ -n "${OC_READY:-}" ] && return; timeout 300 npm i -g opencode-ai@
 # engine gets only the time left (at most its own limit), so a slow or silent engine can never
 # hold a request for hours (request 134 ran over an hour: OpenRouter's free models each sat
 # 20 minutes without answering).
-RUN_START=$(date +%s); RUN_BUDGET=${RUN_BUDGET:-6000}
+# 21.12 (owner: "change its settings by talking to it"): his settings (tools/owner12-settings.sh)
+SETTINGS=$(bash tools/owner12-settings.sh json 2>/dev/null || echo '{}')
+SET() { printf '%s' "$SETTINGS" | jq -r --arg k "$1" '.[$k] // empty' 2>/dev/null; }
+echo "his engine settings: $(printf '%s' "$SETTINGS" | jq -c 'del(.standing_rules)' 2>/dev/null) + $(printf '%s' "$SETTINGS" | jq '.standing_rules|length' 2>/dev/null) standing rules"
+RUN_START=$(date +%s); RUN_BUDGET=${RUN_BUDGET:-$(( $(SET run_minutes | grep -E '^[0-9]+$' || echo 100) * 60 ))}
 echo starting > "$B/phase"; : > "$B/steps.txt"
 # 17.12 (owner: "a key to know where the answer stands, what was done so far, and which keys ran
 # out"): every step of the run goes to the server as "time|event|engine|detail" (translated to
@@ -263,6 +273,8 @@ if [ -n "${BACKUP_CHECK:-}" ]; then
     echo "check gemma raw $gm: $(printf '%s' "$r" | hide | tr -s ' \n' ' ' | head -c 200)" | tee -a "$B/check-lines.txt"
     echo "check gemma $gm: $(printf '%s' "$r" | jq -c '{tool:(.choices[0].message.tool_calls[0].function // null), text:(.choices[0].message.content // null), err:(.error.message // .[0].error.message // null)}' 2>/dev/null | head -c 300)" | tee -a "$B/check-lines.txt"
   done
+  # 21.12: the phone simulator against the live system (read-only): the main menu, extension 4, extension 2
+  for e in / 4 2; do echo "check call $e:"; timeout 150 node tools/owner12-call.mjs "$e" 2>&1 | hide | head -25 | sed 's/^/  /' | tee -a "$B/check-lines.txt"; done
   # 18.12: keep these first results on the answers branch (progress/check.md) right away - a
   # check that is stopped later loses its whole log.
   { echo "check at $(date -u +%FT%TZ)"; grep -h . "$B/check-lines.txt" 2>/dev/null; } >> "$NOTES"; save_notes
@@ -299,6 +311,9 @@ mkprompt() { # engine
   { sed -e "s/__REQUEST_ID__/$RID/g" -e "s#\$OWNER12_SERVER#$SERVER#g" -e "s#\$OWNER12_EXT2#${SERVER/https:\/\/main./https://ext2.}#g" "$KIT/owner12-prompt.md"
     sed -e "s|__ENGINE__|$1|g" -e "s|__PENDING__|${now:-$P}|g" -e "s|__REASON__|${REASON//|/ }|g" "$KIT/owner12-backup-prompt.md"
     git show origin/owner/answers:keys-map.md 2>/dev/null | grep -E '^ENGINE_KEY_[0-9]+ = ' | head -20 > "$B/keys-map.txt"; [ -s "$B/keys-map.txt" ] || echo "(empty - no slot used yet)" > "$B/keys-map.txt"
+    echo; echo "==== HIS SETTINGS FOR YOU (he changes them by talking to you - see the rules) ===="
+    bash tools/owner12-settings.sh show 2>/dev/null
+    echo; cat "$KIT/owner12-selfwork.md" 2>/dev/null
     echo; sed -e "s|__ENGINE_SECRETS__|${ENGINE_NAMES:-(none yet)}|" -e "/__KEYS_MAP__/{r $B/keys-map.txt" -e "d}" "$KIT/owner12-connections.md" 2>/dev/null
     echo; echo "## Work diary of this request - CONTINUE from here, do not start again"
     echo "Another engine (or an earlier run) may have started this request and was stopped (quota, time). The lines below are what is ALREADY DONE."
@@ -377,7 +392,7 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   # 16.12: a short question (one request, "light") is answered by ONE Gemini call with Google
   # Search - seconds instead of a full agent run; the run writes the answer itself.
   PIDS=$(pending)
-  if [ "${WEIGHT:-heavy}" = light ] && [ "$(echo $PIDS | wc -w)" = 1 ]; then
+  if [ "${WEIGHT:-heavy}" = light ] && [ "$(echo $PIDS | wc -w)" = 1 ] && [ "$(SET quick_answers)" != false ]; then
     echo "quick answer" > "$B/phase"; step "engine|quick|"
     jq -r --arg id "$PIDS" '.requests[] | select((.id|tostring)==$id) | .text' /tmp/requests.json > "$B/q.txt"
     if node "$KIT/owner12-quick.mjs" "$B/gkeys.txt" "gemini-3-flash-preview,gemini-3.8-flash,gemini-3.7-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite" "$B/used.txt" "$B/used-new.txt" "$B/q.txt" > "$B/qa.txt" 2> "$B/qa.err" && [ -s "$B/qa.txt" ]; then

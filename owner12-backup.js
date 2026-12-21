@@ -148,13 +148,47 @@ export function unreadYemotWrite(toolLog) {
   });
   return lastWrite >= 0 && lastRead < lastWrite;
 }
-export function verifyReadBack(before, after, toolLog) {
+// 21.12 (owner: requests 180-194 "were not done as they should be"): the engine also said
+// "fixed / checked / it works" about extensions it never listened to (extension 4 said "error in
+// reading" on every call; the main menu greeting was not there), and "tested, pushed, live on the
+// server" when it had pushed nothing (requests 192, 194). So a "done" answer is now also downgraded
+// to "in_progress" when (1) the request names an extension (or the main menu) and the run made no
+// simulated call to it (tools/owner12-call.mjs) after its last change, or (2) the answer says it
+// changed / deployed something while the run changed nothing (no Yemot write, no branch moved).
+const NUM_WORDS = { אחת: 1, אחד: 1, שתיים: 2, שניים: 2, שתים: 2, שלוש: 3, שלושה: 3, ארבע: 4, ארבעה: 4, חמש: 5, חמישה: 5, שש: 6, שישה: 6, שבע: 7, שבעה: 7, שמונה: 8, תשע: 9, תשעה: 9, עשר: 10, עשרה: 10, 'אחת עשרה': 11, 'אחד עשר': 11, 'שתים עשרה': 12, 'שתיים עשרה': 12, 'שלוש עשרה': 13 };
+export function extensionsIn(text = '') {
+  const t = String(text), out = new Set();
+  for (const m of t.matchAll(/שלוח(?:ה|ות)\s*(\d+(?:\s*\/\s*\d+)*)/g)) out.add(m[1].replace(/\s+/g, ''));
+  for (const m of t.matchAll(/שלוח(?:ה|ות)\s+((?:אחת|אחד|שתיים|שתים|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשר)(?:\s+עשרה?)?)/g)) {
+    const n = NUM_WORDS[m[1]] ?? NUM_WORDS[m[1].split(/\s+/)[0]]; if (n) out.add(String(n));
+  }
+  if (/תפריט\s*(?:ה)?ראשי|הפתיח|פתיח של המערכת|ברכת הפתיחה/.test(t)) out.add('/');
+  out.delete('12');
+  return [...out];
+}
+const CLAIMS_CHANGE = /תיקנתי|שיניתי|עדכנתי|הגדרתי|הוספתי|הסרתי|מחקתי|העליתי|הועלה|עלה ל|נפרס|פרסתי|הותקן|התקנתי|דחפתי|בשרת החי|השינוי נשמר|נשמר במערכת|הבדיקות האוטומטיות עברו/;
+const CLAIMS_CHECK = /תיקנתי|שיניתי|עדכנתי|הגדרתי|הוספתי|הסרתי|בדקתי|אימתתי|תקין|תקינה|עובד|עובדת|פועל|פועלת|נבדק/;
+export function verifyReadBack(before, after, toolLog, requests = null, moved = false) {
   const B = before?.answers || {}, A = JSON.parse(JSON.stringify(after || { answers: {} }));
   A.answers = A.answers || {};
   const downgraded = [];
-  if (unreadYemotWrite(toolLog)) for (const [id, a] of Object.entries(A.answers)) {
-    if (a && a.status === 'done' && !same(a, B[id]) && !a.verified) {
-      a.status = 'in_progress'; a.text = (a.text || '') + ' שימו לב: המערכת לא מצאה שקראתי בחזרה מימות המשיח את השינוי האחרון, ולכן הבקשה לא מסומנת כגמורה, והמשך הטיפול יבדוק אותו.';
+  const lines = String(toolLog || '').split('\n').map(l => l.trim().match(/^(\d+)\s+(\S+)(?:\s+(\S+))?/)).filter(Boolean);
+  let lastWrite = -1; lines.forEach((m, i) => { if (YEMOT_WRITE.test(m[2])) lastWrite = i; });
+  const wrote = lastWrite >= 0;
+  const calledAfter = ext => lines.some((m, i) => i > lastWrite && m[2] === 'CALL' && (m[3] === ext || (ext !== '/' && String(m[3] || '').split('/')[0] === ext.split('/')[0])));
+  const textOf = id => ((requests?.requests || []).find(r => String(r.id) === String(id))?.text) || '';
+  for (const [id, a] of Object.entries(A.answers)) {
+    if (!a || a.status !== 'done' || same(a, B[id]) || a.verified) continue;
+    const said = String(a.text || ''), why = [];
+    if (unreadYemotWrite(toolLog)) why.push('המערכת לא מצאה שקראתי בחזרה מימות המשיח את השינוי האחרון');
+    if (requests) {
+      const missing = extensionsIn(textOf(id)).filter(e => !calledAfter(e));
+      if (missing.length && CLAIMS_CHECK.test(said)) why.push('לא האזנתי ' + missing.map(e => e === '/' ? 'לתפריט הראשי' : 'לשלוחה ' + e).join(' ול') + ' כמו שהטלפון שומע אחרי השינוי');
+      if (CLAIMS_CHANGE.test(said) && !wrote && !moved) why.push('לא נמצא שום שינוי שנשמר בריצה הזו, לא בימות המשיח ולא בקוד');
+    }
+    if (why.length) {
+      a.status = 'in_progress';
+      a.text = said + ' שימו לב: ' + why.join(', וגם ') + '. לכן הבקשה לא מסומנת כגמורה, והמנוע הבא ממשיך ובודק.';
       downgraded.push(id);
     }
   }
@@ -177,9 +211,13 @@ export function engineNote(engine) {
 // system work) therefore starts on the next models, whose daily quota is much
 // larger, and keeps Hydrogen for the heavy work.
 const HEAVY_RE = /מייל|דרייב|drive|mail|אפליקצי|משחק|קובץ|קבצים|תוריד|הורד|תתקן|תקן|תבנה|בנה|קוד|שרת|שלוח|מדריך|תמונ|מצגת|מסמך|pdf|apk|תכנ|פרויקט|תתקין|github|גיטהאב/i;
+// 21.12 (request 180 "תשנה את הקריינות של התפריט ראשי": counted as a light question, answered by ONE call
+// with no tools - "I have no access to your system"): anything that asks to DO or CHANGE something in his
+// system is heavy work for the full engine.
+const ACTION_RE = /(?:^|\s)(?:ת?שנ[הי]|שינוי|תעשה|עשה|תוסיף|הוסף|תסיר|הסר|תמחק|מחק|תגדיר|הגדר|הגדרה|הגדרות|תעדכן|עדכן|תפעיל|הפעל|תכבה|כבה|תחליף|החלף|תסדר|סדר|תשלח|שלח|תבדוק|בדוק|תחקור|חקור|תאמת)|קריינ|תפריט|פתיח|הקש|שגיאה|תקלה|ימות|הקראה|הודעה|הקלטה|מוזיק|מנגינה|לא עובד|לא עשית|לא ביצעת|למה לא/;
 export function requestWeight(texts = []) {
   const t = texts.map(x => String(x || '')).join(' \n ');
-  return (!t.trim() || HEAVY_RE.test(t) || t.length > 220) ? 'heavy' : 'light';
+  return (!t.trim() || HEAVY_RE.test(t) || ACTION_RE.test(t) || t.length > 220) ? 'heavy' : 'light';
 }
 // 17.12 (owner: "as good and as fast as possible, without limits"; request 158: an agent job on
 // Hydrogen made 31 calls in 17 minutes - each call thinks ~30 s - and burnt its ~20-a-day quota).
@@ -194,7 +232,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const [cmd, ...a] = process.argv.slice(2);
   const j = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return {}; } };
   if (cmd === 'pending') console.log(pendingIds(j(a[0]), j(a[1]), j(a[2]), a[3] || '').join(' '));
-  else if (cmd === 'verify') { let t = ''; try { t = readFileSync(a[2], 'utf8'); } catch {} const r = verifyReadBack(j(a[0]), j(a[1]), t); process.stderr.write('unread ' + r.downgraded.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
+  else if (cmd === 'verify') { let t = ''; try { t = readFileSync(a[2], 'utf8'); } catch {} let q = null; try { q = a[3] ? j(a[3]) : null; } catch {} const r = verifyReadBack(j(a[0]), j(a[1]), t, q, a[4] === '1'); process.stderr.write('unread ' + r.downgraded.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
   else if (cmd === 'mark') { const r = markEngine(j(a[0]), j(a[1]), a[2]); process.stderr.write('marked ' + r.marked.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
   else if (['openrouter', 'groq', 'nvidia', 'mistral'].includes(cmd)) { const d = j(a[0]); const list = d.data || d.models || [];
     const f = { openrouter: pickOpenrouterModels, groq: pickGroqModels, nvidia: pickNvidiaModels, mistral: pickMistralModels }[cmd]; console.log(f(list).join(' ')); }

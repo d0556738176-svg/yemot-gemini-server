@@ -10,7 +10,9 @@ import { pairId, refusalKind } from './gemini-pool.mjs';
 
 const API = process.env.GEMINI_QUICK_API || 'https://generativelanguage.googleapis.com/v1beta/models/';
 export const QUICK_RULES = 'אתה עונה לבעל מערכת טלפונית, והתשובה מוקראת לו בטלפון. ענה בעברית מדוברת ופשוטה, במשפטים מלאים, בקצרה (עד חמישה משפטים), בלי רשימות, בלי סימנים ובלי קישורים. ' +
-  'למידע עדכני (חדשות, מחירים, מזג אוויר, שעות, תוצאות) השתמש בחיפוש ואל תענה מהזיכרון. אם אינך בטוח, אמור זאת בפשטות.';
+  'למידע עדכני (חדשות, מחירים, מזג אוויר, שעות, תוצאות) השתמש בחיפוש ואל תענה מהזיכרון. אם אינך בטוח, אמור זאת בפשטות.' +
+  // 21.12 (request 180): a request to DO something in his system is never answered here with "I can't".
+  ' אם ההודעה מבקשת לעשות, לשנות, לבדוק או לתקן משהו במערכת הטלפונית שלו, בשרת, במייל, בדרייב או בכל חשבון שלו, אל תענה עליה בכלל וכתוב רק NEED_ENGINE.';
 
 // 16.12: Google Search inside Gemini (grounding) has its own small free quota and was refused
 // on every key; then the quick answer goes on WITHOUT search, but only for questions that do
@@ -33,7 +35,7 @@ export async function quickAnswer({ keys, models, used = new Set(), onDayUsed = 
         signal: AbortSignal.timeout(60000) });
     } catch (e) { log(`quick: ${m} -> ${String(e?.message || e).slice(0, 120)}`); break; }
     if (r.ok) { const t = answerText(await r.json().catch(() => ({})));
-      if (/NEED_SEARCH/.test(t)) return { needSearch: true };
+      if (/NEED_SEARCH|NEED_ENGINE/.test(t)) return { needSearch: true };
       if (t.length > 1) return { text: t, model: m + (search ? '+search' : '') }; break; }
     const body = await r.text().catch(() => ''), kind = refusalKind(r.status, body);
     log(`quick: ${m} key ${keys.indexOf(k) + 1}/${keys.length} -> ${r.status} ${kind} ${body.replace(/\s+/g, ' ').slice(0, 160)}`);

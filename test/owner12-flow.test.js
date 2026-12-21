@@ -71,7 +71,11 @@ test('key 0: open requests, the steps so far and the keys quota', async () => {
   assert.match(t, /יש 14 מפתחות/); assert.match(t, /עוד 9 מפתחות עובדים/);
   assert.ok(!/מספר 150/.test(t));
   assert.equal(stepText('21:00|done|gemini:pool|'), 'בשעה 21:00, התשובה נכתבה, על ידי ג׳מיני');
-  const d = deps(rs, { progress: async () => ({ runs, quota: null }) }); const call = fakeCall(['0', '1', '3', '*']);
+  // (the phone part runs on today's clock: the open request must be recent - it was dated 17.12 and the
+  // test failed from the next day on)
+  const recent = new Date(Date.now() - 10 * 60e3).toISOString();
+  const rsNow = rs.map(r => r.id === 160 ? { ...r, at: recent } : r), runsNow = runs.map(r => ({ ...r, at: new Date(Date.now() - 30e3).toISOString() }));
+  const d = deps(rsNow, { progress: async () => ({ runs: runsNow, quota: null }) }); const call = fakeCall(['0', '1', '3', '*']);
   await owner12Flow(call, d);
   assert.ok(call.said.some(s => /בקשה מספר 160/.test(s.text) && /להמשך הקש 1/.test(s.text)));
   assert.ok(call.said.some(s => /עוד אין מידע על המכסה/.test(s.text) && s.text.length < 800));

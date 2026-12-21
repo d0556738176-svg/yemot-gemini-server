@@ -8,6 +8,7 @@ Checking tools (all read-only, nothing restarts):
 - What really runs: curl $OWNER12_SERVER/deploy-status -> {"main":{"running":"<sha>","lastRollback":...},"ext2":{...}}. After a push, wait until "running" equals your commit (main restarts only when no call is active, at most ~30 min). If lastRollback names your commit, your version did not start and the server automatically went back to the previous one: find out why, fix it and push a new commit (the failed commit is never retried).
 - Server log: push a file logs/request.json {"name":"<24 random hex>","hours":2,"units":["main","ext2"],"grep":"<regex>"} to the side branch verify/logs (its own branch, never main); within ~2 minutes read $OWNER12_SERVER/owner-report/<name>.
 - Live simulated call of extension 1, 3 or 4: push ask/request.json {"name":"<24 random hex>","branch":"3","questions":["...","..."]} to the side branch verify/ask; then open $OWNER12_SERVER/owner-check/<name> once and read /owner-report/<name> a few minutes later.
+- Simulated phone call of ANY extension (not 12), at once (21.12): node tools/owner12-call.mjs <extension, "/" = main menu> [key presses...] - prints what the caller HEARS and every problem Yemot would hit (text its voice can not read = "שגיאה בהקראה", empty prompts, errors). Run it before and after every change to an extension and quote what is heard now.
 Use these to prove a fix really works, not only that tests pass.
 
 Decisions the owner already approved in the Claude chat (29.11) - do not ask him to confirm these again:
