@@ -202,7 +202,7 @@ auto_notes() { # log-file engine reason
       st=$(git -C "$g" status --short 2>/dev/null | grep -v -e '^?? requests.json' | head -10 | tr '\n' ' ')
       [ -n "$st" ] && echo "  changed and NOT committed in $g: $st"
     done
-    f=$(find /tmp -maxdepth 2 -type f -newer "$B/run-start.mark" -size +0 2>/dev/null | grep -v -e "^$B" -e '^/tmp/owner12-' -e '/\.' -e '/tmp/req' | head -12 | tr '\n' ' ')
+    f=$(find /tmp -maxdepth 2 -type f -newer "$B/run-start.mark" -size +0 2>/dev/null | grep -v -e "^$B" -e '^/tmp/owner12-' -e '/\.' -e '/tmp/req' -e '-test/' -e '/tmp/[a-z0-9]*-[A-Za-z0-9]\{6\}/' -e '/tmp/fake-' -e '/tmp/yemot-live-history' | head -8 | tr '\n' ' ')
     [ -n "$f" ] && echo "  new files: $f"
   } | hide | cut -c1-400 >> "$NOTES"; }
 why() { node "$KIT/owner12-backup.js" why "$1" "$2"; }   # real reason an OpenCode engine stopped
@@ -483,6 +483,20 @@ else echo "DeepSeek is not connected (optional: $SERVER/owner12/deepseek-setup)"
 
 # Some requests answered by a backup engine before it stopped: they carry its name too.
 [ -n "${LAST:-}" ] && mark_answers "$LAST"
+# 21.12 (request 200: a deep self-check used the whole 85 minutes of Gemini; the server would try again
+# only 2 hours later): when the work was going on (an engine ran out of TIME, not the day's quota) and
+# Gemini still has quota, this run starts a continuation run of the same request at once - up to 3,
+# counted in the work diary. It reads the diary and the system's notes and goes on.
+cont=$(grep -c '^run note: continuation run' "$NOTES" 2>/dev/null); cont=${cont:-0}
+if [ -n "${REQUEST_ID:-}" ] && [ -n "$(pending)" ] && [ "$cont" -lt 3 ] && ! grep -q '^pool: exhausted' "$B/pool.err" 2>/dev/null \
+   && grep -qE '^run note: engine gemini:pool\|(time|stuck|notdone|ended) ' "$NOTES" 2>/dev/null; then
+  req=$(jq -c --arg i "$REQUEST_ID" '.requests[] | select((.id|tostring)==$i) | {id,at,channel,text}' /tmp/requests.json 2>/dev/null | base64 -w0)
+  if [ -n "$req" ] && gh workflow run owner12.yml -R "${GITHUB_REPOSITORY:-d0556738176-svg/yemot-gemini-server}" --ref main -f request_id="$REQUEST_ID" -f engine=free -f server="$SERVER" -f request="$req" 2>&1; then
+    echo "run note: continuation run $((cont+1)) of 3 started at $(date -u +%H:%M) - the work was not finished in this run's time" >> "$NOTES"; save_notes
+    echo "a continuation run for request $REQUEST_ID was started (no. $((cont+1)) of 3)"; step "result|run|continued"
+    report "" false; exit 0
+  fi
+fi
 echo "no engine could answer requests: $(pending). The server tries again later."; step "fail||"; save_notes
 report "" false
 exit 1
