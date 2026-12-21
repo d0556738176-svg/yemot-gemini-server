@@ -493,6 +493,8 @@ export function isJunkCandidate(url) {
   // Request 206 (live log, server load 11 on 2 CPUs): guide / calendar / pirate-index pages
   // that never hold a playable file and each held a worker for 25 s.
   if (/(?:^|\.)(?:mytvcalendar\.com|bizportal\.co\.il|sorozatok\.net|podtail\.se|videodivari\.fi|istikana\.com|voirfilm\.plus|wordpress\.com)$/.test(h)) return true;
+  // Mako: only an episode / clip page (VOD-... / Video-....htm) holds a file; season, special and programme pages never do.
+  if ((h === 'mako.co.il') && /^\/mako-vod-/.test(p) && !/\/(?:vod|video)-[\w-]+\.htm$/.test(p)) return true;
   if (h === 'facebook.com' || h === 'm.facebook.com') return /\/(?:wall|photos|posts|public|groups|pages|profile|login|help|saved|events|marketplace)(?:\/|$)/.test(p);
   if (h === 'instagram.com' || h === 'accountscenter.instagram.com') return !/^\/(?:p|reel|tv)\//.test(p);
   if (h === 'x.com' || h === 'twitter.com') return !/^\/[\w]+\/status\/\d+/.test(p);

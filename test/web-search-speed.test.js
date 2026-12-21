@@ -49,3 +49,10 @@ test('request 206: an HLS playlist is read with plain HTTP (length from the segm
   assert.deepEqual(r, { duration: 16, hasVideo: true });
   assert.equal(await hlsQuickInfo('https://c.x/none.m3u8', { fetchImpl }), null);
 });
+
+import { isMakoEpisode } from '../mako-public-media.js';
+test('request 206: Mako clip pages (Video-...) are resolved like episodes; season pages are junk', () => {
+  assert.equal(isMakoEpisode('https://www.mako.co.il/mako-vod-keshet/eretz_nehederet-s24/shorts/Video-7606602ea2cc1a1027.htm'), true);
+  assert.equal(isJunkCandidate('https://www.mako.co.il/mako-vod-keshet/eretz_nehederet-s24/specials'), true);
+  assert.equal(isJunkCandidate('https://www.mako.co.il/mako-vod-keshet/eretz_nehederet-s24/shorts/Video-7606602ea2cc1a1027.htm'), false);
+});

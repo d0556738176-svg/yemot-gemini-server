@@ -4,7 +4,7 @@ const BASE = 'https://www.mako.co.il';
 const TICKETS = 'https://mass.mako.co.il/ClicksStatistics/entitlementsServicesV2.jsp';
 export const MAKO_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 export function isMakoEpisode(url) {
-  try { const u = new URL(url); return u.protocol === 'https:' && /^(?:www\.)?mako\.co\.il$/i.test(u.hostname) && /\/VOD-[\w-]+\.htm$/i.test(u.pathname) && !u.username && !u.password; } catch { return false; }
+  try { const u = new URL(url); return u.protocol === 'https:' && /^(?:www\.)?mako\.co\.il$/i.test(u.hostname) && /\/(?:VOD|Video)-[\w-]+\.htm$/i.test(u.pathname) && !u.username && !u.password; } catch { return false; }
 }
 function mediaUrl(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
