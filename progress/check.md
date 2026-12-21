@@ -1,4 +1,3 @@
-check gemma gemma-4-31b-it: 
 check gemma gemma-4-26b-a4b-it: 
 check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 20c73c30-5eca-4ad7-9700-24573c19d477)
 check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: bcd614a8-10ce-4a85-9ce7-169588615604)
@@ -198,3 +197,4 @@ check ollama gpt-oss:120b: exit 1 :: [0m > build · gpt-oss:120b [0m [91m[1m
 check openrouter z-ai/glm-5.3:free: exit 124 :: [0m > build · z-ai/glm-5.3:free [0m
 check openrouter nvidia/nemotron-3-ultra-550b-a55b:free: exit 124 :: [0m > build · nvidia/nemotron-3-ultra-550b-a55b:free [0m
 check openrouter ~z-ai/glm-latest:free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_7da332de"   } }
+check zen glm-5.3-flash-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_ffa868ae"   } }
