@@ -4580,8 +4580,11 @@ async function youtubeCallHandler(call) {
       // YouTube result found by the search has no length yet - it is asked
       // for now (Google's details, then the server's yt-dlp), 6 seconds at most.
       if(!it.durationSeconds) it.durationSeconds=await resultLength(it).catch(()=>null);
+      const facts=await (async()=>{try{if(!it.web)return await fetchVideoFacts(it.videoId,process.env);const{webItem,webFacts}=await import('./web-items.js');const w=await webItem(it.videoId);return webFacts(w);}catch{return null}})();
+      it.publishedAt=facts?.publishedAt||null;
+      it.viewCount=facts?.viewCount||null;
       // Confirmation before any download (owner, 18.11), as with YouTube.
-      const about='בחרת את '+it.title+', מאתר '+W.siteName(it.site)+(W.lengthText(it.durationSeconds)?', '+W.lengthText(it.durationSeconds):'')+'. ';
+      const about='בחרת את '+it.title+', מאתר '+W.siteName(it.site)+(W.lengthText(it.durationSeconds)?', '+W.lengthText(it.durationSeconds):'')+(facts?.publishedAt?', הסרטון עלה '+publishedAgoHebrew(facts.publishedAt):'')+'. ';
       // 19.11: a recording already saved is said so, and plays at once.
       const saved=await Promise.race([(typeof lookupCachedYouTubeAudio==='function'?lookupCachedYouTubeAudio(it.videoId):Promise.resolve(null)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2500))]);
       const choice=await tap(about+(saved?.playbackPaths?.length?'הקובץ הזה כבר שמור במערכת, ויושמע מיד בלי הורדה נוספת. ':'')+'להשמעה ולשמירה בתיקיית אודיו הקש 1. '+(it.hasVideo?'להורדת הסרטון לתיקיית וידאו הקש 2. ':'')+'לחזרה לתוצאות הקש 3. לתפריט הראשי הקש כוכבית.',{sec_wait:15});
