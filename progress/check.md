@@ -1,28 +1,3 @@
-check at 2026-12-18T10:30:06Z
-check gemini key 1/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 2/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 3/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 4/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 5/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 6/14: gemini-4-hydrogen=busy now; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 7/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=busy now; gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 8/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 9/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=busy now; gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 10/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=busy now; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 11/14: gemini-4-hydrogen=works; gemini-3.8-flash=busy now; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=slow (thinking; fine for real work);
-check gemini key 12/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 13/14: gemini-4-hydrogen=works; gemini-3.8-flash=busy now; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-check gemini key 14/14: gemini-4-hydrogen=works; gemini-3.8-flash=quota used up today; gemini-3.7-flash=busy now; gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
-working gemini (model,key) pairs: 23
-check project key 1: ...
-check project key 2: ...
-check project key 3: ...
-check project key 4: ...
-check project key 5: ...
-check project key 6: ...
-check project key 7: ...
-check project key 8: ...
-check project key 9: ...
 check project key 10: ...
 check project key 11: ...
 check project key 12: ...
@@ -183,3 +158,43 @@ check zen beam-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",  
 check groq qwen/qwen3.8-27b: exit 124 :: [0m > build · qwen/qwen3.8-27b [0m OK
 check groq openai/gpt-oss-120b: exit 0 :: [0m > build · openai/gpt-oss-120b [0m OK
 working engines in all: 27
+check step 12:24:53: started
+check step 12:25:10: engines read (server 200)
+check step 12:25:38: gemini probes done
+check at 2026-12-21T12:26:10Z
+check gemini key 1/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 2/14: gemini-4-hydrogen=busy now; gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 3/14: gemini-4-hydrogen=busy now; gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 4/14: gemini-4-hydrogen=busy now; gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 5/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 6/14: gemini-4-hydrogen=busy now; gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 7/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 8/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 9/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 10/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 11/14: gemini-4-hydrogen=busy now; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 12/14: gemini-4-hydrogen=busy now; gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 13/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=busy now; gemini-3.7-flash=busy now; gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+check gemini key 14/14: gemini-4-hydrogen=slow (thinking; fine for real work); gemini-3.8-flash=busy now; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=busy now; gemini-3.5-flash-lite=works;
+working gemini (model,key) pairs: 14
+check gemma raw gemma-4-31b-it: [{ "error": { "code": 503, "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.", "status": "UNAVAILABLE" } } ]
+check gemma gemma-4-31b-it: 
+check gemma raw gemma-4-26b-a4b-it: [{ "error": { "code": 503, "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.", "status": "UNAVAILABLE" } } ]
+check gemma gemma-4-26b-a4b-it: 
+  === simulated call to the MAIN MENU (as the phone hears it)
+  ext.ini: type=menu | music_on_hold= | digits=2 | timeout=2 | text_extensions=yes | white_list=yes | white_list_error_goto=hangup | hash_extension=yes | 
+  type: menu; files: M1000_before.wav
+  PROBLEM: no message file (M1000.tts / .wav) - the caller hears no opening message
+  RESULT: 1 problem(s) found
+  === simulated call to extension 4 (as the phone hears it)
+  ext.ini: type=api | control_play0=go_to_folder | playfile_control_play_0_goto=/ | api_link=https://main.176-97-205-33.sslip.io/yemot-song | title=יוצר השירים | 
+  --- step 0: HTTP 200
+  heard: ברוכים הבאים ליוצר השירים, ליצירת שיר לפי נושא הקש 1, לשיר לפי מילים שלך הקש 2, לגרסה חדשה לשיר מיוטיוב הקש 3, להקלדה במקום דיבור, נושא הקש 4, מילות השיר הקש 5, גרסה חדשה לשיר מיוטיוב הקש 6
+  waits for: a key press (val_1)
+  RESULT: no problem found
+  === simulated call to extension 2 (as the phone hears it)
+  ext.ini: type=api | api_link=https://ext2.176-97-205-33.sslip.io/yemot-youtube | 
+  --- step 0: HTTP 200
+  heard: לחיפוש ביוטיוב בדיבור הקש 1 לחיפוש ביוטיוב בהקלדה הקש 2 להיסטוריית החיפושים ביוטיוב הקש 3 לחיפוש בכל האתרים בדיבור הקש 4 לחיפוש בכל האתרים בהקלדה הקש 5 להיסטוריית החיפושים בכל האתרים הקש 6 להורדה לתיקיית הנבחרים: לחיפוש ביוטיוב בדיבור הקש 7, לחיפוש ביוטיוב בהקלדה הקש 8, ולהיסטוריית החיפושים של הנבחרים הקש 9 לחזרה לתפריט הראשי הקש כוכבית
+  waits for: a key press (m1)
+  RESULT: no problem found
