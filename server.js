@@ -4518,14 +4518,8 @@ async function youtubeCallHandler(call) {
     // The search runs in the background; the caller hears how far it got.
     const progress={};
     const startedAt=Date.now();
-    // 10.12 (owner): YouTube is searched directly at the same time, so a
-    // search in all the sites always has YouTube results too (before, only the
-    // links an engine happened to return; "חבורת תריג הידברות" gave none).
+    // Owner (206): no YouTube search at all in the all-sites search.
     let stopNow=false;
-    const ytJob=(async()=>{ try { const { smartYouTubeSearch }=await import('./youtube-smart-search.js');
-      const r=await Promise.race([smartYouTubeSearch(q,{apiKey:process.env.YOUTUBE_API_KEY,regionCode:process.env.YOUTUBE_REGION_CODE||'IL',timeoutMs:REQUEST_TIMEOUT_MS}),new Promise(ok=>setTimeout(()=>ok([]),25000))]);
-      const list=(Array.isArray(r)?r:[]).filter(v=>v&&v.videoId).slice(0,8); progress.yt=list.length; return list; }
-      catch(e) { console.warn('[WEB_SEARCH] youtube part failed',{message:String(e?.message||e).slice(0,120)}); return []; } })();
     const job=searchWebMedia(q,{env:process.env,onProgress:p=>Object.assign(progress,p),shouldStop:()=>stopNow}).then(r=>({r}),e=>({e}));
     let outcome=null, first=true;
     job.then(x=>{outcome=x;});
@@ -4543,8 +4537,7 @@ async function youtubeCallHandler(call) {
     }
     if(outcome.e) console.warn('[WEB_SEARCH] failed',{message:String(outcome.e?.message||outcome.e).slice(0,160)});
     const found=outcome.r||{items:[],youtube:[]};
-    const ytFound=await ytJob;
-    found.youtube=[...ytFound.map(v=>({url:'https://www.youtube.com/watch?v='+v.videoId,title:v.title})),...(found.youtube||[])];
+    const ytFound=[];
     const results=W.mergeResults(found);
     // 10.12: every YouTube result is read with its length too (one request to
     // Google for all of them; 4 seconds at most, the list is read without it otherwise).
@@ -4552,7 +4545,7 @@ async function youtubeCallHandler(call) {
     console.info('[WEB_SEARCH] done',{q:q.slice(0,80),candidates:found.candidates||0,checked:found.checked||0,web:(found.items||[]).length,youtube:(found.youtube||[]).length,ytDirect:ytFound.length,sec:Math.round((Date.now()-startedAt)/1000)});
     void addToHistory(callerPhone,q,branch2Store,{results:results.length,kind:'web'});
     if(!results.length) return {say:W.namedSiteNote([],q,found.unavailable)+W.noResultsText(found,q)};
-    let start=0, note=W.namedSiteNote(results,q,found.unavailable)+'נמצאו '+results.length+' תוצאות'+(results.some(x=>!/(?:youtube\.com|youtu\.be)/i.test(x.site||''))?(results.some(x=>/(?:youtube\.com|youtu\.be)/i.test(x.site||''))?' באתרים אחרים וביוטיוב':' מהאתרים השונים'):' מיוטיוב')+'. ', withList=true, empty=0;
+    let start=0, note=W.namedSiteNote(results,q,found.unavailable)+'נמצאו '+results.length+' תוצאות'+(results.some(x=>!/(?:youtube\.com|youtu\.be)/i.test(x.site||''))?(results.some(x=>/(?:youtube\.com|youtu\.be)/i.test(x.site||''))?' באתרים אחרים ושידורים חיים':' מהאתרים השונים'):' מיוטיוב')+'. ', withList=true, empty=0;
     while(true) {
       const more=start+W.WEB_PAGE_SIZE<results.length;
       const list=withList?W.resultsPageText(results,start,W.WEB_PAGE_SIZE,{spoken:sanitizeForYemot})+' ':'';

@@ -55,10 +55,9 @@ test('results: site results only when sites gave results; YouTube is a fallback 
   assert.equal(r[0].title, 'שיעור');
   const t = resultsPageText(r, 0, 20);
   assert.match(t, /^1, שיעור, מאתר הידברות, אורך 10 דקות, שמע בלבד\.$/);
-  // No site results: YouTube links are the fallback, once each.
-  const fallback = mergeResults({ items: [], youtube: [{ url: 'https://youtu.be/dQw4w9WgXcQ', title: 'סרטון - YouTube' }, { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'שוב' }] });
-  assert.equal(fallback.length, 1);
-  assert.equal(fallback[0].title, 'סרטון');
+  // Owner 206: never YouTube, not even as a fallback.
+  const fallback = mergeResults({ items: [], youtube: [{ url: 'https://youtu.be/dQw4w9WgXcQ', title: 'סרטון - YouTube' }] });
+  assert.equal(fallback.length, 0);
 });
 
 test('results: sites only when sites gave results, YouTube fallback when no other sites (owner 192/194/200)', () => {
@@ -79,8 +78,7 @@ test('results: sites only when sites gave results, YouTube fallback when no othe
     items: [],
     youtube: [{ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'קליפ ביוטיוב' }]
   });
-  assert.equal(ytOnly.length, 1);
-  assert.equal(ytOnly[0].site, 'youtube.com');
+  assert.equal(ytOnly.length, 0);
 });
 
 test('request 203: a page holds 9 results; pressing 0 brings the next 9 with their real numbers', () => {
@@ -161,9 +159,6 @@ test('result titles: HTML codes are decoded, never read aloud as "quot" or "39"'
   const r = mergeResults({ items: [{ id: 'a', title: 'חבורת תרי&quot;ג &#39;תריגניק&#39; &amp; עוד', site: 'x.org' }], youtube: [{ url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'מופע &quot;בין הזמנים&quot; - YouTube' }] });
   assert.equal(r.length, 1);
   assert.equal(r[0].title, "חבורת תרי\"ג 'תריגניק' & עוד");
-  // The same decoding applies to a YouTube fallback title.
-  const fb = mergeResults({ items: [], youtube: [{ url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'מופע &quot;בין הזמנים&quot; - YouTube' }] });
-  assert.equal(fb[0].title, 'מופע "בין הזמנים"');
 });
 
 test('Hidabroot kids films: free ones are opened as usual, a locked one is reported as for subscribers', async () => {

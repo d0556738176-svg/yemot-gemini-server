@@ -53,7 +53,7 @@ export function cleanTitle(t) {
 }
 export function mergeResults(found) {
   const isYt = site => /(?:youtube\.com|youtu\.be)/i.test(site || '');
-  const out = (found?.items || []).map(x => ({
+  const out = (found?.items || []).filter(x => !isYt(x.site) || x.live).map(x => ({
     videoId: x.id,
     title: cleanTitle(x.title),
     site: x.site,
@@ -63,27 +63,9 @@ export function mergeResults(found) {
     live: !!x.live,
   }));
 
-  const seen = new Set(out.map(x => x.videoId));
-  // Owner (192/194/200): YouTube results are a fallback only - they are read
-  // only when the sites gave nothing. When other sites have results, the
-  // YouTube list (search-engine links and the direct YouTube search) is not
-  // added at all. A live YouTube broadcast already inside items stays.
-  const hasSiteResults = out.some(x => !isYt(x.site));
-  for (const c of hasSiteResults ? [] : (found?.youtube || [])) {
-    const id = youtubeIdOf(c.url);
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    out.push({
-      videoId: id,
-      title: cleanTitle(c.title).replace(/\s*-\s*YouTube\s*$/i, '').trim() || 'סרטון ביוטיוב',
-      site: 'youtube.com',
-      durationSeconds: null,
-      hasVideo: true,
-      web: false,
-      live: false,
-    });
-  }
-
+  // Owner (206): the search in all the sites gives results from the sites
+  // only - never YouTube search results. Only a live YouTube broadcast found
+  // among the items (when the caller asked for a live one) stays.
   // Live broadcasts first when the caller asked for one.
   // Then non-YouTube website items first, and YouTube items at the end.
   out.sort((a, b) => {
@@ -107,7 +89,7 @@ export function resultsPageText(items, start, size, { spoken = x => x } = {}) {
 // search early (owner 200): that cut the slow site checking short and read
 // only the fast YouTube results. The caller waits for the sites to finish.
 export function searchProgressText(p, q, first) {
-  if (first) return 'מחפש עכשיו בכל האתרים את ' + q + '. זה לוקח עד דקה. קודם יושמעו התוצאות מהאתרים השונים, ורק אם לא יימצאו תוצאות מהאתרים יושמעו תוצאות מיוטיוב. לחזרה לתפריט הקש כוכבית.';
+  if (first) return 'מחפש עכשיו בכל האתרים את ' + q + '. זה לוקח עד דקה. יושמעו תוצאות מהאתרים השונים בלבד, בלי יוטיוב. לחזרה לתפריט הקש כוכבית.';
   if (p?.stage === 'checking' && p.total) return 'נבדקו ' + p.done + ' מתוך ' + p.total + ' קישורים. נמצאו עד עכשיו ' + (p.found || 0) + ' תוצאות מהאתרים. נא להמתין לסיום החיפוש באתרים.';
   return 'מחפש באתרים, נא להמתין.';
 }
