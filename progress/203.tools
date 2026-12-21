@@ -8,3 +8,7 @@ run 50869484785 1797878670 CALL 2 keys:5|ארץ_נהדרת|wait:45|1
 run 50869484785 1797878670 GetTextFile
 run 50869484785 1797878766 CALL 2 keys:5|ארץ_נהדרת|wait:15||wait:15||wait:15||wait:15||wait:15||wait:15||wait:15|
 run 50869484785 1797878766 GetTextFile
+run 50869484785 1797879917 CALL 2 keys:5|ארץ_נהדרת|wait:30|1
+run 50869484785 1797879917 GetTextFile
+run 50869484785 1797879955 CALL 2 keys:5|ארץ_נהדרת|wait:150|1
+run 50869484785 1797879955 GetTextFile
