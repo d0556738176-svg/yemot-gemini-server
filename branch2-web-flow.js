@@ -89,7 +89,7 @@ export function resultsPageText(items, start, size, { spoken = x => x } = {}) {
 // search early (owner 200): that cut the slow site checking short and read
 // only the fast YouTube results. The caller waits for the sites to finish.
 export function searchProgressText(p, q, first) {
-  if (first) return 'מחפש עכשיו בכל האתרים את ' + q + '. זה לוקח עד דקה. יושמעו תוצאות מהאתרים השונים בלבד, בלי יוטיוב. לחזרה לתפריט הקש כוכבית.';
+  if (first) return 'מחפש עכשיו בכל האתרים את ' + q + '. זה לוקח עד שתי דקות. יושמעו תוצאות מהאתרים השונים בלבד, בלי יוטיוב. לחזרה לתפריט הקש כוכבית.';
   if (p?.stage === 'checking' && p.total) return 'נבדקו ' + p.done + ' מתוך ' + p.total + ' קישורים. נמצאו עד עכשיו ' + (p.found || 0) + ' תוצאות מהאתרים. נא להמתין לסיום החיפוש באתרים.';
   return 'מחפש באתרים, נא להמתין.';
 }

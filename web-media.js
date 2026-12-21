@@ -303,6 +303,7 @@ async function inspectLinkPlain(c, opts = {}) {
     return null;
   };
   const resolved = isMakoEpisode(c.url) ? await (opts.resolveMako || resolveMakoPublic)(c.url, { timeoutMs: Math.min(15000, remaining()), ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}) }) : null;
+  if (resolved) { try { console.info('[WEB_MEDIA] mako resolve', { media: !!resolved.media, reason: resolved.reason || null, ms: Date.now() - (opts.traceStart || Date.now()) }); } catch {} }
   if (resolved?.reason === 'access_denied' && !resolved.media) return unavailable({ err: 'access denied' });
   // 11.12 (owner, verified on the server: a music page on JDN held the whole
   // 45 s in the download tool): the page's own HTML is read at the same time,
@@ -488,8 +489,8 @@ export function interleaveHosts(list) {
   return out;
 }
 
-export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null } = {}) {
-  const started = Date.now();
+export async function searchWebMedia(q, { env = process.env, budgetMs = 90000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null } = {}) {
+  let started = Date.now();
   const liveNow = live && !candidates ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
   let list = (candidates || await webCandidates(q, { env })).slice(0, 100).map(c => ({ ...c, url: unwrapRedirect(c.url) }));
   if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
@@ -497,6 +498,10 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, l
   // every host first so a flood of one site cannot eat the whole minute.
   list = interleaveHosts(list.filter(c => !isJunkCandidate(c.url)));
   if (!candidates) try { const hosts = {}; for (const c of list) { const h = hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; } console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
+  // Request 206: the time budget of the checking starts only now - finding and
+  // expanding the candidates (up to 20-30 s) used to eat the minute, so the
+  // links were reported "no time" without ever being checked.
+  started = Date.now();
   onProgress({ stage: 'checking', total: list.length, done: 0, found: 0 });
   const found = [], youtube = [], unavailable = [];
   let next = 0, done = 0;
@@ -511,7 +516,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, l
       // 32-43 s each and five of them ate the whole search). The deadline is
       // shared by every stage inside inspectLink, and this race is the hard
       // cap for a stage stuck waiting for the single browser.
-      const linkMs = Math.min(20000, left);
+      const linkMs = Math.min(25000, left);
       let capTimer = null, capped = false;
       const it = left > 3000 ? await Promise.race([
         inspect(c, { timeoutMs: linkMs, shouldStop, browserDeadline: Math.min(started + budgetMs - 1000, Date.now() + linkMs), onFailure: failure => { why = failure.reason; unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }); } }).catch(e => { why = 'error ' + String(e?.message || e).slice(0, 60); return null; }),
@@ -535,7 +540,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 60000, l
       onProgress({ stage: 'checking', total: list.length, done, found: found.length, items: found, youtube });
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker(), worker()]);
+  await Promise.all(Array.from({ length: 7 }, () => worker()));
   for (const it of await liveNow) if (!found.some(x => x.id === it.id)) found.unshift(it);
   return { items: found.slice(0, limit + 10), youtube, unavailable, checked: done, candidates: list.length, seconds: Math.round((Date.now() - started) / 1000) };
 }
