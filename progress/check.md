@@ -1,4 +1,3 @@
-check gemini key 1/14: gemini-4-hydrogen=works; gemini-3.8-flash=works; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
 check gemini key 2/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
 check gemini key 3/14: gemini-4-hydrogen=works; gemini-3.8-flash=slow (thinking; fine for real work); gemini-3.7-flash=works; gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
 check gemini key 4/14: gemini-4-hydrogen=works; gemini-3.8-flash=busy now; gemini-3.7-flash=slow (thinking; fine for real work); gemini-3.6-flash=slow (thinking; fine for real work); gemini-3.5-flash-lite=works;
@@ -198,3 +197,4 @@ check zen glm-5.3-flash-free: exit 1 :: [91m[1mError: [0m{   "name": "Unknown
 check zen deepseek-v4.1-flash-free: exit 0 :: [0m > build · deepseek-v4.1-flash-free [0m OK
 check zen beam-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_d68320bc"   } }
 check groq qwen/qwen3.8-27b: exit 124 :: [0m > build · qwen/qwen3.8-27b [0m OK
+check groq openai/gpt-oss-120b: exit 0 :: [0m > build · openai/gpt-oss-120b [0m OK
