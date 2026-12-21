@@ -64,7 +64,16 @@ mark_answers() {
     sleep 5; git fetch -q origin owner/answers
   done
 }
-finish() { mark_answers "$1"; report "$1" true; echo "answered by $1"; step "done|$1|"; echo "run note: answered by $1 at $(date -u +%H:%M)" >> "$NOTES"; save_notes; }
+# 21.12 (request 200: the check turned a false "fixed and uploaded" back into "in_progress", and the
+# request then waited 2 hours for the server's next try): when the check turns an answer back, the run
+# goes on at once with the next session / engine, which reads why in the answer and the diary.
+finish() { mark_answers "$1"
+  if [ -n "$(pending)" ]; then
+    echo "the check turned the answer of $1 back to in_progress - the work goes on now"
+    echo "run note: $1 wrote 'done', but the system's check found it was NOT really done (read the answer's 'שימו לב' part): do exactly that now" >> "$NOTES"; save_notes
+    step "result|$1|notdone"; return 1
+  fi
+  report "$1" true; echo "answered by $1"; step "done|$1|"; echo "run note: answered by $1 at $(date -u +%H:%M)" >> "$NOTES"; save_notes; }
 
 # 18.12 (owner: "when one key's quota ends, the next must CONTINUE the work, not start again"):
 # a work diary. Every engine appends one line per finished step (file downloaded, Drive link,
@@ -332,7 +341,7 @@ if [ "${ENGINE:-claude}" != "free" ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
   env -u CLAUDE_CODE_OAUTH_TOKEN -u ANTHROPIC_BASE_URL -u ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
     timeout 60m claude -p "$(cat "$B/prompt.txt")" --dangerously-skip-permissions --max-turns 150 > "$log" 2>&1; rc=$?
   echo "claude API key: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log")"; tail -c 1200 "$log" | hide
-  [ -z "$(pending)" ] && { finish "claude-api"; exit 0; }
+  [ -z "$(pending)" ] && { finish "claude-api" && exit 0; }
 fi
 
 # ---- 2. Gemini ----
@@ -401,7 +410,7 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
         git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers && git worktree add -f -q /tmp/owner12-qa origin/owner/answers >/dev/null 2>&1 || break
         ( cd /tmp/owner12-qa && git checkout -q -B owner12-qa-$$ && jq --arg id "$PIDS" --rawfile t "$B/qa.txt" --arg at "$(date -u +%FT%TZ)" '.answers[$id] = {text: $t, status: "done", at: $at}' answers.json > a.n && mv a.n answers.json &&
           git add answers.json && git -c user.name=owner12 -c user.email=owner12@users.noreply.github.com commit -qm "owner12: answers (free engine, quick)" && git push -q origin HEAD:refs/heads/owner/answers ) && break; sleep 3; done
-      [ -z "$(pending)" ] && { finish "gemini:quick"; exit 0; }
+      [ -z "$(pending)" ] && { finish "gemini:quick" && exit 0; }
       echo "quick answer could not be written - the full engine goes on"
     else echo "quick answer: none ($(tail -c 200 "$B/qa.err" | hide)) - the full engine goes on"; fi
   fi
@@ -424,8 +433,8 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
     OC_TIMEOUT=$(( $(left) > 1500 ? $(left) - 900 : $(left) ))s oc_run geminipool auto none "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
     grep -q '^pool: exhausted' "$B/pool.err" && pw=exhausted || pw=$(why "$log" $rc)
     echo "gemini pool session $ps: exit $rc, $pw; calls $(curl -s -m 5 http://127.0.0.1:47813/stats)"
-    [ -z "$(pending)" ] && break
-    auto_notes "$log" "gemini:pool" "$pw"; step "result|gemini:pool|$pw"; save_notes
+    if [ -z "$(pending)" ]; then finish "gemini:pool" && exit 0; pw=notdone; auto_notes "$log" "gemini:pool" "$pw"; save_notes
+    else auto_notes "$log" "gemini:pool" "$pw"; step "result|gemini:pool|$pw"; save_notes; fi
     grep -E '^pool:' "$B/pool.err" | sort | uniq -c | sort -rn | head -12; tail -c 1200 "$log" | hide
     case "$pw" in exhausted|quota|auth) break;; esac
     # 19.12 (request 178): a session that ENDED on its own without an answer gets one more session, not
@@ -436,7 +445,7 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
     echo "gemini pool: Gemini still has quota - a new session continues from the work diary"
   done
   kill $POOL 2>/dev/null
-  [ -z "$(pending)" ] && { finish "gemini:pool"; exit 0; }
+  [ -z "$(pending)" ] && { finish "gemini:pool" && exit 0; }
 else echo "no Gemini keys for the backup chain"; fi
 
 # ---- 3. NVIDIA Build (Kimi, no daily cap), 4. OpenRouter free models, 5. Mistral, 6. OpenCode Zen (free, no key), 7. Groq ----
@@ -453,7 +462,7 @@ for pv in nvidia ollama zen groq mistral openrouter; do
     oc_run "$pv" "$m" "$k" "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
     cl=$(why "$log" $rc); echo "$pv $m: exit $rc, $cl"; tail -c 1200 "$log" | hide
     [ -n "$(pending)" ] && { auto_notes "$log" "$pv:$m" "$cl"; step "result|$pv:$m|$cl"; save_notes; }
-    [ -z "$(pending)" ] && { finish "$pv:$m"; exit 0; }
+    [ -z "$(pending)" ] && { finish "$pv:$m" && exit 0; }
     # 18.12: Ollama Cloud has no free use since late October 2026 - one "credits" answer skips the rest
     [ "$pv" = ollama ] && grep -q 'usage credits' "$log" && { echo "ollama: no credits on the account, skipped"; break; }
   done
@@ -469,7 +478,7 @@ if jq -e '.deepseek.key' "$B/eng.json" >/dev/null 2>&1; then
     CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash API_TIMEOUT_MS=600000 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
     timeout 60m claude -p "$(cat "$B/prompt.txt")" --dangerously-skip-permissions --max-turns 150 > "$log" 2>&1; rc=$?
   echo "deepseek $dm: exit $rc, $(node "$KIT/owner12-backup.js" classify "$log")"; tail -c 1200 "$log" | hide
-  [ -z "$(pending)" ] && { finish "deepseek:$dm"; exit 0; }
+  [ -z "$(pending)" ] && { finish "deepseek:$dm" && exit 0; }
 else echo "DeepSeek is not connected (optional: $SERVER/owner12/deepseek-setup)"; fi
 
 # Some requests answered by a backup engine before it stopped: they carry its name too.

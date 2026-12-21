@@ -86,9 +86,9 @@ const ENGINE_HE = e => {
 // work), "Gemini with all the keys" is just "Gemini", and a stuck Gemini says that it still has
 // quota and starts again from where it stopped.
 const RESULT_HE = { ok: 'ענה', exhausted: 'נגמרה המכסה של כל המפתחות להיום', stopped: 'נעצר כי נתקע או שנגמר הזמן', failed: 'לא הצליח',
-  stuck: 'נתקע באמצע העבודה', time: 'נגמר לו הזמן שהוקצב', ended: 'סיים בלי לכתוב תשובה', toobig: 'הבקשה גדולה מדי בשביל המסלול החינמי שלו',
+  notdone: 'כתב שסיים, אבל הבדיקה האוטומטית מצאה שזה לא באמת בוצע', stuck: 'נתקע באמצע העבודה', time: 'נגמר לו הזמן שהוקצב', ended: 'סיים בלי לכתוב תשובה', toobig: 'הבקשה גדולה מדי בשביל המסלול החינמי שלו',
   quota: 'נגמרה לו המכסה', auth: 'המפתח שלו נדחה', model: 'המודל לא זמין', other: 'לא הצליח' };
-const GEMINI_GOES_ON = new Set(['stuck', 'time', 'ended', 'stopped', 'other', 'failed']);
+const GEMINI_GOES_ON = new Set(['stuck', 'time', 'ended', 'stopped', 'other', 'failed', 'notdone']);
 export function stepText(line) {
   const [time, ev, eng, det] = String(line || '').split('|');
   const at = time ? 'בשעה ' + time + ', ' : '';
