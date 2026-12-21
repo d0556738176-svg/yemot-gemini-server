@@ -6350,6 +6350,25 @@ async function newsDeps() {
     speak:async(text,out)=>{ const d=await import('./youtube-dub.js'); await d.speakHebrew(text,out,{log:console}); },
     // English channels (owner, 27.11): spoken Hebrew over the original sound.
     dub:async(src,out,title)=>{ const d=await import('./youtube-dub.js'); return d.dubFile(src,out,{ffmpegPath:(await import('ffmpeg-static')).default,title,log:console,maxMinutes:600}); },
+    // 21.12 (owner 202): an older channel catalogue for the 11/6 daily backlog:
+    // a flat yt-dlp listing of the channel's videos page (no download), through
+    // the same free route as the other background work; no free way = no listing.
+    listChannelVideos: async ch => {
+      const R = await import('./yt-route.js'); const way = R.backgroundArgs(); if (!way) return [];
+      const { spawn } = await import('node:child_process');
+      const url = ch.id ? 'https://www.youtube.com/channel/' + ch.id + '/videos' : 'https://www.youtube.com/@' + ch.handle + '/videos';
+      return new Promise(resolve => {
+        const p = spawn(ytdlpPath(), [...way, '--no-warnings', '--ignore-config', '--no-cache-dir', '--flat-playlist', '-J', '--playlist-end', '90', '--', url], { stdio: ['ignore', 'pipe', 'ignore'] });
+        let out = ''; const t = setTimeout(() => { p.kill('SIGKILL'); resolve([]); }, 90000);
+        p.stdout.on('data', d => { out += d; if (out.length > 20e6) p.kill('SIGKILL'); });
+        p.on('error', () => { clearTimeout(t); resolve([]); });
+        p.on('close', () => {
+          clearTimeout(t);
+          try { const j = JSON.parse(out); resolve((j.entries || []).filter(e => e.id && e.title).map(e => ({ id: e.id, title: e.title, durationSec: e.duration || null, published: e.timestamp ? new Date(e.timestamp * 1000).toISOString() : null, short: false }))); }
+          catch { resolve([]); }
+        });
+      });
+    },
     io,
   };
 }

@@ -298,11 +298,11 @@ test('LobbyTube topics: the shipped lists make 11/5 on, Torah joins 11/2, its ne
   const byTitle = t => Object.keys(N.TOPICS).find(k => N.TOPICS[k].title === t);
   // 29.11: 11/5 is the other news; LobbyTube's music news is left out, every other folder number stays.
   assert.ok(!byTitle('חדשות מוזיקה')); assert.equal(N.topicDir('5'), '/11/5');
-  assert.equal(N.topicDir(byTitle('כללי')), '/11/36');
+  assert.equal(N.topicDir(byTitle('כללי')), '/11/37');
   assert.ok(N.TOPICS.T2.channels.some(c => c.lobby) && N.TOPICS['2'].channels.some(c => c.key === 'yedid') && !N.TOPICS['2'].channels.some(c => c.lobby));
   assert.equal(N.topicDir('T2'), '/11/2/2');
   assert.ok(!byTitle('חדשות ואקטואליה'));
-  assert.deepEqual(N.topicOfDir('/11/6'), { t: byTitle('מעניין'), a: 0 });
+  assert.deepEqual(N.topicOfDir('/11/6'), { t: '6', a: 0 }); // 21.12 (owner 202): folder 6 is עושים היסטוריה; the old lobby topic moved on
   const id = n => 'UC' + String(n).padStart(22, 'x');
   const r = N.importLobby({ order: ['ילדים'], cats: { 'ילדים': [id(5), 'bad'] } });
   assert.equal(r.channels, 1);
@@ -315,7 +315,7 @@ test('a later import of one LobbyTube topic keeps every folder number', async ()
   N.importLobby({ order: ['הישרדות', 'נושא חדש'], cats: { 'הישרדות': [id(1)], 'נושא חדש': [id(2)] } });
   const after = Object.fromEntries(Object.keys(N.TOPICS).map(k => [N.TOPICS[k].title, N.topicDir(k)]));
   for (const [t, d] of Object.entries(before)) assert.equal(after[t], d, t);
-  assert.equal(after['נושא חדש'], '/11/37');
+  assert.equal(after['נושא חדש'], '/11/38');
 });
 
 test('channels moved from 11/1/1 to 11/1/2 take their files, once', async () => {
