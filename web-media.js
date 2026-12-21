@@ -60,6 +60,28 @@ async function enginesCandidates(q, { env = process.env, fetchImpl = fetch, time
   return [];
 }
 
+// Request 206 (live log: the Mako link was resolved at once, then the download
+// tool spent the other 20 s probing the playlist on a server with load 11 and the
+// link was dropped as "timeout"). A plain HLS playlist is read with two quick
+// HTTP requests instead: variant list -> first variant -> sum of segment lengths.
+export async function hlsQuickInfo(url, { headers = {}, timeoutMs = 8000, fetchImpl = fetch } = {}) {
+  try {
+    const until = Date.now() + timeoutMs;
+    const get = async u => { const r = await fetchImpl(u, { headers, signal: AbortSignal.timeout(Math.max(1, until - Date.now())) }); if (!r.ok) throw Error('HTTP ' + r.status); return r.text(); };
+    let text = await get(url), base = url, hasVideo = /RESOLUTION=|avc1|hvc1/i.test(text);
+    if (!text.startsWith('#EXTM3U')) return null;
+    if (/#EXT-X-STREAM-INF/.test(text)) {
+      const lines = text.split(/\r?\n/); const i = lines.findIndex(l => l.startsWith('#EXT-X-STREAM-INF'));
+      const next = lines.slice(i + 1).find(l => l && !l.startsWith('#'));
+      if (!next) return null;
+      base = new URL(next, url).href; text = await get(base);
+    }
+    const dur = [...text.matchAll(/#EXTINF:([\d.]+)/g)].reduce((a, m) => a + Number(m[1]), 0);
+    if (!(dur > 0)) return null;
+    return { duration: Math.round(dur), hasVideo };
+  } catch { return null; }
+}
+
 function probe(url, { bin = ytdlpPath(), impersonate = false, timeoutMs = 30000, referer = null, httpHeaders = null } = {}) {
   return new Promise(resolve => {
     const args = ['--no-warnings', '--ignore-config', '--no-cache-dir', '--dump-single-json', '--no-playlist', '--playlist-items', '1', '--socket-timeout', '10', '--retries', '0', '--extractor-retries', '0', ...(impersonate ? ['--impersonate', 'chrome'] : []), ...mediaHeaderArgs(httpHeaders), ...(referer ? ['--referer', referer] : []), '--', url];
@@ -324,6 +346,8 @@ async function inspectLinkPlain(c, opts = {}) {
     // An advert or embedded player may appear before the actual file. Try a
     // small bounded set, retaining the same deadline and page Referer.
     for (const media of (sc.mediaUrls || [sc.media]).slice(0, 6)) {
+      const quick = resolved?.media && /\.m3u8/i.test(media) ? await (opts.hlsInfo || hlsQuickInfo)(media, { headers: sc.httpHeaders, timeoutMs: Math.max(1500, Math.min(8000, remaining())) }) : null;
+      if (quick) { r = { ok: true, info: { webpage_url: media, url: media, title: sc.title || '', extractor_key: 'Mako', duration: quick.duration, ext: 'mp4', formats: [{ url: media, vcodec: quick.hasVideo ? 'avc1' : 'none', acodec: 'mp4a' }], http_headers: sc.httpHeaders } }; trace(opts, 'probe media', { media: 'hls quick', ok: true }); break; }
       r = await runProbe(media, { referer: sc.httpHeaders?.Referer || c.url, httpHeaders: sc.httpHeaders }); impersonate = false;
       if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '') && remaining() > 0) {
         r = await runProbe(media, { referer: sc.httpHeaders?.Referer || c.url, httpHeaders: sc.httpHeaders, impersonate: true }); impersonate = r.ok;

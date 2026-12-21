@@ -40,3 +40,12 @@ test('request 206: links that mention the programme are checked first; guide pag
   assert.equal(isJunkCandidate('https://mytvcalendar.com/shows/show-10/season/5'), true);
   assert.equal(isJunkCandidate('https://www.mako.co.il/mako-vod-keshet/eretz_nehederet-s24/VOD-1.htm'), false);
 });
+
+import { hlsQuickInfo } from '../web-media.js';
+test('request 206: an HLS playlist is read with plain HTTP (length from the segments)', async () => {
+  const pages = { 'https://c.x/a/index.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=640x360\n550/i.m3u8\n', 'https://c.x/a/550/i.m3u8': '#EXTM3U\n#EXTINF:10.0,\ns1.ts\n#EXTINF:5.5,\ns2.ts\n#EXT-X-ENDLIST\n' };
+  const fetchImpl = async u => ({ ok: u in pages, status: 404, text: async () => pages[u] });
+  const r = await hlsQuickInfo('https://c.x/a/index.m3u8', { fetchImpl });
+  assert.deepEqual(r, { duration: 16, hasVideo: true });
+  assert.equal(await hlsQuickInfo('https://c.x/none.m3u8', { fetchImpl }), null);
+});
