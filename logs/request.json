@@ -1,9 +1,1 @@
-{
-  "name": "19ac3796b0029f379c4d520c",
-  "hours": 1,
-  "units": [
-    "main",
-    "ext2"
-  ],
-  "grep": "WEB_SEARCH|WEB_MEDIA|WEB_VIDEOS|serper"
-}
+{"name":"085516ae3ab3703d6d013eeb","hours":2,"units":["ext2"],"grep":"WEB_SEARCH"}
