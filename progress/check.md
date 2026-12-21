@@ -1,4 +1,3 @@
-check openrouter z-ai/glm-5.3:free: exit 124 :: [0m > build · z-ai/glm-5.3:free [0m
 check openrouter nvidia/nemotron-3-ultra-550b-a55b:free: exit 124 :: [0m > build · nvidia/nemotron-3-ultra-550b-a55b:free [0m
 check openrouter ~z-ai/glm-latest:free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_3def496a"   } }
 check zen glm-5.3-flash-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_5cb38999"   } }
@@ -198,3 +197,4 @@ check zen deepseek-v4.1-flash-free: exit 0 :: [0m > build · deepseek-v4.1-flas
 check zen beam-free: exit 1 :: [91m[1mError: [0m{   "name": "UnknownError",   "data": {     "message": "Unexpected server error. Check server logs for details.",     "ref": "err_3df82a0f"   } }
 check groq qwen/qwen3.8-27b: exit 124 :: [0m > build · qwen/qwen3.8-27b [0m
 check groq openai/gpt-oss-120b: exit 0 :: [0m > build · openai/gpt-oss-120b [0m OK
+working engines in all: 16
