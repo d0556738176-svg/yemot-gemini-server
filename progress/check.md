@@ -1,4 +1,3 @@
-check project key 14: ...
 check projects: 14 keys in 0 different projects
 check gemma gemma-4-31b-it: 
 check gemma gemma-4-26b-a4b-it: 
@@ -198,3 +197,4 @@ check gemma gemma-4-26b-a4b-it:
   heard: לחיפוש ביוטיוב בדיבור הקש 1 לחיפוש ביוטיוב בהקלדה הקש 2 להיסטוריית החיפושים ביוטיוב הקש 3 לחיפוש בכל האתרים בדיבור הקש 4 לחיפוש בכל האתרים בהקלדה הקש 5 להיסטוריית החיפושים בכל האתרים הקש 6 להורדה לתיקיית הנבחרים: לחיפוש ביוטיוב בדיבור הקש 7, לחיפוש ביוטיוב בהקלדה הקש 8, ולהיסטוריית החיפושים של הנבחרים הקש 9 לחזרה לתפריט הראשי הקש כוכבית
   waits for: a key press (m1)
   RESULT: no problem found
+check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 88341dab-cab3-4003-ae62-f26fe5538e55)
