@@ -10,7 +10,9 @@
 //   e.g. node tools/owner12-call.mjs 4 1        (open extension 4, then press 1)
 //        node tools/owner12-call.mjs /          (what the main menu plays)
 // Each key press answers the next question the extension asks. Use "rec" for a recording question
-// (it can not be simulated - the call stops there and says so).
+// (it can not be simulated - the call stops there and says so). A TYPED question (Yemot's Hebrew
+// keyboard) gets the text itself: node tools/owner12-call.mjs 2 5 "שיר לחנוכה" 1 - Yemot sends the
+// typed Hebrew as the value. "wait:30" waits 30 seconds before the next answer (a search that runs).
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +43,8 @@ export function parseResponse(body) {
       const [prompt, ...rest] = val.split('=');
       for (const it of items(prompt)) take(it);
       const spec = (rest.join('=') || '').split(',');
-      out.read = { name: spec[0], kind: /record/i.test(rest.join('=')) ? 'record' : /voice|stt/i.test(spec[2] || '') ? 'speech' : 'digits' };
+      const all = rest.join('=');
+      out.read = { name: spec[0], kind: /record/i.test(all) ? 'record' : /HebrewKeyboard|EnglishKeyboard|Keyboard/i.test(all) ? 'typed text' : /voice|stt/i.test(spec[2] || '') ? 'speech' : 'digits' };
     } else if (/^go_to_folder$/i.test(key)) out.goTo = val;
     else if (/^hangup$/i.test(key)) out.hangup = true;
   }
@@ -76,7 +79,7 @@ async function main() {
   const [pathArg = '', ...keys] = process.argv.slice(2);
   const path = pathArg.replace(/^\/+|\/+$/g, '');
   if (path === '12' || path.startsWith('12/')) { console.log('Extension 12 is his private line - never simulated.'); process.exit(2); }
-  try { appendFileSync('/tmp/owner12-toollog', `${Math.floor(Date.now() / 1000)} CALL ${path || '/'}\n`); } catch {}
+  try { appendFileSync('/tmp/owner12-toollog', `${Math.floor(Date.now() / 1000)} CALL ${path || '/'}${keys.length ? ' keys:' + keys.join('|').replace(/\s+/g, '_').slice(0, 80) : ''}\n`); } catch {}
   const where = path ? `ivr2:/${path}/` : 'ivr2:/';
   const ini = textOf(yemot('GetTextFile', { what: where + 'ext.ini' }));
   console.log(`=== simulated call to ${path ? 'extension ' + path : 'the MAIN MENU'} (as the phone hears it)`);
@@ -123,10 +126,12 @@ async function main() {
     for (const x of p.problems) { console.log('PROBLEM: ' + x); problems++; }
     if (status >= 400) { console.log(`PROBLEM: HTTP ${status}`); problems++; }
     if (!p.read || step >= keys.length) {
-      if (p.read) console.log(`waits for: ${p.read.kind === 'record' ? 'a recording' : p.read.kind === 'speech' ? 'speech' : 'a key press'} (${p.read.name})`);
+      if (p.read) console.log(`waits for: ${p.read.kind === 'record' ? 'a recording' : p.read.kind === 'speech' ? 'speech' : p.read.kind === 'typed text' ? 'TYPED TEXT (give the Hebrew text itself as the next answer)' : 'a key press'} (${p.read.name})`);
       break;
     }
-    const k = keys[step++];
+    let k = keys[step++];
+    while (/^wait:\d+$/i.test(k || '')) { const sec = Math.min(300, Number(k.split(':')[1])); console.log(`(waiting ${sec} seconds)`); await new Promise(r => setTimeout(r, sec * 1000)); k = keys[step++]; }
+    if (k === undefined) break;
     if (/^rec/i.test(k) || p.read.kind === 'record') { console.log('a recording is asked here - a simulated call can not record; stop.'); break; }
     vals[p.read.name] = k; pending = k;
   }

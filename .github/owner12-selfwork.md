@@ -15,6 +15,12 @@ PHONE - only what the phone plays counts.
    The system checks this: a "done" answer about an extension with no simulated call to it after the
    last change is turned back into "in_progress", and so is an answer that says it changed/deployed
    something when this run changed nothing. Never claim a test, a push or a deploy you did not do.
+   GO THROUGH THE SAME STEPS HE DOES - hearing only the opening menu tests nothing inside it. Press his
+   keys; a TYPED question (Hebrew keyboard) takes the Hebrew text itself as the answer; "wait:30" waits
+   while a search runs; then press the key that reads the results. E.g. extension 2's search of all
+   sites: node tools/owner12-call.mjs 2 <the key for typed all-sites search> "<words>" wait:40 1
+   and check WHAT is read first (sites or YouTube) - also what is read while the search still runs.
+   A request about something inside an extension is not "done" without such a call (the system checks).
    A recording question can not be simulated - say so and check the code path behind it.
 2. DO WHAT HE ASKED, NOT SOMETHING NEAR IT. Before answering, re-read his words and check each part
    (the exact wording of a greeting, the exact order he wants). If he answers "not what I meant"

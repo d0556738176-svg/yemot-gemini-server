@@ -175,7 +175,12 @@ export function verifyReadBack(before, after, toolLog, requests = null, moved = 
   const lines = String(toolLog || '').split('\n').map(l => l.trim().match(/^(\d+)\s+(\S+)(?:\s+(\S+))?/)).filter(Boolean);
   let lastWrite = -1; lines.forEach((m, i) => { if (YEMOT_WRITE.test(m[2])) lastWrite = i; });
   const wrote = lastWrite >= 0;
-  const calledAfter = ext => lines.some((m, i) => i > lastWrite && m[2] === 'CALL' && (m[3] === ext || (ext !== '/' && String(m[3] || '').split('/')[0] === ext.split('/')[0])));
+  const raw = String(toolLog || '').split('\n').map(l => l.trim()).filter(l => /^\d+\s+\S+/.test(l));
+  const callsAfter = ext => raw.filter((l, i) => i > lastWrite && /^\d+\s+CALL\s/.test(l)).filter(l => { const e = l.split(/\s+/)[2]; return e === ext || (ext !== '/' && String(e).split('/')[0] === ext.split('/')[0]); });
+  const calledAfter = ext => callsAfter(ext).length > 0;
+  // 21.12 (request 198 checked extension 2's search by hearing only its opening menu): a request about
+  // something INSIDE an extension (a search, results, a key) needs a call that went in (key presses).
+  const wentIn = ext => callsAfter(ext).some(l => / keys:/.test(l));
   const textOf = id => ((requests?.requests || []).find(r => String(r.id) === String(id))?.text) || '';
   for (const [id, a] of Object.entries(A.answers)) {
     if (!a || a.status !== 'done' || same(a, B[id]) || a.verified) continue;
@@ -184,6 +189,9 @@ export function verifyReadBack(before, after, toolLog, requests = null, moved = 
     if (requests) {
       const missing = extensionsIn(textOf(id)).filter(e => !calledAfter(e));
       if (missing.length && CLAIMS_CHECK.test(said)) why.push('לא האזנתי ' + missing.map(e => e === '/' ? 'לתפריט הראשי' : 'לשלוחה ' + e).join(' ול') + ' כמו שהטלפון שומע אחרי השינוי');
+      const inside = /חיפוש|תוצאות|מקיש|הקש|מקש|אפשרות|שידור|הורד|תפריט של|בתוך/.test(textOf(id));
+      const shallow = extensionsIn(textOf(id)).filter(e => e !== '/' && calledAfter(e) && !wentIn(e));
+      if (inside && shallow.length && CLAIMS_CHECK.test(said)) why.push('בשלוחה ' + shallow.join(' ובשלוחה ') + ' שמעתי רק את התפריט הפותח, בלי להיכנס ולעשות את מה שתיארת');
       if (CLAIMS_CHANGE.test(said) && !wrote && !moved) why.push('לא נמצא שום שינוי שנשמר בריצה הזו, לא בימות המשיח ולא בקוד');
     }
     if (why.length) {

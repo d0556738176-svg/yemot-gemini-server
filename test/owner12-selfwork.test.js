@@ -40,7 +40,7 @@ test('21.12: "done" about an extension needs a simulated call after the change; 
   r = verifyReadBack({ answers: {} }, { answers: { 188: after.answers[188] } }, '1 CALL 4\n2 UploadTextFile\n3 GetTextFile', req, false);
   assert.deepEqual(r.downgraded, ['188']);
   // code pushed (a branch moved) and the extension called: done
-  r = verifyReadBack({ answers: {} }, { answers: { 192: after.answers[192] } }, '1 CALL 2', req, true);
+  r = verifyReadBack({ answers: {} }, { answers: { 192: after.answers[192] } }, '1 CALL 2 keys:5|שיר|1', req, true);
   assert.deepEqual(r.downgraded, []);
 });
 
@@ -58,4 +58,11 @@ test('21.12: the engine keeps its guards - its self-fixes may not remove them', 
   assert.match(run, /::add-mask::/);                                    // keys hidden
   assert.match(rules, /NEVER weaken, delete or work around/);
   assert.match(main, /extension 12 stays open ONLY to his own number 0556738176/);
+});
+
+test('21.12: a search inside an extension needs a call that went in, not only the opening menu (request 198)', () => {
+  const req = { requests: [{ id: 192, text: 'בשלוחה 2 בחיפוש מכל האתרים שיביא קודם תוצאות מהאתרים' }] };
+  const after = { answers: { 192: { status: 'done', text: 'בדקתי, תוצאות האתרים מוצגות ראשונות' } } };
+  assert.deepEqual(verifyReadBack({ answers: {} }, after, '1 CALL 2', req, false).downgraded, ['192']);
+  assert.deepEqual(verifyReadBack({ answers: {} }, after, '1 CALL 2 keys:5|שיר|wait:40|1', req, false).downgraded, []);
 });
