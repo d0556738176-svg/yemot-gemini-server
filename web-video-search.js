@@ -6,7 +6,7 @@
 // what answers is merged, duplicates removed. The extension 2 server then
 // checks each link really holds media it can download. Never throws.
 const MEDIA_HINT = /(video|watch|vod|player|play|media|embed|shiur|lecture|audio|podcast|episode|mp3|mp4|m3u8|וידאו|שיעור|הרצאה|האזנה|צפייה)/i;
-const SKIP = /(?:wikipedia\.org|wikimedia\.org|google\.[a-z.]+\/(?:search|maps)|spotify\.com)|\.(pdf|docx?|xlsx?|pptx?|zip|rar|exe|apk)(\?|$)|\/(search|tag|tags|category|login|signin|account)\b|facebook\.com\/(groups|pages)\//i;
+const SKIP = /(?:wikipedia\.org|wikimedia\.org|google\.[a-z.]+\/(?:search|maps)|spotify\.com)|\.(pdf|docx?|xlsx?|pptx?|zip|rar|exe|apk)(\?|$)|\/(search|tag|tags|category|login|signin|account)\b|facebook\.com\/(?:[^/]+\/(?:wall|photos|posts|public|groups|pages|profile|saved|events)\/|(?:groups|pages|public|profile)\/)|accountscenter\.instagram\.com|instagram\.com\/(?!p\/|reel\/|tv\/)/i;
 
 const GOOGLE_PAGE = /^https?:\/\/(?:www\.|books\.|news\.|accounts\.|support\.|play\.)?google\.[a-z.]+\//i; // not drive/docs/podcasts
 const clean = t => String(t || '').replace(/\s*[-|–]\s*(YouTube|Vimeo)\s*$/i, '').replace(/\s+/g, ' ').trim();
@@ -36,7 +36,10 @@ async function serper(path, body, env, fetchImpl, timeoutMs) {
       if (!r.ok) {
         const t = await r.text().catch(() => '');
         if (/credit|quota|limit|balance/i.test(t)) { serperSpent.set(key, Date.now() + 30 * 60000); continue; } // used up: next key
-        return null;
+        // Request 203 (live: every Serper answer was 400 and videos/web were
+        // always false): a refused key must not block the other keys - try
+        // the next one instead of giving up on the engine.
+        continue;
       }
       serperSpent.delete(key);
       return await r.json();
@@ -111,6 +114,13 @@ async function firecrawl(q, env, fetchImpl, timeoutMs) {
 // Social and video networks searched by name (public posts only).
 export const SOCIAL_SITES = ['tiktok.com', 'facebook.com', 'instagram.com', 'x.com', 't.me', 'soundcloud.com', 'vimeo.com', 'dailymotion.com'];
 
+// Request 203 (owner: "bring results from every site the engine supports -
+// Mako, Hidabroot, Facebook, Instagram, the social networks"): these sites
+// are searched on EVERY whole-web search, not only when Serper answered
+// nothing (before, a Serper answer without any of them meant Mako and the
+// social networks were never searched at all) and not only when named.
+export const TARGET_SITES = [...SOCIAL_SITES, 'mako.co.il', 'hidabroot.org'];
+
 // What answered the last searches (booleans only), for /web-search-status.
 export const searchStatus = [];
 
@@ -153,7 +163,7 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   // 10.12: Google's video search answers 400 to the "site:" word (every
   // search that named a site lost its video results); it gets the words alone.
   const qv = q.replace(/\s*\bsite:\S+/gi, ' ').replace(/\s+/g, ' ').trim() || q;
-  const [vids, vidsEn, web, webVideo, webLesson, webDownload, webRecording, tv] = await Promise.all([
+  const [vids, vidsEn, web, webVideo, webLesson, webDownload, webRecording, tv, targeted] = await Promise.all([
     serper('videos', { q: qv, ...base, num: 20 }, env, fetchImpl, timeoutMs),
     serper('videos', { q: qv, num: 10 }, env, fetchImpl, timeoutMs),
     serper('search', { q, ...base, num: 20 }, env, fetchImpl, timeoutMs),
@@ -162,6 +172,9 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
     serper('search', { q: q + ' mp3 הורדה', ...base, num: 10 }, env, fetchImpl, timeoutMs),
     serper('search', { q: q + ' הקלטה', ...base, num: 10 }, env, fetchImpl, timeoutMs),
     tavily(q + ' video', env, fetchImpl, timeoutMs),
+    // Request 203: Mako, Hidabroot and the social networks, every time, in
+    // parallel (skipped only when the words already carry a site: filter).
+    /\bsite:/.test(q) ? Promise.resolve([]) : Promise.all(TARGET_SITES.map(d => langsearch(q + ' site:' + d, env, fetchImpl, timeoutMs).then(x => x || []).catch(() => []))).then(lists => lists.flat()),
   ]);
   const out = [], seen = new Set();
   const add = (x, from, weight) => {
@@ -187,26 +200,26 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   for (const x of vidsEn?.videos || []) add(x, 'video-en', 2);
   for (const r of [web, webVideo, webLesson, webDownload, webRecording]) for (const x of r?.organic || []) add(x, 'web', MEDIA_HINT.test(x.link + ' ' + x.title) ? 2 : 1);
   for (const x of tv?.results || []) add(x, 'tavily', MEDIA_HINT.test(x.url + ' ' + x.title) ? 2 : 1);
+  // Request 203: the targeted sites (Mako, Hidabroot, the social networks)
+  // are merged on every search; Mako/Hidabroot weigh as much as a video
+  // result because the download engine really opens their episode pages.
+  const targetedHits = (targeted || []).filter(x => x?.url && TARGET_SITES.some(d => hostOf(x.url).endsWith(d)));
+  const socialHits = targetedHits.filter(x => SOCIAL_SITES.some(d => hostOf(x.url).endsWith(d)));
+  for (const x of targetedHits) add(x, 'targeted', /(?:^|\.)(?:mako\.co\.il|hidabroot\.org)$/.test(hostOf(x.url)) ? 3 : 2);
   // Serper gave nothing (credits used up or down): the backup engines.
   let backups = null;
   if (!(vids?.videos?.length || web?.organic?.length)) {
-    // 21.11 (owner: "deeper, and the social networks"): the same words also
-    // searched inside the social and video networks, whose public posts the
-    // engines on this server can download.
-    const social = /\bsite:/.test(q) ? [] : SOCIAL_SITES.map(d => langsearch(q + ' site:' + d, env, fetchImpl, timeoutMs));
-    const [ls, ls2, jn, fc, ...soc] = await Promise.all([
+    const [ls, ls2, jn, fc] = await Promise.all([
       langsearch(q, env, fetchImpl, timeoutMs), langsearch(q + ' וידאו', env, fetchImpl, timeoutMs),
-      jina(q, env, fetchImpl, timeoutMs), firecrawl(q, env, fetchImpl, timeoutMs), ...social,
+      jina(q, env, fetchImpl, timeoutMs), firecrawl(q, env, fetchImpl, timeoutMs),
     ]);
-    const socialHits = soc.flat().filter(Boolean).filter(x => SOCIAL_SITES.some(d => hostOf(x.url).endsWith(d)));
-    backups = { langsearch: !!(ls?.length || ls2?.length), jina: !!jn?.length, firecrawl: !!fc?.length, social: socialHits.length };
+    backups = { langsearch: !!(ls?.length || ls2?.length), jina: !!jn?.length, firecrawl: !!fc?.length, social: socialHits.length, targeted: targetedHits.length };
     for (const x of [...(ls || []), ...(ls2 || []), ...(jn || []), ...(fc || [])]) add(x, 'backup', MEDIA_HINT.test(x.url + ' ' + x.title) ? 2 : 1);
-    for (const x of socialHits) add(x, 'social', 2);
   }
   // Video results first, then pages that look like they hold media; the
   // original order of each engine is kept within the same weight.
   const items = out.map((x, i) => ({ ...x, i })).sort((a, b) => b.weight - a.weight || a.i - b.i).slice(0, max).map(({ i, weight, ...x }) => x);
-  const engines = { serperSpent: serperState().spentNow, serperCodes: serperState().codes, videos: !!vids?.videos?.length, web: !!web?.organic?.length, tavily: !!tv?.results?.length, ...(backups ? { backups } : {}) };
+  const engines = { serperSpent: serperState().spentNow, serperCodes: serperState().codes, videos: !!vids?.videos?.length, web: !!web?.organic?.length, tavily: !!tv?.results?.length, targeted: targetedHits.length, ...(backups ? { backups } : {}) };
   searchStatus.push({ at: new Date().toISOString(), items: items.length, engines });
   if (searchStatus.length > 30) searchStatus.shift();
   return { items, engines };

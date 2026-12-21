@@ -48,6 +48,43 @@ test('a Serper key with no credits is skipped and the backup engines answer at o
   assert.ok(b.items.length >= 1);
 });
 
+test('request 203: Mako, Hidabroot and social sites are searched even when Serper answered', async () => {
+  const fetchImpl = async (url, opts) => {
+    const u = String(url);
+    if (u.includes('langsearch')) {
+      const body = JSON.parse(opts.body);
+      if (body.query.includes('site:mako.co.il')) return new Response(JSON.stringify({ data: { webPages: { value: [{ url: 'https://www.mako.co.il/mako-vod-keshet/show/VOD-1.htm', name: 'פרק במאקו' }] } } }), { status: 200 });
+      if (body.query.includes('site:facebook.com')) return new Response(JSON.stringify({ data: { webPages: { value: [
+        { url: 'https://www.facebook.com/Show/videos/42/', name: 'סרטון פייסבוק' },
+        { url: 'https://www.facebook.com/Show/wall/', name: 'קיר (זבל)' },
+      ] } } }), { status: 200 });
+      if (body.query.includes('site:hidabroot.org')) return new Response(JSON.stringify({ data: { webPages: { value: [{ url: 'https://www.hidabroot.org/video/7', name: 'שיעור הידברות' }] } } }), { status: 200 });
+      return new Response(JSON.stringify({ data: { webPages: { value: [] } } }), { status: 200 });
+    }
+    // Serper answered with a general page: targeted sites must still be merged.
+    return new Response(JSON.stringify({ organic: [{ link: 'https://example.org/general', title: 'כללי' }], videos: [] }), { status: 200 });
+  };
+  const r = await searchWebVideos('ארץ נהדרת', { env: { SERPER_API_KEY: 's1', LANGSEARCH_API_KEY: 'l1' }, fetchImpl });
+  const urls = r.items.map(x => x.url);
+  assert.ok(urls.includes('https://www.mako.co.il/mako-vod-keshet/show/VOD-1.htm'), 'Mako episode is a candidate without being named');
+  assert.ok(urls.includes('https://www.hidabroot.org/video/7'), 'Hidabroot is a candidate without being named');
+  assert.ok(urls.includes('https://www.facebook.com/Show/videos/42/'), 'a Facebook video is a candidate');
+  assert.ok(!urls.some(u => u.includes('facebook.com/Show/wall')), 'a Facebook wall page is dropped');
+  assert.ok(r.engines.targeted >= 3);
+});
+
+test('request 203: a Serper key refused with 400 does not block the next key', async () => {
+  const fetchImpl = async (url, opts) => {
+    if (String(url).includes('serper.dev')) {
+      if (opts.headers['X-API-KEY'] === 'bad-key') return new Response('bad request', { status: 400 });
+      return new Response(JSON.stringify({ organic: [{ link: 'https://example.org/good', title: 'Good' }], videos: [] }), { status: 200 });
+    }
+    return new Response('{}', { status: 500 });
+  };
+  const r = await searchWebVideos('בדיקה', { env: { SERPER_API_KEY: 'bad-key', SERPER_API_KEY_2: 'good-key' }, fetchImpl });
+  assert.ok(r.items.some(x => x.url === 'https://example.org/good'), 'the second Serper key answered');
+});
+
 test('Google forwarding links become their page; other Google pages are left out', async () => {
   const { searchWebVideos } = await import('./web-video-search.js');
   const fetchImpl = async (url) => {
