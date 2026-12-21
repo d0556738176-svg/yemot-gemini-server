@@ -1,4 +1,3 @@
-check gemma gemma-4-31b-it: 
 check gemma gemma-4-26b-a4b-it: 
 check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: cd3ee17c-a5e4-477b-807a-e4a3c3d4fa23)
 check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 9e466d77-0481-4385-97fb-f20ab4167346)
@@ -198,3 +197,4 @@ check gemma gemma-4-26b-a4b-it:
   RESULT: no problem found
 check ollama kimi-k2.6: exit 1 :: [0m > build · kimi-k2.6 [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: 88341dab-cab3-4003-ae62-f26fe5538e55)
 check ollama kimi-k2.7-code: exit 1 :: [0m > build · kimi-k2.7-code [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: ae650f0a-6a3f-4611-8d76-0142e689a759)
+check ollama gpt-oss:120b: exit 1 :: [0m > build · gpt-oss:120b [0m [91m[1mError: [0mAdd usage credits or subscribe and save up to 66%: https://ollama.com/plans (ref: ddd94280-b9a0-4a76-b0aa-521760813353)
