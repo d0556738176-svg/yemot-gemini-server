@@ -66,3 +66,11 @@ test('21.12: a search inside an extension needs a call that went in, not only th
   assert.deepEqual(verifyReadBack({ answers: {} }, after, '1 CALL 2', req, false).downgraded, ['192']);
   assert.deepEqual(verifyReadBack({ answers: {} }, after, '1 CALL 2 keys:5|שיר|wait:40|1', req, false).downgraded, []);
 });
+
+test('21.12: the check touches only this run\'s own requests (answer 199 of the Claude chat was marked)', () => {
+  const req = { requests: [{ id: 199, text: 'בשלוחה 4 ובתפריט הראשי' }, { id: 200, text: 'בשלוחה 2 חיפוש' }] };
+  const after = { answers: { 199: { status: 'done', text: 'עדכון: תיקנתי ובדקתי' }, 200: { status: 'done', text: 'תיקנתי' } } };
+  const r = verifyReadBack({ answers: {} }, after, '', req, false, ['200']);
+  assert.deepEqual(r.downgraded, ['200']); assert.equal(r.answers.answers[199].status, 'done');
+  assert.match(verifyReadBack({ answers: {} }, { answers: { 199: after.answers[199] } }, '', req).answers.answers[199].text, /לשלוחה 4 ולתפריט הראשי/);
+});

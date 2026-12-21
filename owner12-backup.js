@@ -168,7 +168,7 @@ export function extensionsIn(text = '') {
 }
 const CLAIMS_CHANGE = /תיקנתי|שיניתי|עדכנתי|הגדרתי|הוספתי|הסרתי|מחקתי|העליתי|הועלה|עלה ל|נפרס|פרסתי|הותקן|התקנתי|דחפתי|בשרת החי|השינוי נשמר|נשמר במערכת|הבדיקות האוטומטיות עברו/;
 const CLAIMS_CHECK = /תיקנתי|שיניתי|עדכנתי|הגדרתי|הוספתי|הסרתי|בדקתי|אימתתי|תקין|תקינה|עובד|עובדת|פועל|פועלת|נבדק/;
-export function verifyReadBack(before, after, toolLog, requests = null, moved = false) {
+export function verifyReadBack(before, after, toolLog, requests = null, moved = false, only = null) {
   const B = before?.answers || {}, A = JSON.parse(JSON.stringify(after || { answers: {} }));
   A.answers = A.answers || {};
   const downgraded = [];
@@ -184,11 +184,13 @@ export function verifyReadBack(before, after, toolLog, requests = null, moved = 
   const textOf = id => ((requests?.requests || []).find(r => String(r.id) === String(id))?.text) || '';
   for (const [id, a] of Object.entries(A.answers)) {
     if (!a || a.status !== 'done' || same(a, B[id]) || a.verified) continue;
+    // (21.12: only this run's own requests - another run, e.g. the Claude chat, may write its answers meanwhile)
+    if (only && !only.includes(String(id))) continue;
     const said = String(a.text || ''), why = [];
     if (unreadYemotWrite(toolLog)) why.push('המערכת לא מצאה שקראתי בחזרה מימות המשיח את השינוי האחרון');
     if (requests) {
       const missing = extensionsIn(textOf(id)).filter(e => !calledAfter(e));
-      if (missing.length && CLAIMS_CHECK.test(said)) why.push('לא האזנתי ' + missing.map(e => e === '/' ? 'לתפריט הראשי' : 'לשלוחה ' + e).join(' ול') + ' כמו שהטלפון שומע אחרי השינוי');
+      if (missing.length && CLAIMS_CHECK.test(said)) why.push('לא האזנתי ' + missing.map((e, i) => (i ? 'ו' : '') + (e === '/' ? 'לתפריט הראשי' : 'לשלוחה ' + e)).join(' ') + ' כמו שהטלפון שומע אחרי השינוי');
       const inside = /חיפוש|תוצאות|מקיש|הקש|מקש|אפשרות|שידור|הורד|תפריט של|בתוך/.test(textOf(id));
       const shallow = extensionsIn(textOf(id)).filter(e => e !== '/' && calledAfter(e) && !wentIn(e));
       if (inside && shallow.length && CLAIMS_CHECK.test(said)) why.push('בשלוחה ' + shallow.join(' ובשלוחה ') + ' שמעתי רק את התפריט הפותח, בלי להיכנס ולעשות את מה שתיארת');
@@ -240,7 +242,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const [cmd, ...a] = process.argv.slice(2);
   const j = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return {}; } };
   if (cmd === 'pending') console.log(pendingIds(j(a[0]), j(a[1]), j(a[2]), a[3] || '').join(' '));
-  else if (cmd === 'verify') { let t = ''; try { t = readFileSync(a[2], 'utf8'); } catch {} let q = null; try { q = a[3] ? j(a[3]) : null; } catch {} const r = verifyReadBack(j(a[0]), j(a[1]), t, q, a[4] === '1'); process.stderr.write('unread ' + r.downgraded.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
+  else if (cmd === 'verify') { let t = ''; try { t = readFileSync(a[2], 'utf8'); } catch {} let q = null; try { q = a[3] ? j(a[3]) : null; } catch {} const r = verifyReadBack(j(a[0]), j(a[1]), t, q, a[4] === '1', a[5] ? String(a[5]).split(/[\s,]+/).filter(Boolean) : null); process.stderr.write('unread ' + r.downgraded.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
   else if (cmd === 'mark') { const r = markEngine(j(a[0]), j(a[1]), a[2]); process.stderr.write('marked ' + r.marked.join(',') + '\n'); console.log(JSON.stringify(r.answers, null, 1)); }
   else if (['openrouter', 'groq', 'nvidia', 'mistral'].includes(cmd)) { const d = j(a[0]); const list = d.data || d.models || [];
     const f = { openrouter: pickOpenrouterModels, groq: pickGroqModels, nvidia: pickNvidiaModels, mistral: pickMistralModels }[cmd]; console.log(f(list).join(' ')); }
