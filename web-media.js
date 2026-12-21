@@ -466,6 +466,9 @@ export const SUBSCRIBERS_ONLY = /^https?:\/\/kids\.hidabroot\.org\/(?:movies?(?:
 export function isJunkCandidate(url) {
   let u; try { u = new URL(url); } catch { return false; }
   const h = u.hostname.replace(/^www\./, '').toLowerCase(), p = u.pathname.toLowerCase();
+  // Request 206 (live log, server load 11 on 2 CPUs): guide / calendar / pirate-index pages
+  // that never hold a playable file and each held a worker for 25 s.
+  if (/(?:^|\.)(?:mytvcalendar\.com|bizportal\.co\.il|sorozatok\.net|podtail\.se|videodivari\.fi|istikana\.com|voirfilm\.plus|wordpress\.com)$/.test(h)) return true;
   if (h === 'facebook.com' || h === 'm.facebook.com') return /\/(?:wall|photos|posts|public|groups|pages|profile|login|help|saved|events|marketplace)(?:\/|$)/.test(p);
   if (h === 'instagram.com' || h === 'accountscenter.instagram.com') return !/^\/(?:p|reel|tv)\//.test(p);
   if (h === 'x.com' || h === 'twitter.com') return !/^\/[\w]+\/status\/\d+/.test(p);
@@ -477,6 +480,17 @@ export function isJunkCandidate(url) {
 // e.g. 10 Dailymotion and 12 Facebook links first, so the five workers all
 // started there and never reached Mako. Round-robin by host keeps the order
 // inside each host and puts one link of every host in the first round.
+// Request 206: links that really mention the words asked for are checked first
+// (a Telegram/Vimeo/Dailymotion result that does not mention the programme only
+// burns the minute). Words like "season / episode / numbers" do not count.
+export function relevanceOrder(list, q) {
+  const stop = /^(?:עונה|פרק|עונת|מלא|מלאה|בחינם|סרטון|הקלטה|\d+|season|episode|full)$/i;
+  const words = String(q || '').split(/\s+/).map(w => w.replace(/^[בהולמש]/, m => (w.length > 4 ? '' : m))).filter(w => w.length > 1 && !stop.test(w));
+  if (!words.length) return list;
+  const score = c => { let t = (String(c.title || '') + ' ' + String(c.snippet || '') + ' ' + String(c.url || '')); try { t = decodeURIComponent(t); } catch {} return words.filter(w => t.includes(w)).length; };
+  return list.map((c, i) => ({ c, i, s: score(c) })).sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.c);
+}
+
 export function interleaveHosts(list) {
   const byHost = new Map();
   for (const c of list) {
@@ -496,7 +510,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 90000, l
   if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
   // Request 203: drop pages with no playable post, then check one link of
   // every host first so a flood of one site cannot eat the whole minute.
-  list = interleaveHosts(list.filter(c => !isJunkCandidate(c.url)));
+  list = relevanceOrder(interleaveHosts(list.filter(c => !isJunkCandidate(c.url))), q);
   if (!candidates) try { const hosts = {}; for (const c of list) { const h = hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; } console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
   // Request 206: the time budget of the checking starts only now - finding and
   // expanding the candidates (up to 20-30 s) used to eat the minute, so the
@@ -540,7 +554,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 90000, l
       onProgress({ stage: 'checking', total: list.length, done, found: found.length, items: found, youtube });
     }
   };
-  await Promise.all(Array.from({ length: 7 }, () => worker()));
+  await Promise.all(Array.from({ length: 4 }, () => worker()));
   for (const it of await liveNow) if (!found.some(x => x.id === it.id)) found.unshift(it);
   return { items: found.slice(0, limit + 10), youtube, unavailable, checked: done, candidates: list.length, seconds: Math.round((Date.now() - started) / 1000) };
 }

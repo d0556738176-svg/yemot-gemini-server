@@ -32,3 +32,11 @@ test('YouTube results are never part of the all-sites search (owner 206)', () =>
   const fb = mergeResults({ items: [], youtube: [{ url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'חבורת תרי"ג - פרק 1' }] });
   assert.deepEqual(fb, []);
 });
+
+import { relevanceOrder, isJunkCandidate } from '../web-media.js';
+test('request 206: links that mention the programme are checked first; guide pages are junk', () => {
+  const l = relevanceOrder([{ url: 'https://vimeo.com/1', title: 'משהו אחר' }, { url: 'https://www.mako.co.il/x', title: 'ארץ נהדרת עונה 24 פרק 5' }], 'ארץ נהדרת עונה 24 פרק 5');
+  assert.equal(l[0].url, 'https://www.mako.co.il/x');
+  assert.equal(isJunkCandidate('https://mytvcalendar.com/shows/show-10/season/5'), true);
+  assert.equal(isJunkCandidate('https://www.mako.co.il/mako-vod-keshet/eretz_nehederet-s24/VOD-1.htm'), false);
+});
