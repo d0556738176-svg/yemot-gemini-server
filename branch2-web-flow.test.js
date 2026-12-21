@@ -48,17 +48,21 @@ test('site names, lengths and YouTube links', () => {
   assert.equal(youtubeIdOf('https://youtu.be/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
 });
 
-test('results: other sites first, then YouTube once each, read as a numbered list', () => {
+test('results: site results only when sites gave results; YouTube is a fallback only (owner 192/200)', () => {
   const r = mergeResults({ items: [{ id: 'wAAAAAAAAAA', title: 'שיעור', site: 'hidabroot.org', durationSec: 600, hasVideo: false }],
     youtube: [{ url: 'https://youtu.be/dQw4w9WgXcQ', title: 'סרטון - YouTube' }, { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'שוב' }] });
-  assert.equal(r.length, 2);
-  assert.equal(r[1].title, 'סרטון');
+  assert.equal(r.length, 1);
+  assert.equal(r[0].title, 'שיעור');
   const t = resultsPageText(r, 0, 20);
-  assert.match(t, /^1, שיעור, מאתר הידברות, אורך 10 דקות, שמע בלבד\. 2, סרטון, מאתר יוטיוב\.$/);
+  assert.match(t, /^1, שיעור, מאתר הידברות, אורך 10 דקות, שמע בלבד\.$/);
+  // No site results: YouTube links are the fallback, once each.
+  const fallback = mergeResults({ items: [], youtube: [{ url: 'https://youtu.be/dQw4w9WgXcQ', title: 'סרטון - YouTube' }, { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'שוב' }] });
+  assert.equal(fallback.length, 1);
+  assert.equal(fallback[0].title, 'סרטון');
 });
 
-test('results: all sites first priority, YouTube at the end, and YouTube fallback when no other sites', () => {
-  // Both sites and YouTube present
+test('results: sites only when sites gave results, YouTube fallback when no other sites (owner 192/194/200)', () => {
+  // Both sites and YouTube present: only the sites are read.
   const both = mergeResults({
     items: [
       { id: 'w1', title: 'שיעור הידברות', site: 'hidabroot.org', durationSec: 300 },
@@ -66,10 +70,9 @@ test('results: all sites first priority, YouTube at the end, and YouTube fallbac
     ],
     youtube: [{ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'קליפ ביוטיוב' }]
   });
-  assert.equal(both.length, 3);
+  assert.equal(both.length, 2);
   assert.equal(both[0].site, 'hidabroot.org');
   assert.equal(both[1].site, 'mako.co.il');
-  assert.equal(both[2].site, 'youtube.com');
 
   // No sites found, only YouTube
   const ytOnly = mergeResults({
@@ -144,8 +147,11 @@ test('10.12 a named site with nothing open to hear is said before the other resu
 
 test('result titles: HTML codes are decoded, never read aloud as "quot" or "39"', () => {
   const r = mergeResults({ items: [{ id: 'a', title: 'חבורת תרי&quot;ג &#39;תריגניק&#39; &amp; עוד', site: 'x.org' }], youtube: [{ url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'מופע &quot;בין הזמנים&quot; - YouTube' }] });
+  assert.equal(r.length, 1);
   assert.equal(r[0].title, "חבורת תרי\"ג 'תריגניק' & עוד");
-  assert.equal(r[1].title, 'מופע "בין הזמנים"');
+  // The same decoding applies to a YouTube fallback title.
+  const fb = mergeResults({ items: [], youtube: [{ url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'מופע &quot;בין הזמנים&quot; - YouTube' }] });
+  assert.equal(fb[0].title, 'מופע "בין הזמנים"');
 });
 
 test('Hidabroot kids films: free ones are opened as usual, a locked one is reported as for subscribers', async () => {

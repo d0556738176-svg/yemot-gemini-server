@@ -62,7 +62,12 @@ export function mergeResults(found) {
   }));
 
   const seen = new Set(out.map(x => x.videoId));
-  for (const c of found?.youtube || []) {
+  // Owner (192/194/200): YouTube results are a fallback only - they are read
+  // only when the sites gave nothing. When other sites have results, the
+  // YouTube list (search-engine links and the direct YouTube search) is not
+  // added at all. A live YouTube broadcast already inside items stays.
+  const hasSiteResults = out.some(x => !isYt(x.site));
+  for (const c of hasSiteResults ? [] : (found?.youtube || [])) {
     const id = youtubeIdOf(c.url);
     if (!id || seen.has(id)) continue;
     seen.add(id);
@@ -96,10 +101,12 @@ export function resultsPageText(items, start, size, { spoken = x => x } = {}) {
   ).join(' ');
 }
 
-// What is said while the search runs.
+// What is said while the search runs. Pressing 1 no longer stops the site
+// search early (owner 200): that cut the slow site checking short and read
+// only the fast YouTube results. The caller waits for the sites to finish.
 export function searchProgressText(p, q, first) {
-  if (first) return 'מחפש עכשיו בכל האתרים וביוטיוב את ' + q + '. זה לוקח עד דקה. לשמיעת מה שנמצא עד עכשיו הקש 1. לחזרה לתפריט הקש כוכבית.';
-  if (p?.stage === 'checking' && p.total) return 'נבדקו ' + p.done + ' מתוך ' + p.total + ' קישורים. נמצאו עד עכשיו ' + ((p.found || 0) + (p.yt || 0)) + ' תוצאות. לשמיעת מה שנמצא הקש 1.';
+  if (first) return 'מחפש עכשיו בכל האתרים את ' + q + '. זה לוקח עד דקה. קודם יושמעו התוצאות מהאתרים השונים, ורק אם לא יימצאו תוצאות מהאתרים יושמעו תוצאות מיוטיוב. לחזרה לתפריט הקש כוכבית.';
+  if (p?.stage === 'checking' && p.total) return 'נבדקו ' + p.done + ' מתוך ' + p.total + ' קישורים. נמצאו עד עכשיו ' + (p.found || 0) + ' תוצאות מהאתרים. נא להמתין לסיום החיפוש באתרים.';
   return 'מחפש באתרים, נא להמתין.';
 }
 

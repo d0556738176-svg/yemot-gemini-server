@@ -21,12 +21,14 @@ test('stops when the caller asks for what was found so far', async () => {
   assert.ok(r.items.length > 0 && r.items.length < 30);
 });
 
-test('progress says how to hear the results so far, YouTube results counted', () => {
-  assert.match(searchProgressText({}, 'חבורת תריג', true), /וביוטיוב.*לשמיעת מה שנמצא עד עכשיו הקש 1/);
-  assert.match(searchProgressText({ stage: 'checking', total: 29, done: 10, found: 1, yt: 6 }, 'q', false), /נמצאו עד עכשיו 7 תוצאות/);
+test('progress counts only site results and says the search is not stopped early (owner 200)', () => {
+  assert.match(searchProgressText({}, 'חבורת תריג', true), /קודם יושמעו התוצאות מהאתרים השונים, ורק אם לא יימצאו תוצאות מהאתרים יושמעו תוצאות מיוטיוב/);
+  assert.match(searchProgressText({ stage: 'checking', total: 29, done: 10, found: 1, yt: 6 }, 'q', false), /נמצאו עד עכשיו 1 תוצאות מהאתרים/);
 });
 
-test('YouTube results found directly are offered with the sites ones', () => {
+test('YouTube results are a fallback only, read when the sites gave nothing (owner 192/200)', () => {
   const m = mergeResults({ items: [{ id: 'w1', title: 'מהאתר', site: 'hidabroot.org' }], youtube: [{ url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'חבורת תרי"ג - פרק 1' }] });
-  assert.deepEqual(m.map(x => x.site), ['hidabroot.org', 'youtube.com']);
+  assert.deepEqual(m.map(x => x.site), ['hidabroot.org']);
+  const fb = mergeResults({ items: [], youtube: [{ url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'חבורת תרי"ג - פרק 1' }] });
+  assert.deepEqual(fb.map(x => x.site), ['youtube.com']);
 });

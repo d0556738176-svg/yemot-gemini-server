@@ -4533,10 +4533,13 @@ async function youtubeCallHandler(call) {
       const k=await tap(W.searchProgressText(progress,q,first),{sec_wait:first?2:6});
       first=false;
       if(k.includes('*')) { stopNow=true; return {exit:true}; }
-      if(k==='1') { stopNow=true; console.info('[WEB_SEARCH] caller asked for the results so far',{found:progress.found||0,yt:progress.yt||0}); }
-      await Promise.race([job,new Promise(r=>setTimeout(r,stopNow?3000:200))]);
-      if(stopNow&&!outcome) await Promise.race([job,new Promise(r=>setTimeout(r,4000))]);
-      if(stopNow&&!outcome) outcome={r:{items:[...(progress.items||[])],youtube:[...(progress.youtube||[])],candidates:progress.total||0,checked:progress.done||0,partial:true}};
+      // Owner (200): pressing 1 while the search runs must NOT stop it and
+      // read only what is ready - the fast YouTube results arrived long
+      // before the slow site checking, so the caller heard YouTube first.
+      // Keep waiting for the site search to finish; sites are read first,
+      // and YouTube only when the sites gave nothing (mergeResults).
+      if(k==='1') { console.info('[WEB_SEARCH] caller asked for the results; waiting for the site search to finish',{found:progress.found||0,yt:progress.yt||0}); }
+      await Promise.race([job,new Promise(r=>setTimeout(r,200))]);
     }
     if(outcome.e) console.warn('[WEB_SEARCH] failed',{message:String(outcome.e?.message||outcome.e).slice(0,160)});
     const found=outcome.r||{items:[],youtube:[]};
@@ -4549,7 +4552,7 @@ async function youtubeCallHandler(call) {
     console.info('[WEB_SEARCH] done',{q:q.slice(0,80),candidates:found.candidates||0,checked:found.checked||0,web:(found.items||[]).length,youtube:(found.youtube||[]).length,ytDirect:ytFound.length,sec:Math.round((Date.now()-startedAt)/1000)});
     void addToHistory(callerPhone,q,branch2Store,{results:results.length,kind:'web'});
     if(!results.length) return {say:W.namedSiteNote([],q,found.unavailable)+W.noResultsText(found,q)};
-    let start=0, note=W.namedSiteNote(results,q,found.unavailable)+'נמצאו '+results.length+' תוצאות'+(W.namedSiteOf(q)&&W.namedSiteNote(results,q)?' באתרים אחרים וביוטיוב':'')+'. ', withList=true, empty=0;
+    let start=0, note=W.namedSiteNote(results,q,found.unavailable)+'נמצאו '+results.length+' תוצאות'+(results.some(x=>!/(?:youtube\.com|youtu\.be)/i.test(x.site||''))?(results.some(x=>/(?:youtube\.com|youtu\.be)/i.test(x.site||''))?' באתרים אחרים וביוטיוב':' מהאתרים השונים'):' מיוטיוב')+'. ', withList=true, empty=0;
     while(true) {
       const more=start+W.WEB_PAGE_SIZE<results.length;
       const list=withList?W.resultsPageText(results,start,W.WEB_PAGE_SIZE,{spoken:sanitizeForYemot})+' ':'';
