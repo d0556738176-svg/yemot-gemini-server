@@ -197,7 +197,7 @@ auto_notes() { # log-file engine reason
   { echo "auto note - written by the system, what engine $2 really did before it stopped ($3):"
     sed 's/\x1b\[[0-9;]*m//g' "$1" | grep -E '^\$ ' | tail -12 | cut -c1-220 | sed 's/^\$ /  ran: /'
     for g in $({ echo "$PWD"; find /tmp -maxdepth 3 -name .git -type d -newer "$B/run-start.mark" 2>/dev/null | sed 's#/\.git$##' | grep -v "^$B"; } | xargs -r -n1 realpath 2>/dev/null | awk '!seen[$0]++' | head -6); do
-      c=$(git -C "$g" log --branches --since="@$RUN_START" --format='%h %s' 2>/dev/null | head -6)
+      c=$(git -C "$g" log --branches --since="@$RUN_START" --format='%h %s' 2>/dev/null | grep -vE ' owner12(:| settings:) (work diary|answers|mark answers|answer |Gemini keys|request )' | head -6)
       [ -n "$c" ] && echo "$c" | sed "s#^#  commit in $g (branch $(git -C "$g" branch --show-current 2>/dev/null)): #"
       st=$(git -C "$g" status --short 2>/dev/null | grep -v -e '^?? requests.json' | head -10 | tr '\n' ' ')
       [ -n "$st" ] && echo "  changed and NOT committed in $g: $st"
