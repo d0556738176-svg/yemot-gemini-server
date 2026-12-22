@@ -74,3 +74,65 @@ test('backlog fills with different older videos only (not done, not queued, not 
   assert.equal(st.queue.h.backlog, 'h09');
   assert.equal(st.backlog['2026-12-21:h09'], 2);
 });
+
+import * as M from '../music-sources.js';
+
+test('site archive: WordPress episode list parsed; episode page MP3 found', () => {
+  const items = M.parseRanLeviArchive([
+    { id: 11, date: '2026-12-14T06:00:02', title: { rendered: 'פרק &amp; כותרת' }, link: 'https://osimhistoria.com/podcast/a/' },
+    { id: 12, date: 'bad', title: { rendered: 'x' }, link: 'https://osimhistoria.com/podcast/b/' },
+  ]);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].title, 'פרק & כותרת');
+  assert.equal(items[0].page, 'https://osimhistoria.com/podcast/a/');
+  assert.match(M.extractEpisodeAudio('<audio class="x" src="https://api.spreaker.com/download/episode/1/a.mp3"></audio>'), /a\.mp3$/);
+  assert.equal(M.extractEpisodeAudio('<html>no audio</html>'), null);
+});
+
+test('site archive: backlog reads the chosen episode page, takes its MP3, never the same episode twice', async () => {
+  M._resetRanLeviArchiveCache();
+  const st = { seen: { 'rl:done1': 'done' }, queue: {}, gaveUp: {}, backlog: {} };
+  const pool = [
+    { id: 'rl:done1', title: 'כבר הורד', published: '2020-01-01T00:00:00Z', url: 'https://cdn.test/done1.mp3' },
+    { id: 'rlwp:10', title: 'כבר הורד', published: '2020-01-01T00:00:00Z', page: 'https://site.test/ep10' },
+    { id: 'rlwp:11', title: 'פרק חדש מהאתר', published: '2019-01-01T00:00:00Z', page: 'https://site.test/ep11' },
+    { id: 'rlwp:12', title: 'עוד פרק מהאתר', published: '2018-01-01T00:00:00Z', page: 'https://site.test/ep12' },
+    { id: 'rlwp:13', title: 'שלישי', published: '2017-01-01T00:00:00Z', page: 'https://site.test/ep13' },
+  ];
+  const fetched = [];
+  const deps = { fetch: async u => { fetched.push(String(u)); const n = String(u).split('ep')[1]; return { ok: true, text: async () => `<audio src="https://cdn.test/ep${n}.mp3"></audio>` }; } };
+  assert.equal(await N.fillBacklog(st, '6', topic, pool, deps, NIGHT), 2);
+  assert.deepEqual(Object.keys(st.queue).sort(), ['rl:ep11', 'rl:ep12']);
+  assert.equal(st.queue['rl:ep11'].src, 'url');
+  assert.equal(st.queue['rl:ep11'].url, 'https://cdn.test/ep11.mp3');
+  assert.equal(st.queue['rl:ep11'].backlog, 'h03');
+  assert.deepEqual(fetched, ['https://site.test/ep11', 'https://site.test/ep12']);
+  // Already downloaded via the RSS id: the archive copy is skipped.
+  const st2 = { seen: { 'rl:ep11': 'done' }, queue: {}, gaveUp: {}, backlog: {} };
+  const pool2 = [
+    { id: 'rlwp:11', title: 'אחר', published: '2019-01-01T00:00:00Z', page: 'https://site.test/ep11' },
+    { id: 'rlwp:12', title: 'עוד אחר', published: '2018-01-01T00:00:00Z', page: 'https://site.test/ep12' },
+    { id: 'rlwp:13', title: 'שלישי', published: '2017-01-01T00:00:00Z', page: 'https://site.test/ep13' },
+  ];
+  assert.equal(await N.fillBacklog(st2, '6', topic, pool2, deps, NIGHT), 2);
+  assert.deepEqual(Object.keys(st2.queue).sort(), ['rl:ep12', 'rl:ep13']);
+});
+
+test('site archive: readRanLevi returns the RSS items and the whole site list', async () => {
+  M._resetRanLeviArchiveCache();
+  const rss = `<rss><channel><item><title>חדש</title><pubDate>Mon, 21 Dec 2026 06:00:00 GMT</pubDate><enclosure url="https://cdn.test/new.mp3"/></item></channel></rss>`;
+  const list = [{ id: 1, date: '2020-01-01T00:00:00', title: { rendered: 'ישן' }, link: 'https://osimhistoria.com/podcast/old/' }];
+  let calls = 0;
+  const fetch = async u => {
+    calls++;
+    if (String(u).includes('wp-json')) return { ok: true, headers: { get: () => '1' }, text: async () => JSON.stringify(list) };
+    return { ok: true, text: async () => rss };
+  };
+  const got = await M.readRanLevi(topic.channels[0], {}, { fetch }, Date.now());
+  assert.equal(got.items.length, 1);
+  assert.equal(got.items[0].url, 'https://cdn.test/new.mp3');
+  assert.equal(got.archive.length, 1);
+  assert.equal(got.archive[0].title, 'ישן');
+  assert.equal(got.archive[0].url, undefined);
+  assert.equal(calls, 2);
+});

@@ -97,6 +97,64 @@ export async function readHamenagen(ch, st, deps, now, { maxPages = 10 } = {}) {
   return { posts: posts.length, items };
 }
 
+// Owner, 22.12 (request 219): the whole archive of his site (all the shows
+// and podcasts there), not only the latest items of the RSS feed. Read from
+// the site's own public list (WordPress REST API, 100 per page), cached a few
+// hours so every round does not read thousands of posts again. Each item has
+// the episode's page; the MP3 itself is taken from that page only when the
+// episode is actually chosen for download (2 files every 3 hours).
+const AR_UA = UA;
+const RANLEVI_ARCHIVE_TTL = 6 * 3600e3;
+let ranLeviArchiveCache = { key: '', at: 0, items: [] };
+export function _resetRanLeviArchiveCache() { ranLeviArchiveCache = { key: '', at: 0, items: [] }; }
+export function parseRanLeviArchive(json) {
+  if (!Array.isArray(json)) return [];
+  const out = [];
+  for (const p of json) {
+    if (!p || !p.id || !p.link || !p.title) continue;
+    const title = decodeTitle(String(p.title.rendered || p.title || ''));
+    const ms = Date.parse(p.date || '');
+    if (!title || !ms) continue;
+    const published = new Date(ms).toISOString();
+    const decodedLink = String(p.link).replace(/\\\//g, '/');
+    out.push({ id: 'rlwp:' + p.id, title, published, page: decodedLink, channel: 'רן לוי' });
+  }
+  return out;
+}
+// The audio file of an episode page (the site's own player: <audio src=...mp3>).
+export function extractEpisodeAudio(html) {
+  const h = String(html || '');
+  const m = /<audio[^>]+src=["']([^"']+\.(?:mp3|m4a)[^"']*)["']/i.exec(h)
+    || /https?:\/\/[^"'\s<>]+\.(?:mp3|m4a)(?:\?[^"'\s<>]*)?/i.exec(h);
+  return m ? (m[1] || m[0]).replace(/&amp;/g, '&') : null;
+}
+export async function readRanLeviArchive(ch, deps, now = Date.now()) {
+  const api = ch.archiveApi;
+  if (!api) return [];
+  if (ranLeviArchiveCache.key === api && now - ranLeviArchiveCache.at < RANLEVI_ARCHIVE_TTL) return ranLeviArchiveCache.items;
+  const fields = 'id,date,title,link';
+  const one = async page => {
+    const r = await deps.fetch(api + '?per_page=100&page=' + page + '&_fields=' + fields, { headers: { 'user-agent': AR_UA, accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error('archive HTTP ' + r.status);
+    const body = await r.text();
+    const data = JSON.parse(body);
+    if (!Array.isArray(data)) throw new Error('archive: not a list');
+    return { data, pages: Number(r.headers?.get?.('x-wp-totalpages') || 0) || 0 };
+  };
+  const first = await one(1);
+  const totalPages = Math.max(1, Math.min(200, first.pages || 1));
+  const all = [...first.data];
+  let complete = true;
+  const pages = Array.from({ length: totalPages - 1 }, (_, i) => i + 2);
+  for (let i = 0; i < pages.length; i += 6) {
+    const chunk = pages.slice(i, i + 6);
+    const got = await Promise.all(chunk.map(p => one(p).then(x => x.data).catch(() => { complete = false; return []; })));
+    for (const g of got) all.push(...g);
+  }
+  const items = parseRanLeviArchive(all);
+  if (items.length) ranLeviArchiveCache = { key: api, at: complete ? now : now - RANLEVI_ARCHIVE_TTL + 10 * 60000, items };
+  return items;
+}
 export async function readRanLevi(ch, st, deps, now, { maxPages = 10 } = {}) {
   const r = await deps.fetch(ch.rss, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error('ranlevi rss HTTP ' + r.status);
@@ -116,5 +174,7 @@ export async function readRanLevi(ch, st, deps, now, { maxPages = 10 } = {}) {
     const id = 'rl:' + audioUrl.split('/').pop().replace(/\.[^.]+$/, '');
     items.push({ id, title: title || ch.title, published, url: audioUrl, channel: ch.title });
   }
-  return { posts: items.length, items };
+  let archive = [];
+  if (ch.archiveApi) { try { archive = await readRanLeviArchive(ch, deps, now); } catch { archive = []; } }
+  return { posts: items.length, items, archive };
 }

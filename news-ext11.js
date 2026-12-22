@@ -20,7 +20,7 @@ import path from 'node:path';
 import { PLAY_KEYS } from './branch2-ext7.js';
 import { readSite, titleKey } from './news-site-source.js';
 import { readMako } from './mako-source.js';
-import { readDrive, readHamenagen, readRanLevi } from './music-sources.js';
+import { readDrive, readHamenagen, readRanLevi, extractEpisodeAudio } from './music-sources.js';
 
 // id: the channel id when known (checked: 25.11); handle: resolved on the
 // server; query: found by YouTube's own channel search (checked in
@@ -99,7 +99,7 @@ export const TORAH_CHANNELS = [
 // Primary source: his official podcast RSS feed at ranlevi.com (direct MP3 audio files);
 // YouTube (@RanLevi) is kept as fallback/channel definition.
 export const HISTORY_CHANNELS = [
-  { key: 'ranlevi', title: 'רן לוי', type: 'ranlevi', rss: 'https://www.ranlevi.com/feed/podcast/', handle: 'RanLevi', query: 'רן לוי עושים היסטוריה', names: ['רן לוי', 'Ran Levi'] },
+  { key: 'ranlevi', title: 'רן לוי', type: 'ranlevi', rss: 'https://www.ranlevi.com/feed/podcast/', archiveApi: 'https://osimhistoria.com/wp-json/wp/v2/podcast', handle: 'RanLevi', query: 'רן לוי עושים היסטוריה', names: ['רן לוי', 'Ran Levi'] },
 ];
 export const MUSIC_CHANNELS = [
   { key: 'ribo', title: 'ישי ריבו', query: 'ישי ריבו' },
@@ -597,12 +597,40 @@ export async function fillBacklog(st, t, topic, pool, deps, now = Date.now()) {
     listed = st.backlogList[ch.key].items;
   }
   const { day } = israelNow(now);
+  // Titles already on the phone / waiting in the queue: the site archive and
+  // the RSS feed hold the same episode (two site posts), so the same episode
+  // is never taken twice (request 219).
+  const knownTitles = new Set();
+  for (const q of Object.values(st.queue || {})) if (q?.title) knownTitles.add(titleKey(q.title));
+  if (deps.io) {
+    try {
+      const idx = await readIndex(deps.io, t);
+      for (const e of Object.values(idx?.items || {})) if (e?.title) knownTitles.add(titleKey(e.title));
+    } catch {}
+  }
   const ids = new Set(), candidates = [];
-  // The feed pool first (for 11/6: the site's own MP3 episodes, direct file
-  // addresses), the YouTube listing only as the older fallback behind it.
-  for (const it of [...(pool || []), ...listed.map(x => ({ ...x, ch }))]) {
+  // Direct file addresses first (the site's RSS feed: MP3 links), then the
+  // site's whole archive (episode pages, whose MP3 is read when chosen), and
+  // the YouTube listing only as the older fallback behind them.
+  const withUrl = (pool || []).filter(x => x && x.url);
+  const withoutUrl = [...(pool || []).filter(x => x && !x.url), ...listed.map(x => ({ ...x, ch }))];
+  for (const it of withUrl) {
     if (!it?.id || ids.has(it.id)) continue;
     ids.add(it.id);
+    const tk = titleKey(it.title);
+    if (tk) knownTitles.add(tk);
+    if (it.short || (it.durationSec && it.durationSec < 120)) continue;
+    const pub = Date.parse(it.published || '');
+    if (pub && israelNow(pub).day >= day) continue; // today's new videos are the feed's job, not the backlog's
+    if (tk && [...(Object.values(st.queue || {}))].some(q => titleKey(q?.title) === tk)) continue;
+    candidates.push(it);
+  }
+  for (const it of withoutUrl) {
+    if (!it?.id || ids.has(it.id)) continue;
+    ids.add(it.id);
+    const tk = titleKey(it.title);
+    if (tk && knownTitles.has(tk)) continue; // already downloaded, queued or in the direct feed pool
+    if (tk) knownTitles.add(tk);
     if (it.short || (it.durationSec && it.durationSec < 120)) continue;
     const pub = Date.parse(it.published || '');
     if (pub && israelNow(pub).day >= day) continue; // today's new videos are the feed's job, not the backlog's
@@ -613,7 +641,23 @@ export async function fillBacklog(st, t, topic, pool, deps, now = Date.now()) {
     let n = 0;
     for (const it of candidates) {
       if (n >= need) break;
-      if (queueBacklogItem(st, t, it.ch || ch, it, now, slot)) n++;
+      let item = it;
+      // A site archive episode (request 219): read its page and take the MP3
+      // address; the queue id is the audio file's name, the same id the RSS
+      // path uses, so an episode already downloaded is never downloaded again.
+      if (!item.url && item.page) {
+        let audio = null;
+        try {
+          const r = await deps.fetch(item.page, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
+          if (r.ok) audio = extractEpisodeAudio(await r.text());
+        } catch {}
+        if (!audio) continue;
+        const fname = audio.split('/').pop().split('?')[0];
+        const id2 = 'rl:' + fname.replace(/\.[^.]+$/, '');
+        if (st.seen?.[id2] || st.queue?.[id2] || st.gaveUp?.[id2]) continue;
+        item = { ...item, id: id2, url: audio };
+      }
+      if (queueBacklogItem(st, t, item.ch || ch, item, now, slot)) n++;
     }
     if (n) { st.backlog ||= {}; const k = day + ':' + slot; st.backlog[k] = (st.backlog[k] || 0) + n; queued += n; }
   }
@@ -816,7 +860,10 @@ export async function pollOnce(deps, now = Date.now()) {
           // Request 219: the site's older episodes (direct MP3 addresses) are
           // the backlog pool too - 2 every 3 hours into 11/6, always different
           // ones; new site uploads still arrive through consider() above.
-          if (topic.backlog) for (const it of got.items) backlogPool.push({ id: it.id, title: it.title, published: it.published, url: it.url, channel: it.channel, ch });
+          if (topic.backlog) {
+            for (const it of got.items) backlogPool.push({ id: it.id, title: it.title, published: it.published, url: it.url, channel: it.channel, ch });
+            for (const it of (got.archive || [])) backlogPool.push({ id: it.id, title: it.title, published: it.published, page: it.page, channel: it.channel, ch });
+          }
           row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = got.items[0]?.title || null;
           st.chStarted[chMark] = row.lastOk;
           continue;
