@@ -302,7 +302,8 @@ test('LobbyTube topics: the shipped lists make 11/5 on, Torah joins 11/2, its ne
   assert.ok(N.TOPICS.T2.channels.some(c => c.lobby) && N.TOPICS['2'].channels.some(c => c.key === 'yedid') && !N.TOPICS['2'].channels.some(c => c.lobby));
   assert.equal(N.topicDir('T2'), '/11/2/2');
   assert.ok(!byTitle('חדשות ואקטואליה'));
-  assert.deepEqual(N.topicOfDir('/11/6'), { t: '6', a: 0 }); // 21.12 (owner 202): folder 6 is עושים היסטוריה; the old lobby topic moved on
+  assert.deepEqual(N.topicOfDir('/11/6/1'), { t: '6', a: 0 }); // 21.12 (owner 202): folder 6 is עושים היסטוריה; the old lobby topic moved on
+  assert.deepEqual(N.topicOfDir('/11/6/2'), { t: 'H6', a: 0 }); // 22.12 (owner 221): 11/6/2 = the old episodes
   const id = n => 'UC' + String(n).padStart(22, 'x');
   const r = N.importLobby({ order: ['ילדים'], cats: { 'ילדים': [id(5), 'bad'] } });
   assert.equal(r.channels, 1);

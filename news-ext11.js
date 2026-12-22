@@ -164,10 +164,14 @@ export const TOPICS = {
   'T3': { title: 'סינגלים וקליפים פרוג', dir: '/11/3/2', parent: '3', kind: 'song', index: 'ivr2:/2/youtubeaudio/news11_T3_index.json', priority: 1.5, firstPerChannel: 10, maxAgeDays: 30, firstKey: 'v3', everyMin: 10, channels: MUSIC_UPDATE_CHANNELS.filter(c => c.type === 'gdrive') },
   '4': { title: 'עדכוני חדשות 12', menuTitle: 'עדכוני חדשות 12', dir: '/11/4', news: true, kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t4n12_index.json', priority: 0.2, firstKey: 'n12', maxAgeDays: 1, everyMin: 2, channels: N12_SITE_CHANNELS },
   // Owner, 21.12 (request 202): 11/6 "עושים היסטוריה" (Ran Levi): every new
-  // video at once (the feed), plus a daily backlog of older videos - 3 at
-  // noon and 3 in the evening (Israel time), different ones each time and
-  // never the new ones (the backlog candidates are published before today).
-  '6': { title: 'עושים היסטוריה', menuTitle: 'עושים היסטוריה', dir: '/11/6', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t6_index.json', priority: 1.2, firstKey: 'hist202', firstPerChannel: 3, maxAgeDays: 3650, everyMin: 5, ownLane: true, backlog: { every3h: 2 }, channels: HISTORY_CHANNELS },
+  // video at once (the feed), plus a backlog of older videos.
+  // Owner, 22.12 (request 221): split in two - 11/6/1 the new episodes, every
+  // new upload without a limit; 11/6/2 the old ones, one file every 3 hours
+  // (the site's archive backlog, see backlogTarget below) - what he has not
+  // heard yet, since an old episode reaches the phone only through that
+  // backlog. The feed itself is polled once, by topic 6.
+  '6': { title: 'עושים היסטוריה חדשים', menuTitle: 'עושים היסטוריה', dir: '/11/6/1', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t6_index.json', priority: 1.2, firstKey: 'hist202', firstPerChannel: 3, maxAgeDays: 3650, everyMin: 5, ownLane: true, backlogTarget: 'H6', channels: HISTORY_CHANNELS },
+  'H6': { title: 'עושים היסטוריה ישנים', menuTitle: 'עושים היסטוריה ישנים', dir: '/11/6/2', parent: '6', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_h6_index.json', priority: 1.21, firstKey: 'hist202', maxAgeDays: 3650, everyMin: 5, ownLane: true, backlog: { every3h: 1 }, channels: [] },
   // The technology topic (off) keeps its files, set aside in 11/4_old.
   'T4': { title: 'טכנולוגיה', dir: '/11/4_old', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t4_index.json', priority: 2, firstPerChannel: 2, maxAgeDays: 14, everyMin: 15, channels: TECH_CHANNELS },
 };
@@ -247,7 +251,7 @@ export const file3 = n => String(n).padStart(3, '0');
 // Owner, 29.11: only 11/1 (main news, with the frozen other news) and 11/2 (the chosen channels)
 // work; every other topic is off: not polled, not downloaded, not on the menu, not set up.
 // Nothing is deleted - NEWS11_ACTIVE (comma list) switches topics back on.
-const ACTIVE_TOPICS = new Set(String(process.env.NEWS11_ACTIVE || '1,5,2,3,T3,4,6').split(',').map(x => x.trim()).filter(Boolean));
+const ACTIVE_TOPICS = new Set(String(process.env.NEWS11_ACTIVE || '1,5,2,3,T3,4,6,H6').split(',').map(x => x.trim()).filter(Boolean));
 export const topicOff = t => !ACTIVE_TOPICS.has(String(t));
 export const topicDir = t => TOPICS[t]?.dir || NEWS_ROOT + '/' + t;
 export const archiveDir = (t, a) => topicDir(t) + '/' + a;
@@ -583,7 +587,10 @@ function queueBacklogItem(st, t, ch, it, now, slot) {
 export async function fillBacklog(st, t, topic, pool, deps, now = Date.now()) {
   const slots = backlogSlots(topic, st, now);
   if (!slots.length) return 0;
-  const ch = topic.channels[0];
+  // The old folder (H6) has no channels of its own - the feed is read by
+  // topic 6 - so the channel of the pool items (or the Ran Levi channel)
+  // stands in for it here.
+  const ch = topic.channels?.[0] || (pool || []).find(x => x?.ch)?.ch || HISTORY_CHANNELS[0];
   // The channel's older catalogue: a flat listing (cached an hour), with this
   // round's feed items as the fallback when the listing is unavailable.
   let listed = [];
@@ -607,6 +614,15 @@ export async function fillBacklog(st, t, topic, pool, deps, now = Date.now()) {
       const idx = await readIndex(deps.io, t);
       for (const e of Object.values(idx?.items || {})) if (e?.title) knownTitles.add(titleKey(e.title));
     } catch {}
+    // Owner, 22.12 (request 221): the old folder never repeats an episode
+    // that is already in the new folder (the same episode can arrive by
+    // YouTube in one and by the site's MP3 in the other).
+    if (t === 'H6') {
+      try {
+        const idx6 = await readIndex(deps.io, '6');
+        for (const e of Object.values(idx6?.items || {})) if (e?.title) knownTitles.add(titleKey(e.title));
+      } catch {}
+    }
   }
   const ids = new Set(), candidates = [];
   // Direct file addresses first (the site's RSS feed: MP3 links), then the
@@ -685,6 +701,50 @@ export function setAsideHistory(io) {
     await io.writeJson(indexOf('6'), idx); rememberIndex('6', idx);
     note({ historyFolderSetAside: n });
     return n;
+  });
+}
+// Owner, 22.12 (request 221): 11/6 split into 11/6/1 (new) and 11/6/2 (old).
+// Once: the files already in /11/6 go to /11/6/1 under the same numbers, and
+// the old site-archive episodes (the rl: backlog downloads) go to /11/6/2
+// with fresh numbers there. Queued backlog items are retargeted to H6. Each
+// file is moved and both lists are written before the next, so a cut in the
+// middle is finished by the next run; nothing is deleted.
+export const HISTORY_SPLIT_ID = 'hist-split-221';
+export function splitHistory(io, st) {
+  return serial(async () => {
+    const idx = await readIndex(io, '6');
+    if ((idx.moves || []).includes(HISTORY_SPLIT_ID)) return 0;
+    const old = await readIndex(io, 'H6');
+    let moved = 0, failed = 0;
+    const pending = Object.entries(idx.items || {}).sort((a, b) => String(a[1].file).localeCompare(String(b[1].file)));
+    for (const [v, e] of pending) {
+      const isOld = String(v).startsWith('rl:') || String(v).startsWith('rlwp:');
+      if (isOld) {
+        if (old.items?.[v]) { delete idx.items[v]; continue; }
+        const file = file3(old.next || 0);
+        try { await io.move('ivr2:' + e.dir + '/' + e.file + '.wav', 'ivr2:' + topicDir('H6') + '/' + file + '.wav'); }
+        catch { failed++; continue; }
+        old.items = { ...(old.items || {}), [v]: { ...e, dir: topicDir('H6'), file } };
+        old.next = (old.next || 0) + 1;
+        delete idx.items[v];
+      } else {
+        if (e.dir === topicDir('6')) continue;
+        try { await io.move('ivr2:' + e.dir + '/' + e.file + '.wav', 'ivr2:' + topicDir('6') + '/' + e.file + '.wav'); }
+        catch { failed++; continue; }
+        e.dir = topicDir('6');
+      }
+      moved++;
+      await io.writeJson(indexOf('H6'), old); rememberIndex('H6', old);
+      await io.writeJson(indexOf('6'), idx); rememberIndex('6', idx);
+    }
+    for (const [qv, q] of Object.entries(st?.queue || {})) {
+      if (q?.topic === '6' && (q.backlog || String(qv).startsWith('rl:') || String(qv).startsWith('rlwp:'))) q.topic = 'H6';
+    }
+    await io.writeJson(indexOf('H6'), old); rememberIndex('H6', old);
+    if (!failed) idx.moves = [...(idx.moves || []), HISTORY_SPLIT_ID];
+    await io.writeJson(indexOf('6'), idx); rememberIndex('6', idx);
+    if (moved) note({ historySplit: moved, failed });
+    return moved;
   });
 }
 // Owner, 27.11: channels moved from one news part to the other take their
@@ -826,7 +886,7 @@ function channelsThisRound(t, topic, st) {
 export async function pollOnce(deps, now = Date.now()) {
   const st = loadState();
   searchBudget.left = deps.searchesPerRound ?? 6;
-  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await setAsideHistory(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
+  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await setAsideHistory(deps.io).catch(() => 0); await splitHistory(deps.io, st).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
   // The music sort is tried again at every round until both folders are done (a network error must not leave it half-way for good).
   // 9.12: every round (cheap when in order: the list is compared, nothing is moved).
   if (deps.io) for (const mt of ['3', 'T3']) if (!topicOff(mt)) await sortMusicByDate(deps.io, mt).catch(e => note({ musicSortError: String(e?.message || e).slice(0, 120) }));
@@ -845,6 +905,9 @@ export async function pollOnce(deps, now = Date.now()) {
     st.topicPolled[t] = now;
     const firstRun = !st.topicStarted[t];
     const backlogPool = [];
+    // Owner, 22.12 (request 221): the backlog is filled into another topic
+    // (11/6's old episodes go to 11/6/2) - the feed is still read once here.
+    const backlogKey = topic.backlogTarget || (topic.backlog && topic.channels?.length ? t : null);
     for (const ch of channelsThisRound(t, topic, st)) {
       const row = status.channels[ch.key] ||= { title: ch.title, topic: t };
       // A channel new to its topic, or one whose search changed (it came out
@@ -857,10 +920,10 @@ export async function pollOnce(deps, now = Date.now()) {
         if (ch.type === 'gdrive' || ch.type === 'hamenagen' || ch.type === 'ranlevi') {
           const got = ch.type === 'gdrive' ? await readDrive(ch, st, deps, now) : ch.type === 'hamenagen' ? await readHamenagen(ch, st, deps, now) : await readRanLevi(ch, st, deps, now);
           got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
-          // Request 219: the site's older episodes (direct MP3 addresses) are
-          // the backlog pool too - 2 every 3 hours into 11/6, always different
+          // Requests 219/221: the site's older episodes (direct MP3 addresses) are
+          // the backlog pool too - 1 every 3 hours into 11/6/2, always different
           // ones; new site uploads still arrive through consider() above.
-          if (topic.backlog) {
+          if (backlogKey) {
             for (const it of got.items) backlogPool.push({ id: it.id, title: it.title, published: it.published, url: it.url, channel: it.channel, ch });
             for (const it of (got.archive || [])) backlogPool.push({ id: it.id, title: it.title, published: it.published, page: it.page, channel: it.channel, ch });
           }
@@ -922,12 +985,12 @@ export async function pollOnce(deps, now = Date.now()) {
           row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = feed.items[0]?.title || null;
           const items = [...feed.items].sort((x, y) => (Date.parse(y.published) || 0) - (Date.parse(x.published) || 0));
           const siteKeys = ch.site || ch.fallbackSite ? (st.siteTitles?.[ch.key] || []) : [];
-          items.forEach((it, rank) => { if (siteKeys.length && siteKeys.includes(titleKey(it.title)) && !st.seen[it.videoId] && !st.queue[it.videoId]) { st.seen[it.videoId] = 'on-site'; return; } consider(st, t, topic, ch, { id: it.videoId, title: it.title, published: it.published, short: it.short, channel: feed.channelTitle }, now, chFirst, rank); if (topic.backlog) backlogPool.push({ id: it.videoId, title: it.title, published: it.published, short: it.short, channel: feed.channelTitle, ch }); });
+          items.forEach((it, rank) => { if (siteKeys.length && siteKeys.includes(titleKey(it.title)) && !st.seen[it.videoId] && !st.queue[it.videoId]) { st.seen[it.videoId] = 'on-site'; return; } consider(st, t, topic, ch, { id: it.videoId, title: it.title, published: it.published, short: it.short, channel: feed.channelTitle }, now, chFirst, rank); if (backlogKey) backlogPool.push({ id: it.videoId, title: it.title, published: it.published, short: it.short, channel: feed.channelTitle, ch }); });
         }
         if (ids.length) st.chStarted[chMark] = new Date(now).toISOString();
       } catch (e) { row.error = String(e?.message || e).slice(0, 120); }
     }
-    if (topic.backlog) { try { await fillBacklog(st, t, topic, backlogPool, deps, now); } catch (e) { note({ backlogError: String(e?.message || e).slice(0, 120) }); } }
+    if (backlogKey) { try { await fillBacklog(st, backlogKey, TOPICS[backlogKey], backlogPool, deps, now); } catch (e) { note({ backlogError: String(e?.message || e).slice(0, 120) }); } }
     if (firstRun) st.topicStarted[t] = new Date(now).toISOString();
   }
   // Keep the seen list bounded.
