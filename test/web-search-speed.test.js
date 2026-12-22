@@ -47,6 +47,9 @@ test('request 206: an HLS playlist is read with plain HTTP (length from the segm
   const fetchImpl = async u => ({ ok: u in pages, status: 404, text: async () => pages[u] });
   const r = await hlsQuickInfo('https://c.x/a/index.m3u8', { fetchImpl });
   assert.deepEqual(r, { duration: 16, hasVideo: true });
+  const livePages = { 'https://c.x/live/index.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=640x360\n550/i.m3u8\n', 'https://c.x/live/550/i.m3u8': '#EXTM3U\n#EXTINF:6.0,\ns1.ts\n#EXTINF:6.0,\ns2.ts\n' };
+  const liveFetch = async u => ({ ok: u in livePages, status: 404, text: async () => livePages[u] });
+  assert.deepEqual(await hlsQuickInfo('https://c.x/live/index.m3u8', { fetchImpl: liveFetch }), { duration: 12, hasVideo: true, live: true });
   assert.equal(await hlsQuickInfo('https://c.x/none.m3u8', { fetchImpl }), null);
 });
 

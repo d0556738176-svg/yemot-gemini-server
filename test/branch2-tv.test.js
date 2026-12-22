@@ -111,3 +111,27 @@ test('radiomood: the station number comes from the site list by name, never the 
   assert.equal(r.how, 'stream');
   assert.ok(!played.some(u => /station001/.test(u)), 'never the default station');
 });
+
+test('channel 12 live page resolves as live audio even with a DVR playlist window', async () => {
+  const { inspectLink } = await import('../web-media.js');
+  const makoUrl = 'https://www.mako.co.il/mako-vod-live-tv/VOD-6540b8dcb64fd31006.htm';
+  const liveM3u8 = 'https://cdn.example.net/k12dvr/master.m3u8?token=abc';
+  const pages = {
+    [liveM3u8]: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=662200,RESOLUTION=640x360\nprofile.m3u8\n',
+    'https://cdn.example.net/k12dvr/profile.m3u8': '#EXTM3U\n#EXTINF:6.0,\ns1.ts\n#EXTINF:6.0,\ns2.ts\n',
+  };
+  const ch = TV_CHANNELS.find(c => c.key === '2'); forget(ch.key);
+  const r = await findChannelSource(ch, {
+    resolveStream: async () => null,
+    youtubeLiveNow: async () => [],
+    inspect: c => inspectLink(c, {
+      followRedirect: async u => u,
+      browserOn: false,
+      resolveMako: async () => ({ media: liveM3u8, mediaUrls: [liveM3u8], title: 'ערוץ 12', httpHeaders: { 'User-Agent': 'UA', Referer: 'https://www.mako.co.il/' } }),
+      fetchImpl: async u => ({ ok: u in pages, status: 404, text: async () => pages[u] }),
+    }),
+  }, { fresh: true });
+  assert.equal(r.how, 'page');
+  assert.equal(r.page, liveM3u8);
+  assert.equal(r.referer, 'https://www.mako.co.il/');
+});

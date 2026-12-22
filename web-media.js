@@ -108,9 +108,10 @@ export async function hlsQuickInfo(url, { headers = {}, timeoutMs = 8000, fetchI
       if (!next) return null;
       base = new URL(next, url).href; text = await get(base);
     }
+    const live = /#EXTINF/i.test(text) && !/#EXT-X-ENDLIST/i.test(text) && !/#EXT-X-PLAYLIST-TYPE:\s*VOD/i.test(text);
     const dur = [...text.matchAll(/#EXTINF:([\d.]+)/g)].reduce((a, m) => a + Number(m[1]), 0);
     if (!(dur > 0)) return null;
-    return { duration: Math.round(dur), hasVideo };
+    return { duration: Math.round(dur), hasVideo, ...(live ? { live: true } : {}) };
   } catch { return null; }
 }
 
@@ -378,8 +379,8 @@ async function inspectLinkPlain(c, opts = {}) {
     // An advert or embedded player may appear before the actual file. Try a
     // small bounded set, retaining the same deadline and page Referer.
     for (const media of (sc.mediaUrls || [sc.media]).slice(0, 6)) {
-      const quick = resolved?.media && /\.m3u8/i.test(media) ? await (opts.hlsInfo || hlsQuickInfo)(media, { headers: sc.httpHeaders, timeoutMs: Math.max(1500, Math.min(8000, remaining())) }) : null;
-      if (quick) { r = { ok: true, info: { webpage_url: media, url: media, title: sc.title || '', extractor_key: 'Mako', duration: quick.duration, upload_date: c.uploadDate || null, ext: 'mp4', formats: [{ url: media, vcodec: quick.hasVideo ? 'avc1' : 'none', acodec: 'mp4a' }], http_headers: sc.httpHeaders } }; trace(opts, 'probe media', { media: 'hls quick', ok: true }); break; }
+      const quick = resolved?.media && /\.m3u8/i.test(media) ? await (opts.hlsInfo || hlsQuickInfo)(media, { headers: sc.httpHeaders, timeoutMs: Math.max(1500, Math.min(8000, remaining())), ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}) }) : null;
+      if (quick) { r = { ok: true, info: { webpage_url: media, url: media, title: sc.title || '', extractor_key: 'Mako', duration: quick.live ? null : quick.duration, is_live: !!quick.live, upload_date: c.uploadDate || null, ext: 'mp4', formats: [{ url: media, vcodec: quick.hasVideo ? 'avc1' : 'none', acodec: 'mp4a' }], http_headers: sc.httpHeaders } }; trace(opts, 'probe media', { media: 'hls quick', ok: true }); break; }
       r = await runProbe(media, { referer: sc.httpHeaders?.Referer || c.url, httpHeaders: sc.httpHeaders }); impersonate = false;
       if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '') && remaining() > 0) {
         r = await runProbe(media, { referer: sc.httpHeaders?.Referer || c.url, httpHeaders: sc.httpHeaders, impersonate: true }); impersonate = r.ok;
