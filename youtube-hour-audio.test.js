@@ -12,6 +12,9 @@ import { existsSync } from 'node:fs';
 // ffmpeg-static where there is none. The package binary may be absent
 // when installs run with --ignore-scripts (the pre-push check does).
 const ffmpegBin = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(b => existsSync(b)) || ffmpegPath;
+// No ffmpeg anywhere (the pre-push check installs with --ignore-scripts, so
+// the ffmpeg-static binary is absent there): skip instead of failing on spawn.
+const HAS_FFMPEG = existsSync(ffmpegBin);
 const exec=promisify(execFile);
 async function productionChunker(){
   const source=await fs.readFile(new URL('./youtube-authorized-playback.js',import.meta.url),'utf8');
@@ -32,7 +35,7 @@ function pcmDuration(b){
   }
   assert.fail('missing PCM data');
 }
-test('65 minutes converts to complete ordered finalized WAVs and uploads before conversion ends',{timeout:180000},async()=>{
+test('65 minutes converts to complete ordered finalized WAVs and uploads before conversion ends',{timeout:180000,skip:!HAS_FFMPEG&&'ffmpeg binary not installed'},async()=>{
   const temp=await fs.mkdtemp(path.join(os.tmpdir(),'hour-audio-test-'));
   try {
     const source=path.join(temp,'long.mp3');
@@ -47,7 +50,7 @@ test('65 minutes converts to complete ordered finalized WAVs and uploads before 
     assert.ok(overlap,'closed chunks must become available before the whole conversion ends');
   } finally {await fs.rm(temp,{recursive:true,force:true});}
 });
-test('upload failure aborts conversion and never returns a partial ready list',{timeout:30000},async()=>{
+test('upload failure aborts conversion and never returns a partial ready list',{timeout:30000,skip:!HAS_FFMPEG&&'ffmpeg binary not installed'},async()=>{
  const makeChunks=await productionChunker(),temp=await fs.mkdtemp(path.join(os.tmpdir(),'chunk-failure-'));
  try{
   const source=path.join(temp,'source.wav');
@@ -55,7 +58,7 @@ test('upload failure aborts conversion and never returns a partial ready list',{
   await assert.rejects(makeChunks(source,path.join(temp,'chunks'),undefined,async()=>{throw Error('upload failed');}),/upload failed/);
  }finally{await fs.rm(temp,{recursive:true,force:true});}
 });
-test('already aborted conversion cannot return ready chunks',async()=>{
+test('already aborted conversion cannot return ready chunks',{skip:!HAS_FFMPEG&&'ffmpeg binary not installed'},async()=>{
  const makeChunks=await productionChunker(),temp=await fs.mkdtemp(path.join(os.tmpdir(),'chunk-abort-'));
  try{const controller=new AbortController();controller.abort();await assert.rejects(makeChunks('/missing',temp,controller.signal),e=>e.name==='AbortError');}
  finally{await fs.rm(temp,{recursive:true,force:true});}

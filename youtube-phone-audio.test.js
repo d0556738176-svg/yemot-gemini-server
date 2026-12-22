@@ -4,6 +4,12 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { preparePhoneAudio, runFfmpeg, parseIntegratedLufs, gainFor, phoneAudioSettings, audioKind } from './youtube-phone-audio.js';
+import { existsSync } from 'node:fs';
+import ffmpegPath from 'ffmpeg-static';
+// Production falls back to the server ffmpeg when the bundled binary is
+// unavailable; with neither (the pre-push check installs with
+// --ignore-scripts) the ffmpeg test below is skipped, not failed.
+const HAS_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].some(b => existsSync(b)) || !!(ffmpegPath && existsSync(ffmpegPath));
 
 async function measure(file) {
   const report = await runFfmpeg(['-hide_banner', '-nostats', '-i', file, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { collect: true });
@@ -28,7 +34,7 @@ async function header(file) {
   return { fmt: b.readUInt16LE(20), channels: b.readUInt16LE(22), rate: b.readUInt32LE(24), bits: b.readUInt16LE(34) };
 }
 
-test('owner spec 18.11: WAV PCM mono 16kHz 16-bit, songs peak -3dB, lessons peak -2dB, no clipping', async () => {
+test('owner spec 18.11: WAV PCM mono 16kHz 16-bit, songs peak -3dB, lessons peak -2dB, no clipping', { skip: !HAS_FFMPEG && 'ffmpeg binary not installed' }, async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'phone-audio-'));
   try {
     // A brick-walled master hitting full scale, and a quiet upload ~24dB lower.

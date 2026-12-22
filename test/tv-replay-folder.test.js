@@ -1,15 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, existsSync } from 'node:fs';
+import ffmpegPath from 'ffmpeg-static';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 
 const dir = mkdtempSync(path.join(os.tmpdir(), 'rec-'));
 process.env.TV_REC_DIR = dir;
-const mp3 = (key, name) => { mkdirSync(path.join(dir, key), { recursive: true }); execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=f=300:d=4', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', path.join(dir, key, name)]); };
+// Resolve ffmpeg like production (server ffmpeg, else the bundled binary,
+// else PATH); where none exists (the pre-push check installs with
+// --ignore-scripts) the ffmpeg-dependent tests below are skipped, not failed.
+const FFMPEG_BIN = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(b => existsSync(b)) || (ffmpegPath && existsSync(ffmpegPath) ? ffmpegPath : 'ffmpeg');
+let HAS_FFMPEG = false; try { execFileSync(FFMPEG_BIN, ['-version'], { stdio: 'ignore' }); HAS_FFMPEG = true; } catch {}
+const mp3 = (key, name) => { mkdirSync(path.join(dir, key), { recursive: true }); execFileSync(FFMPEG_BIN, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=f=300:d=4', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', path.join(dir, key, name)]); };
 
-test('every finished hour goes to Yemot as one file, a new number each day, kept for good', async () => {
+test('every finished hour goes to Yemot as one file, a new number each day, kept for good', { skip: !HAS_FFMPEG && 'ffmpeg binary not installed' }, async () => {
   const RF = await import('../tv-replay-folder.js');
   // Two days of 21:00 (finished), and the current hour (still recording: not published).
   mp3('1', '20261118-210000.mp3'); mp3('1', '20261118-211000.mp3');
@@ -40,7 +46,7 @@ test('every finished hour goes to Yemot as one file, a new number each day, kept
   assert.equal(RF.replayLog[0].ok, true);
 });
 
-test('the hours of a channel can be made again in place: same file number, nothing new added', async () => {
+test('the hours of a channel can be made again in place: same file number, nothing new added', { skip: !HAS_FFMPEG && 'ffmpeg binary not installed' }, async () => {
   const RF = await import('../tv-replay-folder.js');
   const now = new Date('2026-11-19T20:30:00Z');
   const ch = { key: '1', title: 'כאן 11' };
@@ -64,7 +70,7 @@ test('the hours of a channel can be made again in place: same file number, nothi
   assert.deepEqual(later.map(x => x.id), ['20261119-22', '20261119-23'], 'new hours still get new numbers');
 });
 
-test('one hour that fails does not hold up the other channels', async () => {
+test('one hour that fails does not hold up the other channels', { skip: !HAS_FFMPEG && 'ffmpeg binary not installed' }, async () => {
   const RF = await import('../tv-replay-folder.js');
   mp3('5', '20261119-100000.mp3'); mp3('6', '20261119-100000.mp3');
   const chs = [{ key: '5', title: 'a' }, { key: '6', title: 'b' }];
@@ -79,7 +85,7 @@ test('one hour that fails does not hold up the other channels', async () => {
   assert.equal(tried.filter(r => r.includes('/5/9/5/')).length, tried.slice(0, before).filter(r => r.includes('/5/9/5/')).length, 'the failed hour waits before the next try');
 });
 
-test('an hour confirmed in Yemot leaves the server at once; not confirmed, it stays', async () => {
+test('an hour confirmed in Yemot leaves the server at once; not confirmed, it stays', { skip: !HAS_FFMPEG && 'ffmpeg binary not installed' }, async () => {
   const RF = await import('../tv-replay-folder.js');
   const { existsSync } = await import('node:fs');
   mp3('7', '20261120-090000.mp3'); mp3('7', '20261120-091000.mp3'); mp3('7', '20261120-100000.mp3');
@@ -95,7 +101,7 @@ test('an hour confirmed in Yemot leaves the server at once; not confirmed, it st
   assert.ok(existsSync(path.join(dir, '7', '20261120-100000.mp3')), 'not confirmed: kept');
 });
 
-test('hours published before the rule: cleared once Yemot confirms them', async () => {
+test('hours published before the rule: cleared once Yemot confirms them', { skip: !HAS_FFMPEG && 'ffmpeg binary not installed' }, async () => {
   const RF = await import('../tv-replay-folder.js');
   const { existsSync } = await import('node:fs');
   // Channel 1's 21:00 hours were published in the first test (without a check) and are still here.
