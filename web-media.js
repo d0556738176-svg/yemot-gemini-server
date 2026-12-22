@@ -562,7 +562,7 @@ export function interleaveHosts(list) {
   return out;
 }
 
-export async function searchWebMedia(q, { env = process.env, budgetMs = 90000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null } = {}) {
+export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null } = {}) {
   let started = Date.now();
   const liveNow = live && !candidates ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
   let list = (candidates || await webCandidates(q, { env })).slice(0, 100).map(c => ({ ...c, url: unwrapRedirect(c.url) }));

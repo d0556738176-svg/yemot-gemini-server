@@ -4549,7 +4549,7 @@ async function youtubeCallHandler(call) {
     while(true) {
       const more=start+W.WEB_PAGE_SIZE<results.length;
       const list=withList?W.resultsPageText(results,start,W.WEB_PAGE_SIZE,{spoken:sanitizeForYemot})+' ':'';
-      const hint='לבחירה הקש את מספר התוצאה וסולמית. '+(more?'לעוד תוצאות הקש 0 וסולמית. ':'')+'לחיפוש חדש הקש 0 0 וסולמית. לתפריט הראשי הקש כוכבית.';
+      const hint='לבחירה הקש את מספר התוצאה וסולמית. לעוד תוצאות הקש 0 וסולמית. לחיפוש חדש הקש 0 0 וסולמית. לתפריט הראשי הקש כוכבית.';
       const v=await tap(note+list+hint,{max_digits:Math.max(2,String(results.length).length),sec_wait:10});
       note=''; withList=false;
       console.info('[WEB_SEARCH] results key',{v,start,count:results.length});
@@ -4557,7 +4557,7 @@ async function youtubeCallHandler(call) {
       if(v==='None'||!v) { if(++empty>=4) return {say:'לא נבחרה תוצאה.'}; continue; }
       empty=0;
       if(v==='00') return {};
-      if(v==='0') { if(more) { start+=W.WEB_PAGE_SIZE; withList=true; } else note='אין עוד תוצאות. '; continue; }
+      if(v==='0') { if(more) { start+=W.WEB_PAGE_SIZE; withList=true; } else { start=0; withList=true; note='חזרת לתחלת התוצאות. '; } continue; }
       const n=Number(v);
       if(!(/^\d+$/.test(v)&&n>=1&&n<=results.length)) { note='אין תוצאה במספר '+v+'. '; continue; }
       const it=results[n-1];
