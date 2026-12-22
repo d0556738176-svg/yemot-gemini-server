@@ -111,22 +111,42 @@ export function startRecorders(deps) {
     const dir = path.join(REC_DIR, ch.key);
     mkdirSync(dir, { recursive: true });
     const argsFile = path.join(REC_DIR, '.args-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-') + '.json'); // last working recorder command (holds the stream address: never logged)
-    let lastMt = 0, fails = 0, lastArgs = null, freshNext = false, useCacheOnce = false; st.holes = []; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
+    let lastMt = 0, fails = 0, lastArgs = null, freshNext = false, useCacheOnce = false, pendingArgs = null; st.holes = []; // owner request 73: a recorder that fell over after a healthy run restarts at once on the same address
     const useUnit = canDetach(), unit = 'yemot-rec-' + String(ch.key).replace(/[^a-zA-Z0-9]/g, '-');
+    // Owner request 208 (22.12): the exact recorder command for a resolved
+    // source, built in one place (normal start and token renewal alike).
+    const buildArgs = (src, info) => {
+      const hdr = ffmpegHeaderArgs({ 'User-Agent': UA, ...(src.referer ? { Referer: src.referer } : {}), ...(info.headers || {}) });
+      return ['-hide_banner', '-loglevel', 'error', '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10', '-rw_timeout', '15000000', ...hdr,
+        '-i', info.url, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '64k',
+        '-flush_packets', '1', '-f', 'segment', '-segment_time', '600', '-segment_atclocktime', '1', '-strftime', '1', '-reset_timestamps', '1',
+        path.join(dir, '%Y%m%d-%H%M%S.mp3')];
+    };
     const run = async () => {
       if (lowDisk) { st.state = 'paused: disk low'; return setTimeout(run, 10 * 60 * 1000).unref?.(); }
       const running = useUnit && (await sysctl(['is-active', unit])).out === 'active';
       let args = null;
+      // Owner request 208: a token renewal already resolved the fresh address
+      // to its exact command while the old recorder was still running; restart
+      // on that command at once instead of looking the address up again (the
+      // look-up could hand back an older token address, and channel 12's
+      // recorder then stalled again minutes later, leaving holes in the replay).
+      if (!running && pendingArgs) {
+        const pa = tokenAgeMs(pendingArgs[pendingArgs.indexOf('-i') + 1]);
+        if (pa === null || pa <= TOKEN_FRESH_MS) args = pendingArgs;
+        pendingArgs = null;
+      }
       // Owner request 76: a stall of one channel at 22:26 and 22:53 cost 3 minutes each (the
       // address was looked up again through a browser page, ~100 s). Now the first restart
       // reuses the last working address (also one kept in a file when the recorder was picked
       // up after a server restart); a fresh address only after a short run that failed again.
-      if (!running && !lastArgs && !freshNext) { try { const a = JSON.parse(readFileSync(argsFile, 'utf8')); if (Array.isArray(a) && a.length > 4 && a.includes('-flush_packets')) lastArgs = a; } catch {} }
+      if (!running && !args && !lastArgs && !freshNext) { try { const a = JSON.parse(readFileSync(argsFile, 'utf8')); if (Array.isArray(a) && a.length > 4 && a.includes('-flush_packets')) lastArgs = a; } catch {} }
       // 9.12: an address whose signed token is old is not reused (it expires ~45 min after it is given).
       const lastAge = lastArgs ? tokenAgeMs(lastArgs[lastArgs.indexOf('-i') + 1]) : null;
       if (lastAge !== null && lastAge > TOKEN_FRESH_MS && !useCacheOnce) freshNext = true;
       if (useCacheOnce) lastArgs = null;
-      if (!running && lastArgs && !freshNext) { args = lastArgs; }
+      if (!running && args) { lastArgs = args; }
+      else if (!running && lastArgs && !freshNext) { args = lastArgs; }
       else if (!running) {
       const src = await deps.findSource(ch, { fresh: !useCacheOnce && (st.restarts > 0 || freshNext) }).catch(() => ({ page: null }));
       useCacheOnce = false;
@@ -135,11 +155,7 @@ export function startRecorders(deps) {
         st.state = 'no source'; st.error = info?.error || null;
         fails++; return setTimeout(run, Math.min(30, 2 * fails) * 60 * 1000).unref?.();
       }
-      const hdr = ffmpegHeaderArgs({ 'User-Agent': UA, ...(src.referer ? { Referer: src.referer } : {}), ...(info.headers || {}) });
-      args = ['-hide_banner', '-loglevel', 'error', '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '10', '-rw_timeout', '15000000', ...hdr,
-        '-i', info.url, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '64k',
-        '-flush_packets', '1', '-f', 'segment', '-segment_time', '600', '-segment_atclocktime', '1', '-strftime', '1', '-reset_timestamps', '1',
-        path.join(dir, '%Y%m%d-%H%M%S.mp3')];
+      args = buildArgs(src, info);
       lastArgs = args;
       }
       if (!running && args) { try { writeFileSync(argsFile, JSON.stringify(args), { mode: 0o600 }); } catch {} }
@@ -205,7 +221,15 @@ export function startRecorders(deps) {
         const age = Array.isArray(runArgs) ? tokenAgeMs(runArgs[runArgs.indexOf('-i') + 1]) : null;
         if (age !== null && age > 22 * 60000 && !st.renewing) { // 9.12 measured: stuck ~30 min after the token was given
           st.renewing = true; log.info?.('[TV REC] address token is 22 min old; renewing', { key: ch.key });
-          deps.findSource(ch, { fresh: true }).then(src => { if (!src?.page) { st.renewing = false; return; } useCacheOnce = true; lastArgs = null; st.error = 'token renewal'; stop(); }).catch(() => { st.renewing = false; });
+          deps.findSource(ch, { fresh: true }).then(async src => {
+            if (!src?.page) { st.renewing = false; return; }
+            // Resolve the fresh address to its exact recorder command now,
+            // while the old recorder still records; the restart then switches
+            // straight onto it (request 208, see pendingArgs above).
+            const info = await resolveStreamInfo(src.page, { impersonate: !!src.impersonate, referer: src.referer || null }).catch(() => null);
+            if (!info?.url) { st.renewing = false; return; }
+            pendingArgs = buildArgs(src, info); useCacheOnce = true; lastArgs = null; st.error = 'token renewal'; stop();
+          }).catch(() => { st.renewing = false; });
         }
         if (Date.now() - t0 > STUCK_MS && (!nf || Date.now() - nf.t > STUCK_MS)) { st.error = 'stuck'; stop(); }
         else fails = 0;
