@@ -167,7 +167,7 @@ export const TOPICS = {
   // video at once (the feed), plus a daily backlog of older videos - 3 at
   // noon and 3 in the evening (Israel time), different ones each time and
   // never the new ones (the backlog candidates are published before today).
-  '6': { title: 'עושים היסטוריה', menuTitle: 'עושים היסטוריה', dir: '/11/6', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t6_index.json', priority: 1.2, firstKey: 'hist202', firstPerChannel: 3, maxAgeDays: 3650, everyMin: 5, ownLane: true, backlog: { morning: 2, noon: 2, evening: 2, night: 2 }, channels: HISTORY_CHANNELS },
+  '6': { title: 'עושים היסטוריה', menuTitle: 'עושים היסטוריה', dir: '/11/6', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t6_index.json', priority: 1.2, firstKey: 'hist202', firstPerChannel: 3, maxAgeDays: 3650, everyMin: 5, ownLane: true, backlog: { every3h: 2 }, channels: HISTORY_CHANNELS },
   // The technology topic (off) keeps its files, set aside in 11/4_old.
   'T4': { title: 'טכנולוגיה', dir: '/11/4_old', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t4_index.json', priority: 2, firstPerChannel: 2, maxAgeDays: 14, everyMin: 15, channels: TECH_CHANNELS },
 };
@@ -554,17 +554,29 @@ export function backlogSlots(topic, st, now = Date.now()) {
   if (!topic?.backlog) return [];
   const il = israelNow(now);
   const have = slot => (st.backlog || {})[il.day + ':' + slot] || 0;
+  // Owner, 22.12 (request 219): 2 files every 3 hours (Israel time) - the
+  // current 3-hour window (00, 03, 06, ... 21) is topped up to its 2, never
+  // a whole day of missed windows at once.
+  const per3h = Number(topic.backlog.every3h || 0);
+  if (per3h > 0) {
+    const slot = 'h' + String(Math.floor(il.hour / 3) * 3).padStart(2, '0');
+    return have(slot) < per3h ? [{ slot, need: per3h - have(slot) }] : [];
+  }
+  const thresholds = { night: 3, morning: 9, noon: 15, evening: 21 };
   const out = [];
-  if (il.hour >= 3 && have('night') < (topic.backlog.night || 0)) out.push({ slot: 'night', need: topic.backlog.night - have('night') });
-  if (il.hour >= 9 && have('morning') < (topic.backlog.morning || 0)) out.push({ slot: 'morning', need: topic.backlog.morning - have('morning') });
-  if (il.hour >= 15 && have('noon') < (topic.backlog.noon || 0)) out.push({ slot: 'noon', need: topic.backlog.noon - have('noon') });
-  if (il.hour >= 21 && have('evening') < (topic.backlog.evening || 0)) out.push({ slot: 'evening', need: topic.backlog.evening - have('evening') });
+  for (const [slot, th] of Object.entries(thresholds)) {
+    const per = Number(topic.backlog[slot] || 0);
+    if (per > 0 && il.hour >= th && have(slot) < per) out.push({ slot, need: per - have(slot) });
+  }
   return out;
 }
 function queueBacklogItem(st, t, ch, it, now, slot) {
   if (!it?.id || st.queue[it.id] || st.seen[it.id] === 'done' || st.gaveUp?.[it.id]) return false;
   delete st.seen[it.id];
-  st.queue[it.id] = { topic: t, ch: ch.key, chTitle: ch.title, ytChannel: it.channel || ch.title, title: it.title, published: it.published || null, short: !!it.short, src: 'yt', backlog: slot, tries: 0, nextAt: 0, added: new Date(now).toISOString() };
+  // A direct episode file (the Ran Levi site's MP3, request 219) keeps its
+  // address: src 'url' downloads the file itself; only address-less items
+  // (the YouTube listing) go as 'yt'.
+  st.queue[it.id] = { topic: t, ch: ch.key, chTitle: ch.title, ytChannel: it.channel || ch.title, title: it.title, published: it.published || null, short: !!it.short, src: it.url ? 'url' : 'yt', url: it.url || null, ...(it.page ? { page: it.page } : {}), backlog: slot, tries: 0, nextAt: 0, added: new Date(now).toISOString() };
   note({ queuedBacklog: it.id, topic: t, ch: ch.key, slot, title: String(it.title || '').slice(0, 80) });
   return true;
 }
@@ -586,7 +598,9 @@ export async function fillBacklog(st, t, topic, pool, deps, now = Date.now()) {
   }
   const { day } = israelNow(now);
   const ids = new Set(), candidates = [];
-  for (const it of [...listed.map(x => ({ ...x, ch })), ...(pool || [])]) {
+  // The feed pool first (for 11/6: the site's own MP3 episodes, direct file
+  // addresses), the YouTube listing only as the older fallback behind it.
+  for (const it of [...(pool || []), ...listed.map(x => ({ ...x, ch }))]) {
     if (!it?.id || ids.has(it.id)) continue;
     ids.add(it.id);
     if (it.short || (it.durationSec && it.durationSec < 120)) continue;
@@ -607,7 +621,7 @@ export async function fillBacklog(st, t, topic, pool, deps, now = Date.now()) {
     const oldDay = new Date(Date.parse(day + 'T00:00:00Z') - 2 * 86400e3).toISOString().slice(0, 10);
     for (const k of Object.keys(st.backlog)) if (k.slice(0, 10) < oldDay) delete st.backlog[k];
   }
-  (status.backlog ||= {})[t] = { day, noon: (st.backlog || {})[day + ':noon'] || 0, evening: (st.backlog || {})[day + ':evening'] || 0 };
+  (status.backlog ||= {})[t] = { day, slots: Object.fromEntries(Object.entries(st.backlog || {}).filter(([k]) => k.startsWith(day + ':')).map(([k, v]) => [k.slice(day.length + 1), v])) };
   return queued;
 }
 // Owner, 21.12 (request 202): folder 11/6 held an old LobbyTube playfile
@@ -799,6 +813,10 @@ export async function pollOnce(deps, now = Date.now()) {
         if (ch.type === 'gdrive' || ch.type === 'hamenagen' || ch.type === 'ranlevi') {
           const got = ch.type === 'gdrive' ? await readDrive(ch, st, deps, now) : ch.type === 'hamenagen' ? await readHamenagen(ch, st, deps, now) : await readRanLevi(ch, st, deps, now);
           got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
+          // Request 219: the site's older episodes (direct MP3 addresses) are
+          // the backlog pool too - 2 every 3 hours into 11/6, always different
+          // ones; new site uploads still arrive through consider() above.
+          if (topic.backlog) for (const it of got.items) backlogPool.push({ id: it.id, title: it.title, published: it.published, url: it.url, channel: it.channel, ch });
           row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = got.items[0]?.title || null;
           st.chStarted[chMark] = row.lastOk;
           continue;
