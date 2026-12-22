@@ -60,6 +60,38 @@ async function enginesCandidates(q, { env = process.env, fetchImpl = fetch, time
   return [];
 }
 
+// Request 206: the web engines return a different set of Mako links every time
+// (sometimes no Mako episode at all). Mako's own public programme page lists the
+// episodes with their number and date, so when a programme is known (named by a
+// Mako link the engines found, or by the Hebrew name below) its season page is
+// read directly: "פרק 5@16.12.26" gives the episode number and the creation date.
+const MAKO_PROGRAMS = { 'ארץ נהדרת': ['mako-vod-keshet', 'eretz_nehederet'] };
+export async function makoEpisodes(q, list = [], { fetchImpl = fetch, timeoutMs = 7000 } = {}) {
+  try {
+    const progs = new Map();
+    for (const [name, v] of Object.entries(MAKO_PROGRAMS)) if (String(q).includes(name)) progs.set(v[1], v);
+    for (const c of list) { const m = String(c.url || '').match(/^https:\/\/(?:www\.)?mako\.co\.il\/(mako-vod-[\w-]+)\/([a-z][a-z0-9_]*?)(?:-s\d+)?(?:\/|\?|$)/i); if (m) progs.set(m[2], [m[1], m[2]]); }
+    const season = String(q).match(/עונה\s*(\d+)/)?.[1], epNo = String(q).match(/פרק\s*(\d+)/)?.[1];
+    const out = [];
+    for (const [ch, slug] of [...progs.values()].slice(0, 2)) {
+      const url = 'https://www.mako.co.il/' + ch + '/' + slug + (season ? '-s' + season : '') + '?platform=mobileApp';
+      const r = await fetchImpl(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
+      if (!r.ok) continue;
+      const j = await r.json(), d = j?.root || j;
+      const prog = String(d?.channelName || '').trim();
+      const seen = new Set();
+      const walk = o => { if (!o || typeof o !== 'object') return; if (typeof o.pageUrl === 'string' && /\/(?:VOD|Video)-[\w-]+\.htm$/.test(o.pageUrl) && o.title && !seen.has(o.pageUrl)) {
+        seen.add(o.pageUrl);
+        const [ep, dt] = String(o.extraInfo || '').split('@'), dm = String(dt || '').match(/^(\d\d)\.(\d\d)\.(\d\d)$/);
+        out.push({ url: 'https://www.mako.co.il' + o.pageUrl, title: String(o.title).trim() + (ep ? ' - ' + ep : '') + (season ? ' עונה ' + season : ''), snippet: prog + ' ' + slug.replace(/_/g, ' '), site: 'mako.co.il', source: 'mako', image: o.pics?.[0]?.picUrl || null,
+          uploadDate: dm ? '20' + dm[3] + dm[2] + dm[1] : null, boost: epNo && new RegExp('^פרק\\s*' + epNo + '$').test(ep || '') ? 1 : 0 }); }
+        for (const k in o) walk(o[k]); };
+      walk(d);
+    }
+    return out.sort((a, b) => b.boost - a.boost).slice(0, 14);
+  } catch { return []; }
+}
+
 // Request 206 (live log: the Mako link was resolved at once, then the download
 // tool spent the other 20 s probing the playlist on a server with load 11 and the
 // link was dropped as "timeout"). A plain HLS playlist is read with two quick
@@ -347,7 +379,7 @@ async function inspectLinkPlain(c, opts = {}) {
     // small bounded set, retaining the same deadline and page Referer.
     for (const media of (sc.mediaUrls || [sc.media]).slice(0, 6)) {
       const quick = resolved?.media && /\.m3u8/i.test(media) ? await (opts.hlsInfo || hlsQuickInfo)(media, { headers: sc.httpHeaders, timeoutMs: Math.max(1500, Math.min(8000, remaining())) }) : null;
-      if (quick) { r = { ok: true, info: { webpage_url: media, url: media, title: sc.title || '', extractor_key: 'Mako', duration: quick.duration, ext: 'mp4', formats: [{ url: media, vcodec: quick.hasVideo ? 'avc1' : 'none', acodec: 'mp4a' }], http_headers: sc.httpHeaders } }; trace(opts, 'probe media', { media: 'hls quick', ok: true }); break; }
+      if (quick) { r = { ok: true, info: { webpage_url: media, url: media, title: sc.title || '', extractor_key: 'Mako', duration: quick.duration, upload_date: c.uploadDate || null, ext: 'mp4', formats: [{ url: media, vcodec: quick.hasVideo ? 'avc1' : 'none', acodec: 'mp4a' }], http_headers: sc.httpHeaders } }; trace(opts, 'probe media', { media: 'hls quick', ok: true }); break; }
       r = await runProbe(media, { referer: sc.httpHeaders?.Referer || c.url, httpHeaders: sc.httpHeaders }); impersonate = false;
       if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '') && remaining() > 0) {
         r = await runProbe(media, { referer: sc.httpHeaders?.Referer || c.url, httpHeaders: sc.httpHeaders, impersonate: true }); impersonate = r.ok;
@@ -513,7 +545,7 @@ export function relevanceOrder(list, q) {
   const stop = /^(?:עונה|פרק|עונת|מלא|מלאה|בחינם|סרטון|הקלטה|\d+|season|episode|full)$/i;
   const words = String(q || '').split(/\s+/).map(w => w.replace(/^[בהולמש]/, m => (w.length > 4 ? '' : m))).filter(w => w.length > 1 && !stop.test(w));
   if (!words.length) return list;
-  const score = c => { let t = (String(c.title || '') + ' ' + String(c.snippet || '') + ' ' + String(c.url || '')); try { t = decodeURIComponent(t); } catch {} return words.filter(w => t.includes(w)).length; };
+  const score = c => (c.boost ? 10 : 0) + (c.source === 'mako' ? 5 : 0) + (() => { let t = (String(c.title || '') + ' ' + String(c.snippet || '') + ' ' + String(c.url || '')); try { t = decodeURIComponent(t); } catch {} return words.filter(w => t.includes(w)).length; })();
   return list.map((c, i) => ({ c, i, s: score(c) })).sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.c);
 }
 
@@ -536,7 +568,9 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 90000, l
   if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
   // Request 203: drop pages with no playable post, then check one link of
   // every host first so a flood of one site cannot eat the whole minute.
-  list = relevanceOrder(interleaveHosts(list.filter(c => !isJunkCandidate(c.url))), q);
+  const mako = candidates && !expand ? [] : await makoEpisodes(q, list).catch(() => []);
+  const have = new Set(list.map(c => c.url));
+  list = relevanceOrder(interleaveHosts([...mako.filter(c => !have.has(c.url)), ...list.filter(c => !isJunkCandidate(c.url))]), q);
   if (!candidates) try { const hosts = {}; for (const c of list) { const h = hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; } console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
   // Request 206: the time budget of the checking starts only now - finding and
   // expanding the candidates (up to 20-30 s) used to eat the minute, so the

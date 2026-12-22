@@ -56,3 +56,15 @@ test('request 206: Mako clip pages (Video-...) are resolved like episodes; seaso
   assert.equal(isJunkCandidate('https://www.mako.co.il/mako-vod-keshet/eretz_nehederet-s24/specials'), true);
   assert.equal(isJunkCandidate('https://www.mako.co.il/mako-vod-keshet/eretz_nehederet-s24/shorts/Video-7606602ea2cc1a1027.htm'), false);
 });
+
+import { makoEpisodes } from '../web-media.js';
+test('request 206: Mako season page gives the episodes with number and date; the asked episode comes first', async () => {
+  const page = { channelName: 'עונה 24', menu: [{ vods: [{ title: 'א', pageUrl: '/mako-vod-keshet/eretz_nehederet-s24/VOD-aaa1.htm', extraInfo: 'פרק 9@16.12.26' }, { title: 'ב', pageUrl: '/mako-vod-keshet/eretz_nehederet-s24/VOD-bbb2.htm', extraInfo: 'פרק 5@11.11.26' }] }] };
+  const urls = [];
+  const fetchImpl = async u => { urls.push(u); return { ok: true, json: async () => ({ root: page }) }; };
+  const r = await makoEpisodes('ארץ נהדרת עונה 24 פרק 5', [], { fetchImpl });
+  assert.match(urls[0], /eretz_nehederet-s24\?platform=mobileApp$/);
+  assert.equal(r[0].url, 'https://www.mako.co.il/mako-vod-keshet/eretz_nehederet-s24/VOD-bbb2.htm');
+  assert.equal(r[0].uploadDate, '20261111');
+  assert.equal(r.length, 2);
+});
