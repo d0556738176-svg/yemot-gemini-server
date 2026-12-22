@@ -1,1 +1,1 @@
-{"name":"42795d48e27f1c88c75862c6","hours":10,"units":["ext2"],"grep":"TV REPLAY.*20261222|TV FILL.*20261222|TV REC.*restarting|cut failed|short hour"}
+{"name": "d005c65874bf6e14bee90131", "hours": 3, "units": ["ext2"], "grep": "recording|ffmpeg|playlist|TV|tv-|\u05e2\u05e8\u05d5\u05e5 12|stream|HLS|m3u8|fail|error|Error"}
