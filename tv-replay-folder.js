@@ -161,6 +161,23 @@ async function saveSettings(folder, want, io) {
   if (!saved) throw new Error('playback settings not saved in Yemot');
 }
 
+// Owner, request 208 (22.12): each replay hour opens with a spoken message
+// ("<channel> hour <H>") as M1000.tts, so the caller hears which hour is
+// playing (the phone simulator flagged the replay folders for having no
+// opening message). Made once and again only when missing or different.
+export async function ensureHourMessage(folder, title, hour, io) {
+  const text = title + ' שעה ' + hour;
+  try {
+    const have = io.getText ? await io.getText(folder + '/M1000.tts').catch(() => null) : null;
+    if (have !== null && norm(have) === text) return 'same';
+    await io.putText(folder + '/M1000.tts', text);
+    return 'made';
+  } catch (e) {
+    io.log?.warn?.('[TV REPLAY] hour opening message not saved', { folder, message: String(e?.message || e).slice(0, 120) });
+    return 'failed';
+  }
+}
+
 // One recorded hour -> one phone file in Yemot, under the folder's next number.
 export async function publishHour(item, io) {
   const { ch, id, hour, files } = item;
@@ -216,6 +233,7 @@ export async function publishHour(item, io) {
     // folders 5/1-5/9 were created that way), and a big file sent in parts is
     // moved into its folder at the end - which fails when the folder is missing.
     await saveSettings(folder, hourIni(ch.key, ch.title, hour), io);
+    await ensureHourMessage(folder, ch.title, hour, io);
     // Made again in place: the old file goes first, so the new one takes its
     // number (a big file joined in parts is moved into place at the end).
     if (redo) await io.del(folder + '/' + number + '.wav').catch(() => {});
