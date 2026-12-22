@@ -161,6 +161,13 @@ test('result titles: HTML codes are decoded, never read aloud as "quot" or "39"'
   assert.equal(r[0].title, "חבורת תרי\"ג 'תריגניק' & עוד");
 });
 
+test('request 214: subscribers-only is reported even when another link timed out', async () => {
+  const { noResultsText } = await import('./branch2-web-flow.js');
+  const t = noResultsText({ unavailable: [{ reason: 'timeout' }, { reason: 'subscribers', site: 'kids.hidabroot.org' }] }, 'חבורת תריג מופע בין הזמנים');
+  assert.match(t, /למנויים בתשלום/);
+  assert.doesNotMatch(t, /לא הסתיימה בזמן/);
+});
+
 test('Hidabroot kids films: free ones are opened as usual, a locked one is reported as for subscribers', async () => {
   const { namedSiteNote } = await import('./branch2-web-flow.js');
   assert.match(namedSiteNote([], 'חבורת תריג הידברות', [{ site: 'kids.hidabroot.org', reason: 'subscribers' }]), /למנויים בתשלום/);

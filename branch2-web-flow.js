@@ -97,6 +97,9 @@ export function searchProgressText(p, q, first) {
 export function noResultsText(found, q) {
   const failures = found?.unavailable || [];
   if (failures.some(x => x.reason === 'access_denied')) return 'נמצאו קישורים עבור ' + q + ', אבל האתר חסם את הגישה למדיה בבדיקה. כרגע אי אפשר להציע אותם להורדה. אפשר לנסות קישור אחר או לחפש שוב מאוחר יותר.';
+  // Request 214: a timeout on some other junk link used to mask the real
+  // reason - the matching film is for paying subscribers only.
+  if (failures.some(x => x.reason === 'subscribers')) return 'החיפוש עבור ' + q + ' מצא קישורים, אבל הסרטונים שנמצאו בנושא הזה הם למנויים בתשלום בלבד, ואי אפשר להשמיע אותם בלי מנוי. אפשר לנסות קישור אחר או לחפש שוב מאוחר יותר.';
   if (failures.some(x => x.reason === 'timeout')) return 'החיפוש עבור ' + q + ' מצא קישורים, אבל בדיקת המדיה לא הסתיימה בזמן. אפשר לנסות שוב.';
   return 'לא מצאתי באתרים הקלטה או סרטון שאפשר להוריד עבור ' + q + '. אפשר לנסות במילים אחרות.';
 }

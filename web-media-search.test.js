@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mediaInHtml, inspectLink, searchWebMedia, isJunkCandidate, interleaveHosts } from './web-media.js';
+import { mediaInHtml, inspectLink, searchWebMedia, isJunkCandidate, interleaveHosts, kidsHidabrootCandidates, relevanceOrder } from './web-media.js';
 import { noResultsText } from './branch2-web-flow.js';
 
 test('nested episode VideoObject prefers exact contentUrl over player', () => {
@@ -142,6 +142,66 @@ test('request 203: every stage of one link shares the same deadline', async () =
   });
   assert.equal(item, null);
   assert.ok(sniffMs !== null && sniffMs <= 12000 && sniffMs > 1000, 'browser rescue got only the time left of this link, got ' + sniffMs);
+});
+
+test('request 214: Hidabroot kids own search supplies the film the engines missed', async () => {
+  const asks = [];
+  const fetchImpl = async (url, opts) => {
+    const q = new URLSearchParams(String(opts.body)).get('q'); asks.push(q);
+    const items = q === 'בין הזמנים' ? [
+      { link: 'https://kids.hidabroot.org/movie/27067', title: 'חבורת תרי"ג | מופע בין הזמנים 4', content: 'המופע המלא' },
+      { link: 'https://kids.hidabroot.org/movie/13080', title: 'חבורת תרי"ג | מופע בין הזמנים 2', content: '' },
+    ] : q === 'חבורת' ? [
+      { link: 'https://kids.hidabroot.org/movie/27435', title: 'חבורת הזהב | הזהירות בדרכים', content: '' },
+    ] : [];
+    return { ok: true, json: async () => ({ data: { items } }) };
+  };
+  const c = await kidsHidabrootCandidates('חבורת תריג מופע בין הזמנים', { fetchImpl });
+  assert.ok(asks.includes('בין הזמנים'), 'the word pair their search answers is asked');
+  assert.deepEqual(c.map(x => x.url), ['https://kids.hidabroot.org/movie/27067', 'https://kids.hidabroot.org/movie/13080']);
+  assert.equal(c[0].source, 'hidabroot-kids');
+  assert.equal(c[0].boost, 1);
+});
+
+test('request 214: a Hidabroot kids film page is answered from its own player file, without probing the page', async () => {
+  const probed = [];
+  const item = await inspectLink({ url: 'https://kids.hidabroot.org/movie/27067', title: 'חבורת תריג מופע בין הזמנים' }, {
+    timeoutMs: 20000, browserOn: false, streamlinkOn: false, followRedirect: async u => u,
+    scan: async () => ({ media: 'https://kids.hidabroot.org/movies/item/27067?nd_pv=1', title: 'חבורת תרי"ג | מופע בין הזמנים 4' }),
+    probeStreams: async () => ({ streams: [{ codec_type: 'video' }, { codec_type: 'audio' }], format: { duration: '6420' } }),
+    probe: async url => { probed.push(url); return { ok: false, err: 'must not be needed' }; },
+  });
+  assert.deepEqual(probed, [], 'the page is never probed for 15 s');
+  assert.equal(item.url, 'https://kids.hidabroot.org/movies/item/27067?nd_pv=1');
+  assert.equal(item.page, 'https://kids.hidabroot.org/movie/27067');
+  assert.equal(item.site, 'kids.hidabroot.org');
+  assert.ok(item.hasVideo && item.hasAudio);
+  assert.equal(item.durationSec, 6420);
+});
+
+test('request 214: a direct mp4 found in a page is verified by ffprobe instead of probing the file', async () => {
+  const probed = [];
+  const item = await inspectLink({ url: 'https://example.com/watch', title: 'Episode' }, {
+    timeoutMs: 20000, browserOn: false, streamlinkOn: false, followRedirect: async u => u,
+    probe: async url => { probed.push(url); return { ok: false, err: 'unsupported' }; },
+    scan: async () => ({ media: 'https://cdn.example.com/episode.mp4', title: 'Episode' }),
+    probeStreams: async () => ({ streams: [{ codec_type: 'audio' }], format: { duration: '300' } }),
+  });
+  assert.deepEqual(probed, ['https://example.com/watch'], 'only the page is probed, never the file');
+  assert.equal(item.url, 'https://cdn.example.com/episode.mp4');
+  assert.ok(item.hasAudio && !item.hasVideo);
+  assert.equal(item.durationSec, 300);
+});
+
+test('request 214: relevance matching ignores the quotes in תרי"ג, and a home page is junk unless live was asked', () => {
+  const r = relevanceOrder([
+    { url: 'https://blog.example.com/post', title: 'מופע בין הזמנים עם להקה אחרת', snippet: 'מופע בין הזמנים' },
+    { url: 'https://kids.hidabroot.org/movie/27067', title: 'חבורת תרי"ג | מופע בין הזמנים 4', snippet: '', source: 'hidabroot-kids', boost: 1 },
+  ], 'חבורת תריג מופע בין הזמנים');
+  assert.equal(r[0].url, 'https://kids.hidabroot.org/movie/27067');
+  assert.equal(isJunkCandidate('https://www.iccjer.co.il'), true);
+  assert.equal(isJunkCandidate('https://kids.hidabroot.org'), true);
+  assert.equal(isJunkCandidate('https://radio.example.com/', 'שידור חי ברדיו'), false);
 });
 
 test('a block page, "index" or a bare file name gives way to the search title', async () => {

@@ -16,12 +16,60 @@ import { telegramResolve, telegramParts } from './telegram-media.js';
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const YT = /(?:youtube\.com|youtu\.be)\//i;
 
-export async function webCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 20000, native = nativeSearches } = {}) {
+export async function webCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 20000, native = nativeSearches, kids = kidsHidabrootCandidates } = {}) {
   // 21.11: the sites yt-dlp can search by itself (SoundCloud) are searched
   // directly too, with no search credits, side by side with the engines.
-  const [fromEngines, fromSites] = await Promise.all([enginesCandidates(q, { env, fetchImpl, timeoutMs }), native ? native(q).catch(() => []) : []]);
-  const seen = new Set(fromEngines.map(x => x.url));
-  return [...fromEngines, ...fromSites.filter(x => !seen.has(x.url))];
+  // Request 214 (live logs): the engines often returned no Hidabroot kids
+  // link at all for "חבורת תריג מופע בין הזמנים", so the show was never even
+  // checked. Kid's own search (below) is a candidate source beside them.
+  const [fromEngines, fromSites, fromKids] = await Promise.all([
+    enginesCandidates(q, { env, fetchImpl, timeoutMs }),
+    native ? native(q).catch(() => []) : [],
+    kids ? kids(q, { fetchImpl }).catch(() => []) : [],
+  ]);
+  const seen = new Set([...fromEngines, ...fromSites].map(x => x.url));
+  return [...fromEngines, ...fromSites, ...fromKids.filter(x => !seen.has(x.url))];
+}
+
+const normForMatch = t => String(t || '').toLowerCase().replace(/["'״׳`]/g, '');
+
+// Hidabroot kids ("עולם הילדים") has its own search, POST /api/search/results
+// {limit,q,page} -> {data:{items:[{link,title,content,...}]}} (the same call
+// its search box makes). Its search answers 0 for the full phrase and for
+// "תריג" alone, but answers for word pairs ("בין הזמנים") and single words
+// ("חבורת"), so every pair and word is asked and the answers merged; only
+// titles that really overlap the words asked for are kept.
+export async function kidsHidabrootCandidates(q, { fetchImpl = fetch, timeoutMs = 6000 } = {}) {
+  try {
+    const wordsAll = [...new Set(String(q || '').split(/\s+/).map(w => w.replace(/["'״׳]/g, '')).filter(w => w.length > 1))];
+    if (!wordsAll.length || !/[\u05D0-\u05EA]/.test(String(q || ''))) return [];
+    const pairs = wordsAll.slice(0, -1).map((w, i) => w + ' ' + wordsAll[i + 1]);
+    const subs = [...new Set([String(q).trim(), ...pairs, ...wordsAll])].slice(0, 12);
+    const lists = await Promise.all(subs.map(async sub => {
+      try {
+        const r = await fetchImpl('https://kids.hidabroot.org/api/search/results', {
+          method: 'POST', signal: AbortSignal.timeout(timeoutMs),
+          headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA, referer: 'https://kids.hidabroot.org/' },
+          body: new URLSearchParams({ limit: '20', q: sub, page: '1' }),
+        });
+        if (!r.ok) return [];
+        const items = (await r.json())?.data?.items || [];
+        return Array.isArray(items) ? items : [];
+      } catch { return []; }
+    }));
+    const need = wordsAll.length <= 1 ? 1 : 2;
+    const byUrl = new Map();
+    for (const it of lists.flat()) {
+      const url = String(it?.link || '');
+      if (!/^https:\/\/(?:www\.)?kids\.hidabroot\.org\/(?:movie|movies\/item|series\/item)\/\d+/i.test(url)) continue;
+      const title = String(it.title || '').trim();
+      if (!title) continue;
+      const overlap = wordsAll.filter(w => normForMatch(title + ' ' + (it.content || '')).includes(w)).length;
+      if (overlap < need || byUrl.has(url)) continue;
+      byUrl.set(url, { url, title, snippet: String(it.content || it.seo_description || '').slice(0, 200), site: 'kids.hidabroot.org', source: 'hidabroot-kids', image: it.pic_parsed || null, boost: overlap >= 2 ? 1 : 0, overlap });
+    }
+    return [...byUrl.values()].sort((a, b) => b.overlap - a.overlap).slice(0, 12).map(({ overlap, ...c }) => c);
+  } catch { return []; }
 }
 
 // SoundCloud through yt-dlp's own search ("scsearch"): public tracks only.
@@ -300,6 +348,16 @@ export async function followGoogleRedirect(url, { fetchImpl = fetch } = {}) {
 
 export const BROWSER_FIRST = /^https?:\/\/(?:www\.)?hidabroot\.org\/video\/\d+/i;
 
+// Request 214 (live logs): a Hidabroot kids film page ("חבורת תרי"ג | מופע
+// בין הזמנים") was checked like any other page - the download tool spent
+// 15 s probing the page, then the rest of the link's time probing the file
+// it plays, and the link was dropped as a "timeout" although the page's own
+// player gives the file directly (<video src="/movies/item/...">). These
+// pages are read from their own HTML first, and a direct file is verified
+// with ffprobe (seconds), with the download tool only as a fallback.
+export const SCAN_FIRST = /^https?:\/\/(?:www\.)?kids\.hidabroot\.org\/(?:movie|movies\/item|series\/item)\/\d+/i;
+const DIRECT_FILE = /\.(?:mp4|m4v|mov|webm|mp3|m4a|aac|ogg|opus|wav|flac)(?:[?#]|$)/i;
+
 export async function inspectLink(c0, opts = {}) {
   // One deadline for the whole link (request 203): the plain probe, the
   // browser rescue and the stream checks share opts.timeoutMs instead of
@@ -364,14 +422,21 @@ async function inspectLinkPlain(c, opts = {}) {
   // 45 s in the download tool): the page's own HTML is read at the same time,
   // and the download tool gets at most 15 s on the page itself, so a page with
   // a plain player or a YouTube embed is answered in seconds.
-  const early = !resolved?.media && !opts.scan && !opts.probe ? scanPage(c.url, { timeoutMs: Math.min(12000, remaining()) }).catch(() => null) : null;
-  let r = resolved?.media ? { ok: false, err: 'resolved public source' } : await runProbe(c.url, { capMs: opts.firstProbeMs ?? 15000 }), impersonate = false;
+  // Request 214: SCAN_FIRST pages (Hidabroot kids films) are read from their
+  // HTML first; when the page itself names the file it plays, the 15 s page
+  // probe is skipped and the file is verified directly below.
+  const scanFirst = !resolved?.media && SCAN_FIRST.test(c.url);
+  const scanned = scanFirst && remaining() > 0 ? await (opts.scan || scanPage)(c.url, { timeoutMs: Math.min(12000, remaining()) }).catch(() => null) : null;
+  if (scanned) trace(opts, 'scan first page', { media: scanned.media ? String(scanned.media).replace(/[?#].*/, '').slice(0, 160) : null, youtube: scanned.youtube || null });
+  if (scanned?.youtube) return { youtube: scanned.youtube, title: scanned.title || c.title };
+  const early = !resolved?.media && !scanFirst && !opts.scan && !opts.probe ? scanPage(c.url, { timeoutMs: Math.min(12000, remaining()) }).catch(() => null) : null;
+  let r = resolved?.media ? { ok: false, err: 'resolved public source' } : scanned?.media ? { ok: false, err: 'scan first' } : await runProbe(c.url, { capMs: opts.firstProbeMs ?? 15000 }), impersonate = false;
   trace(opts, 'probe page', { ok: !!r.ok, err: String(r.err || '').slice(0, 160) });
   if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '')) { r = await runProbe(c.url, { ...opts, impersonate: true, capMs: 12000 }); impersonate = true; trace(opts, 'probe page impersonate', { ok: !!r.ok, err: String(r.err || '').slice(0, 160) }); }
   let page = null;
   if (!r.ok || r.info?.extractor_key === 'Generic' && !(Number(r.info?.duration) > 0) && !(r.info?.formats || []).length) {
     // Deeper: the page's own HTML (owner, 18.11: "scan every page").
-    const sc = resolved?.media ? resolved : early ? await early : remaining() > 0 ? await (opts.scan || scanPage)(c.url, { timeoutMs: Math.min(12000, remaining()) }) : null;
+    const sc = resolved?.media ? resolved : scanFirst ? scanned : early ? await early : remaining() > 0 ? await (opts.scan || scanPage)(c.url, { timeoutMs: Math.min(12000, remaining()) }) : null;
     trace(opts, 'page html', { media: (sc?.mediaUrls || (sc?.media ? [sc.media] : [])).map(u => String(u).replace(/[?#].*/, '').slice(0, 160)), youtube: sc?.youtube || null });
     if (sc?.youtube) return { youtube: sc.youtube, title: sc.title || c.title };
     if (!sc?.media) return unavailable(r);
@@ -381,6 +446,20 @@ async function inspectLinkPlain(c, opts = {}) {
     for (const media of (sc.mediaUrls || [sc.media]).slice(0, 6)) {
       const quick = resolved?.media && /\.m3u8/i.test(media) ? await (opts.hlsInfo || hlsQuickInfo)(media, { headers: sc.httpHeaders, timeoutMs: Math.max(1500, Math.min(8000, remaining())), ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}) }) : null;
       if (quick) { r = { ok: true, info: { webpage_url: media, url: media, title: sc.title || '', extractor_key: 'Mako', duration: quick.live ? null : quick.duration, is_live: !!quick.live, upload_date: c.uploadDate || null, ext: 'mp4', formats: [{ url: media, vcodec: quick.hasVideo ? 'avc1' : 'none', acodec: 'mp4a' }], http_headers: sc.httpHeaders } }; trace(opts, 'probe media', { media: 'hls quick', ok: true }); break; }
+      // Request 214: a direct file the page itself plays (a .mp4/.mp3/... or
+      // a Hidabroot kids "/movies/item/<id>" file) is verified with ffprobe
+      // first - seconds, against the download tool's long probe of a
+      // multi-GB file, which timed out on the loaded server and dropped
+      // good links as "timeout". No sound heard -> the download tool below.
+      if ((DIRECT_FILE.test(media) || /\/movies\/item\/\d+/i.test(media)) && remaining() > 1500) {
+        const tracks = await (opts.probeStreams || probeMediaStreams)(media, { timeoutMs: Math.max(1500, Math.min(8000, remaining())), headers: { ...(sc.httpHeaders || {}), Referer: sc.httpHeaders?.Referer || c.url } }).catch(() => null);
+        const streams = tracks?.streams || [];
+        if (streams.some(x => x.codec_type === 'audio')) {
+          const hasV = streams.some(x => x.codec_type === 'video');
+          r = { ok: true, info: { webpage_url: media, url: media, title: sc.title || '', extractor_key: 'Generic', duration: Number(tracks?.format?.duration) || null, upload_date: c.uploadDate || null, ext: 'mp4', formats: [{ url: media, vcodec: hasV ? 'avc1' : 'none', acodec: 'mp4a' }], http_headers: sc.httpHeaders } };
+          trace(opts, 'probe media', { media: 'ffprobe direct', ok: true }); break;
+        }
+      }
       r = await runProbe(media, { referer: sc.httpHeaders?.Referer || c.url, httpHeaders: sc.httpHeaders }); impersonate = false;
       if (!r.ok && /403|cloudflare|captcha|forbidden|challenge/i.test(r.err || '') && remaining() > 0) {
         r = await runProbe(media, { referer: sc.httpHeaders?.Referer || c.url, httpHeaders: sc.httpHeaders, impersonate: true }); impersonate = r.ok;
@@ -520,9 +599,14 @@ export const SUBSCRIBERS_ONLY = /^https?:\/\/kids\.hidabroot\.org\/(?:movies?(?:
 // profile pages - each one burned ~35 s and the search found nothing). Real
 // video/post pages are kept: facebook /videos/ and /reel/, instagram /p/ and
 // /reel/, x /status/, tiktok /video/.
-export function isJunkCandidate(url) {
+export function isJunkCandidate(url, q = '') {
   let u; try { u = new URL(url); } catch { return false; }
   const h = u.hostname.replace(/^www\./, '').toLowerCase(), p = u.pathname.toLowerCase();
+  // Request 214 (live logs): site home pages ("https://www.iccjer.co.il",
+  // "https://bhi.co.il", "https://kids.hidabroot.org") hold no searched
+  // recording and each burned a worker for the full link cap. A live/radio
+  // search may still legitimately mean a station's home player.
+  if ((p === '/' || p === '') && !/(שידור חי|לייב|live|רדיו|radio)/i.test(String(q || ''))) return true;
   // Request 206 (live log, server load 11 on 2 CPUs): guide / calendar / pirate-index pages
   // that never hold a playable file and each held a worker for 25 s.
   if (/(?:^|\.)(?:mytvcalendar\.com|bizportal\.co\.il|sorozatok\.net|podtail\.se|videodivari\.fi|istikana\.com|voirfilm\.plus|wordpress\.com)$/.test(h)) return true;
@@ -544,9 +628,12 @@ export function isJunkCandidate(url) {
 // burns the minute). Words like "season / episode / numbers" do not count.
 export function relevanceOrder(list, q) {
   const stop = /^(?:עונה|פרק|עונת|מלא|מלאה|בחינם|סרטון|הקלטה|\d+|season|episode|full)$/i;
-  const words = String(q || '').split(/\s+/).map(w => w.replace(/^[בהולמש]/, m => (w.length > 4 ? '' : m))).filter(w => w.length > 1 && !stop.test(w));
+  // Request 214: quotes are removed before matching - a title writes the
+  // show as תרי"ג while the caller typed תריג, and the link then scored
+  // like an unrelated page and was checked (and timed out) late or never.
+  const words = String(q || '').split(/\s+/).map(w0 => { const w = w0.replace(/["'״׳`]/g, ''); return w.replace(/^[בהולמש]/, m => (w.length > 4 ? '' : m)); }).filter(w => w.length > 1 && !stop.test(w));
   if (!words.length) return list;
-  const score = c => (c.boost ? 10 : 0) + (c.source === 'mako' ? 5 : 0) + (() => { let t = (String(c.title || '') + ' ' + String(c.snippet || '') + ' ' + String(c.url || '')); try { t = decodeURIComponent(t); } catch {} return words.filter(w => t.includes(w)).length; })();
+  const score = c => (c.boost ? 10 : 0) + (c.source === 'mako' ? 5 : 0) + (c.source === 'hidabroot-kids' ? 8 : 0) + (() => { let t = (String(c.title || '') + ' ' + String(c.snippet || '') + ' ' + String(c.url || '')).replace(/["'״׳`]/g, ''); try { t = decodeURIComponent(t); } catch {} return words.filter(w => t.includes(w)).length; })();
   return list.map((c, i) => ({ c, i, s: score(c) })).sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.c);
 }
 
@@ -571,7 +658,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   // every host first so a flood of one site cannot eat the whole minute.
   const mako = candidates && !expand ? [] : await makoEpisodes(q, list).catch(() => []);
   const have = new Set(list.map(c => c.url));
-  list = relevanceOrder(interleaveHosts([...mako.filter(c => !have.has(c.url)), ...list.filter(c => !isJunkCandidate(c.url))]), q);
+  list = relevanceOrder(interleaveHosts([...mako.filter(c => !have.has(c.url)), ...list.filter(c => !isJunkCandidate(c.url, q))]), q);
   if (!candidates) try { const hosts = {}; for (const c of list) { const h = hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; } console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
   // Request 206: the time budget of the checking starts only now - finding and
   // expanding the candidates (up to 20-30 s) used to eat the minute, so the
