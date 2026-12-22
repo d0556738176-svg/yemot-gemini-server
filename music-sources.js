@@ -96,3 +96,25 @@ export async function readHamenagen(ch, st, deps, now, { maxPages = 10 } = {}) {
   const keys = Object.keys(st.hmPosts); if (keys.length > 600) for (const k of keys.slice(0, keys.length - 600)) delete st.hmPosts[k];
   return { posts: posts.length, items };
 }
+
+export async function readRanLevi(ch, st, deps, now, { maxPages = 10 } = {}) {
+  const r = await deps.fetch(ch.rss, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error('ranlevi rss HTTP ' + r.status);
+  const xml = await r.text();
+  const items = [];
+  const itemBlocks = xml.split('<item>');
+  for (let i = 1; i < itemBlocks.length; i++) {
+    const block = itemBlocks[i];
+    const titleMatch = block.match(/<title>(.*?)<\/title>/s);
+    const title = titleMatch ? decodeTitle(titleMatch[1].replace(/<!\[CDATA\[(.*?)\]\]>/g, '$1')) : '';
+    const encMatch = block.match(/url="([^"]+\.mp3[^"]*)"/);
+    const audioUrl = encMatch ? encMatch[1] : '';
+    const pubMatch = block.match(/<pubDate>(.*?)<\/pubDate>/);
+    const published = pubMatch ? new Date(pubMatch[1]).toISOString() : null;
+    if (!audioUrl || !published) continue;
+    // id based on audio filename or url
+    const id = 'rl:' + audioUrl.split('/').pop().replace(/\.[^.]+$/, '');
+    items.push({ id, title: title || ch.title, published, url: audioUrl, channel: ch.title });
+  }
+  return { posts: items.length, items };
+}

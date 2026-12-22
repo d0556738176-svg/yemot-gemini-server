@@ -20,7 +20,7 @@ import path from 'node:path';
 import { PLAY_KEYS } from './branch2-ext7.js';
 import { readSite, titleKey } from './news-site-source.js';
 import { readMako } from './mako-source.js';
-import { readDrive, readHamenagen } from './music-sources.js';
+import { readDrive, readHamenagen, readRanLevi } from './music-sources.js';
 
 // id: the channel id when known (checked: 25.11); handle: resolved on the
 // server; query: found by YouTube's own channel search (checked in
@@ -95,11 +95,11 @@ export const TORAH_CHANNELS = [
   { key: 'ch2000', title: 'ערוץ 2000', query: 'ערוץ 2000' },
   { key: 'gozal', title: 'הרב אילן גוזל', query: 'הרב אילן גוזל העמוד הרשמי' },
 ];
-// Owner, 21.12 (request 202): extension 11/6 = "עושים היסטוריה" with Ran Levi.
-// His YouTube channel is called רן לוי (@RanLevi, from his own site ranlevi.co.il);
-// the handle resolves directly, the query+names only guard a wrong channel.
+// Owner, 21.12 (request 202, 219): extension 11/6 = "עושים היסטוריה" with Ran Levi.
+// Primary source: his official podcast RSS feed at ranlevi.com (direct MP3 audio files);
+// YouTube (@RanLevi) is kept as fallback/channel definition.
 export const HISTORY_CHANNELS = [
-  { key: 'ranlevi', title: 'רן לוי', handle: 'RanLevi', query: 'רן לוי עושים היסטוריה', names: ['רן לוי', 'Ran Levi'] },
+  { key: 'ranlevi', title: 'רן לוי', type: 'ranlevi', rss: 'https://www.ranlevi.com/feed/podcast/', handle: 'RanLevi', query: 'רן לוי עושים היסטוריה', names: ['רן לוי', 'Ran Levi'] },
 ];
 export const MUSIC_CHANNELS = [
   { key: 'ribo', title: 'ישי ריבו', query: 'ישי ריבו' },
@@ -794,8 +794,8 @@ export async function pollOnce(deps, now = Date.now()) {
       const chFirst = ch.lobby ? !st.chStarted[chMark] : firstRun || ((st.topicStarted[t] && !st.chStarted[chMark] && (topic.firstKey || ch.names)) ? 'again' : false);
       try {
         // 29.11: the music updates of 11/3 (Drive folder, hamenagen.net).
-        if (ch.type === 'gdrive' || ch.type === 'hamenagen') {
-          const got = ch.type === 'gdrive' ? await readDrive(ch, st, deps, now) : await readHamenagen(ch, st, deps, now);
+        if (ch.type === 'gdrive' || ch.type === 'hamenagen' || ch.type === 'ranlevi') {
+          const got = ch.type === 'gdrive' ? await readDrive(ch, st, deps, now) : ch.type === 'hamenagen' ? await readHamenagen(ch, st, deps, now) : await readRanLevi(ch, st, deps, now);
           got.items.forEach((it, rank) => consider(st, t, topic, ch, it, now, chFirst, rank));
           row.lastOk = new Date(now).toISOString(); row.error = null; row.latest = got.items[0]?.title || null;
           st.chStarted[chMark] = row.lastOk;
