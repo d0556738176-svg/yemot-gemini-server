@@ -6,26 +6,29 @@ import * as N from '../news-ext11.js';
 // video, plus a daily backlog of older ones - 3 at noon and 3 in the evening
 // (Israel time), always different ones, never today's new ones.
 const topic = N.TOPICS['6'];
-const NOON = Date.parse('2026-12-21T10:30:00Z'); // 12:30 in Israel (winter, UTC+2)
-const EVENING = Date.parse('2026-12-21T17:30:00Z'); // 19:30 in Israel
-const BEFORE = Date.parse('2026-12-21T09:00:00Z'); // 11:00 in Israel
+const NIGHT = Date.parse('2026-12-21T02:00:00Z'); // 04:00 in Israel
+const MORNING = Date.parse('2026-12-21T08:00:00Z'); // 10:00 in Israel
+const NOON = Date.parse('2026-12-21T14:00:00Z'); // 16:00 in Israel
+const EVENING = Date.parse('2026-12-21T20:00:00Z'); // 22:00 in Israel
+const BEFORE = Date.parse('2026-12-21T00:30:00Z'); // 02:30 in Israel
 
 test('history topic: folder, menu name and channel', () => {
   assert.equal(topic.dir, '/11/6');
   assert.equal(topic.menuTitle, 'עושים היסטוריה');
   assert.equal(topic.channels[0].key, 'ranlevi');
   assert.equal(topic.channels[0].handle, 'RanLevi');
-  assert.deepEqual(topic.backlog, { noon: 3, evening: 3 });
+  assert.deepEqual(topic.backlog, { morning: 2, noon: 2, evening: 2, night: 2 });
 });
 
-test('backlog slots: nothing before noon, noon at 12:00, evening at 19:00 (Israel)', () => {
+test('backlog slots: nothing before night, and each slot opens on time', () => {
   const st = { backlog: {} };
   assert.deepEqual(N.backlogSlots(topic, st, BEFORE), []);
-  assert.deepEqual(N.backlogSlots(topic, st, NOON), [{ slot: 'noon', need: 3 }]);
-  assert.deepEqual(N.backlogSlots(topic, st, EVENING), [{ slot: 'noon', need: 3 }, { slot: 'evening', need: 3 }]);
+  assert.deepEqual(N.backlogSlots(topic, st, NIGHT), [{ slot: 'night', need: 2 }]);
+  assert.deepEqual(N.backlogSlots(topic, st, MORNING), [{ slot: 'night', need: 2 }, { slot: 'morning', need: 2 }]);
+  assert.deepEqual(N.backlogSlots(topic, st, NOON), [{ slot: 'night', need: 2 }, { slot: 'morning', need: 2 }, { slot: 'noon', need: 2 }]);
   const il = N.israelNow(NOON);
   assert.equal(il.day, '2026-12-21');
-  assert.equal(il.hour, 12);
+  assert.equal(il.hour, 16);
 });
 
 test('backlog fills with different older videos only (not done, not queued, not today, not shorts)', async () => {
@@ -45,20 +48,19 @@ test('backlog fills with different older videos only (not done, not queued, not 
     { id: 'f', title: 'older one', published: '2021-07-01T00:00:00Z' },
     { id: 'g', title: 'another older', published: '2022-08-01T00:00:00Z' },
   ];
-  const queued = await N.fillBacklog(st, '6', topic, pool, {}, NOON);
-  assert.equal(queued, 3);
-  assert.deepEqual(Object.keys(st.queue).sort(), ['b', 'c', 'f', 'g']);
-  assert.equal(st.queue.b.backlog, 'noon');
-  assert.equal(st.backlog['2026-12-21:noon'], 3);
-  // A second noon round queues nothing more (the day's noon quota is full).
-  assert.equal(await N.fillBacklog(st, '6', topic, pool, {}, NOON), 0);
-  // The evening batch takes the next different ones.
+  const queued = await N.fillBacklog(st, '6', topic, pool, {}, NIGHT);
+  assert.equal(queued, 2);
+  assert.deepEqual(Object.keys(st.queue).sort(), ['b', 'c', 'f']);
+  assert.equal(st.queue.b.backlog, 'night');
+  assert.equal(st.backlog['2026-12-21:night'], 2);
+  // A second round for the same slot queues nothing more.
+  assert.equal(await N.fillBacklog(st, '6', topic, pool, {}, NIGHT), 0);
+  // The next batch takes the next different ones.
   const more = [
-    { id: 'h', title: 'evening one', published: '2018-01-01T00:00:00Z' },
-    { id: 'i', title: 'evening two', published: '2018-02-01T00:00:00Z' },
-    { id: 'j', title: 'evening three', published: '2018-03-01T00:00:00Z' },
+    { id: 'h', title: 'morning one', published: '2018-01-01T00:00:00Z' },
+    { id: 'i', title: 'morning two', published: '2018-02-01T00:00:00Z' },
   ];
-  assert.equal(await N.fillBacklog(st, '6', topic, [...pool, ...more], {}, EVENING), 3);
-  assert.equal(st.queue.h.backlog, 'evening');
-  assert.equal(st.backlog['2026-12-21:evening'], 3);
+  assert.equal(await N.fillBacklog(st, '6', topic, [...pool, ...more], {}, MORNING), 2);
+  assert.equal(st.queue.h.backlog, 'morning');
+  assert.equal(st.backlog['2026-12-21:morning'], 2);
 });

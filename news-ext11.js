@@ -167,7 +167,7 @@ export const TOPICS = {
   // video at once (the feed), plus a daily backlog of older videos - 3 at
   // noon and 3 in the evening (Israel time), different ones each time and
   // never the new ones (the backlog candidates are published before today).
-  '6': { title: 'עושים היסטוריה', menuTitle: 'עושים היסטוריה', dir: '/11/6', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t6_index.json', priority: 1.2, firstKey: 'hist202', firstPerChannel: 3, maxAgeDays: 3650, everyMin: 5, ownLane: true, backlog: { noon: 3, evening: 3 }, channels: HISTORY_CHANNELS },
+  '6': { title: 'עושים היסטוריה', menuTitle: 'עושים היסטוריה', dir: '/11/6', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t6_index.json', priority: 1.2, firstKey: 'hist202', firstPerChannel: 3, maxAgeDays: 3650, everyMin: 5, ownLane: true, backlog: { morning: 2, noon: 2, evening: 2, night: 2 }, channels: HISTORY_CHANNELS },
   // The technology topic (off) keeps its files, set aside in 11/4_old.
   'T4': { title: 'טכנולוגיה', dir: '/11/4_old', kind: 'lesson', index: 'ivr2:/2/youtubeaudio/news11_t4_index.json', priority: 2, firstPerChannel: 2, maxAgeDays: 14, everyMin: 15, channels: TECH_CHANNELS },
 };
@@ -555,8 +555,10 @@ export function backlogSlots(topic, st, now = Date.now()) {
   const il = israelNow(now);
   const have = slot => (st.backlog || {})[il.day + ':' + slot] || 0;
   const out = [];
-  if (il.hour >= 12 && have('noon') < topic.backlog.noon) out.push({ slot: 'noon', need: topic.backlog.noon - have('noon') });
-  if (il.hour >= 19 && have('evening') < topic.backlog.evening) out.push({ slot: 'evening', need: topic.backlog.evening - have('evening') });
+  if (il.hour >= 3 && have('night') < (topic.backlog.night || 0)) out.push({ slot: 'night', need: topic.backlog.night - have('night') });
+  if (il.hour >= 9 && have('morning') < (topic.backlog.morning || 0)) out.push({ slot: 'morning', need: topic.backlog.morning - have('morning') });
+  if (il.hour >= 15 && have('noon') < (topic.backlog.noon || 0)) out.push({ slot: 'noon', need: topic.backlog.noon - have('noon') });
+  if (il.hour >= 21 && have('evening') < (topic.backlog.evening || 0)) out.push({ slot: 'evening', need: topic.backlog.evening - have('evening') });
   return out;
 }
 function queueBacklogItem(st, t, ch, it, now, slot) {
