@@ -6723,11 +6723,16 @@ app.get('/yemot-skip', async (req,res)=>{
   res.send(back);
 });
 // 7.12 (owner): calls a restart would cut right now, for the updater (local only).
+// 23.12 (request 224: the Drive uploads of a free-engine run answered EMPTY - the server was
+// restarted for an update in the middle of them): extension 12's tool calls in progress (uploads,
+// mails, media) count as downloads, so the updater waits for them (up to 10 minutes).
+let owner12ToolsBusy=0;
+app.use(['/owner12/tool','/owner12/media'],(req,res,next)=>{ owner12ToolsBusy++; let done=false; const end=()=>{ if(!done){ done=true; owner12ToolsBusy--; } }; res.on('finish',end); res.on('close',end); next(); });
 app.get('/busy',(req,res)=>{
   const ip=String(req.socket?.remoteAddress||'');
   if(!/^(?:::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ip)) return res.status(403).json({error:'local only'});
   let calls=0; try { calls=Object.keys(router.activeCalls||{}).length; } catch {}
-  res.json({calls, downloads:0});
+  res.json({calls, downloads:Math.max(0,owner12ToolsBusy)});
 });
 
 // ---- Extension 12: the owner's system line ----

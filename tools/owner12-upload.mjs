@@ -17,7 +17,11 @@ const call = async body => {
   try { return JSON.parse(r.stdout.trim().split('\n').pop()); } catch { return { error: 'bad answer: ' + String(r.stdout).slice(0, 200) }; }
 };
 const size = (await stat(file)).size, fname = name || path.basename(file), CH = 8 * 1024 * 1024;
-const s = await call({ upload: 'start', name: fname, mime, folder });
+// 23.12 (request 224): a server restart in the middle answered nothing - each step is tried again
+// after a short wait (the server is back within about a minute) instead of failing the whole upload.
+const pause = ms => new Promise(r => setTimeout(r, ms));
+let s = {};
+for (let a = 0; a < 4 && !s.session; a++) { if (a) { console.error('(Drive did not answer - trying again in 30 s)'); await pause(30000); } s = await call({ upload: 'start', name: fname, mime, folder }); }
 if (!s.session) { console.error(JSON.stringify(s)); process.exit(1); }
 const fh = await open(file, 'r'); let pos = 0, res;
 while (pos < size) {
@@ -26,6 +30,7 @@ while (pos < size) {
   for (let a = 0; ; a++) {
     res = await call({ upload: 'chunk', session: s.session, mime, start: pos, total: last ? size : null, data: buf.toString('base64') });
     if (!res.error) break; if (a >= 3) { console.error(JSON.stringify(res)); process.exit(1); }
+    await pause(30000);
   }
   pos += len;
 }
