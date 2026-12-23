@@ -1,1 +1,1 @@
-{"name":"63b0aeca6e2c6df16f30da70","hours":8,"units":["main"],"grep":"2026-12-23T13:(19|2[0-3]):","max":400,"width":600}
+{"name":"d59d94fa7e498172241fb475","hours":30,"units":["main"],"grep":"\\[TTS\\]|new call|EMPTY|empty prompt|read failed|Cannot send|uncaughtErrorHandler|exited from the extension /(1|3) ","max":300,"width":500}
