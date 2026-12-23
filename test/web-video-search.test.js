@@ -92,7 +92,9 @@ test('23.12: every whole-web search also asks the many named sites in a few grou
   const r = await searchWebVideos('דוד גדסי', { env: { SERPER_API_KEY: 'k' }, fetchImpl, page: 2 });
   const grouped = bodies.filter(b => / OR site:/.test(b.q));
   assert.equal(grouped.length, MORE_SITES.length);
-  assert.ok(bodies.every(b => b.page === 2));
+  assert.ok(bodies.filter(b => !/ OR site:/.test(b.q)).every(b => b.page === 2) && grouped.every(b => b.page === 1));
+  bodies.length = 0; await searchWebVideos('דוד גדסי', { env: { SERPER_API_KEY: 'k' }, fetchImpl });
+  assert.equal(bodies.filter(b => / OR site:/.test(b.q)).length, 0); // the first search: no grouped searches
   for (const d of ['prog.co.il', 'ranlevi.com', 'doronfishler.com', 'kolhalashon.com', 't.me', 'drive.google.com']) assert.ok(grouped.some(b => b.q.includes('site:' + d)), d);
   assert.ok(r.items.some(x => x.url.includes('prog.co.il')));
 });

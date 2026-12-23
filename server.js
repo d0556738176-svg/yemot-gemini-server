@@ -7435,6 +7435,47 @@ import('./place-tools.js').then(async P=>{
   const { serperMaps }=await import('./maps-hours.js');
   P.setGoogleGeocoder(async q=>{ countSearch('serper-maps geo'); const r=await serperMaps(q,{keys:keysFor('SERPER_API_KEY'),log:{info(){},warn(){}}}); const p=r.find(x=>Number.isFinite(x.lat)); return p?{lat:p.lat,lon:p.lon,address:p.address}:null; });
 }).catch(()=>{});
+// 23.12 (owner: "give me a link to add another Google-search key and tell me where to paste it"):
+// a Serper key pasted in a browser page. It is saved only after Serper itself answers a test search
+// with it (one credit), goes into the next free SERPER_API_KEY_2..9 slot (the web search and the
+// other Google searches read those), and is never shown back. A key can only be added here.
+const SERPER_KEYS_FILE='/var/lib/yemot-data/serper-keys.json';
+function loadPageSerperKeys(){
+  try { const list=JSON.parse(readFileSync(SERPER_KEYS_FILE,'utf8')); for(const key of Array.isArray(list)?list:[]) placeSerperKey(key); } catch {}
+}
+function placeSerperKey(key){
+  const { slotNames }={ slotNames:b=>[b,b.replace('_API_KEY','_BACKUP_API_KEY'),...[2,3,4,5,6,7,8,9].map(n=>b+'_'+n)] };
+  const names=slotNames('SERPER_API_KEY');
+  if(names.some(n=>String(process.env[n]||'').trim()===key)) return 'exists';
+  const free=names.slice(2).find(n=>!String(process.env[n]||'').trim());
+  if(!free) return 'full';
+  process.env[free]=key; return free;
+}
+loadPageSerperKeys();
+app.get('/serper-key',(req,res)=>{
+  res.set('cache-control','no-store').type('html').send(`<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>מפתח חיפוש גוגל</title>
+<body style="font-family:Arial;max-width:560px;margin:40px auto;padding:0 16px;font-size:18px">
+<h2>הוספת מפתח לחיפוש בגוגל (Serper)</h2><p>הדבק כאן את המפתח מ־serper.dev (בעמוד API Key) ולחץ שמור. המפתח נבדק מול Serper ונשמר רק אם הוא עובד. הוא לא מוצג שוב.</p>
+<form method="post" action="/serper-key"><input name="key" autocomplete="off" style="width:100%;font-size:18px;padding:8px" dir="ltr"><br><br>
+<button style="font-size:20px;padding:8px 24px">שמור</button></form></body></html>`);
+});
+app.post('/serper-key',rateLimit(6,60*60*1000,'serper-key'),express.urlencoded({extended:false,limit:'2kb'}),async (req,res)=>{
+  const page=t=>res.set('cache-control','no-store').type('html').send('<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><body style="font-family:Arial;max-width:560px;margin:40px auto;font-size:20px">'+t+'</body></html>');
+  const key=String(req.body?.key||'').replace(/\s+/g,'');
+  if(!/^[A-Za-z0-9]{20,80}$/.test(key)) return page('זה לא נראה כמו מפתח. נסה להעתיק שוב את כל המפתח.');
+  if(keysFor('SERPER_API_KEY').includes(key)) return page('✅ המפתח הזה כבר שמור ועובד במערכת.');
+  let ok=false, status=null;
+  try { const r=await fetch('https://google.serper.dev/search',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'X-API-KEY':key,'content-type':'application/json'},body:JSON.stringify({q:'בית שמש',gl:'il',hl:'iw',num:1})}); status=r.status; ok=r.ok&&Array.isArray((await r.json().catch(()=>({})))?.organic); } catch {}
+  if(!ok) return page('Serper לא קיבל את המפתח'+(status?' (תשובה '+status+')':'')+'. ייתכן שהוא לא הועתק במלואו, או שנגמרו בו הקרדיטים. לא נשמר דבר.');
+  const slot=placeSerperKey(key);
+  if(slot==='full') return page('כל 8 המקומות למפתחות נוספים כבר תפוסים. לא נשמר דבר.');
+  const { mkdir, writeFile }=await import('node:fs/promises');
+  let list=[]; try { list=JSON.parse(readFileSync(SERPER_KEYS_FILE,'utf8')); } catch {}
+  if(!list.includes(key)) list.push(key);
+  await mkdir('/var/lib/yemot-data',{recursive:true}); await writeFile(SERPER_KEYS_FILE,JSON.stringify(list),{mode:0o600});
+  console.info('[SERPER_KEY] added from the owner page',{slot,keys:keysFor('SERPER_API_KEY').length});
+  page('✅ נשמר ועובד. עכשיו יש במערכת '+keysFor('SERPER_API_KEY').length+' מפתחות לחיפוש בגוגל.');
+});
 // Owner, 28.11: the TomTom key pasted in a browser page (the server console
 // drops capital letters). Only the same key as the one set in the console is
 // accepted (equal when both are in small letters), and only after TomTom

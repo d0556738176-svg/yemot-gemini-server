@@ -9,8 +9,8 @@ test('all search response slots are merged, including actual Tavily results', as
       const n = ++count;
       return { ok: true, json: async () => url.includes('tavily') ? { results: [{ url: 'https://tv.example/vod/tavily', title: 'Tavily' }] } : { organic: [{ link: 'https://tv.example/vod/' + n, title: 'Episode ' + n }], videos: [] } };
     } });
-  assert.equal(count, 12); // 8 + the 4 grouped site searches (23.12)
-  assert.equal(r.items.length, 10); // five organic + four grouped + Tavily
+  assert.equal(count, 8); // the grouped site searches run only on page 2 on (owner 23.12 18:24)
+  assert.equal(r.items.length, 6); // five organic requests + Tavily
   assert.ok(r.items.some(x => x.from === 'tavily'));
   assert.equal(r.engines.tavily, true);
 });
