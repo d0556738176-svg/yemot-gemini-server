@@ -35,3 +35,6 @@ while (pos < size) {
   pos += len;
 }
 console.log(JSON.stringify({ ...res, bytes: size }));
+// 23.12: a real upload is a real action for key 0's updates.
+try { const { appendFileSync } = await import('node:fs'); const t = new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
+  appendFileSync('/tmp/owner12-actions', t + ' נשמר בדרייב שלך: ' + fname + ' (' + Math.round(size / 1048576) + ' מגה)\n'); } catch {}

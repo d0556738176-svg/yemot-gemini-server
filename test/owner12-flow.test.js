@@ -67,7 +67,9 @@ test('key 0: open requests, the steps so far and the keys quota', async () => {
   const t = statusText(rs, runs, { at: '2026-12-17T18:39:00Z', keys: 14, allUsed: 5, partlyUsed: 3 }, now);
   assert.match(t, /יש בקשה אחת שבטיפול/); assert.match(t, /בקשה מספר 160 בצ׳אט החינמי/);
   assert.match(t, /הטיפול רץ עכשיו, 9 דקות/); assert.match(t, /נגמרה המכסה של כל המפתחות להיום/);
-  assert.match(t, /התחיל לעבוד המנוע החינמי זן/); assert.match(t, /7 פעולות/);
+  assert.match(t, /התחיל לעבוד המנוע החינמי זן/); assert.match(t, /7 פקודות, ועוד לא נעשתה פעולה/);
+  // 23.12: what really happened is read from the tools' own success lines
+  assert.match(statusText(rs, [{ ...runs[0], did: ['20:35 נשמר בדרייב שלך: a.apk (3 מגה)'] }], null, now), /מה נעשה בפועל: בשעה 20:35, נשמר בדרייב שלך: a.apk/);
   assert.match(t, /יש 14 מפתחות/); assert.match(t, /עוד 9 מפתחות עובדים/);
   assert.ok(!/מספר 150/.test(t));
   assert.equal(stepText('21:00|done|gemini:pool|'), 'בשעה 21:00, התשובה נכתבה, על ידי ג׳מיני');

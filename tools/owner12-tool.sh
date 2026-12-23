@@ -113,6 +113,19 @@ fi
 # stays in the file, to read with jq/grep.
 n=$(stat -c %s "$out")
 [ "$name" = mail ] && [ -n "${REQUEST_ID:-}" ] && grep -q '"ok":true' "$out" 2>/dev/null && mv -f "/tmp/owner12-mails-$REQUEST_ID.pending" "/tmp/owner12-mails-$REQUEST_ID" 2>/dev/null
+# 23.12 19:48 (owner: "real and accurate updates in 12/0 of everything it did"): every action that
+# REALLY happened (the server answered success) is written in plain Hebrew to /tmp/owner12-actions;
+# the run sends these lines with its progress, and key 0 reads them. Nothing the engine only claims.
+act() { printf '%s %s\n' "$(TZ=Asia/Jerusalem date +%H:%M)" "$*" | cut -c1-140 >> /tmp/owner12-actions 2>/dev/null || true; }
+if [ "$n" -gt 0 ] && ! jq -e '.error' "$out" >/dev/null 2>&1; then
+  src_b=$({ if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } 2>/dev/null | head -c 20000)
+  case "$name" in
+    mail) act "נשלח אליך מייל: $(printf '%s' "$src_b" | jq -r '.subject // ""' 2>/dev/null | cut -c1-80)";;
+    yemot) c=$(printf '%s' "$src_b" | jq -r '.cmd // ""' 2>/dev/null); pth=$(printf '%s' "$src_b" | jq -r '.params.path // .params.what // ""' 2>/dev/null | sed 's/^ivr2://' | cut -c1-40)
+      case "$c" in Get*|get*|Check*) ;; *) act "שינוי במערכת ימות: $c ${pth}";; esac;;
+    drive) printf '%s' "$src_b" | jq -e '.upload' >/dev/null 2>&1 || { dn=$(printf '%s' "$src_b" | jq -r '.name // .file.name // empty' 2>/dev/null); [ -n "$dn" ] && act "נשמר בדרייב שלך: $dn"; };;
+  esac
+fi
 # 23.12 (request 224): an EMPTY answer is not success - say so plainly.
 if [ "$n" = 0 ]; then echo "{\"error\":\"the server gave an EMPTY answer to the $name tool (it probably timed out). Nothing was done. For a file use \\\"file\\\":{\\\"path\\\":\\\"<local file>\\\"} (any size, it goes in pieces) and check the link it prints.\"}"; exit 1; fi
 if [ -n "${OWNER12_SHORT:-}" ] && [ "$n" -gt 16000 ]; then

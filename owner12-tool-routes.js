@@ -268,7 +268,8 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
     const item = { run: String(b.run || '').slice(0, 20), phase: String(b.phase || '').slice(0, 80), min: num(b.min), logBytes: num(b.logBytes), at: new Date().toISOString(),
       ids: (Array.isArray(b.ids) ? b.ids : []).map(x => String(x).replace(/\D/g, '')).filter(Boolean).slice(0, 20),
       channel: ['free', 'claude', 'sched'].includes(b.channel) ? b.channel : 'claude',
-      steps: (Array.isArray(b.steps) ? b.steps : []).map(x => String(x).slice(0, 120)).slice(-10), cmds: num(b.cmds) };
+      steps: (Array.isArray(b.steps) ? b.steps : []).map(x => String(x).slice(0, 120)).slice(-10), cmds: num(b.cmds),
+      did: (Array.isArray(b.did) ? b.did : []).map(x => String(x).replace(/[<>]/g, '').slice(0, 140)).slice(-12) };
     const prev = progress.get(item.run); item.started = prev?.started || item.at;
     progress.delete(item.run); progress.set(item.run, item); while (progress.size > 30) progress.delete(progress.keys().next().value);
     if (b.quota && typeof b.quota === 'object' && Number(b.quota.keys) > 0) {

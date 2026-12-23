@@ -100,7 +100,7 @@ export function stepText(line) {
   if (ev === 'fail') return at + 'אף מנוע לא הצליח לענות. המערכת תנסה שוב מאוחר יותר';
   return '';
 }
-function ago(at, now) { const m = Math.round((now - (Date.parse(at) || now)) / 60000); return m < 1 ? 'עכשיו' : m === 1 ? 'לפני דקה' : m < 60 ? 'לפני ' + m + ' דקות' : 'לפני ' + Math.round(m / 60) + ' שעות'; }
+function ago(at, now) { const m = Math.round((now - (Date.parse(at) || now)) / 60000); return m < 1 ? 'עכשיו' : m === 1 ? 'לפני דקה' : m < 60 ? 'לפני ' + m + ' דקות' : (h => h === 1 ? 'לפני שעה' : h === 2 ? 'לפני שעתיים' : 'לפני ' + h + ' שעות')(Math.round(m / 60)); }
 export function statusText(requests = [], runs = [], quota = null, now = Date.now()) { return statusParts(requests, runs, quota, now).join(' '); }
 // Key 0 is heard in short parts (17.12, owner: "key 0 is silent" - one long reading of ~2,000 letters
 // played nothing on the phone): the summary, one part per request, then the keys.
@@ -122,7 +122,10 @@ export function statusParts(requests = [], runs = [], quota = null, now = Date.n
       t += (live ? 'הטיפול רץ עכשיו, ' + (run.min || 0) + ' דקות מתחילתו. ' : 'הדיווח האחרון מהטיפול היה ' + ago(run.at, now) + '. ');
       const st = (run.steps || []).map(stepText).filter(Boolean);
       if (st.length) t += 'מה נעשה עד עכשיו: ' + st.join('. ') + '. ';
-      if (run.cmds) t += 'המנוע הריץ עד עכשיו ' + run.cmds + ' פעולות במערכת. ';
+      // 23.12 19:48: what REALLY happened (from the tools' own success answers), not what it says it did.
+      const did = (runs || []).filter(x => (x.ids || []).map(String).includes(String(r.id))).flatMap(x => x.did || []);
+      if (did.length) t += 'מה נעשה בפועל: ' + [...new Set(did)].slice(-8).map(x => String(x).replace(/^(\d\d):(\d\d) /, 'בשעה $1:$2, ')).join('. ') + '. ';
+      else if (run.cmds) t += 'המנוע הריץ עד עכשיו ' + run.cmds + ' פקודות, ועוד לא נעשתה פעולה בדרייב, במייל או בימות. ';
     } else if (r.status === 'in_progress' && r.answer) t += 'עדכון אחרון: ' + String(r.answer).slice(0, 220) + '. ';
     else if (!r.answer) t += channelOf(r) === 'sched' ? 'הצ׳אט המתוזמן מטפל בבקשות פעם בשעה. ' : 'עוד לא הגיע דיווח מהטיפול. ';
     parts.push(t);
@@ -137,7 +140,7 @@ export function statusParts(requests = [], runs = [], quota = null, now = Date.n
     parts.push(q);
   } else parts.push('עוד אין מידע על המכסה של המפתחות. הוא יגיע אחרי הבקשה הבאה לצ׳אט החינמי.');
   if (open.length) parts.splice(0, 2, parts[0] + ' ' + parts[1]);
-  return parts.map(x => x.length > 700 ? x.slice(0, 700).replace(/\s+\S*$/, '') + '.' : x);
+  return parts.map(x => x.length > 1100 ? x.slice(0, 1100).replace(/\s+\S*$/, '') + '.' : x);
 }
 
 export async function owner12Flow(call, d) {
