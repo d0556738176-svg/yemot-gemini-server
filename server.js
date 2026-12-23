@@ -6665,6 +6665,14 @@ async function mailTrimMedia() {
     await fetch(api+'FileAction?'+new URLSearchParams({token:mailToken(),action:'delete',what:'ivr2:/13/media/'+n}),{signal:AbortSignal.timeout(20000)}).catch(()=>{});
 }
 router.get('/yemot-mail', speakable(async call => (await mailHandlerP)(call)));
+// Extension 14 (owner, 23.12): the files of ivr2:/14 played by our server through the API - no ads
+// (Yemot puts its ads in its own playfile extensions, not in what an API extension plays).
+const ext14HandlerP=import('./ext14-player.js').then(m=>m.createExt14Handler({
+  listDir:async path=>{ const t=String(process.env.YEMOT_TOKEN||'').trim()||((process.env.YEMOT_API_USERNAME||'').trim()+':'+(process.env.YEMOT_API_PASSWORD||'').trim());
+    const r=await fetch('https://www.call2all.co.il/ym/api/GetIVR2Dir?'+new URLSearchParams({token:t,path:'ivr2:'+path}),{signal:AbortSignal.timeout(15000)}); const j=await r.json();
+    if(j?.responseStatus!=='OK') throw new Error(String(j?.message||'GetIVR2Dir failed').slice(0,120)); return j; },
+  sanitize:sanitizeForYemot, isHangup:isCallerHangupError, log:(...a)=>console.info('[EXT14]',...a) }));
+router.get('/yemot-ext14', async call => { guardYemotCalls(call); return (await ext14HandlerP)(call); });
 // Extension 5: live internet broadcast channels, opened only when the owner turns them on.
 router.get('/yemot-live', speakable(liveBroadcastHandler));
 // Extension 4: AI song maker.
@@ -8110,6 +8118,11 @@ async function configureYemotStructure() {
   if (process.env.BRANCH13_AUTO_CONFIGURE !== 'false') {
     try { await updateExtension('ivr2:/13',{type:'api',api_link:publicUrl + '/yemot-mail',title:'מיילים',option_record:'3-1-60'}); console.log('[Yemot automatic setup] extension 13 set'); }
     catch(e) { try { await updateExtension('ivr2:/13',{type:'api',api_link:publicUrl + '/yemot-mail',title:'מיילים'}); } catch {} console.warn('[Yemot automatic setup] extension 13 full setting rejected',String(e?.message||e).slice(0,200)); }
+  }
+  // Extension 14 (owner, 23.12): listening with no ads - an API extension that plays the folder's own files.
+  if (process.env.BRANCH14_AUTO_CONFIGURE !== 'false') {
+    try { await updateExtension('ivr2:/14',{type:'api',api_link:publicUrl + '/yemot-ext14'}); console.log('[Yemot automatic setup] extension 14 set (no-ads player)'); }
+    catch(e) { console.warn('[Yemot automatic setup] extension 14 rejected',String(e?.message||e).slice(0,200)); }
   }
   // Extension 0 (owner, 6.12): free calls to any Israeli number, his phone only.
   if (process.env.BRANCH0_AUTO_CONFIGURE !== 'false') {

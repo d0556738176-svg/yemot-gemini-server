@@ -89,11 +89,50 @@ async function setWhiteList(st) {
   st.whiteList = on ? (/^white_list=yes$/m.test(norm(now)) ? 'on' : 'NOT SET') : 'off';
 }
 
+// 23.12 (owner: "narrate our new FULL main menu, the first thing heard when entering the system"):
+// the spoken opening is the text file M1000.tts (19.12/20.12: speech only, no recorded file). It is
+// written once, from the real extensions of the system and their titles, with 14 (listening with no ads)
+// in it; the text that was there is kept once as M1000_before_claude.tts. Written only once (version
+// file), so his own later changes to the text are never overwritten.
+const MENU_DONE = '/var/lib/yemot-data/main-menu-text-v1.json';
+const KNOWN = { 0: 'לחיוג לכל מספר', 1: 'לעוזר החכם', 2: 'לשירים, סרטונים וחיפוש בכל האתרים', 3: 'לעוזרת החכמה', 4: 'ליוצר השירים', 5: 'לשידורים חיים', 7: 'לקבצים שלך', 11: 'לחדשות ולתוכניות', 12: 'לקו של בעל המערכת', 13: 'למיילים', 14: 'לשמיעת קבצים ללא פרסומות' };
+const spokenKey = n => String(n).split('').join(' ');
+export function menuText(exts) {
+  const lines = exts.filter(e => e.n !== 'M').map(e => {
+    let t = String(e.title || '').replace(/[<>\n\r]/g, ' ').trim();
+    t = t ? (/^ל/.test(t) ? t : 'ל' + t) : (KNOWN[e.n] || 'לשלוחה ' + e.n);
+    return t + ' הקש ' + spokenKey(e.n) + '.';
+  });
+  return 'שלום וברכה, הגעתם למערכת. ' + lines.join(' ');
+}
+async function setMenuText(st) {
+  try { if (JSON.parse(readFileSync(MENU_DONE, 'utf8'))?.done) { st.menuText = 'already written'; return; } } catch {}
+  const j = await api('GetIVR2Dir', { path: 'ivr2:/' });
+  if (j?.responseStatus !== 'OK') throw new Error('main menu folder not readable');
+  const nums = (j.dirs || j.folders || []).map(d => String(d?.name ?? d?.fileName ?? '')).filter(n => /^\d{1,2}$/.test(n)).map(Number).sort((a, b) => a - b);
+  if (!nums.includes(14)) { st.menuText = 'waiting: no extension 14 yet'; return; }
+  const exts = [];
+  for (const n of nums) {
+    const ini = norm(await getText('ivr2:/' + n + '/ext.ini'));
+    if (/^white_list=yes$/m.test(ini) && n !== 12 && n !== 13 && n !== 0) { /* a closed one still appears */ }
+    exts.push({ n, title: (ini.match(/^title=(.*)$/m) || [])[1] || '' });
+  }
+  const text = menuText(exts);
+  const cur = await getText('ivr2:/M1000.tts');
+  if (cur && !(await getText('ivr2:/M1000_before_claude.tts'))) await putText('ivr2:/M1000_before_claude.tts', cur);
+  await putText('ivr2:/M1000.tts', text);
+  if (norm(await getText('ivr2:/M1000.tts')) !== norm(text)) throw new Error('menu text not kept in Yemot');
+  const { writeFileSync, mkdirSync } = await import('node:fs');
+  mkdirSync('/var/lib/yemot-data', { recursive: true }); writeFileSync(MENU_DONE, JSON.stringify({ done: true, at: new Date().toISOString(), text }));
+  st.menuText = 'written: ' + text.slice(0, 300);
+}
+
 export async function setupOwnerLine() {
   const st = { at: new Date().toISOString() };
   if (!token()) { st.error = 'no Yemot credentials'; Object.assign(ownerLineStatus, st); return st; }
   try { await setGreeting(st); } catch (e) { st.greetingError = String(e?.message || e).slice(0, 160); }
   try { await setWhiteList(st); } catch (e) { st.whiteListError = String(e?.message || e).slice(0, 160); }
+  try { await setMenuText(st); } catch (e) { st.menuTextError = String(e?.message || e).slice(0, 160); }
   // What Yemot really holds now (read back).
   try {
     st.mainMenu = norm(await getText('ivr2:/ext.ini')).split('\n');
