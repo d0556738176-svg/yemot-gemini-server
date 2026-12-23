@@ -111,6 +111,23 @@ async function firecrawl(q, env, fetchImpl, timeoutMs) {
   } catch { return null; }
 }
 
+// 23.12 19:48 (owner: "our own engine as an unlimited backup for the search in all the sites"):
+// our SearXNG on the server itself (127.0.0.1, Bing + DuckDuckGo, no quota). It is asked on EVERY
+// page - the words, the video results, and the site lists - so the search never depends on credits.
+async function searx(q, { page = 1, cat = 'general' } = {}, env, fetchImpl, timeoutMs) {
+  const base = String(env.SEARXNG_LOCAL_URL || 'http://127.0.0.1:8888').replace(/\/+$/, '');
+  try {
+    const u = new URL(base + '/search');
+    u.searchParams.set('q', q); u.searchParams.set('format', 'json'); u.searchParams.set('pageno', String(page));
+    u.searchParams.set('categories', cat); u.searchParams.set('safesearch', '2');
+    u.searchParams.set('language', /[\u0590-\u05FF]/.test(q) ? 'he' : 'auto');
+    const r = await fetchImpl(u.href, { signal: AbortSignal.timeout(Math.max(timeoutMs, 10000)), headers: { accept: 'application/json' } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return (j?.results || []).map(x => ({ url: x.url, title: x.title, snippet: x.content, duration: x.length || null, imageUrl: x.thumbnail || null })).filter(x => x.url);
+  } catch { return null; }
+}
+
 // Social and video networks searched by name (public posts only).
 export const SOCIAL_SITES = ['tiktok.com', 'facebook.com', 'instagram.com', 'x.com', 't.me', 'soundcloud.com', 'vimeo.com', 'dailymotion.com'];
 
@@ -132,6 +149,8 @@ export const MORE_SITES = [
   ['ranlevi.com', 'osimhistoria.com', 'doronfishler.com', 'historia.co.il', 'player.fm', 'podbean.com', 'omny.fm', 'buzzsprout.com', 'spreaker.com', 'castbox.fm', 'podcasts.apple.com'],
   ['t.me', 'facebook.com', 'instagram.com', 'tiktok.com', 'x.com', 'soundcloud.com', 'vimeo.com', 'dailymotion.com', 'rumble.com', 'archive.org', 'drive.google.com'],
   ['kikar.co.il', 'bhol.co.il', 'jdn.co.il', 'kan.org.il', '103fm.maariv.co.il', 'c14.co.il', '13tv.co.il', 'i24news.tv', 'ynet.co.il', 'walla.co.il'],
+  // 23.12 19:48 (owner: "more popular sites"): the news sites and Torah / music sites people use most.
+  ['n12.co.il', 'now14.co.il', 'inn.co.il', 'maariv.co.il', 'srugim.co.il', 'hm-news.co.il', 'behadrey.co.il', 'kipa.co.il', 'yeshiva.org.il', 'shofar.tv', 'jewishmusic.fm', 'mixcloud.com'],
 ];
 const siteGroup = list => list.map(d => 'site:' + d).join(' OR ');
 
@@ -198,6 +217,11 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
     // Request 203: Mako, Hidabroot and the social networks (LangSearch, free), on the first search.
     /\bsite:/.test(q) || page > 1 ? Promise.resolve([]) : Promise.all(TARGET_SITES.map(d => langsearch(q + ' site:' + d, env, fetchImpl, timeoutMs).then(x => x || []).catch(() => []))).then(lists => lists.flat()),
   ]);
+  // Our own engine, every page (free, no limit): words, videos, and every site list.
+  const [sxWeb, sxVid, ...sxSites] = /\bsite:/.test(q) ? [await searx(q, { page }, env, fetchImpl, timeoutMs)] : await Promise.all([
+    searx(q, { page }, env, fetchImpl, timeoutMs), searx(qv, { page, cat: 'videos' }, env, fetchImpl, timeoutMs),
+    ...MORE_SITES.map(g => searx(q + ' (' + siteGroup(g) + ')', { page }, env, fetchImpl, timeoutMs)),
+  ]);
   const tv = (vids?.videos?.length || web?.organic?.length || webVideo?.organic?.length) ? null : await tavily(q + ' video', env, fetchImpl, timeoutMs);
   // 23.12: the many named sites, a few grouped Google searches (see MORE_SITES).
   // 23.12 18:32 (owner: "the first search brings 9 full results from all the sites we set, and 0 brings
@@ -234,6 +258,9 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   const socialHits = targetedHits.filter(x => SOCIAL_SITES.some(d => hostOf(x.url).endsWith(d)));
   for (const x of targetedHits) add(x, 'targeted', /(?:^|\.)(?:mako\.co\.il|hidabroot\.org)$/.test(hostOf(x.url)) ? 3 : 2);
   for (const x of grouped) add(x, 'sites', 2);
+  for (const x of sxVid || []) add(x, 'our-videos', 2);
+  for (const x of sxSites.flat().filter(Boolean)) add(x, 'our-sites', 2);
+  for (const x of sxWeb || []) add(x, 'our-web', MEDIA_HINT.test(x.url + ' ' + x.title) ? 2 : 1);
   // Serper gave nothing (credits used up or down): the backup engines.
   let backups = null;
   if (!(vids?.videos?.length || web?.organic?.length || webVideo?.organic?.length || webLesson?.organic?.length || grouped.length)) {
@@ -247,7 +274,7 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   // Video results first, then pages that look like they hold media; the
   // original order of each engine is kept within the same weight.
   const items = out.map((x, i) => ({ ...x, i })).sort((a, b) => b.weight - a.weight || a.i - b.i).slice(0, max).map(({ i, weight, ...x }) => x);
-  const engines = { sites: grouped.length, serperSpent: serperState().spentNow, serperCodes: serperState().codes, videos: !!vids?.videos?.length, web: !!web?.organic?.length, tavily: !!tv?.results?.length, targeted: targetedHits.length, ...(backups ? { backups } : {}) };
+  const engines = { sites: grouped.length, ours: (sxWeb || []).length + (sxVid || []).length + sxSites.flat().filter(Boolean).length, serperSpent: serperState().spentNow, serperCodes: serperState().codes, videos: !!vids?.videos?.length, web: !!web?.organic?.length, tavily: !!tv?.results?.length, targeted: targetedHits.length, ...(backups ? { backups } : {}) };
   searchStatus.push({ at: new Date().toISOString(), items: items.length, engines });
   if (searchStatus.length > 30) searchStatus.shift();
   return { items, engines };
