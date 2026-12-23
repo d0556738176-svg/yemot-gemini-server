@@ -697,7 +697,8 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   const mako = (candidates && !expand) || (onlySite && onlySite !== 'mako.co.il') ? [] : (await makoEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url));
   const have = new Set(list.map(c => c.url));
   list = relevanceOrder(interleaveHosts([...mako.filter(c => !have.has(c.url)), ...list.filter(c => !isJunkCandidate(c.url, q))]), q);
-  if (!candidates) try { const hosts = {}; for (const c of list) { const h = hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; } console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
+  const hosts = {}; for (const c of list) { const h = c.source === 'podcast' ? 'podcast' : hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; }
+  if (!candidates) try { console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
   // Request 206: the time budget of the checking starts only now - finding and
   // expanding the candidates (up to 20-30 s) used to eat the minute, so the
   // links were reported "no time" without ever being checked.
@@ -751,5 +752,5 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   for (const it of await liveNow) if (!found.some(x => x.id === it.id)) found.unshift(it);
   // 23.12: what is left unchecked goes back to the caller, so pressing 0
   // goes on checking it (and then the engines' next page) - no limit.
-  return { items: found.slice(0, limit + 10), youtube, unavailable, checked: done, candidates: list.length, rest: list.slice(next), checkedUrls, seconds: Math.round((Date.now() - started) / 1000) };
+  return { items: found.slice(0, limit + 10), youtube, unavailable, checked: done, candidates: list.length, rest: list.slice(next), checkedUrls, hosts, seconds: Math.round((Date.now() - started) / 1000) };
 }

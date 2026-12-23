@@ -6614,6 +6614,23 @@ app.get('/web-inspect', rateLimit(4, 60 * 1000, 'web-inspect'), async (req,res)=
   } catch(e) { out.error=String(e?.message||e).slice(0,160); }
   res.set('cache-control','no-store').json(out);
 });
+// 23.12 (owner: "tell me every site that works"): one whole-web search as the
+// phone runs it (key 5 of extension 2), read-only - nothing downloaded or
+// saved: which sites the engines found links on, and which gave a recording
+// or video that really plays. 2 a minute.
+app.get('/web-search-probe', rateLimit(2, 60 * 1000, 'web-search-probe'), async (req,res)=>{
+  const q=String(req.query.q||'').replace(/\s+/g,' ').trim().slice(0,100);
+  if(!q) return res.status(400).json({ok:false});
+  const t=Date.now();
+  try {
+    const WM=await import('./web-media.js'); const W=await import('./branch2-web-flow.js');
+    const onlySite=W.namedSiteOf(q);
+    const r=await WM.searchWebMedia(q,{env:process.env,onlySite,budgetMs:Number(req.query.ms)>0?Math.min(240000,Number(req.query.ms)):120000});
+    const found={}; for(const it of r.items||[]) { const k=it.siteLabel||W.siteName(it.site); found[k]=(found[k]||0)+1; }
+    res.set('cache-control','no-store').json({q,onlySite,sec:Math.round((Date.now()-t)/1000),candidates:r.candidates,checked:r.checked,left:(r.rest||[]).length,linksBySite:r.hosts||null,playableBySite:found,
+      items:(r.items||[]).slice(0,30).map(x=>({title:String(x.title||'').slice(0,80),site:x.siteLabel||W.siteName(x.site),sec:x.durationSec||null,video:!!x.hasVideo})),why:(r.unavailable||[]).slice(0,20).map(x=>({site:x.site,reason:x.reason}))});
+  } catch(e) { res.status(500).json({error:String(e?.message||e).slice(0,160)}); }
+});
 // 15.12 (owner, extension 13): a JumboMail share link - what its page asks
 // its own API (to read the list of files). JumboMail addresses only.
 app.get('/jumbo-api', rateLimit(4, 60 * 1000, 'jumbo-api'), async (req,res)=>{
