@@ -180,3 +180,46 @@ test('split (request 221): existing files move to 11/6/1, site backlog files to 
   assert.equal(st.queue.plain1.topic, '6');
   assert.equal(await N.splitHistory(io, st), 0); // once only
 });
+
+test('Ran Levi backlog reads only the site: no YouTube channel listing is asked', async () => {
+  const st = { seen: {}, queue: {}, gaveUp: {}, backlog: {} };
+  let yt = 0;
+  const pool = [
+    { id: 'rl:site1', title: 'פרק מהאתר', published: '2020-01-01T00:00:00Z', url: 'https://cdn.test/site1.mp3' },
+  ];
+  const deps = { listChannelVideos: async () => { yt++; return [{ id: 'yt1', title: 'מערוץ היוטיוב', published: '2019-01-01T00:00:00Z' }]; } };
+  assert.equal(await N.fillBacklog(st, 'H6', oldTopic, pool, deps, NIGHT), 1);
+  assert.equal(yt, 0);
+  assert.equal(st.queue['rl:site1'].src, 'url');
+  assert.equal(st.queue.yt1, undefined);
+});
+
+test('site-only fix (request 222): YouTube files set aside out of 11/6/1, site feed files moved from 11/6/2 to 11/6/1', async () => {
+  const files = new Map(), json = new Map();
+  const io = { files, json, publicUrl: 'https://ext2.example', indexRetryWaits: [0],
+    readJson: async x => (json.has(x) ? structuredClone(json.get(x)) : null),
+    writeJson: async (x, d) => { json.set(x, structuredClone(d)); },
+    move: async (a, b) => { if (!files.has(a)) throw new Error('missing ' + a); files.set(b, files.get(a)); files.delete(a); } };
+  await io.writeJson(topic.index, { next: 2, items: {
+    ytA: { dir: '/11/6/1', file: '000', title: 'YouTube one' },
+    ytB: { dir: '/11/6/1', file: '001', title: 'YouTube two' } } });
+  await io.writeJson(oldTopic.index, { next: 2, items: {
+    'rl:a': { dir: '/11/6/2', file: '000', title: 'site a', src: 'url', url: 'https://cdn.test/a.mp3' },
+    'rl:b': { dir: '/11/6/2', file: '001', title: 'site b', src: 'url', url: 'https://cdn.test/b.mp3' } } });
+  for (const f of ['000', '001']) { files.set('ivr2:/11/6/1/' + f + '.wav', 'yt'); files.set('ivr2:/11/6/2/' + f + '.wav', 'site'); }
+  assert.equal(await N.fixHistorySources(io), 4);
+  assert.equal(files.get('ivr2:/11/6_yt-old/000.wav'), 'yt');
+  assert.equal(files.get('ivr2:/11/6_yt-old/001.wav'), 'yt');
+  assert.equal(files.get('ivr2:/11/6/1/000.wav'), 'site');
+  assert.equal(files.get('ivr2:/11/6/1/001.wav'), 'site');
+  assert.equal(files.has('ivr2:/11/6/2/000.wav'), false);
+  assert.equal(files.has('ivr2:/11/6/2/001.wav'), false);
+  const idx6 = await io.readJson(topic.index), idxH = await io.readJson(oldTopic.index);
+  assert.deepEqual(Object.keys(idx6.items).sort(), ['rl:a', 'rl:b']);
+  assert.equal(idx6.items['rl:a'].dir, '/11/6/1');
+  assert.equal(idx6.items['rl:a'].file, '000');
+  assert.equal(idx6.items['rl:b'].file, '001');
+  assert.deepEqual(Object.keys(idxH.items), []);
+  assert.equal(idxH.next, 0);
+  assert.equal(await N.fixHistorySources(io), 0);
+});

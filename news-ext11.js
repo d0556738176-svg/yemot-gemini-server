@@ -594,7 +594,7 @@ export async function fillBacklog(st, t, topic, pool, deps, now = Date.now()) {
   // The channel's older catalogue: a flat listing (cached an hour), with this
   // round's feed items as the fallback when the listing is unavailable.
   let listed = [];
-  if (deps.listChannelVideos && ch) {
+  if (deps.listChannelVideos && ch && ch.type !== 'ranlevi') {
     st.backlogList ||= {};
     const c = st.backlogList[ch.key];
     if (!c || now - c.at > 3600e3) {
@@ -747,6 +747,50 @@ export function splitHistory(io, st) {
     return moved;
   });
 }
+// Owner, 23.12 (request 222): 11/6 downloads only from his site (the Ran Levi
+// RSS feed and osimhistoria.com), never from YouTube. The 221 split had put
+// the site files in 11/6/2 and the YouTube downloads in 11/6/1: set the
+// YouTube-sourced files aside out of the menu (never deleted) and move the
+// site feed files into 11/6/1 (new). The old folder then fills from the site
+// one every 3 hours.
+export const HISTORY_SITE_FIX_ID = 'hist-site-fix-222';
+export function fixHistorySources(io) {
+  return serial(async () => {
+    const idx6 = await readIndex(io, '6');
+    if ((idx6.moves || []).includes(HISTORY_SITE_FIX_ID)) return 0;
+    const old = await readIndex(io, 'H6');
+    let aside = 0, moved = 0, failed = 0;
+    const isSite = v => String(v).startsWith('rl:') || String(v).startsWith('rlwp:');
+    // 1) YouTube-sourced items out of the new folder, into a set-aside folder.
+    for (const [v, e] of Object.entries(idx6.items || {})) {
+      if (isSite(v)) continue;
+      try { await io.move('ivr2:' + e.dir + '/' + e.file + '.wav', 'ivr2:/11/6_yt-old/' + e.file + '.wav'); }
+      catch { failed++; continue; }
+      delete idx6.items[v];
+      aside++;
+    }
+    // 2) site feed files that the split put in the old folder -> new folder.
+    const used = new Set(Object.values(idx6.items || {}).map(e => String(e.file)));
+    let n = 0;
+    const nextFile = () => { while (used.has(file3(n))) n++; const f = file3(n); used.add(f); n++; return f; };
+    for (const [v, e] of Object.entries(old.items || {})) {
+      if (!isSite(v)) continue;
+      const file = nextFile();
+      try { await io.move('ivr2:' + e.dir + '/' + e.file + '.wav', 'ivr2:' + topicDir('6') + '/' + file + '.wav'); }
+      catch { failed++; continue; }
+      idx6.items = { ...(idx6.items || {}), [v]: { ...e, dir: topicDir('6'), file } };
+      delete old.items[v];
+      moved++;
+    }
+    idx6.next = Math.max(n, ...Object.values(idx6.items || {}).map(e => Number(e.file) + 1 || 0), 0);
+    old.next = Object.values(old.items || {}).reduce((m, e) => Math.max(m, Number(e.file) + 1 || 0), 0);
+    if (!failed) idx6.moves = [...(idx6.moves || []), HISTORY_SITE_FIX_ID];
+    await io.writeJson(indexOf('H6'), old); rememberIndex('H6', old);
+    await io.writeJson(indexOf('6'), idx6); rememberIndex('6', idx6);
+    if (moved || aside) note({ historySourceFix: { moved, aside, failed } });
+    return moved + aside;
+  });
+}
 // Owner, 27.11: channels moved from one news part to the other take their
 // files with them (the next free numbers there), once per move.
 export const CHANNEL_MOVES = [
@@ -886,7 +930,7 @@ function channelsThisRound(t, topic, st) {
 export async function pollOnce(deps, now = Date.now()) {
   const st = loadState();
   searchBudget.left = deps.searchesPerRound ?? 6;
-  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await setAsideHistory(deps.io).catch(() => 0); await splitHistory(deps.io, st).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
+  if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await setAsideHistory(deps.io).catch(() => 0); await splitHistory(deps.io, st).catch(() => 0); await fixHistorySources(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
   // The music sort is tried again at every round until both folders are done (a network error must not leave it half-way for good).
   // 9.12: every round (cheap when in order: the list is compared, nothing is moved).
   if (deps.io) for (const mt of ['3', 'T3']) if (!topicOff(mt)) await sortMusicByDate(deps.io, mt).catch(e => note({ musicSortError: String(e?.message || e).slice(0, 120) }));
