@@ -7497,8 +7497,17 @@ const SERPER_DOC='1FuffM7IdUsN-PElOMN2i3D91Reb4zQTKtcAJvo-geu4';
 const SERPER_DOC_HEAD='הדבק כאן מתחת לשורה הזו את מפתח החיפוש מ-serper.dev (רק המפתח), וסגור את הדף.\nתוך עד 10 דקות המערכת בודקת אותו, שומרת אותו אם הוא עובד, ומוחקת אותו מהדף הזה. כאן תופיע התשובה.\n';
 async function addSerperKeyChecked(key){
   if(keysFor('SERPER_API_KEY').includes(key)) return 'המפתח הזה כבר היה שמור ועובד.';
-  let ok=false; try { const r=await fetch('https://google.serper.dev/search',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'X-API-KEY':key,'content-type':'application/json'},body:JSON.stringify({q:'בית שמש',gl:'il',hl:'iw',num:1})}); ok=r.ok&&Array.isArray((await r.json().catch(()=>({})))?.organic); } catch {}
-  if(!ok) return 'Serper לא קיבל את המפתח (אולי לא הועתק במלואו, או שנגמרו בו הקרדיטים). הוא לא נשמר.';
+  // 23.12 18:48 (the first key he pasted was refused with no reason given): the answer now says why,
+  // and a key that Serper answered at all (any 2xx) counts as working; a slow or busy answer is tried 3 times.
+  let ok=false, status=null, why='';
+  for(let t=0;t<3&&!ok;t++) {
+    try { const r=await fetch('https://google.serper.dev/search',{method:'POST',signal:AbortSignal.timeout(20000),headers:{'X-API-KEY':key,'content-type':'application/json'},body:JSON.stringify({q:'בית שמש',num:1})}); status=r.status; const j=await r.json().catch(()=>({})); ok=r.ok; why=String(j?.message||'').slice(0,80); }
+    catch(e) { why=String(e?.name||'')==='TimeoutError'?'timeout':'network'; }
+    if(!ok&&status&&status<500&&status!==429) break;
+    if(!ok) await new Promise(r=>setTimeout(r,3000));
+  }
+  console.info('[SERPER_KEY] test',{ok,status,why});
+  if(!ok) return 'Serper לא קיבל את המפתח'+(status?' (תשובה '+status+(why?': '+why.replace(/[<>]/g,''):'')+')':why?' ('+why+')':'')+'. הוא לא נשמר. אפשר להדביק אותו שוב.';
   const slot=placeSerperKey(key); if(slot==='full') return 'כל המקומות למפתחות תפוסים. המפתח לא נשמר.';
   const { writeFile, mkdir }=await import('node:fs/promises');
   let saved=[]; try { saved=JSON.parse(readFileSync(SERPER_KEYS_FILE,'utf8')); } catch {}
