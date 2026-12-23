@@ -63,6 +63,36 @@ test('speech chunks preserve complete long answer and strip protocol controls',(
   assert.equal(items.map(x=>x.data).join(' '),'שלום עולם '.repeat(200).trim());
 });
 
+// Request 227 (23.12, owner): extensions 1 and 3 said "error in reading".
+// Web answers carry decimal/date dots, bullets, degree signs, percent signs,
+// foreign-script words and symbols Yemot's voice cannot read; none of them may
+// reach the phone, whatever the answer (or a video title in a media note) holds.
+test('speech items never carry a character Yemot cannot read (request 227)',()=>{
+  const samples=[
+    'המחיר הוא 12.5 שקלים, וזה 50% הנחה • הטמפרטורה 25° — חם מאוד «מבזק» …',
+    'כתוב: a=b & c=d, אתר www.example.co.il, цена 100, 中文测试, café naïve, test@example.com $5 €10',
+    'רשימה: אחד; שתיים: שלוש|ארבע*חמש_שש#שבע~שמונה^תשע`עשר @בית +office 3/4 1,200.75',
+    'שלום… מה קורה?! תשובה. (הערה) [הערה] {הערה} <tag> "ציטוט"',
+    'טווח 9:00–19:00, 17°C, תאריך 12.12.2026, שעה 15:20:30, טלפון 077-2296638 🎵',
+    'הסרטון • הטוב ביותר | לצפייה עכשיו!!! 🔥🔥 מומלץ…',
+  ];
+  for(const s of samples){
+    const items=branch1SpeechItems(s);
+    assert.ok(items.length>=1);
+    for(const x of items){
+      assert.equal(x.type,'text');
+      assert.match(x.data,/^[\p{Script=Hebrew}A-Za-z0-9 ,?!]+$/u,x.data);
+      assert.ok(!x.data.includes('¶'),x.data);
+      assert.ok(x.data.length<=400,x.data);
+    }
+  }
+  const said=s=>branch1SpeechItems(s).map(x=>x.data).join(' ');
+  assert.match(said('המחיר 12.5 שקלים, הנחה 50%'),/12 נקודה 5 שקלים, הנחה 50 אחוז/);
+  assert.match(said('הטמפרטורה 25° חם'),/25 מעלות חם/);
+  assert.match(said('תאריך 12.12.2026'),/12 נקודה 12 נקודה 2026/);
+  assert.match(said('cafe naïve'),/cafe naive/);
+});
+
 test('search coalesces concurrent requests, expires cached results, retries failures', async()=>{
   let now=0,calls=0;
   const search=createBranch1Search(async()=>{calls++;return [{title:'test'}];},{ttlMs:30,now:()=>now});

@@ -108,17 +108,41 @@ export function filterBranch1Results(question, results) {
 // Each sentence (marked '¶' by sanitizeForYemot, or ending in . ! ?) becomes
 // its own spoken item: Yemot reads it with a sentence-final tone and a short
 // pause before the next one, instead of one flat run-on stream.
+// 23.12 (request 227, owner: the reading error in extensions 1 and 3 must
+// never happen again): this function is the only door dynamic text takes to
+// Yemot in extensions 1 and 3, but it used to let through characters Yemot's
+// voice cannot read (decimal/date dots, bullets, degree signs, foreign-script
+// letters, guillemets, currency symbols), which Yemot answers with "שגיאה
+// בהקראה". Keep only what the Hebrew voice reads, like extension 12's
+// owner12Safe (9.12): Hebrew and Latin letters, digits, spaces, comma, ? and !.
+// Everything else becomes a space (or a spoken word where one is obvious).
 export function branch1SpeechItems(text, size = 400) {
-  const clean = String(text || '').normalize('NFC')
+  const clean = String(text || '').normalize('NFD')
+    .replace(/[\u0300-\u036f\u05b0-\u05c7]/gu, '')
+    .normalize('NFC')
     .replace(/https?:\/\/\S+/gu, ' ')
+    .replace(/\b\S+@\S+\b/gu, ' ')
+    .replace(/\bwww\.\S+/giu, ' ')
+    .replace(/(\d)\s*°\s*[CcС](?![A-Za-z])/gu, '$1 מעלות')
+    .replace(/(\d)\s*°/gu, '$1 מעלות')
+    .replace(/(\d)\s*%/gu, '$1 אחוז')
+    .replace(/%/gu, ' אחוז ')
+    .replace(/(\d)\.(\d)/gu, '$1 נקודה $2')
+    .replace(/…+/gu, ' ¶ ')
+    .replace(/[•·]/gu, ', ')
     .replace(/[.!?]+(?=\s|$)/gu, m => (m.includes('?') ? '?' : '') + ' ¶ ')
-    .replace(/[\p{Cc}\p{Cf}\p{So}]/gu, ' ')
-    .replace(/[|&<>\[\]{}_*#\\]/gu, ' ')
-    .replace(/\s+/gu, ' ').trim();
+    .replace(/['"‘’“”«»]/gu, '')
+    .replace(/[\u2010-\u2015\u2212\u05be-]/gu, ' ')
+    .replace(/;/gu, ',')
+    .replace(/[^\p{Script=Hebrew}A-Za-z0-9\s,?!¶]/gu, ' ')
+    .replace(/\s*,\s*(?:,\s*)+/gu, ', ')
+    .replace(/,\s*([?!])/gu, '$1')
+    .replace(/(?:\s*¶\s*)+/gu, ' ¶ ')
+    .replace(/\s+/gu, ' ').trim().replace(/^,\s*/, '');
   // Separate items made Yemot pause too long between sentences (slow, heavy
   // pace). Sentences are packed into as few items as possible again, joined by
   // a comma: a short natural breath at each sentence end, no long gap.
-  const joined = clean.split('¶').map(x => x.trim()).filter(Boolean)
+  const joined = clean.split('¶').map(x => x.trim().replace(/^,\s*/, '')).filter(Boolean)
     .map(x => /[?,]$/.test(x) ? x : x + ',').join(' ').replace(/,\s*$/, '');
   const chunks = [];
   let chunk = '';
