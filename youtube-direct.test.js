@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { argsFor, parseProgress, formatFor, directEnabled, directDownload } from './youtube-direct.js';
+import { argsFor, parseProgress, formatFor, directEnabled, directDownload, lowScore } from './youtube-direct.js';
 
 test('progress line is read in bytes', () => {
   assert.deepEqual(parseProgress('[download]  50.0% of   10.00MiB at 1.00MiB/s ETA 00:05'), { done: 5242880, total: 10485760 });
@@ -157,9 +157,10 @@ while [ "$1" != "-o" ]; do shift; done; echo good > "$2"; echo "TITLE:ok"; echo 
   fs.rmSync(log, { force: true });
   const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: ['', 'tv,web_safari'], withCaptions: false, log: {} });
   const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  // 23.12: the WARP info request comes first (it fails here), then the server's own address, then WARP's player types.
   assert.equal(calls.length, 4, calls.join('\n'));
-  assert.ok(!calls[0].includes('--proxy'));
-  assert.ok(calls[1].includes(' -J ') && calls[1].includes('--proxy'), 'split info request comes first');
+  assert.ok(calls[0].includes(' -J ') && calls[0].includes('--proxy'), 'split info request comes first');
+  assert.ok(!calls[1].includes('--proxy'));
   assert.ok(calls[2].includes('--proxy') && !calls[2].includes('player_client=tv'), 'WARP default 403 did not stop the loop');
   assert.ok(calls[3].includes('--proxy') && calls[3].includes('player_client=tv,web_safari'));
   assert.equal(r.client, 'tv,web_safari');
@@ -184,10 +185,10 @@ esac
   fs.rmSync(log, { force: true });
   await directDownload('jNQXAC9IVRw', out, { bin, clients: ['', 'tv,web_safari'], withCaptions: false, log: {} });
   const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
-  assert.equal(calls.length, 3, calls.join('\n'));
-  assert.ok(!calls[0].includes('--proxy'), 'only the first low try touched the server address');
-  assert.ok(calls[1].includes(' -J ') && calls[1].includes('--proxy'), 'WARP info');
-  assert.ok(calls[2].includes('--load-info-json') && !calls[2].includes('--proxy'), 'WARP info, direct media');
+  // 23.12: WARP+direct first - the server's own address is never knocked, no low file at all.
+  assert.equal(calls.length, 2, calls.join('\n'));
+  assert.ok(calls[0].includes(' -J ') && calls[0].includes('--proxy'), 'WARP info');
+  assert.ok(calls[1].includes('--load-info-json') && !calls[1].includes('--proxy'), 'WARP info, direct media');
   assert.equal(fs.readFileSync(out, 'utf8').trim(), 'full');
   fs.rmSync(out, { force: true }); fs.rmSync(out + '.low', { force: true }); R._reset?.();
 });
@@ -217,15 +218,15 @@ esac
   fs.rmSync(log, { force: true });
   const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: [''], withCaptions: false, log: {} });
   const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
-  assert.equal(calls.length, 3, calls.join('\n'));
-  assert.ok(!calls[0].includes('--proxy'), 'direct player request first');
-  assert.ok(calls[1].includes(' -J ') && calls[1].includes('--proxy socks5://127.0.0.1:40000'), 'info through WARP');
-  assert.ok(calls[2].includes('--load-info-json') && !calls[2].includes('--proxy'), 'media straight from the server');
+  // 23.12: no player request from the server's own address at all (it was refused on nearly every first try).
+  assert.equal(calls.length, 2, calls.join('\n'));
+  assert.ok(calls[0].includes(' -J ') && calls[0].includes('--proxy socks5://127.0.0.1:40000'), 'info through WARP');
+  assert.ok(calls[1].includes('--load-info-json') && !calls[1].includes('--proxy'), 'media straight from the server');
   assert.equal(r.title, 'Split Song');
   assert.equal(fs.readFileSync(out, 'utf8').trim(), 'media');
   assert.ok(!fs.existsSync(out + '.warp-info.json'), 'saved info is deleted');
   const st = R.routeState();
-  assert.equal(st.direct.resting, true); assert.equal(st.warp.resting, false); assert.equal(st.warp.ok, 1);
+  assert.equal(st.direct.resting, false, 'the server address was not knocked'); assert.equal(st.direct.bot, 0); assert.equal(st.warp.ok, 1);
   fs.rmSync(out, { force: true }); R._reset?.();
 });
 
@@ -247,10 +248,79 @@ esac
   fs.rmSync(log, { force: true });
   const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: [''], withCaptions: false, log: {} });
   const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
-  assert.equal(calls.length, 4, calls.join('\n'));
-  assert.ok(calls[2].includes('--load-info-json') && !calls[2].includes('--proxy'));
-  assert.ok(calls[3].includes('--load-info-json') && calls[3].includes('--proxy socks5://127.0.0.1:40000'));
+  assert.equal(calls.length, 3, calls.join('\n'));
+  assert.ok(calls[1].includes('--load-info-json') && !calls[1].includes('--proxy'));
+  assert.ok(calls[2].includes('--load-info-json') && calls[2].includes('--proxy socks5://127.0.0.1:40000'));
   assert.equal(fs.readFileSync(out, 'utf8').trim(), 'warpmedia');
   assert.equal(R.routeState().warp.resting, false);
   fs.rmSync(out, { force: true }); R._reset?.();
+});
+
+// 23.12 (owner: fastest, never blocked, holds under load)
+test('23.12: the same video asked again reuses YouTube\'s answer - no new knock', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp('socks5://127.0.0.1:40000');
+  const log = '/tmp/fake-ytdlp-cache-' + process.pid + '.log', bin = '/tmp/fake-ytdlp-cache-' + process.pid + '.sh';
+  const out = '/tmp/direct-cache-' + process.pid;
+  const exp = Math.floor(Date.now() / 1000) + 6 * 3600;
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+case "$*" in
+  *" -J "*) echo '{"title":"S","formats":[{"format_id":"251","url":"https://r1.googlevideo.com/videoplayback?expire=${exp}&x=1","acodec":"opus","vcodec":"none","abr":130}]}'; exit 0;;
+  *--load-info-json*) while [ "$1" != "-o" ]; do shift; done; echo media > "$2"; echo "TITLE:S"; echo "FMT:251|NA|130"; exit 0;;
+  *) echo "ERROR: [youtube] x: Sign in to confirm you’re not a bot" >&2; exit 1;;
+esac
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  await directDownload('jNQXAC9IVRw', out, { bin, clients: [''], withCaptions: false, log: {} });
+  await directDownload('jNQXAC9IVRw', out, { bin, clients: [''], withCaptions: false, log: {} });
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(calls.filter(c => c.includes(' -J ')).length, 1, calls.join('\n'));
+  assert.equal(calls.length, 3);
+  assert.equal(R.routeState().infoCache, 1);
+  fs.rmSync(out, { force: true }); R._reset?.();
+});
+
+test('23.12: a quiet refusal (no media offered) twice stops the way; the background lanes rest', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp('socks5://127.0.0.1:40000');
+  const log = '/tmp/fake-ytdlp-soft-' + process.pid + '.log', bin = '/tmp/fake-ytdlp-soft-' + process.pid + '.sh';
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+echo "ERROR: [youtube] x: Requested format is not available. Use --list-formats for a list of available formats" >&2; exit 1
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  await assert.rejects(R.background.run(true, () => directDownload('jNQXAC9IVRw', '/tmp/direct-soft-' + process.pid, { bin, clients: ['', 'tv', 'android_vr', 'mweb'], withCaptions: false, log: {} })), /not a bot/);
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(calls.length, 2, 'two player types, not all four: ' + calls.join('\n'));
+  assert.equal(R.routeState().news.warp.resting, true, 'the news rest that way');
+  assert.equal(R.routeState().warp.resting, false, 'the owner\'s downloads are not touched');
+  R._reset?.();
+});
+
+test('23.12: at most 3 player requests at once for the owner, 1 for the background; the rest wait', async () => {
+  const R = await import('./yt-route.js'); R._reset?.();
+  let now = 0, peak = 0;
+  const job = () => R.ytGate(async () => { now++; peak = Math.max(peak, now); await new Promise(r => setTimeout(r, 20)); now--; return 1; });
+  const r = await Promise.all(Array.from({ length: 10 }, job));
+  assert.equal(r.length, 10); assert.equal(peak, 3);
+  now = 0; peak = 0;
+  await R.background.run(true, () => Promise.all(Array.from({ length: 5 }, job)));
+  assert.equal(peak, 1);
+  R._reset?.();
+});
+
+test('23.12: a "not a bot" on WARP asks the keeper to heal WARP', async () => {
+  const fs = await import('node:fs');
+  const R = await import('./yt-route.js'); R._reset?.();
+  fs.rmSync('/tmp/yt-route-test/warp-heal-request', { force: true });
+  R.noteResult('warp', false, 'Sign in to confirm you’re not a bot');
+  assert.ok(fs.existsSync('/tmp/yt-route-test/warp-heal-request'));
+  R._reset?.();
+});
+
+test('23.12: YouTube\'s sound file 251 at 99 kbit/s is not "low"', () => {
+  assert.equal(lowScore({ id: '251', height: null, abr: 99.47 }, 'audio'), 0);
+  assert.ok(lowScore({ id: '18', height: 360, abr: null }, 'audio') > 0);
+  assert.ok(lowScore({ id: '139', height: null, abr: 48 }, 'audio') > 0);
 });

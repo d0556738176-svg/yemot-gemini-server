@@ -17,7 +17,7 @@ import { refreshMakoItem } from './mako-public-media.js';
 import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
-import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, restingError, background, userDownloadStarted, backgroundPace, isBg } from './yt-route.js';
+import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, restingError, background, userDownloadStarted, backgroundPace, isBg, ytGate, cachedInfo, rememberInfo, forgetInfo } from './yt-route.js';
 
 const require = createRequire(import.meta.url);
 // /usr/local/bin/yt-dlp is the up-to-date standalone build the server
@@ -67,6 +67,7 @@ export function formatFor(mode, height) {
 
 // A video YouTube no longer gives anyone (removed, private, unavailable).
 export const BG_AUDIO_FORMAT = 'bestaudio[abr<=80][abr>=40]/worstaudio[abr>=40]/bestaudio/best[height<=360]/best';
+export const SOFT_RE = /Requested format is not available/i;
 export const GONE_RE = /Video unavailable|Private video|This video has been removed|This video is no longer available|account associated with this video has been terminated/i;
 export function argsFor(videoId, output, { chunk = null, mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1, infoFile = null } = {}) {
   // 7.12 (owner): through WARP one connection gave ~1.5 Mbit/s; YouTube's file
@@ -126,7 +127,11 @@ export function lowScore(fmt, mode, height) {
     return 1 + (fmt.height || 0);
   }
   if (isBg()) return 0; // extension 11 asks for the small sound on purpose
-  if (ids.includes('18') || (fmt.abr != null && fmt.abr < 100)) return 1 + (fmt.abr || 0);
+  // 23.12 (live log): YouTube's own sound file 251 of a song came at 99 kbit/s
+  // and was called "low" (the bar was 100) - the same song was downloaded a
+  // second time for nothing. Low now means YouTube's old 360p file or sound
+  // under 64 kbit/s.
+  if (ids.includes('18') || (fmt.abr != null && fmt.abr < 64)) return 1 + (fmt.abr || 0);
   return 0;
 }
 
@@ -196,12 +201,13 @@ function captureInfo(bin, args, { signal, timeoutMs = 120000 } = {}) {
 export async function tryWarpSplit({ videoId, output, mode, height, ffmpegPath, signal, onProgress, log, proxy, maxBytes, stallMs, bin, withCaptions, deferCaptions }) {
   const infoFile = output + '.warp-info.json';
   try {
-    let raw;
+    let raw = cachedInfo(videoId), fromCache = !!raw;
     try {
       const extArgs = ['--no-warnings', '--no-playlist', '--skip-download', '-J',
         ...(existsSync(POT_PLUGIN_DIR) ? ['--plugin-dirs', POT_PLUGIN_DIR] : []),
         '--proxy', proxy, '--', videoId];
-      raw = await captureInfo(bin, extArgs, { signal, timeoutMs: 120000 });
+      if (!raw) raw = await ytGate(() => captureInfo(bin, extArgs, { signal, timeoutMs: 120000 }), { signal });
+      else log.info?.('[DIRECT] YouTube info reused (no new request to YouTube)', { videoId });
     } catch (e) {
       if (e?.name === 'AbortError') throw e;
       log.warn?.('[DIRECT] WARP info failed; trying the usual WARP download', { videoId, message: String(e?.message || e).slice(0, 200) });
@@ -210,9 +216,11 @@ export async function tryWarpSplit({ videoId, output, mode, height, ffmpegPath, 
     let info = null;
     try { info = JSON.parse(raw); } catch {}
     if (!info || !Array.isArray(info.formats)) {
+      if (fromCache) forgetInfo(videoId);
       log.warn?.('[DIRECT] WARP info was not readable; trying the usual WARP download', { videoId });
       return null;
     }
+    if (!fromCache) rememberInfo(videoId, raw);
     await fs.writeFile(infoFile, raw);
     let directErr = null;
     try {
@@ -247,6 +255,7 @@ export async function tryWarpSplit({ videoId, output, mode, height, ffmpegPath, 
     } catch (e) {
       if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
       log.warn?.('[DIRECT] split: WARP media from the fetched address failed', { videoId, message: String(e?.message || directErr?.message || e).slice(0, 200) });
+      forgetInfo(videoId); // its addresses were refused: the next try asks afresh
       return null;
     }
   } finally {
@@ -399,10 +408,28 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   // that way at once - the other player types would only knock again.
   const routes = web ? [{ via: 'site', args: [] }] : youtubeRoutes();
   if (!routes.length) { log.warn?.('[DIRECT] YouTube is resting this server; not knocking now', { videoId }); throw restingError(); }
+  // 23.12 (owner: as fast as possible, never blocked; measured over 72 h of
+  // the live log): YouTube refused the server's OWN address the player
+  // request ("not a bot") on nearly every first try, and each such try cost
+  // 20-60 s before the way that works - the player asked through WARP, the
+  // file itself straight from the server at 3-38 Mbit/s - even began. Every
+  // refused try also deepened the server's bad name. So for the owner's
+  // downloads that way now comes FIRST; the server's own address is asked
+  // only if it fails. BRANCH2_SPLIT_FIRST=off restores the old order.
+  let splitTried = false, splitBlocked = false;
+  const warpRoute = routes.find(r => r.via === 'warp');
+  if (!web && !isBg() && warpRoute && String(process.env.BRANCH2_SPLIT_FIRST || 'on').toLowerCase() !== 'off') {
+    splitTried = true;
+    const split = await tryWarpSplit({ videoId, output, mode, height, ffmpegPath, signal, onProgress, log, proxy: warpRoute.args[1], maxBytes, stallMs, bin, withCaptions, deferCaptions });
+    if (split?.result) { await fs.rm(keptPath, { force: true }).catch(() => {}); return split.result; }
+    if (split?.blocked) { splitBlocked = true; noteResult('warp', false, split.blocked); last = Object.assign(new Error(split.blocked), { code: 'direct_failed' }); }
+    log.warn?.('[DIRECT] the WARP+direct way did not give the file; trying the other ways', { videoId, blocked: !!split?.blocked });
+  }
   for (const [routeIndex, route] of routes.entries()) {
-  let stalls = 0, secondChance = false, gone = 0;
+  if (splitBlocked && route.via === 'warp') continue; // WARP just refused: not knocked again now
+  let stalls = 0, secondChance = false, gone = 0, soft = 0;
   const proxy = route.via === 'warp' ? route.args[1] : null;
-  if (!web && route.via === 'warp' && !isBg()) {
+  if (!web && route.via === 'warp' && !isBg() && !splitTried) {
     const split = await tryWarpSplit({ videoId, output, mode, height, ffmpegPath, signal, onProgress, log, proxy, maxBytes, stallMs, bin, withCaptions, deferCaptions });
     if (split?.blocked) { noteResult('warp', false, split.blocked); last = Object.assign(new Error(split.blocked), { code: 'direct_failed' }); break; }
     if (split?.result) { await fs.rm(keptPath, { force: true }).catch(() => {}); return split.result; }
@@ -431,7 +458,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       await fs.rm(output, { force: true });
       if (!web) await backgroundPace();
       let fmt = null;
-      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy, parallel }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } });
+      const title = await (web ? (f => f()) : (f => ytGate(f, { signal })))(() => runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy, parallel }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } }));
       const { size } = await fs.stat(output);
       if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });
       if (size > maxBytes) { await fs.rm(output, { force: true }); throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' }); }
@@ -469,6 +496,17 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       // to all 5 player types, again and again - two player types saying so is
       // enough; the other ways are not knocked (fewer requests = less bot risk).
       if (!web && GONE_RE.test(String(e?.message || '')) && ++gone >= 2) { e.code = 'video_unavailable'; throw e; }
+      // 23.12 (live log): through WARP YouTube gave extension 11 NO media at
+      // all ("Requested format is not available" - our formats always end in
+      // "best", so nothing at all was offered) to all 5 player types, for the
+      // same videos every few minutes: hundreds of knocks an hour from the
+      // address extension 2 also uses. Twice on one way is a quiet refusal:
+      // the way is left at once; for the background lanes it counts as a
+      // "not a bot" (they rest), the owner's download goes to the next way.
+      if (!web && SOFT_RE.test(String(e?.message || '')) && ++soft >= 2) {
+        if (isBg()) { noteResult(route.via, false, 'Sign in to confirm you’re not a bot (quiet refusal: no media offered)'); last = Object.assign(new Error('Sign in to confirm you’re not a bot (YouTube offered no media through ' + route.via + ')'), { code: 'direct_failed' }); }
+        break;
+      }
       // No data at all is about the way, not the player type: stop this way
       // after the second stall instead of waiting out all four.
       if (!web && e?.code === 'direct_stalled') { noteStall(route.via); if (++stalls >= 2) break; }
@@ -500,6 +538,28 @@ export async function directProbe(videoId, { mode = 'audio', height, timeoutMs =
   const until = Date.now() + timeoutMs;
   // 29.11: same way as the download (yt-route.js); stop a way at "not a bot".
   const routes = web ? [{ via: 'site', args: [] }] : youtubeRoutes();
+  // 23.12: the check asks the player the same way the download does first
+  // (through WARP) and keeps the answer, so the download right after it
+  // needs no request of its own - one knock for check + download, not two,
+  // and none from the server's own address.
+  const warpRoute = routes.find(r => r.via === 'warp');
+  if (!web && !isBg() && warpRoute && String(process.env.BRANCH2_SPLIT_FIRST || 'on').toLowerCase() !== 'off') {
+    try {
+      let raw = cachedInfo(videoId);
+      if (!raw) {
+        raw = await ytGate(() => captureInfo(bin, ['--no-warnings', '--no-playlist', '--skip-download', '-J',
+          ...(existsSync(POT_PLUGIN_DIR) ? ['--plugin-dirs', POT_PLUGIN_DIR] : []), '--proxy', warpRoute.args[1], '--', videoId], { timeoutMs: Math.min(60000, timeoutMs) }));
+        const info = JSON.parse(raw);
+        if (!Array.isArray(info?.formats) || !info.formats.some(f => f?.url)) throw Object.assign(new Error('no media offered'), { code: 'direct_failed' });
+        rememberInfo(videoId, raw);
+      }
+      noteResult('warp', true);
+      return true;
+    } catch (e) {
+      if (isBlock('warp', e?.message)) noteResult('warp', false, e.message);
+      log.warn?.('[DIRECT] probe through WARP did not answer; asking the other ways', { videoId, message: String(e?.message || e).slice(0, 160) });
+    }
+  }
   for (const route of routes) {
   for (const [attempt, client] of clients.entries()) {
     const left = until - Date.now();

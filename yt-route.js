@@ -144,9 +144,37 @@ export function noteResult(via, ok, message = '', now = Date.now()) {
     const recentOk = r.lastOk && now - Date.parse(r.lastOk) < 60 * 60e3;
     const mins = (r.step === 1 && recentOk && !isBg()) ? FIRST_BLOCK_AFTER_OK_MIN : REST_MIN[r.step];
     r.until = now + mins * 60e3; r.lastBot = new Date(now).toISOString();
+    // 23.12 (owner: never blocked): a "not a bot" on WARP asks the WARP keeper
+    // to reconnect at its next run (every 15 min; a new free registration -
+    // a fresh Cloudflare address - by its own limits), so the way heals itself.
+    if (via === 'warp') { try { mkdirSync(DATA, { recursive: true }); writeFileSync(DATA + '/warp-heal-request', new Date(now).toISOString()); } catch {} }
   } else return;
   save(now);
 }
+
+// 23.12 (owner: "must not be blocked, must hold up under load"): every
+// request that asks YouTube's player for a video (the "knock" YouTube counts)
+// goes through a small gate: at most YT_USER_PARALLEL (3) at once for the
+// owner's downloads, YT_BG_PARALLEL (1) for extension 11's background lanes,
+// the rest wait their turn. Ten callers at once no longer mean ten knocks
+// from one address in the same second.
+const gates = { user: { active: 0, q: [] }, bg: { active: 0, q: [] } };
+export function gateLimit(kind, env = process.env) {
+  const v = Number(kind === 'bg' ? env.YT_BG_PARALLEL ?? 1 : env.YT_USER_PARALLEL ?? 3);
+  return Number.isFinite(v) && v >= 1 ? Math.floor(v) : 1;
+}
+export async function ytGate(fn, { signal, env = process.env } = {}) {
+  const g = gates[isBg() ? 'bg' : 'user'], max = gateLimit(isBg() ? 'bg' : 'user', env);
+  if (g.active >= max) await new Promise((resolve, reject) => {
+    const item = { resolve, reject };
+    g.q.push(item);
+    signal?.addEventListener('abort', () => { const i = g.q.indexOf(item); if (i >= 0) g.q.splice(i, 1); reject(Object.assign(new Error('aborted'), { name: 'AbortError' })); }, { once: true });
+  });
+  g.active++;
+  try { return await fn(); }
+  finally { g.active--; const next = g.q.shift(); if (next) next.resolve(); }
+}
+export const gateState = () => ({ user: { active: gates.user.active, waiting: gates.user.q.length }, bg: { active: gates.bg.active, waiting: gates.bg.q.length } });
 
 // 1.12: a download that gets NO data at all (stalled) is a broken way, not a
 // bad video: WARP answered its small health check but carried no YouTube data
@@ -165,7 +193,7 @@ export function noteStall(via, now = Date.now()) {
 
 export function routeState(now = Date.now()) {
   const v = r => ({ resting: now < r.until, restUntil: r.until ? new Date(r.until).toISOString() : null, ok: r.ok, bot: r.bot, lastOk: r.lastOk, lastBot: r.lastBot });
-  return { at: new Date(now).toISOString(), warpReady: !!warpProxy(), direct: v(stUser.direct), warp: v(stUser.warp), news: { direct: v(stNews.direct), warp: v(stNews.warp) }, userDownloads: userActive };
+  return { at: new Date(now).toISOString(), warpReady: !!warpProxy(), direct: v(stUser.direct), warp: v(stUser.warp), news: { direct: v(stNews.direct), warp: v(stNews.warp) }, userDownloads: userActive, gate: gateState(), infoCache: infoCacheSize() };
 }
 function save(now) {
   try { mkdirSync(DATA, { recursive: true }); writeFileSync(ROUTE_FILE, JSON.stringify(routeState(now))); } catch {}
@@ -173,7 +201,28 @@ function save(now) {
 export function restingError() {
   return Object.assign(new Error('Sign in to confirm you’re not a bot (YouTube is resting this server; tried again later)'), { code: 'direct_failed', resting: true });
 }
+// 23.12: YouTube's answer for a video (its info and file addresses, asked
+// through WARP) is kept until shortly before its addresses expire (at most
+// 3 h). The same video asked again - the audio after the video, a retry, a
+// second caller - needs no new knock at all.
+const infoCache = new Map();
+export function infoCacheSize() { return infoCache.size; }
+export function cachedInfo(videoId, now = Date.now()) {
+  const e = infoCache.get(videoId);
+  if (!e) return null;
+  if (now >= e.until) { infoCache.delete(videoId); return null; }
+  return e.raw;
+}
+export function rememberInfo(videoId, raw, now = Date.now()) {
+  const exp = [...String(raw).matchAll(/[?&]expire=(\d{9,11})/g)].map(m => Number(m[1]) * 1000).filter(Boolean);
+  const until = Math.min(now + 3 * 3600e3, exp.length ? Math.min(...exp) - 20 * 60e3 : now + 3600e3);
+  if (until <= now + 60e3) return false;
+  infoCache.set(videoId, { raw, until });
+  while (infoCache.size > 40) infoCache.delete(infoCache.keys().next().value);
+  return true;
+}
+export function forgetInfo(videoId) { infoCache.delete(videoId); }
 // tests
-export function _reset() { userActive = 0; knownIp = null; for (const st of [stUser, stNews]) for (const k of ['direct', 'warp']) Object.assign(st[k], { stalls: 0, until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 }); warpCache = { at: 0, url: null }; }
+export function _reset() { userActive = 0; knownIp = null; infoCache.clear(); gates.user.active = gates.bg.active = 0; gates.user.q.length = gates.bg.q.length = 0; for (const st of [stUser, stNews]) for (const k of ['direct', 'warp']) Object.assign(st[k], { stalls: 0, until: 0, step: 0, ok: 0, bot: 0, lastOk: null, lastBot: null, stalls: 0 }); warpCache = { at: 0, url: null }; }
 export function _setWarp(url) { warpCache = { at: Date.now() + 1e12, url }; }
 export function _setIp(ip) { knownIp = ip; }
