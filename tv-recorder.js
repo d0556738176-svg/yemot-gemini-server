@@ -153,6 +153,7 @@ export function startRecorders(deps) {
       const info = src?.page ? await resolveStreamInfo(src.page, { impersonate: !!src.impersonate, referer: src.referer || null }).catch(() => null) : null;
       if (!info?.url) {
         st.state = 'no source'; st.error = info?.error || null;
+        if (fails % 5 === 0) log.warn?.('[TV REC] no source for the recorder (will retry)', { key: ch.key, fails: fails + 1, err: String(st.error || (src?.page ? 'stream address not resolved' : 'no page found')).slice(0, 120) }); // 23.12 (request 223): channel 12 sat silently on 'no source' for hours on 22.12 and nothing in the log said so
         fails++; return setTimeout(run, Math.min(30, 2 * fails) * 60 * 1000).unref?.();
       }
       args = buildArgs(src, info);
