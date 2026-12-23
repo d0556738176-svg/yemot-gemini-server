@@ -621,6 +621,7 @@ const branch2Voice = createVoiceRecorder({
   }
 });
 
+import { speakable as speakableRoute } from './yemot-speakable.js';
 const router = YemotRouter({
   printLog: true,
   // Keep the same Call state alive for a long time so a caller can have
@@ -5595,9 +5596,10 @@ async function backupCallHandler(call) {
   }
 }
 
-router.get('/yemot', callHandler);
-router.get('/yemot-backup', backupCallHandler);
-router.get('/yemot-youtube', youtubeCallHandler);
+// 23.12 (owner: "שגיאה בהקראה"): every text item that reaches Yemot passes one gate (yemot-speakable.js).
+router.get('/yemot', speakableRoute(callHandler));
+router.get('/yemot-backup', speakableRoute(backupCallHandler));
+router.get('/yemot-youtube', speakableRoute(youtubeCallHandler));
 
 // ---- Extensions 7/8: key 8 = file details, key 9 = Hebrew dubbing (07.11) ----
 const DUB_PENDING = 'ivr2:/2/youtubejobs/dub_pending.json';
