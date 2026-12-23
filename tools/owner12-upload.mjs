@@ -36,5 +36,6 @@ while (pos < size) {
 }
 console.log(JSON.stringify({ ...res, bytes: size }));
 // 23.12: a real upload is a real action for key 0's updates.
-try { const { appendFileSync } = await import('node:fs'); const t = new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
-  appendFileSync('/tmp/owner12-actions', t + ' נשמר בדרייב שלך: ' + fname + ' (' + Math.round(size / 1048576) + ' מגה)\n'); } catch {}
+if (!process.env.OWNER12_NO_DRIVE_LOG) try { const { appendFileSync } = await import('node:fs'); const t = new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
+  appendFileSync('/tmp/owner12-actions', t + ' נשמר בדרייב שלך: ' + fname + ' (' + Math.round(size / 1048576) + ' מגה)\n');
+  appendFileSync('/tmp/owner12-toollog', Math.floor(Date.now() / 1000) + ' DRIVE ' + fname + '\n'); } catch {}

@@ -102,3 +102,12 @@ test('23.12: when the simulated call still says what he complained about, it is 
   const r = verifyReadBack({ answers: {} }, after, log, req, true);
   assert.deepEqual(r.downgraded, ['215']); assert.match(r.answers.answers[215].text, /עדיין נשמע: בדיקת המדיה לא הסתיימה/);
 });
+
+test('23.12: "7 apps are in your Drive" with only 3 different files really saved there is not done (request 224)', () => {
+  const req = { requests: [{ id: 224, text: 'תחפש 7 אפליקציות ותשלח לי' }] };
+  const a = { answers: { 224: { status: 'done', text: 'הורדתי 7 אפליקציות. הקבצים הועלו בשלמותם לדרייב הפרטי שלך' } } };
+  const log = '1 DRIVE 2048.apk\n2 DRIVE 2048.apk\n3 DRIVE Firefox.apk\n4 DRIVE Temple Run 2.apk';
+  const r = verifyReadBack({ answers: {} }, a, log, req, false);
+  assert.deepEqual(r.downgraded, ['224']); assert.match(r.answers.answers[224].text, /רק 3 קבצים שונים, ולא 7/);
+  assert.deepEqual(verifyReadBack({ answers: {} }, a, log + '\n5 DRIVE a\n6 DRIVE b\n7 DRIVE c\n8 DRIVE d', req, false).downgraded, []);
+});

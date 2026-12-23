@@ -221,6 +221,17 @@ export function verifyReadBack(before, after, toolLog, requests = null, moved = 
       const shallow = extensionsIn(textOf(id)).filter(e => e !== '/' && calledAfter(e) && !wentIn(e));
       if (inside && shallow.length && CLAIMS_CHECK.test(said)) why.push('בשלוחה ' + shallow.join(' ובשלוחה ') + ' שמעתי רק את התפריט הפותח, בלי להיכנס ולעשות את מה שתיארת');
       if (CLAIMS_CHANGE.test(said.replace(/לא\s+\S+/g, ' ')) && !wrote && !moved) why.push('לא נמצא שום שינוי שנשמר בריצה הזו, לא בימות המשיח ולא בקוד');
+      // 23.12 (request 224 answered "7 apps uploaded whole to your Drive" - 3 different files were there):
+      // the files that REALLY reached his Drive (DRIVE lines of the tools, this run and the earlier ones).
+      const drive = new Set(raw.filter(l => /^\d+\s+DRIVE\s/.test(l)).map(l => l.replace(/^\d+\s+DRIVE\s+/, '').trim().toLowerCase()));
+      if (/דרייב|drive/i.test(said) && /הועל|נשמר|שמרתי|העליתי|נמצאים|מחכים/.test(said)) {
+        const nums = [...said.matchAll(/(\d+)\s+(?:ה)?(?:קבצי|קבצים|אפליקציות|משחקים|סרטונים|תמונות|הקלטות|שירים|מסמכים)/g)].map(m => Number(m[1])).filter(n => n > 0 && n < 500);
+        const hebNum = { 'שתי': 2, 'שני': 2, 'שלוש': 3, 'שלושה': 3, 'ארבע': 4, 'ארבעה': 4, 'חמש': 5, 'חמישה': 5, 'שש': 6, 'שישה': 6, 'שבע': 7, 'שבעה': 7, 'שמונה': 8, 'תשע': 9, 'תשעה': 9, 'עשר': 10, 'עשרה': 10 };
+        for (const m of said.matchAll(/(שתי|שני|שלושה?|ארבעה?|חמישה|חמש|שישה|שש|שבעה?|שמונה|תשעה?|עשרה?)\s+(?:קבצי|קבצים|אפליקציות|משחקים|סרטונים|תמונות|הקלטות|שירים)/g)) nums.push(hebNum[m[1]]);
+        const claimed = nums.length ? Math.max(...nums) : 0;
+        if (!drive.size) why.push('לא נמצא שום קובץ שבאמת נשמר בדרייב שלך');
+        else if (claimed > drive.size) why.push('בדרייב נשמרו בפועל רק ' + drive.size + ' קבצים שונים, ולא ' + claimed + ' כמו שכתבתי');
+      }
     }
     if (why.length) {
       a.status = 'in_progress';

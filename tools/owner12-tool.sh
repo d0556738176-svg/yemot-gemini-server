@@ -62,7 +62,7 @@ if [ "$name" = mail ]; then
     d=$(mktemp -d); jq -r '"<html dir=\"rtl\" lang=\"he\"><head><meta charset=\"utf-8\"><title>" + (.subject // "") + "</title></head><body dir=\"rtl\"><h2>" + (.subject // "") + "</h2>" + (if (.html // "") != "" then .html else ((.text // "") | gsub("&";"&amp;") | gsub("<";"&lt;") | gsub("\n";"<br>")) end) + "</body></html>"' "$src" > "$d/mail.html"
     out="$d/mail.html"; mime=text/html; ext=html
     if command -v pandoc >/dev/null 2>&1 && pandoc "$d/mail.html" -f html -t docx -M dir=rtl -M lang=he -o "$d/mail.docx" 2>/dev/null; then out="$d/mail.docx"; mime=application/vnd.openxmlformats-officedocument.wordprocessingml.document; ext=docx; fi
-    up=$(OWNER12_SHORT= node "$(dirname "$0")/owner12-upload.mjs" "$out" "שלוחה 12 - מיילים" "בקשה ${REQUEST_ID:-?} - $subj.$ext" "$mime" 2>/dev/null | tail -1)
+    up=$(OWNER12_SHORT= OWNER12_NO_DRIVE_LOG=1 node "$(dirname "$0")/owner12-upload.mjs" "$out" "שלוחה 12 - מיילים" "בקשה ${REQUEST_ID:-?} - $subj.$ext" "$mime" 2>/dev/null | tail -1)
     link=$(printf '%s' "$up" | jq -r '.webViewLink // .link // .url // empty' 2>/dev/null)
     if [ -n "$link" ]; then
       jq --arg l "$link" '(if (.html // "") != "" then .html += "<p dir=\"rtl\">עותק מלא של המייל הזה, עם כל מה שכתוב בו, שמור בדרייב הפרטי שלך: <a href=\"" + $l + "\">" + $l + "</a></p>" else . end) | .text = ((.text // "") + "\n\nעותק מלא של המייל הזה שמור בדרייב הפרטי שלך: " + $l)' "$src" > "$src.2" && mv "$src.2" "$src"
@@ -123,7 +123,7 @@ if [ "$n" -gt 0 ] && ! jq -e '.error' "$out" >/dev/null 2>&1; then
     mail) act "נשלח אליך מייל: $(printf '%s' "$src_b" | jq -r '.subject // ""' 2>/dev/null | cut -c1-80)";;
     yemot) c=$(printf '%s' "$src_b" | jq -r '.cmd // ""' 2>/dev/null); pth=$(printf '%s' "$src_b" | jq -r '.params.path // .params.what // ""' 2>/dev/null | sed 's/^ivr2://' | cut -c1-40)
       case "$c" in Get*|get*|Check*) ;; *) act "שינוי במערכת ימות: $c ${pth}";; esac;;
-    drive) printf '%s' "$src_b" | jq -e '.upload' >/dev/null 2>&1 || { dn=$(printf '%s' "$src_b" | jq -r '.name // .file.name // empty' 2>/dev/null); [ -n "$dn" ] && act "נשמר בדרייב שלך: $dn"; };;
+    drive) printf '%s' "$src_b" | jq -e '.upload' >/dev/null 2>&1 || { dn=$(printf '%s' "$src_b" | jq -r '.name // .file.name // empty' 2>/dev/null); [ -n "$dn" ] && { act "נשמר בדרייב שלך: $dn"; echo "$(date +%s) DRIVE $dn" >> /tmp/owner12-toollog; }; };;
   esac
 fi
 # 23.12 (request 224): an EMPTY answer is not success - say so plainly.

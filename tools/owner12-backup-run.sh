@@ -83,6 +83,8 @@ finish() { mark_answers "$1"
 NOTES="$B/notes.md"; : > "$NOTES"; export OWNER12_NOTES="$NOTES"
 git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers 2>/dev/null
 for id in $P; do git show "origin/owner/answers:progress/$id.md" >> "$NOTES" 2>/dev/null || true; done
+# 23.12: the files earlier runs of these requests really put in his Drive count for the "done" check too.
+for id in $P; do git show "origin/owner/answers:progress/$id.tools" 2>/dev/null | sed -E 's/^run [0-9]+ //' | grep -E '^[0-9]+ DRIVE ' >> /tmp/owner12-toollog || true; done
 # 19.12: a reply on the phone ("תגובה לבקשה מספר N ... הוספתי", e.g. after he added a missing key) goes on
 # from request N's work diary.
 for id in $P; do for n in $(jq -r --arg i "$id" '.requests[]? | select((.id|tostring)==$i) | (.text // "")' /tmp/requests.json 2>/dev/null | grep -oP '^תגובה לבקשה מספר \K[0-9]+' | head -1); do
