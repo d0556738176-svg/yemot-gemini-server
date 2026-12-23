@@ -56,7 +56,7 @@ test('the backup search also looks inside the social networks (21.11)', async ()
   assert.equal(r.engines.backups.social, 1);
 });
 
-test('a site named in the request comes first, and all the other sites are searched too (21.11, owner 10.12)', async () => {
+test('a site named in the request is the ONLY site searched (owner 23.12: "דוד גדסי בפרוג" -> Prog only)', async () => {
   const { namedSite } = await import('../web-video-search.js');
   assert.deepEqual(namedSite('שיר אמונה פייסבוק'), { site: 'facebook.com', words: 'שיר אמונה' });
   assert.deepEqual(namedSite('ניגון בטיקטוק'), { site: 'tiktok.com', words: 'ניגון' });
@@ -69,8 +69,10 @@ test('a site named in the request comes first, and all the other sites are searc
     return { ok: false, status: 500, json: async () => ({}) };
   };
   const r = await searchWebVideos('שיר אמונה פייסבוק', { env: { SERPER_API_KEY: 'k', LANGSEARCH_API_KEY: 'l' }, fetchImpl });
-  assert.ok(asked.some(q => /site:facebook\.com/.test(q)) && asked.some(q => !/site:/.test(q)) && asked.every(q => !/פייסבוק/.test(q)));
-  assert.deepEqual(r.items.map(x => x.url), ['https://www.facebook.com/watch/?v=1', 'https://naijagospel.org/x']);
+  assert.ok(asked.some(q => /site:facebook\.com/.test(q)) && asked.every(q => /site:/.test(q)) && asked.every(q => !/פייסבוק/.test(q)));
+  assert.deepEqual(r.items.map(x => x.url), ['https://www.facebook.com/watch/?v=1']);
+  assert.deepEqual(namedSite('דוד גדסי בפרוג'), { site: 'prog.co.il', words: 'דוד גדסי' });
+  assert.deepEqual(namedSite('נפוליאון בעושים היסטוריה'), { site: 'ranlevi.com', words: 'נפוליאון' });
   assert.deepEqual([r.engines.onlySite, r.engines.siteItems], ['facebook.com', 1]);
 });
 
@@ -79,4 +81,18 @@ test('10.12 Google video search gets the words without "site:" (it answered 400 
   const fetchImpl = async (url, o) => { if (/serper\.dev\/videos/.test(url)) sent.push(JSON.parse(o.body).q); return { ok: true, status: 200, json: async () => ({}) }; };
   await searchWebVideos('חבורת תריג הידברות', { env: { SERPER_API_KEY: 'k' }, fetchImpl });
   assert.ok(sent.length && sent.every(q => !/site:/.test(q) && /חבורת תריג/.test(q)), JSON.stringify(sent));
+});
+
+test('23.12: every whole-web search also asks the many named sites in a few grouped Google searches, with paging', async () => {
+  const { MORE_SITES } = await import('../web-video-search.js');
+  const bodies = [];
+  const fetchImpl = async (url, o) => { if (/serper\.dev\/search/.test(url)) { const b = JSON.parse(o.body); bodies.push(b);
+    return { ok: true, status: 200, json: async () => ({ organic: /site:prog\.co\.il/.test(b.q) ? [{ link: 'https://www.prog.co.il/threads/x.1/', title: 'דוד גדסי' }] : [] }) }; }
+    return { ok: true, status: 200, json: async () => ({}) }; };
+  const r = await searchWebVideos('דוד גדסי', { env: { SERPER_API_KEY: 'k' }, fetchImpl, page: 2 });
+  const grouped = bodies.filter(b => / OR site:/.test(b.q));
+  assert.equal(grouped.length, MORE_SITES.length);
+  assert.ok(bodies.every(b => b.page === 2));
+  for (const d of ['prog.co.il', 'ranlevi.com', 'doronfishler.com', 'kolhalashon.com', 't.me', 'drive.google.com']) assert.ok(grouped.some(b => b.q.includes('site:' + d)), d);
+  assert.ok(r.items.some(x => x.url.includes('prog.co.il')));
 });

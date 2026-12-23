@@ -13,17 +13,41 @@ bodyfile=""; [ "${body:0:1}" = "@" ] && { bodyfile=${body:1}; body=""; }
 # A mail to HIM leaves "to" empty (the server knows his address). Any other address must be written in
 # one of his requests - an address nobody gave is refused here, before it is sent.
 if [ "$name" = mail ]; then
-  # 23.12 (owner): a mail is text only - every file and picture goes to his private Drive, the mail links them
-  att=$({ if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | jq -r '((.files // []) + (.inline // [])) | length' 2>/dev/null || echo 0)
-  if [ "${att:-0}" != 0 ]; then echo '{"error":"refused: no attachments or inline pictures (owner, 23.12). Upload every file and picture to his private Drive (drive tool or tools/owner12-upload.mjs, share false) and put the Drive links in the mail text."}'; exit 1; fi
-  # (23.12: pictures shown inside the mail body - <img> - count too: request 225's news mail had them)
-  if { if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | jq -r '.html // ""' 2>/dev/null | grep -qi '<img'; then
-    echo '{"error":"refused: no pictures inside the mail (<img>). Put every picture in his private Drive and give its link in the text."}'; exit 1; fi
+  # 23.12 17:40 (owner: "the mail may be pretty, with pictures - but besides its text, EVERYTHING sent
+  # in the mail also gets a link to my private Drive; files are attached ONLY when I ask for that"):
+  # every picture and file of the mail is uploaded to his Drive (folder "שלוחה 12 - בקשה N") and a list
+  # of their Drive links is added to the mail. Pictures inside the mail stay. Files are attached only
+  # when his request asks for attached files; otherwise they reach him as Drive links only.
+  src0=$(mktemp --suffix=.json); { if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } > "$src0"
+  bodyfile="$src0"; body=""
+  asked_att=$(jq -r --arg i "${REQUEST_ID:-}" '.requests[]? | select((.id|tostring)==$i) | (.text // "")' /tmp/requests.json 2>/dev/null | grep -cE 'מצורף|מצורפים|מצורפות|כקובץ|בקבצים|attach' || true)
+  n_items=$(jq -r '((.files // []) + (.inline // [])) | length' "$src0" 2>/dev/null || echo 0)
+  if [ "${n_items:-0}" != 0 ] && [ -z "${OWNER12_MAIL_NO_COPY:-}" ]; then
+    dd=$(mktemp -d); links='[]'; k=0
+    while IFS= read -r it; do
+      k=$((k+1)); url=$(printf '%s' "$it" | jq -r '.url // empty'); path=$(printf '%s' "$it" | jq -r '.path // empty')
+      nm=$(printf '%s' "$it" | jq -r '.name // .filename // empty'); [ -n "$nm" ] || nm=$(basename "${url%%\?*}" 2>/dev/null); [ -n "$nm" ] || nm="קובץ $k"
+      f="$dd/$k"
+      if [ -n "$path" ] && [ -f "$path" ]; then f=$path; elif [ -n "$url" ]; then curl -sL -m 300 -o "$f" "$url" || true; fi
+      [ -s "$f" ] || { echo "(could not fetch \"$nm\" to put it in his Drive)" >&2; continue; }
+      up=$(OWNER12_SHORT= node "$(dirname "$0")/owner12-upload.mjs" "$f" "שלוחה 12 - בקשה ${REQUEST_ID:-?}" "$nm" "$(file -b --mime-type "$f" 2>/dev/null || echo application/octet-stream)" 2>/dev/null | tail -1)
+      l=$(printf '%s' "$up" | jq -r '.webViewLink // .link // .url // empty' 2>/dev/null)
+      if [ -n "$l" ]; then links=$(printf '%s' "$links" | jq -c --arg n "$nm" --arg l "$l" '. + [{n:$n,l:$l}]'); else echo "(could not upload \"$nm\" to his Drive: $(printf '%s' "$up" | head -c 160))" >&2; fi
+    done < <(jq -c '((.inline // []) + (.files // []))[]' "$src0")
+    jq --argjson L "$links" --arg att "${asked_att:-0}" '
+      (if ($L|length) > 0 then
+        (if (.html // "") != "" then .html += "<div dir=\"rtl\"><h3>כל התמונות והקבצים של המייל הזה נמצאים גם בדרייב הפרטי שלך:</h3><ul>" + ($L | map("<li>" + .n + ": <a href=\"" + .l + "\">" + .l + "</a></li>") | join("")) + "</ul></div>" else . end)
+        | .text = ((.text // "") + "\n\nכל התמונות והקבצים של המייל הזה נמצאים גם בדרייב הפרטי שלך:\n" + ($L | map(.n + ": " + .l) | join("\n")))
+      else . end)
+      | (if $att == "0" then del(.files) else . end)' "$src0" > "$src0.2" && mv "$src0.2" "$src0"
+    echo "(put $(printf '%s' "$links" | jq length) of $n_items pictures/files in his Drive and listed their links in the mail$( [ "${asked_att:-0}" = 0 ] && echo '; files are NOT attached - he did not ask for attached files'))" >&2
+    rm -rf "$dd"
+  elif [ "${asked_att:-0}" = 0 ]; then jq 'del(.files)' "$src0" > "$src0.2" && mv "$src0.2" "$src0"; fi
   # 23.12 (owner: "everything in the mail - explanations, code, guides, anything - is ALSO in my private
   # Drive"): a full copy of every mail goes to his Drive first (folder "שלוחה 12 - מיילים"), as a Word
   # document, and its link is added at the end of the mail.
   if [ -z "${OWNER12_MAIL_NO_COPY:-}" ]; then
-    src=$(mktemp --suffix=.json); { if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } > "$src"
+    src=$(mktemp --suffix=.json); cat "$bodyfile" > "$src"
     subj=$(jq -r '.subject // "מייל"' "$src" | tr -d '/\\:*?"<>|' | cut -c1-80)
     d=$(mktemp -d); jq -r '"<html dir=\"rtl\" lang=\"he\"><head><meta charset=\"utf-8\"><title>" + (.subject // "") + "</title></head><body dir=\"rtl\"><h2>" + (.subject // "") + "</h2>" + (if (.html // "") != "" then .html else ((.text // "") | gsub("&";"&amp;") | gsub("<";"&lt;") | gsub("\n";"<br>")) end) + "</body></html>"' "$src" > "$d/mail.html"
     out="$d/mail.html"; mime=text/html; ext=html

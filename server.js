@@ -7600,7 +7600,8 @@ app.post('/internal/web-videos', rateLimit(60, 60 * 1000, 'web-videos'), async (
   const q=String(req.body?.q||'').trim().slice(0,200);
   if(!q) return res.json({items:[]});
   const { searchWebVideos } = await import('./web-video-search.js');
-  const r=await searchWebVideos(q,{max:100}).catch(()=>({items:[]}));
+  const page=Math.max(1,Math.min(10,Number(req.body?.page)||1));
+  const r=await searchWebVideos(q,{max:150,page}).catch(()=>({items:[]}));
   console.info('[WEB_VIDEOS] served',{items:r.items.length,engines:r.engines||null});
   res.json(r);
 });

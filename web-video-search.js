@@ -121,6 +121,20 @@ export const SOCIAL_SITES = ['tiktok.com', 'facebook.com', 'instagram.com', 'x.c
 // social networks were never searched at all) and not only when named.
 export const TARGET_SITES = [...SOCIAL_SITES, 'mako.co.il', 'hidabroot.org'];
 
+// 23.12 (owner: "from ALL the sites - Prog, Hidabroot, Mako, Ran Levi's site
+// with the Osim Historia podcasts, Doron Fishler, Kol HaLashon, the podcast
+// sites, Historia Gdola BaKtana, all the social networks, Telegram, Drive
+// links, as many sites as possible"). These are asked through Google
+// (Serper) in a few grouped "site:a OR site:b" searches - one credit per
+// group, not one per site - on every whole-web search.
+export const MORE_SITES = [
+  ['prog.co.il', 'hidabroot.org', 'mako.co.il', 'kolhalashon.com', 'kol-halashon.com', 'yutorah.org', 'meirtv.com', 'torahanytime.com'],
+  ['ranlevi.com', 'osimhistoria.com', 'doronfishler.com', 'historia.co.il', 'player.fm', 'podbean.com', 'omny.fm', 'buzzsprout.com', 'spreaker.com', 'castbox.fm', 'podcasts.apple.com'],
+  ['t.me', 'facebook.com', 'instagram.com', 'tiktok.com', 'x.com', 'soundcloud.com', 'vimeo.com', 'dailymotion.com', 'rumble.com', 'archive.org', 'drive.google.com'],
+  ['kikar.co.il', 'bhol.co.il', 'jdn.co.il', 'kan.org.il', '103fm.maariv.co.il', 'c14.co.il', '13tv.co.il', 'i24news.tv', 'ynet.co.il', 'walla.co.il'],
+];
+const siteGroup = list => list.map(d => 'site:' + d).join(' OR ');
+
 // What answered the last searches (booleans only), for /web-search-status.
 export const searchStatus = [];
 
@@ -129,34 +143,33 @@ export const searchStatus = [];
 // alone brought unrelated pages from abroad).
 const NAMED_SITES = [
   [/(?:^|\s)ב?(?:טיקטוק|טיק טוק|tiktok)(?=\s|$)/i, 'tiktok.com'], [/(?:^|\s)ב?(?:פייסבוק|פייס|facebook)(?=\s|$)/i, 'facebook.com'],
-  [/(?:^|\s)ב?(?:אינסטגרם|אינסטה|instagram)(?=\s|$)/i, 'instagram.com'], [/(?:^|\s)ב?(?:טלגרם|telegram)(?=\s|$)/i, 't.me'],
+  [/(?:^|\s)ב?(?:אינסטגרם|אינסטה|instagram)(?=\s|$)/i, 'instagram.com'], [/(?:^|\s)[בומ]?(?:טלגרם|telegram)(?=\s|$)/i, 't.me'],
   [/(?:^|\s)ב?(?:טוויטר|אקס|twitter)(?=\s|$)/i, 'x.com'], [/(?:^|\s)ב?(?:סאונדקלאוד|סאונד קלאוד|soundcloud)(?=\s|$)/i, 'soundcloud.com'],
   [/(?:^|\s)ב?(?:וימאו|vimeo)(?=\s|$)/i, 'vimeo.com'], [/(?:^|\s)ב?(?:דיילימושן|dailymotion)(?=\s|$)/i, 'dailymotion.com'],
-  [/(?:^|\s)ב?(?:מאקו|mako)(?=\s|$)/i, 'mako.co.il'], [/(?:^|\s)ב?(?:הידברות)(?=\s|$)/i, 'hidabroot.org'],
-  [/(?:^|\s)(?:ב|מ)?(?:פרוג|prog)(?=\s|$)/i, 'prog.co.il'], [/(?:^|\s)מ?(?:הידברות)(?=\s|$)/i, 'hidabroot.org'],
+  [/(?:^|\s)[בומ]?(?:מאקו|mako)(?=\s|$)/i, 'mako.co.il'], [/(?:^|\s)[בומ]?(?:הידברות)(?=\s|$)/i, 'hidabroot.org'],
+  [/(?:^|\s)[בומ]?(?:פרוג|prog)(?=\s|$)/i, 'prog.co.il'],
+  // 23.12 (owner): "דוד גדסי בפרוג" searches Prog only - and so for every site.
+  [/(?:^|\s)[בומ]?(?:קול הלשון|קולהלשון)(?=\s|$)/i, 'kolhalashon.com'], [/(?:^|\s)[בומ]?(?:עושים היסטוריה|רן לוי)(?=\s|$)/i, 'ranlevi.com'],
+  [/(?:^|\s)[בומ]?(?:דורון פישלר|פישלר)(?=\s|$)/i, 'doronfishler.com'], [/(?:^|\s)[בומ]?(?:היסטוריה גדולה בקטנה|היסטוריה גדולה, בקטנה)(?=\s|$)/i, 'historia.co.il'],
+  [/(?:^|\s)[בומ]?(?:כיכר השבת)(?=\s|$)/i, 'kikar.co.il'], [/(?:^|\s)[בומ]?(?:בחדרי חרדים)(?=\s|$)/i, 'bhol.co.il'],
+  [/(?:^|\s)[בומ]?(?:יו תורה|yutorah)(?=\s|$)/i, 'yutorah.org'], [/(?:^|\s)[בומ]?(?:ארכיון האינטרנט)(?=\s|$)/i, 'archive.org'],
+  [/(?:^|\s)[בומ]?(?:ראמבל|rumble)(?=\s|$)/i, 'rumble.com'], [/(?:^|\s)[בומ]?(?:הדרייב|דרייב|גוגל דרייב)(?=\s|$)/i, 'drive.google.com'],
 ];
 export function namedSite(query) {
   for (const [re, d] of NAMED_SITES) if (re.test(query)) { const rest = query.replace(re, ' ').replace(/\s+/g, ' ').trim(); if (rest) return { site: d, words: rest }; }
   return null;
 }
 
-export async function searchWebVideos(query, { env = process.env, fetchImpl = fetch, timeoutMs = 9000, max = 30 } = {}) {
+export async function searchWebVideos(query, { env = process.env, fetchImpl = fetch, timeoutMs = 9000, max = 30, page = 1 } = {}) {
   const q0 = String(query || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!q0) return { items: [] };
   const named = namedSite(q0);
   if (named) {
-    // 10.12 (owner: "it doesn't search all the sites"): the named site first,
-    // and all the other sites (and YouTube) after it in the same search, so a
-    // site that has the page but no open recording (Hidabroot's children's
-    // shows are for subscribers) still leaves something to hear.
-    const [r, all] = await Promise.all([
-      searchWebVideos(named.words + ' site:' + named.site, { env, fetchImpl, timeoutMs, max }),
-      searchWebVideos(named.words, { env, fetchImpl, timeoutMs, max }),
-    ]);
+    // 23.12 (owner: "a search I say like 'דוד גדסי בפרוג' searches ONLY the
+    // Prog site, and so in every site"): the named site alone - no other site.
+    const r = await searchWebVideos(named.words + ' site:' + named.site, { env, fetchImpl, timeoutMs, max, page });
     const site = (r.items || []).filter(x => hostOf(x.url).endsWith(named.site));
-    const seen = new Set(site.map(x => x.url));
-    const rest = [...(r.items || []), ...(all.items || [])].filter(x => !seen.has(x.url) && (seen.add(x.url), true));
-    return { items: [...site, ...rest].slice(0, max), engines: { ...r.engines, onlySite: named.site, siteItems: site.length, otherItems: rest.length } };
+    return { items: site.slice(0, max), engines: { ...r.engines, onlySite: named.site, siteItems: site.length } };
   }
   const q = q0;
   const base = { gl: 'il', hl: 'iw' };
@@ -164,18 +177,20 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   // search that named a site lost its video results); it gets the words alone.
   const qv = q.replace(/\s*\bsite:\S+/gi, ' ').replace(/\s+/g, ' ').trim() || q;
   const [vids, vidsEn, web, webVideo, webLesson, webDownload, webRecording, tv, targeted] = await Promise.all([
-    serper('videos', { q: qv, ...base, num: 20 }, env, fetchImpl, timeoutMs),
-    serper('videos', { q: qv, num: 10 }, env, fetchImpl, timeoutMs),
-    serper('search', { q, ...base, num: 20 }, env, fetchImpl, timeoutMs),
-    serper('search', { q: q + ' וידאו', ...base, num: 10 }, env, fetchImpl, timeoutMs),
-    serper('search', { q: q + ' שיעור להאזנה', ...base, num: 10 }, env, fetchImpl, timeoutMs),
-    serper('search', { q: q + ' mp3 הורדה', ...base, num: 10 }, env, fetchImpl, timeoutMs),
-    serper('search', { q: q + ' הקלטה', ...base, num: 10 }, env, fetchImpl, timeoutMs),
+    serper('videos', { q: qv, ...base, num: 20, page }, env, fetchImpl, timeoutMs),
+    serper('videos', { q: qv, num: 10, page }, env, fetchImpl, timeoutMs),
+    serper('search', { q, ...base, num: 20, page }, env, fetchImpl, timeoutMs),
+    serper('search', { q: q + ' וידאו', ...base, num: 10, page }, env, fetchImpl, timeoutMs),
+    serper('search', { q: q + ' שיעור להאזנה', ...base, num: 10, page }, env, fetchImpl, timeoutMs),
+    serper('search', { q: q + ' mp3 הורדה', ...base, num: 10, page }, env, fetchImpl, timeoutMs),
+    serper('search', { q: q + ' הקלטה', ...base, num: 10, page }, env, fetchImpl, timeoutMs),
     tavily(q + ' video', env, fetchImpl, timeoutMs),
     // Request 203: Mako, Hidabroot and the social networks, every time, in
     // parallel (skipped only when the words already carry a site: filter).
-    /\bsite:/.test(q) ? Promise.resolve([]) : Promise.all(TARGET_SITES.map(d => langsearch(q + ' site:' + d, env, fetchImpl, timeoutMs).then(x => x || []).catch(() => []))).then(lists => lists.flat()),
+    /\bsite:/.test(q) || page > 1 ? Promise.resolve([]) : Promise.all(TARGET_SITES.map(d => langsearch(q + ' site:' + d, env, fetchImpl, timeoutMs).then(x => x || []).catch(() => []))).then(lists => lists.flat()),
   ]);
+  // 23.12: the many named sites, a few grouped Google searches (see MORE_SITES).
+  const grouped = /\bsite:/.test(q) ? [] : (await Promise.all(MORE_SITES.map(g => serper('search', { q: q + ' (' + siteGroup(g) + ')', ...base, num: 20, page }, env, fetchImpl, timeoutMs)))).flatMap(r => r?.organic || []);
   const out = [], seen = new Set();
   const add = (x, from, weight) => {
     let url = String(x.link || x.url || '').trim();
@@ -206,6 +221,7 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   const targetedHits = (targeted || []).filter(x => x?.url && TARGET_SITES.some(d => hostOf(x.url).endsWith(d)));
   const socialHits = targetedHits.filter(x => SOCIAL_SITES.some(d => hostOf(x.url).endsWith(d)));
   for (const x of targetedHits) add(x, 'targeted', /(?:^|\.)(?:mako\.co\.il|hidabroot\.org)$/.test(hostOf(x.url)) ? 3 : 2);
+  for (const x of grouped) add(x, 'sites', 2);
   // Serper gave nothing (credits used up or down): the backup engines.
   let backups = null;
   if (!(vids?.videos?.length || web?.organic?.length)) {
@@ -219,7 +235,7 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   // Video results first, then pages that look like they hold media; the
   // original order of each engine is kept within the same weight.
   const items = out.map((x, i) => ({ ...x, i })).sort((a, b) => b.weight - a.weight || a.i - b.i).slice(0, max).map(({ i, weight, ...x }) => x);
-  const engines = { serperSpent: serperState().spentNow, serperCodes: serperState().codes, videos: !!vids?.videos?.length, web: !!web?.organic?.length, tavily: !!tv?.results?.length, targeted: targetedHits.length, ...(backups ? { backups } : {}) };
+  const engines = { sites: grouped.length, serperSpent: serperState().spentNow, serperCodes: serperState().codes, videos: !!vids?.videos?.length, web: !!web?.organic?.length, tavily: !!tv?.results?.length, targeted: targetedHits.length, ...(backups ? { backups } : {}) };
   searchStatus.push({ at: new Date().toISOString(), items: items.length, engines });
   if (searchStatus.length > 30) searchStatus.shift();
   return { items, engines };
