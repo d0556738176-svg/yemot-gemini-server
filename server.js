@@ -38,6 +38,7 @@ import { isMultimodalAnalysisRequest, isVisualContinuationRequest } from './visu
 import { selectRelevantHistoryForTurn, resolvePendingLookupQuestion, isMemoryRecall, resolveClarificationAnswer } from './conversation-context.js';
 import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmacy-search.js';
 import { branch1WebSearchSubject, shouldForceWebSearch } from './branch1-web-router.js';
+import { speakable, guardYemotCalls } from './yemot-speakable.js';
 import { fuzzyCorrectEntities, lexiconKeyterms, ENTITY_LEXICON } from './speech-lexicon.js';
 
 import { branch1Clarification, branch1FollowUpHistory, filterBranch1Results, createBranch1Search, resolveBranch1Question, isCorrection, isBranch1LocalRequest, isBranch1EventRequest, answerBranch1Local, answerBranch1Events, branch1SpeechItems } from './branch1-reliability.js';
@@ -6518,18 +6519,19 @@ app.get(['/yemot', '/yemot-backup', '/yemot-owner'], (req, res, next) => {
   }
   next();
 });
-router.get('/yemot', callHandler);
+router.get('/yemot', speakable(callHandler));
 // Extension 3 runs the same engine as extension 1 (search, websites, YouTube,
 // video, memory), with a woman's voice set on the extension and feminine
 // self-reference in every model answer.
-router.get('/yemot-backup', call => callPersona.run({persona:'female',branch:'3'}, () => callHandler(call)));
-router.get('/yemot-youtube', youtubeCallHandler);
+router.get('/yemot-backup', speakable(call => callPersona.run({persona:'female',branch:'3'}, () => callHandler(call))));
+router.get('/yemot-youtube', speakable(youtubeCallHandler));
 // Extension 12 (owner, 28.11): the owner talks to the system - the full
 // extension-3 assistant, plus his system commands: the state of every part,
 // requests to change or fix the system (kept, handled by a scheduled Claude
 // session, answer heard here). Only his own number gets in.
 const OWNER_PHONE=String(process.env.OWNER_PHONE||'0556738176').replace(/[^0-9]/g,'');
 router.get('/yemot-owner', async call => {
+  guardYemotCalls(call);
   const phone=getCallerNumber(call);
   if(phone!==OWNER_PHONE) {
     console.warn('[OWNER12] closed to another caller',{last4:String(phone).slice(-4)});
@@ -6553,6 +6555,7 @@ router.get('/yemot-owner', async call => {
 // folder /0/9 sits behind this check, so nobody else can call out through
 // the system.
 router.get('/yemot-ext0', async call => {
+  guardYemotCalls(call);
   const phone=getCallerNumber(call);
   if(phone!==OWNER_PHONE) {
     console.warn('[EXT0] closed to another caller',{last4:String(phone).slice(-4)});
@@ -6661,11 +6664,11 @@ async function mailTrimMedia() {
   for(const n of names.filter(n=>!keep.has(n.split(/[_.]/)[0])))
     await fetch(api+'FileAction?'+new URLSearchParams({token:mailToken(),action:'delete',what:'ivr2:/13/media/'+n}),{signal:AbortSignal.timeout(20000)}).catch(()=>{});
 }
-router.get('/yemot-mail', async call => (await mailHandlerP)(call));
+router.get('/yemot-mail', speakable(async call => (await mailHandlerP)(call)));
 // Extension 5: live internet broadcast channels, opened only when the owner turns them on.
-router.get('/yemot-live', liveBroadcastHandler);
+router.get('/yemot-live', speakable(liveBroadcastHandler));
 // Extension 4: AI song maker.
-router.get('/yemot-song', songCallHandler);
+router.get('/yemot-song', speakable(songCallHandler));
 app.use(router);
 
 app.get('/api/conversations', rateLimit(60, 60 * 1000, 'dashboard'), requireDashboardAuth, (req,res)=>res.json({
