@@ -4516,48 +4516,83 @@ async function youtubeCallHandler(call) {
     }
     q=String(q).replace(/\s+/g,' ').trim().slice(0,200);
     // The search runs in the background; the caller hears how far it got.
-    const progress={};
-    const startedAt=Date.now();
-    // Owner (206): no YouTube search at all in the all-sites search.
-    let stopNow=false;
-    const job=searchWebMedia(q,{env:process.env,onProgress:p=>Object.assign(progress,p),shouldStop:()=>stopNow}).then(r=>({r}),e=>({e}));
-    let outcome=null, first=true;
-    job.then(x=>{outcome=x;});
-    while(!outcome) {
-      const k=await tap(W.searchProgressText(progress,q,first),{sec_wait:first?2:6});
-      first=false;
-      if(k.includes('*')) { stopNow=true; return {exit:true}; }
-      // Owner (200): pressing 1 while the search runs must NOT stop it and
-      // read only what is ready - the fast YouTube results arrived long
-      // before the slow site checking, so the caller heard YouTube first.
-      // Keep waiting for the site search to finish; sites are read first,
-      // and YouTube only when the sites gave nothing (mergeResults).
-      if(k==='1') { console.info('[WEB_SEARCH] caller asked for the results; waiting for the site search to finish',{found:progress.found||0,yt:progress.yt||0}); }
-      await Promise.race([job,new Promise(r=>setTimeout(r,200))]);
+    // 23.12 (owner): a site named in the words ("דוד גדסי בפרוג") is the only
+    // site searched; pressing 0 at the end of the results searches again for
+    // more (the links not checked yet, then the engines' next pages) with no
+    // limit; 0 0 goes back to the previous results; 0 0 0 is a new search.
+    const onlySite=W.namedSiteOf(q);
+    const skip=new Set();
+    let rest=[], page=1, rounds=0, startedAt=Date.now(), exhausted=false;
+    const searchRound=async()=>{
+      const progress={};
+      let stopNow=false;
+      const opts={env:process.env,onProgress:p=>Object.assign(progress,p),shouldStop:()=>stopNow,skip,onlySite};
+      if(rounds>0) { if(rest.length) opts.candidates=rest; else { page++; opts.page=page; } }
+      if(rounds>0&&!rest.length&&page>10) { exhausted=true; return {items:[],youtube:[],unavailable:[],rest:[]}; }
+      const job=searchWebMedia(q,opts).then(r=>({r}),e=>({e}));
+      let outcome=null, first=true;
+      job.then(x=>{outcome=x;});
+      while(!outcome) {
+        const k=await tap(first&&rounds>0?'מחפש עוד תוצאות באתרים נוספים, נא להמתין. לחזרה לתפריט הקש כוכבית.':W.searchProgressText(progress,q,first),{sec_wait:first?2:6});
+        first=false;
+        if(k.includes('*')) { stopNow=true; return {exit:true}; }
+        // Owner (200): pressing 1 while the search runs does not stop it.
+        if(k==='1') console.info('[WEB_SEARCH] caller asked for the results; waiting for the site search to finish',{found:progress.found||0});
+        await Promise.race([job,new Promise(r=>setTimeout(r,200))]);
+      }
+      rounds++;
+      if(outcome.e) console.warn('[WEB_SEARCH] failed',{round:rounds,message:String(outcome.e?.message||outcome.e).slice(0,160)});
+      const found=outcome.r||{items:[],youtube:[],rest:[]};
+      for(const u of found.checkedUrls||[]) skip.add(u);
+      rest=(found.rest||[]).filter(c=>!skip.has(c.url));
+      if(!opts.candidates&&!(found.candidates||0)&&rounds>1) exhausted=true;
+      console.info('[WEB_SEARCH] round',{q:q.slice(0,80),round:rounds,page,onlySite,candidates:found.candidates||0,checked:found.checked||0,web:(found.items||[]).length,left:rest.length,sec:Math.round((Date.now()-startedAt)/1000)});
+      return found;
+    };
+    let found=await searchRound();
+    if(found.exit) return {exit:true};
+    let results=W.mergeResults(found);
+    // Nothing playable yet: go on by itself to more links and sites (up to 4 rounds) before saying so.
+    while(!results.length&&!exhausted&&rounds<4) {
+      found=await searchRound();
+      if(found.exit) return {exit:true};
+      results=W.mergeResults(found);
     }
-    if(outcome.e) console.warn('[WEB_SEARCH] failed',{message:String(outcome.e?.message||outcome.e).slice(0,160)});
-    const found=outcome.r||{items:[],youtube:[]};
-    const ytFound=[];
-    const results=W.mergeResults(found);
-    // 10.12: every YouTube result is read with its length too (one request to
-    // Google for all of them; 4 seconds at most, the list is read without it otherwise).
     await youtubeLengths(results).catch(()=>{});
-    console.info('[WEB_SEARCH] done',{q:q.slice(0,80),candidates:found.candidates||0,checked:found.checked||0,web:(found.items||[]).length,youtube:(found.youtube||[]).length,ytDirect:ytFound.length,sec:Math.round((Date.now()-startedAt)/1000)});
     void addToHistory(callerPhone,q,branch2Store,{results:results.length,kind:'web'});
-    if(!results.length) return {say:W.namedSiteNote([],q,found.unavailable)+W.noResultsText(found,q)};
-    let start=0, note=W.namedSiteNote(results,q,found.unavailable)+'נמצאו '+results.length+' תוצאות'+(results.some(x=>!/(?:youtube\.com|youtu\.be)/i.test(x.site||''))?(results.some(x=>/(?:youtube\.com|youtu\.be)/i.test(x.site||''))?' באתרים אחרים ושידורים חיים':' מהאתרים השונים'):' מיוטיוב')+'. ', withList=true, empty=0;
+    if(!results.length) return {say:W.namedSiteNote([],q,found.unavailable)+'לא מצאתי באתרים הקלטה או סרטון פתוחים לשמיעה עבור '+q+'. אפשר לנסות במילים אחרות.'};
+    const moreSearch=async()=>{
+      if(exhausted) return {added:0};
+      const f=await searchRound();
+      if(f.exit) return {exit:true};
+      const have=new Set(results.map(x=>x.videoId));
+      const add=W.mergeResults(f).filter(x=>!have.has(x.videoId));
+      await youtubeLengths(add).catch(()=>{});
+      results.push(...add);
+      return {added:add.length};
+    };
+    let start=0, note=W.namedSiteNote(results,q,found.unavailable)+'נמצאו '+results.length+' תוצאות'+(onlySite?' מאתר '+W.siteName(onlySite):' מהאתרים השונים')+'. ', withList=true, empty=0;
     while(true) {
       const more=start+W.WEB_PAGE_SIZE<results.length;
       const list=withList?W.resultsPageText(results,start,W.WEB_PAGE_SIZE,{spoken:sanitizeForYemot})+' ':'';
-      const hint='לבחירה הקש את מספר התוצאה וסולמית. לעוד תוצאות הקש 0 וסולמית. לחיפוש חדש הקש 0 0 וסולמית. לתפריט הראשי הקש כוכבית.';
-      const v=await tap(note+list+hint,{max_digits:Math.max(2,String(results.length).length),sec_wait:10});
+      const hint='לבחירה הקש את מספר התוצאה וסולמית. לעוד תוצאות הקש 0 וסולמית. '+(start>0?'לחזרה לתוצאות הקודמות הקש 0 0 וסולמית. ':'')+'לחיפוש חדש הקש 0 0 0 וסולמית. לתפריט הראשי הקש כוכבית.';
+      const v=await tap(note+list+hint,{max_digits:Math.max(3,String(results.length).length),sec_wait:10});
       note=''; withList=false;
       console.info('[WEB_SEARCH] results key',{v,start,count:results.length});
       if(v.includes('*')) return {exit:true};
       if(v==='None'||!v) { if(++empty>=4) return {say:'לא נבחרה תוצאה.'}; continue; }
       empty=0;
-      if(v==='00') return {};
-      if(v==='0') { if(more) { start+=W.WEB_PAGE_SIZE; withList=true; } else { start=0; withList=true; note='חזרת לתחלת התוצאות. '; } continue; }
+      if(v==='000') return {};
+      if(v==='00') { if(start>0) { start=Math.max(0,start-W.WEB_PAGE_SIZE); withList=true; note='התוצאות הקודמות. '; } else { withList=true; note='אלו התוצאות הראשונות. '; } continue; }
+      if(v==='0') {
+        if(more) { start+=W.WEB_PAGE_SIZE; withList=true; continue; }
+        // The end of the list: search again for more, every time 0 is pressed.
+        const m=await moreSearch();
+        if(m.exit) return {exit:true};
+        if(m.added) { start=Math.min(start+W.WEB_PAGE_SIZE,results.length-m.added); withList=true; note='נמצאו עוד '+m.added+' תוצאות. '; }
+        else { note=exhausted?'אין עוד תוצאות חדשות בחיפוש הזה. ':'בחיפוש הנוסף לא נמצאו תוצאות חדשות. אפשר להקיש 0 שוב כדי להמשיך לחפש. '; }
+        continue;
+      }
       const n=Number(v);
       if(!(/^\d+$/.test(v)&&n>=1&&n<=results.length)) { note='אין תוצאה במספר '+v+'. '; continue; }
       const it=results[n-1];

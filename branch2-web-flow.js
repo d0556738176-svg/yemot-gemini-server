@@ -10,7 +10,13 @@ const SITES = {
   'mako.co.il': 'מאקו', '13tv.co.il': 'רשת 13', 'c14.co.il': 'ערוץ 14', 'ynet.co.il': 'ynet', 'walla.co.il': 'וואלה', 'i24news.tv': 'i24NEWS',
   't.me': 'טלגרם', 'telegram.me': 'טלגרם', 'rumble.com': 'ראמבל', 'kick.com': 'קיק', 'twitch.tv': 'טוויץ\'',
   'jdn.co.il': 'ג\'י די אן', 'behadrey.co.il': 'בחדרי חרדים', 'tiktok.com': 'טיקטוק', 'twitter.com': 'טוויטר', 'x.com': 'אקס',
+  // 23.12 (owner): Ran Levi's network, Doron Fishler, Historia Gdola BaKtana, the podcast sites, Drive.
+  'ranlevi.com': 'עושים היסטוריה', 'osimhistoria.com': 'עושים היסטוריה', 'doronfishler.com': 'דורון פישלר', 'historia.co.il': 'היסטוריה גדולה בקטנה',
+  'player.fm': 'פלייר אף אם', 'podbean.com': 'פודבין', 'omny.fm': 'אומני', 'buzzsprout.com': 'באזספראוט', 'spreaker.com': 'ספריקר', 'castbox.fm': 'קאסטבוקס',
+  'podcasts.apple.com': 'הפודקאסטים של אפל', 'drive.google.com': 'גוגל דרייב', '103fm.maariv.co.il': 'רדיו 103',
 };
+// Other names a caller may say for a site (23.12: "בעושים היסטוריה", "ברן לוי").
+const ALIASES = [['רן לוי', 'ranlevi.com'], ['פישלר', 'doronfishler.com'], ['דרייב', 'drive.google.com'], ['קולהלשון', 'kolhalashon.com']];
 
 // Owner (request 203): 9 results on every page; pressing 0 (and #) brings
 // the next 9 (server.js advances the start by this size).
@@ -61,6 +67,7 @@ export function mergeResults(found) {
     hasVideo: !!x.hasVideo,
     web: true,
     live: !!x.live,
+    siteLabel: x.siteLabel || null,
   }));
 
   // Owner (206): the search in all the sites gives results from the sites
@@ -81,7 +88,7 @@ export function mergeResults(found) {
 // "1, <title>, מאתר הידברות, אורך 12 דקות, שמע בלבד."
 export function resultsPageText(items, start, size, { spoken = x => x } = {}) {
   return items.slice(start, start + size).map((x, i) =>
-    (start + i + 1) + ', ' + spoken(x.title) + ', מאתר ' + siteName(x.site) + (x.live ? ', שידור חי עכשיו' : (lengthText(x.durationSeconds) ? ', ' + lengthText(x.durationSeconds) : '') + (x.hasVideo ? '' : ', שמע בלבד')) + '.'
+    (start + i + 1) + ', ' + spoken(x.title) + ', ' + (x.siteLabel ? 'מ' + x.siteLabel : 'מאתר ' + siteName(x.site)) + (x.live ? ', שידור חי עכשיו' : (lengthText(x.durationSeconds) ? ', ' + lengthText(x.durationSeconds) : '') + (x.hasVideo ? '' : ', שמע בלבד')) + '.'
   ).join(' ');
 }
 
@@ -100,17 +107,23 @@ export function noResultsText(found, q) {
   // Request 214: a timeout on some other junk link used to mask the real
   // reason - the matching film is for paying subscribers only.
   if (failures.some(x => x.reason === 'subscribers')) return 'החיפוש עבור ' + q + ' מצא קישורים, אבל הסרטונים שנמצאו בנושא הזה הם למנויים בתשלום בלבד, ואי אפשר להשמיע אותם בלי מנוי. אפשר לנסות קישור אחר או לחפש שוב מאוחר יותר.';
-  if (failures.some(x => x.reason === 'timeout')) return 'החיפוש עבור ' + q + ' מצא קישורים, אבל בדיקת המדיה לא הסתיימה בזמן. אפשר לנסות שוב.';
+  // 23.12 (owner: "never say 'the media check did not finish'"): the caller
+  // is offered to go on searching more links and more sites instead.
+  if (found?.rest?.length || failures.some(x => x.reason === 'timeout')) return 'עדיין לא מצאתי הקלטה או סרטון פתוחים לשמיעה עבור ' + q + '. אני ממשיך לחפש באתרים נוספים.';
   return 'לא מצאתי באתרים הקלטה או סרטון שאפשר להוריד עבור ' + q + '. אפשר לנסות במילים אחרות.';
 }
 
 // 10.12 (owner: "it doesn't find on Hidabroot"): a site named in the request
 // ("... הידברות" / "בהידברות" / "מהידברות") -> its address.
 export function namedSiteOf(q) {
-  const words = String(q || '').split(/\s+/);
-  for (const [host, name] of Object.entries(SITES)) {
-    if (name.length < 3 || /^(?:יוטיוב|כאן|מאיר)$/.test(name)) continue;
-    if (words.some(w => w.replace(/^[בממו]/, '') === name || w === name)) return host;
+  // 23.12: whole names of several words too ("עושים היסטוריה", "קול הלשון"),
+  // with or without ב / מ / ו before them.
+  const text = ' ' + String(q || '').replace(/\s+/g, ' ').trim() + ' ';
+  const has = name => [' ', ' ב', ' מ', ' ו', ' וב', ' ומ'].some(p => text.includes(p + name + ' '));
+  const pairs = [...ALIASES, ...Object.entries(SITES).map(([host, name]) => [name, host])];
+  for (const [name, host] of pairs.sort((a, b) => b[0].length - a[0].length)) {
+    if (name.length < 3 || /^(?:יוטיוב|כאן|מאיר|אקס|ynet|וואלה|מאקו ספורט)$/.test(name)) continue;
+    if (has(name)) return host;
   }
   return null;
 }

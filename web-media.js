@@ -16,20 +16,56 @@ import { telegramResolve, telegramParts } from './telegram-media.js';
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const YT = /(?:youtube\.com|youtu\.be)\//i;
 
-export async function webCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 20000, native = nativeSearches, kids = kidsHidabrootCandidates } = {}) {
+// 23.12 (owner: "Ran Levi's site with the Osim Historia podcasts, Doron
+// Fishler, Historia Gdola BaKtana and the other podcast sites"): the open
+// podcast directory (Apple's public search, no key) gives every episode with
+// its own direct recording address - the podcasts of every Hebrew network.
+export async function podcastCandidates(q, { fetchImpl = fetch, timeoutMs = 9000, limit = 60 } = {}) {
+  const words = String(q || '').trim();
+  if (!words) return [];
+  try {
+    const u = 'https://itunes.apple.com/search?' + new URLSearchParams({ term: words, media: 'podcast', entity: 'podcastEpisode', country: 'il', limit: String(limit) });
+    const r = await fetchImpl(u, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return (j?.results || []).filter(x => /^https?:\/\//.test(x?.episodeUrl || '')).map(x => ({
+      url: x.episodeUrl, page: x.trackViewUrl || null, title: String(x.trackName || '').trim() + (x.collectionName ? ' - ' + String(x.collectionName).trim() : ''),
+      snippet: String(x.collectionName || '') + ' ' + String(x.shortDescription || x.description || '').slice(0, 200), site: 'podcast', source: 'podcast',
+      siteLabel: 'הפודקאסט ' + String(x.collectionName || '').trim(), podcast: String(x.collectionName || '') + ' ' + String(x.artistName || ''),
+      durationSec: x.trackTimeMillis ? Math.round(x.trackTimeMillis / 1000) : null, image: x.artworkUrl600 || x.artworkUrl160 || null, date: x.releaseDate || null,
+    }));
+  } catch { return []; }
+}
+
+// 23.12: a site named in the request ("דוד גדסי בפרוג") -> only that site is
+// searched. Podcast networks named by name keep their podcast episodes.
+export const NAMED_PODCASTS = { 'ranlevi.com': /עושים|רן לוי|ran levi|osim/i, 'doronfishler.com': /פישלר|fishler|התשובה/i, 'historia.co.il': /היסטוריה גדולה/i };
+const sameHost = (h, host) => { const a = String(h).replace(/-/g, ''), b = String(host).replace(/-/g, ''); return a === b || a.endsWith('.' + b); };
+const onSite = (c, host) => { const h = hostOf(c.page || c.url) || String(c.site || ''); return sameHost(h, host) || (NAMED_PODCASTS[host]?.test(c.podcast || '') ?? false); };
+
+export async function webCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 20000, native = nativeSearches, kids = kidsHidabrootCandidates, podcasts = podcastCandidates, page = 1, onlySite = null } = {}) {
   // 21.11: the sites yt-dlp can search by itself (SoundCloud) are searched
   // directly too, with no search credits, side by side with the engines.
   // Request 214 (live logs): the engines often returned no Hidabroot kids
   // link at all for "חבורת תריג מופע בין הזמנים", so the show was never even
   // checked. Kid's own search (below) is a candidate source beside them.
-  const [fromEngines, fromSites, fromKids] = await Promise.all([
-    enginesCandidates(q, { env, fetchImpl, timeoutMs }),
-    native ? native(q).catch(() => []) : [],
-    kids ? kids(q, { fetchImpl }).catch(() => []) : [],
+  // 23.12: the podcast directory too; and "page" brings the next results
+  // of the engines when the caller presses 0 for more.
+  const first = page <= 1;
+  const words = onlySite ? String(q).replace(new RegExp('(?:^|\\s)[בומ]?(?:' + (onlySiteWords(onlySite) || '\\u0000') + ')(?=\\s|$)', 'gi'), ' ').replace(/\s+/g, ' ').trim() || q : q;
+  const [fromEngines, fromSites, fromKids, fromPods] = await Promise.all([
+    enginesCandidates(q, { env, fetchImpl, timeoutMs, page }),
+    native && first ? native(words).catch(() => []) : [],
+    kids && first ? kids(words, { fetchImpl }).catch(() => []) : [],
+    podcasts && first ? podcasts(words, { fetchImpl }).catch(() => []) : [],
   ]);
-  const seen = new Set([...fromEngines, ...fromSites].map(x => x.url));
-  return [...fromEngines, ...fromSites, ...fromKids.filter(x => !seen.has(x.url))];
+  const seen = new Set();
+  const all = [...fromEngines, ...fromPods, ...fromSites, ...fromKids].filter(x => x?.url && !seen.has(x.url) && (seen.add(x.url), true));
+  return onlySite ? all.filter(c => onSite(c, onlySite)) : all;
 }
+// The Hebrew names that point at a site (kept beside branch2-web-flow's list).
+const SITE_WORDS = { 'prog.co.il': 'פרוג', 'hidabroot.org': 'הידברות', 'mako.co.il': 'מאקו', 'kolhalashon.com': 'קול הלשון', 'ranlevi.com': 'עושים היסטוריה|רן לוי', 'doronfishler.com': 'דורון פישלר|פישלר', 'historia.co.il': 'היסטוריה גדולה בקטנה', 't.me': 'טלגרם', 'soundcloud.com': 'סאונדקלאוד', 'facebook.com': 'פייסבוק', 'instagram.com': 'אינסטגרם', 'tiktok.com': 'טיקטוק', 'drive.google.com': 'גוגל דרייב|דרייב' };
+const onlySiteWords = host => SITE_WORDS[host] || null;
 
 const normForMatch = t => String(t || '').toLowerCase().replace(/["'״׳`]/g, '');
 
@@ -90,7 +126,7 @@ export function nativeSearches(q, { bin = ytdlpPath(), timeoutMs = 20000, max = 
   });
 }
 
-async function enginesCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 20000 } = {}) {
+async function enginesCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 20000, page = 1 } = {}) {
   const secret = String(env.WEB_HINTS_SECRET || '').trim();
   const base = String(env.WEB_HINTS_URL || 'https://yemot-gemini-server.onrender.com').replace(/\/+$/, '');
   if (!secret || !base) return [];
@@ -98,7 +134,7 @@ async function enginesCandidates(q, { env = process.env, fetchImpl = fetch, time
     try {
       const r = await fetchImpl(base + '/internal/web-videos', {
         method: 'POST', signal: AbortSignal.timeout(timeoutMs),
-        headers: { 'content-type': 'application/json', 'x-web-hints-secret': secret }, body: JSON.stringify({ q })
+        headers: { 'content-type': 'application/json', 'x-web-hints-secret': secret }, body: JSON.stringify({ q, page })
       });
       if (r.ok) return (await r.json())?.items || [];
       if (![429, 502, 503, 504].includes(r.status)) return [];
@@ -649,14 +685,16 @@ export function interleaveHosts(list) {
   return out;
 }
 
-export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null } = {}) {
+export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, maxBudgetMs = 360000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null, page = 1, skip = null, onlySite = null } = {}) {
   let started = Date.now();
-  const liveNow = live && !candidates ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
-  let list = (candidates || await webCandidates(q, { env })).slice(0, 100).map(c => ({ ...c, url: unwrapRedirect(c.url) }));
+  const liveNow = live && !candidates && page <= 1 ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
+  // 23.12: links already checked in this call (an earlier press of 0) are not checked again.
+  const skipSet = skip instanceof Set ? skip : new Set(skip || []);
+  let list = (candidates || await webCandidates(q, { env, page, onlySite })).map(c => ({ ...c, url: unwrapRedirect(c.url) })).filter(c => !skipSet.has(c.url)).slice(0, 200);
   if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
   // Request 203: drop pages with no playable post, then check one link of
   // every host first so a flood of one site cannot eat the whole minute.
-  const mako = candidates && !expand ? [] : await makoEpisodes(q, list).catch(() => []);
+  const mako = (candidates && !expand) || (onlySite && onlySite !== 'mako.co.il') ? [] : (await makoEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url));
   const have = new Set(list.map(c => c.url));
   list = relevanceOrder(interleaveHosts([...mako.filter(c => !have.has(c.url)), ...list.filter(c => !isJunkCandidate(c.url, q))]), q);
   if (!candidates) try { const hosts = {}; for (const c of list) { const h = hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; } console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
@@ -665,14 +703,18 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   // links were reported "no time" without ever being checked.
   started = Date.now();
   onProgress({ stage: 'checking', total: list.length, done: 0, found: 0 });
-  const found = [], youtube = [], unavailable = [];
+  const found = [], youtube = [], unavailable = [], checkedUrls = [];
   let next = 0, done = 0;
   const worker = async () => {
-    while (next < list.length && found.length < limit && Date.now() - started < budgetMs && !shouldStop() && !(found.length >= enough && Date.now() - started > enoughAfterMs)) {
+    // 23.12 (owner: "never say 'links were found but the media check did not
+    // finish'"): while nothing playable was found yet and links are left,
+    // the checking goes on past the usual two minutes, up to maxBudgetMs.
+    const budget = () => (found.length ? budgetMs : Math.max(budgetMs, maxBudgetMs));
+    while (next < list.length && found.length < limit && Date.now() - started < budget() && !shouldStop() && !(found.length >= enough && Date.now() - started > enoughAfterMs)) {
       const c = list[next++];
       // Live search: YouTube links are opened too, to find the ones broadcasting now.
       if (YT.test(c.url) && !live) { youtube.push(c); done++; continue; }
-      const left = budgetMs - (Date.now() - started);
+      const left = budget() - (Date.now() - started);
       const t0 = Date.now(); let why = null;
       // One link gets at most 20 s of the minute (request 203: live links took
       // 32-43 s each and five of them ate the whole search). The deadline is
@@ -681,7 +723,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
       const linkMs = Math.min(25000, left);
       let capTimer = null, capped = false;
       const it = left > 3000 ? await Promise.race([
-        inspect(c, { timeoutMs: linkMs, shouldStop, browserDeadline: Math.min(started + budgetMs - 1000, Date.now() + linkMs), onFailure: failure => { why = failure.reason; unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }); } }).catch(e => { why = 'error ' + String(e?.message || e).slice(0, 60); return null; }),
+        inspect(c, { timeoutMs: linkMs, shouldStop, browserDeadline: Math.min(started + budget() - 1000, Date.now() + linkMs), onFailure: failure => { why = failure.reason; unavailable.push({ title: c.title, site: c.site || hostOf(c.url), reason: failure.reason }); } }).catch(e => { why = 'error ' + String(e?.message || e).slice(0, 60); return null; }),
         new Promise(res => { capTimer = setTimeout(() => { capped = true; res(null); }, linkMs + 2000); }),
       ]).finally(() => clearTimeout(capTimer)) : null;
       if (!it && capped && !why) why = 'timeout';
@@ -697,6 +739,9 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
       // answer to a search that did not ask for a live broadcast (10.12: every
       // Hidabroot page gave its live channel as "the result").
       if (it && !it.youtube && it.live && !live) { done++; onProgress({ stage: 'checking', total: list.length, done, found: found.length, items: found, youtube }); continue; }
+      // 23.12: a podcast episode is told by its podcast's name, not the file's host.
+      if (it && c.siteLabel) { it.siteLabel = c.siteLabel; if (!it.durationSec && c.durationSec) it.durationSec = c.durationSec; }
+      checkedUrls.push(c.url);
       if (it?.youtube) youtube.push({ url: it.youtube, title: it.title || c.title });
       else if (it && !found.some(x => x.id === it.id)) found.push(it);
       onProgress({ stage: 'checking', total: list.length, done, found: found.length, items: found, youtube });
@@ -704,5 +749,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   };
   await Promise.all(Array.from({ length: 4 }, () => worker()));
   for (const it of await liveNow) if (!found.some(x => x.id === it.id)) found.unshift(it);
-  return { items: found.slice(0, limit + 10), youtube, unavailable, checked: done, candidates: list.length, seconds: Math.round((Date.now() - started) / 1000) };
+  // 23.12: what is left unchecked goes back to the caller, so pressing 0
+  // goes on checking it (and then the engines' next page) - no limit.
+  return { items: found.slice(0, limit + 10), youtube, unavailable, checked: done, candidates: list.length, rest: list.slice(next), checkedUrls, seconds: Math.round((Date.now() - started) / 1000) };
 }
