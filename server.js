@@ -7489,7 +7489,42 @@ async function serperKeysFromMail(){
     }
   } catch(e) { console.warn('[SERPER_KEY] mail check failed',{message:String(e?.message||e).slice(0,120)}); }
 }
-setTimeout(()=>{ void serperKeysFromMail(); setInterval(()=>void serperKeysFromMail(),10*60*1000).unref?.(); },90*1000).unref?.();
+// 23.12 18:38 (owner: "give me a link that opens for me"): a private Google Doc in his Drive,
+// "מפתח חיפוש - הדבק כאן" (docs.google.com opens in NetFree). He pastes the key there; every 10 minutes
+// the server reads it, tests the key with Serper, keeps it when it works, and replaces the doc's text
+// with the answer - so the key does not stay written in the doc.
+const SERPER_DOC='1FuffM7IdUsN-PElOMN2i3D91Reb4zQTKtcAJvo-geu4';
+const SERPER_DOC_HEAD='הדבק כאן מתחת לשורה הזו את מפתח החיפוש מ-serper.dev (רק המפתח), וסגור את הדף.\nתוך עד 10 דקות המערכת בודקת אותו, שומרת אותו אם הוא עובד, ומוחקת אותו מהדף הזה. כאן תופיע התשובה.\n';
+async function addSerperKeyChecked(key){
+  if(keysFor('SERPER_API_KEY').includes(key)) return 'המפתח הזה כבר היה שמור ועובד.';
+  let ok=false; try { const r=await fetch('https://google.serper.dev/search',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'X-API-KEY':key,'content-type':'application/json'},body:JSON.stringify({q:'בית שמש',gl:'il',hl:'iw',num:1})}); ok=r.ok&&Array.isArray((await r.json().catch(()=>({})))?.organic); } catch {}
+  if(!ok) return 'Serper לא קיבל את המפתח (אולי לא הועתק במלואו, או שנגמרו בו הקרדיטים). הוא לא נשמר.';
+  const slot=placeSerperKey(key); if(slot==='full') return 'כל המקומות למפתחות תפוסים. המפתח לא נשמר.';
+  const { writeFile, mkdir }=await import('node:fs/promises');
+  let saved=[]; try { saved=JSON.parse(readFileSync(SERPER_KEYS_FILE,'utf8')); } catch {}
+  if(!saved.includes(key)) saved.push(key);
+  await mkdir('/var/lib/yemot-data',{recursive:true}); await writeFile(SERPER_KEYS_FILE,JSON.stringify(saved),{mode:0o600});
+  console.info('[SERPER_KEY] added',{slot,keys:keysFor('SERPER_API_KEY').length});
+  return '✅ המפתח נשמר ועובד. עכשיו יש במערכת '+keysFor('SERPER_API_KEY').length+' מפתחות לחיפוש בגוגל.';
+}
+async function serperKeysFromDoc(){
+  try {
+    const T=await import('./owner12-tools.js'); const { readFile }=await import('node:fs/promises');
+    const cfg=await T.extrasConfig(readFile); if(!cfg) return;
+    const call=(method,url,body=null)=>T.extrasCall(cfg,{op:'api',method,url,body,binary:false});
+    const exp=await call('GET','https://www.googleapis.com/drive/v3/files/'+SERPER_DOC+'/export?mimeType=text/plain');
+    const text=String(exp?.body||'');
+    const keys=[...new Set(text.match(/\b[A-Za-z0-9]{32,64}\b/g)||[])];
+    if(!keys.length) return;
+    const said=[]; for(const k of keys) said.push(await addSerperKeyChecked(k));
+    const doc=JSON.parse((await call('GET','https://docs.googleapis.com/v1/documents/'+SERPER_DOC+'?fields=body(content(endIndex))'))?.body||'{}');
+    const end=Math.max(...(doc?.body?.content||[]).map(c=>c.endIndex||1),1);
+    const now=new Date().toLocaleString('he-IL',{timeZone:'Asia/Jerusalem'});
+    const requests=[...(end>2?[{deleteContentRange:{range:{startIndex:1,endIndex:end-1}}}]:[]),{insertText:{location:{index:1},text:SERPER_DOC_HEAD+'\nתשובה ('+now+'): '+said.join(' ')+'\n'}}];
+    await call('POST','https://docs.googleapis.com/v1/documents/'+SERPER_DOC+':batchUpdate',{requests});
+  } catch(e) { console.warn('[SERPER_KEY] doc check failed',{message:String(e?.message||e).slice(0,120)}); }
+}
+setTimeout(()=>{ const both=()=>{ void serperKeysFromDoc(); void serperKeysFromMail(); }; both(); setInterval(both,10*60*1000).unref?.(); },90*1000).unref?.();
 app.get('/serper-key',(req,res)=>{
   res.set('cache-control','no-store').type('html').send(`<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>מפתח חיפוש גוגל</title>
 <body style="font-family:Arial;max-width:560px;margin:40px auto;padding:0 16px;font-size:18px">

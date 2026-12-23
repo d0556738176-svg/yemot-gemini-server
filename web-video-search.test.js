@@ -2,17 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { searchWebVideos } from './web-video-search.js';
 
-test('all search response slots are merged, including actual Tavily results', async () => {
-  let count = 0;
+test('23.12 18:38: the first search asks 6 Google searches (words, videos, 4 site lists); Tavily only when Google gave nothing', async () => {
+  let count = 0, tav = 0;
   const r = await searchWebVideos('episode', { env: { SERPER_API_KEY: 'test', TAVILY_API_KEY: 'test' },
     fetchImpl: async (url) => {
-      const n = ++count;
+      const n = ++count; if (url.includes('tavily')) tav++;
       return { ok: true, json: async () => url.includes('tavily') ? { results: [{ url: 'https://tv.example/vod/tavily', title: 'Tavily' }] } : { organic: [{ link: 'https://tv.example/vod/' + n, title: 'Episode ' + n }], videos: [] } };
     } });
-  assert.equal(count, 12); // 8 + the 4 grouped site searches, on every search (owner 23.12 18:32)
-  assert.equal(r.items.length, 10); // five organic + four grouped + Tavily
-  assert.ok(r.items.some(x => x.from === 'tavily'));
-  assert.equal(r.engines.tavily, true);
+  assert.equal(count, 6); assert.equal(tav, 0);
+  assert.equal(r.items.length, 5); // the words + 4 site lists (the videos answered none)
+  count = 0;
+  const r2 = await searchWebVideos('episode', { env: { SERPER_API_KEY: 'test', TAVILY_API_KEY: 'test' },
+    fetchImpl: async (url) => { count++; return { ok: true, json: async () => url.includes('tavily') ? { results: [{ url: 'https://tv.example/vod/tavily', title: 'Tavily' }] } : { organic: [], videos: [] } }; } });
+  assert.ok(r2.items.some(x => x.from === 'tavily')); assert.equal(r2.engines.tavily, true);
 });
 
 test('distinct video query IDs survive while tracking duplicates collapse', async () => {

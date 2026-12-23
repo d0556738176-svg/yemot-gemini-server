@@ -177,23 +177,32 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   // 10.12: Google's video search answers 400 to the "site:" word (every
   // search that named a site lost its video results); it gets the words alone.
   const qv = q.replace(/\s*\bsite:\S+/gi, ' ').replace(/\s+/g, ' ').trim() || q;
-  const [vids, vidsEn, web, webVideo, webLesson, webDownload, webRecording, tv, targeted] = await Promise.all([
-    serper('videos', { q: qv, ...base, num: 20, page }, env, fetchImpl, timeoutMs),
-    serper('videos', { q: qv, num: 10, page }, env, fetchImpl, timeoutMs),
-    serper('search', { q, ...base, num: 20, page }, env, fetchImpl, timeoutMs),
-    serper('search', { q: q + ' וידאו', ...base, num: 10, page }, env, fetchImpl, timeoutMs),
-    serper('search', { q: q + ' שיעור להאזנה', ...base, num: 10, page }, env, fetchImpl, timeoutMs),
-    serper('search', { q: q + ' mp3 הורדה', ...base, num: 10, page }, env, fetchImpl, timeoutMs),
-    serper('search', { q: q + ' הקלטה', ...base, num: 10, page }, env, fetchImpl, timeoutMs),
-    tavily(q + ' video', env, fetchImpl, timeoutMs),
-    // Request 203: Mako, Hidabroot and the social networks, every time, in
-    // parallel (skipped only when the words already carry a site: filter).
+  // 23.12 18:38 (owner: "simple, the most saving and the most professional: 9 results, and 0 for more"):
+  // each Google (Serper) search costs a credit, so every page asks only what it needs -
+  //   page 1: the plain words + Google's video results + the 4 grouped site lists = 6 credits;
+  //   page 2 (the first 0 that needs the engines): the "lesson / recording / video / mp3" wordings + the
+  //           site lists' page 2 = 8 credits;
+  //   page 3 on: the plain words, the videos and the site lists, one page further = 6 credits.
+  // (The ext 2 server first goes on with links it found but did not check yet - that costs nothing.)
+  // Tavily (about 1,000 a month) is asked only when Google gave nothing.
+  const sp = page <= 2 ? 1 : page - 1;
+  const want = (cond, f) => cond ? f() : Promise.resolve(null);
+  const [vids, vidsEn, web, webVideo, webLesson, webDownload, webRecording, targeted] = await Promise.all([
+    want(page !== 2, () => serper('videos', { q: qv, ...base, num: 20, page: sp }, env, fetchImpl, timeoutMs)),
+    Promise.resolve(null),
+    want(page !== 2, () => serper('search', { q, ...base, num: 20, page: sp }, env, fetchImpl, timeoutMs)),
+    want(page === 2, () => serper('search', { q: q + ' וידאו', ...base, num: 10 }, env, fetchImpl, timeoutMs)),
+    want(page === 2, () => serper('search', { q: q + ' שיעור להאזנה', ...base, num: 10 }, env, fetchImpl, timeoutMs)),
+    want(page === 2, () => serper('search', { q: q + ' mp3 הורדה', ...base, num: 10 }, env, fetchImpl, timeoutMs)),
+    want(page === 2, () => serper('search', { q: q + ' הקלטה', ...base, num: 10 }, env, fetchImpl, timeoutMs)),
+    // Request 203: Mako, Hidabroot and the social networks (LangSearch, free), on the first search.
     /\bsite:/.test(q) || page > 1 ? Promise.resolve([]) : Promise.all(TARGET_SITES.map(d => langsearch(q + ' site:' + d, env, fetchImpl, timeoutMs).then(x => x || []).catch(() => []))).then(lists => lists.flat()),
   ]);
+  const tv = (vids?.videos?.length || web?.organic?.length || webVideo?.organic?.length) ? null : await tavily(q + ' video', env, fetchImpl, timeoutMs);
   // 23.12: the many named sites, a few grouped Google searches (see MORE_SITES).
   // 23.12 18:32 (owner: "the first search brings 9 full results from all the sites we set, and 0 brings
   // more from the sites"): the grouped searches run on every search; 0 asks their next page.
-  const grouped = /\bsite:/.test(q) ? [] : (await Promise.all(MORE_SITES.map(g => serper('search', { q: q + ' (' + siteGroup(g) + ')', ...base, num: 20, page }, env, fetchImpl, timeoutMs)))).flatMap(r => r?.organic || []);
+  const grouped = /\bsite:/.test(q) ? [] : (await Promise.all(MORE_SITES.map(g => serper('search', { q: q + ' (' + siteGroup(g) + ')', ...base, num: 20, page: page === 2 ? 2 : sp }, env, fetchImpl, timeoutMs)))).flatMap(r => r?.organic || []);
   const out = [], seen = new Set();
   const add = (x, from, weight) => {
     let url = String(x.link || x.url || '').trim();
@@ -227,7 +236,7 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   for (const x of grouped) add(x, 'sites', 2);
   // Serper gave nothing (credits used up or down): the backup engines.
   let backups = null;
-  if (!(vids?.videos?.length || web?.organic?.length)) {
+  if (!(vids?.videos?.length || web?.organic?.length || webVideo?.organic?.length || webLesson?.organic?.length || grouped.length)) {
     const [ls, ls2, jn, fc] = await Promise.all([
       langsearch(q, env, fetchImpl, timeoutMs), langsearch(q + ' וידאו', env, fetchImpl, timeoutMs),
       jina(q, env, fetchImpl, timeoutMs), firecrawl(q, env, fetchImpl, timeoutMs),
