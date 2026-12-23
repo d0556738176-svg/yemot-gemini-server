@@ -22,4 +22,5 @@ test('main menu text: every extension by its title, 14 read as "1 4"', async () 
   const { menuText } = await import('../owner-line.js');
   const t = menuText([{ n: 0, title: 'חיוג לכל מספר' }, { n: 2, title: '' }, { n: 14, title: '' }]);
   assert.match(t, /^שלום וברכה, הגעתם למערכת\. לחיוג לכל מספר הקש 0\./); assert.match(t, /לשירים, סרטונים וחיפוש בכל האתרים הקש 2\./); assert.match(t, /לשמיעת קבצים ללא פרסומות הקש 1 4\.$/);
+  assert.match(menuText([{ n: 7, title: 'השירים החדשים' }]), /לשירים החדשים הקש 7/);
 });

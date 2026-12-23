@@ -94,13 +94,13 @@ async function setWhiteList(st) {
 // written once, from the real extensions of the system and their titles, with 14 (listening with no ads)
 // in it; the text that was there is kept once as M1000_before_claude.tts. Written only once (version
 // file), so his own later changes to the text are never overwritten.
-const MENU_DONE = '/var/lib/yemot-data/main-menu-text-v1.json';
+const MENU_DONE = '/var/lib/yemot-data/main-menu-text-v2.json'; // v2: "לה..." -> "ל..."
 const KNOWN = { 0: 'לחיוג לכל מספר', 1: 'לעוזר החכם', 2: 'לשירים, סרטונים וחיפוש בכל האתרים', 3: 'לעוזרת החכמה', 4: 'ליוצר השירים', 5: 'לשידורים חיים', 7: 'לקבצים שלך', 11: 'לחדשות ולתוכניות', 12: 'לקו של בעל המערכת', 13: 'למיילים', 14: 'לשמיעת קבצים ללא פרסומות' };
 const spokenKey = n => String(n).split('').join(' ');
 export function menuText(exts) {
   const lines = exts.filter(e => e.n !== 'M').map(e => {
     let t = String(e.title || '').replace(/[<>\n\r]/g, ' ').trim();
-    t = t ? (/^ל/.test(t) ? t : 'ל' + t) : (KNOWN[e.n] || 'לשלוחה ' + e.n);
+    t = t ? (/^ל/.test(t) ? t : 'ל' + t.replace(/^ה(?=[\u05D0-\u05EA]{2})/, '')) : (KNOWN[e.n] || 'לשלוחה ' + e.n);
     return t + ' הקש ' + spokenKey(e.n) + '.';
   });
   return 'שלום וברכה, הגעתם למערכת. ' + lines.join(' ');
