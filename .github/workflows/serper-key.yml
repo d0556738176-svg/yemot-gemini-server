@@ -1,0 +1,17 @@
+# 23.12 (owner: NetFree blocks the server's key page): he saves a Google-search (Serper) key as the
+# GitHub secret SERPER_KEY_NEW and runs this; GitHub hands it to the server's /serper-key page, which
+# checks it with Serper and keeps it only if it works. The key is never printed (GitHub masks it).
+name: serper-key
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  give:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { K: "${{ secrets.SERPER_KEY_NEW }}" }
+        run: |
+          [ -n "$K" ] || { echo "the secret SERPER_KEY_NEW is empty"; exit 1; }
+          a=$(curl -s -m 90 --data-urlencode "key=$K" https://main.176-97-205-33.sslip.io/serper-key | sed 's/<[^>]*>//g' | tr -s ' \n' ' ')
+          echo "answer of the server: $a"; { echo "### תשובת השרת"; echo "$a"; } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s' "$a" | grep -q '✅'
