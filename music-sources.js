@@ -176,5 +176,7 @@ export async function readRanLevi(ch, st, deps, now, { maxPages = 10 } = {}) {
   }
   let archive = [];
   if (ch.archiveApi) { try { archive = await readRanLeviArchive(ch, deps, now); } catch { archive = []; } }
+  // Owner, 23.12 (request 226): the site's archive holds ALL its shows (finance, Tanakh, software...); this topic is history only.
+  if (ch.archiveTitleRe) archive = archive.filter(x => new RegExp(ch.archiveTitleRe).test(x.title));
   return { posts: items.length, items, archive };
 }

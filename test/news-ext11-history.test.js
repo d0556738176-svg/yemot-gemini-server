@@ -138,7 +138,7 @@ test('site archive: backlog reads the chosen episode page, takes its MP3, never 
 test('site archive: readRanLevi returns the RSS items and the whole site list', async () => {
   M._resetRanLeviArchiveCache();
   const rss = `<rss><channel><item><title>חדש</title><pubDate>Mon, 21 Dec 2026 06:00:00 GMT</pubDate><enclosure url="https://cdn.test/new.mp3"/></item></channel></rss>`;
-  const list = [{ id: 1, date: '2020-01-01T00:00:00', title: { rendered: 'ישן' }, link: 'https://osimhistoria.com/podcast/old/' }];
+  const list = [{ id: 1, date: '2020-01-01T00:00:00', title: { rendered: 'ישן [עושים היסטוריה]' }, link: 'https://osimhistoria.com/podcast/old/' }, { id: 2, date: '2020-01-02T00:00:00', title: { rendered: 'כסף [עושים חשבון]' }, link: 'https://osimhistoria.com/podcast/money/' }];
   let calls = 0;
   const fetch = async u => {
     calls++;
@@ -149,7 +149,7 @@ test('site archive: readRanLevi returns the RSS items and the whole site list', 
   assert.equal(got.items.length, 1);
   assert.equal(got.items[0].url, 'https://cdn.test/new.mp3');
   assert.equal(got.archive.length, 1);
-  assert.equal(got.archive[0].title, 'ישן');
+  assert.equal(got.archive[0].title, 'ישן [עושים היסטוריה]'); // other shows of the site are left out (request 226)
   assert.equal(got.archive[0].url, undefined);
   assert.equal(calls, 2);
 });

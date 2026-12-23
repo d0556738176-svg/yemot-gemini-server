@@ -99,7 +99,7 @@ export const TORAH_CHANNELS = [
 // Primary source: his official podcast RSS feed at ranlevi.com (direct MP3 audio files);
 // YouTube (@RanLevi) is kept as fallback/channel definition.
 export const HISTORY_CHANNELS = [
-  { key: 'ranlevi', title: 'רן לוי', type: 'ranlevi', rss: 'https://www.ranlevi.com/feed/podcast/', archiveApi: 'https://osimhistoria.com/wp-json/wp/v2/podcast', handle: 'RanLevi', query: 'רן לוי עושים היסטוריה', names: ['רן לוי', 'Ran Levi'] },
+  { key: 'ranlevi', title: 'רן לוי', type: 'ranlevi', rss: 'https://www.ranlevi.com/feed/podcast/', archiveApi: 'https://osimhistoria.com/wp-json/wp/v2/podcast', archiveTitleRe: 'עושים היסטוריה', handle: 'RanLevi', query: 'רן לוי עושים היסטוריה', names: ['רן לוי', 'Ran Levi'] },
 ];
 export const MUSIC_CHANNELS = [
   { key: 'ribo', title: 'ישי ריבו', query: 'ישי ריבו' },
