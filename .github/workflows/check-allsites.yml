@@ -4,10 +4,11 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - run: |
           E=https://ext2.176-97-205-33.sslip.io
-          for q in "הרב זמיר כהן בהידברות" "שיעור הרב יגאל כהן בהידברות" "ארץ נהדרת במאקו" "חדשות 12 במאקו"; do
+          for i in $(seq 1 100); do v=$(curl -s -m 20 https://main.176-97-205-33.sslip.io/deploy-status | jq -r ".ext2.running // \"\""); case "$v" in 745aa00*) echo "ext2 live $v"; break;; esac; sleep 30; done
+          for q in "חדשות 12 איזנקוט טראמפ" "שיעור הרב יגאל כהן בהידברות" "כאן חדשות חוק החניונים" "ניגון חסידי"; do
             echo "=== $q"; r=$(curl -s -m 420 -G "$E/web-search-probe" --data-urlencode "q=$q" || true); printf '%s' "$r" | jq -c '{q,onlySite,sec,candidates,checked,left,linksBySite,playableBySite,why:(.why|group_by(.reason)|map({(.[0].reason):length})|add),first:(.items[:6])}' 2>/dev/null || echo "not JSON: $(printf '%s' "$r" | head -c 200)"; sleep 31
           done
