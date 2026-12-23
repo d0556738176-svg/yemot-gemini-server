@@ -4,13 +4,9 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 5
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io; E=https://ext2.176-97-205-33.sslip.io
-          for i in $(seq 1 60); do v=$(curl -s -m 20 $M/deploy-status | jq -r ".main.running // \"\""); case "$v" in 108e6d7*) echo "main live $v"; break;; esac; [ $((i % 10)) = 1 ] && echo "waiting, main runs ${v:0:7}"; sleep 30; done
-          curl -s -m 30 $E/server-resources | jq -c '{load,cpuBusyPct,ffmpeg:(.groups[]|select(.[0]=="ffmpeg")|.[1].count)}' 2>/dev/null
-          for u in "https://www.tiktok.com/@scout2015/video/6718335390845095173" "https://www.facebook.com/facebook/videos/10153231379946729/" "https://t.me/s/shiureytora"; do echo "=== inspect $u"; curl -s -m 70 -G "$E/web-inspect" --data-urlencode "u=$u" | jq -c '.inspect|{sec,found,why,error,title,trace:[.trace[]?|{step,at,ok,err:(.err//""|.[0:160])}]}' 2>/dev/null; sleep 16; done
-          for q in "שיעור הרב יגאל כהן בהידברות" "כאן חדשות חוק החניונים"; do
-            echo "=== $q"; r=$(curl -s -m 420 -G "$E/web-search-probe" --data-urlencode "q=$q" || true); printf '%s' "$r" | jq -c '{q,onlySite,sec,candidates,checked,left,linksBySite,playableBySite,why:(.why|group_by(.reason)|map({(.[0].reason):length})|add),first:(.items[:5])}' 2>/dev/null || echo "not JSON: $(printf '%s' "$r" | head -c 200)"; sleep 31
-          done
+          M=https://main.176-97-205-33.sslip.io
+          curl -s -m 20 $M/deploy-status | jq -c '{main:.main.running}'
+          curl -s -m 20 $M/owner-line-status | jq -c 'del(.list)'
