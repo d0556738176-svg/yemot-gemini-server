@@ -110,7 +110,8 @@ export function keepSignatures(text, sigs = SIGS) {
 // of IDLE_MS inside the answer, cuts the call. Before anything was sent on, the same step simply goes
 // to the next key/model; inside an answer the reply is closed with an error, and the agent repeats
 // that step (it does not start the job again).
-export const FIRST_MS = Number(process.env.GEMINI_POOL_FIRST_MS) || 150000;
+// 23.12 (request 224: 9 silent calls x 2.5 minutes = 22 minutes lost in one run): 90 s is enough for a first word.
+export const FIRST_MS = Number(process.env.GEMINI_POOL_FIRST_MS) || 90000;
 export const IDLE_MS = Number(process.env.GEMINI_POOL_IDLE_MS) || 90000;
 async function relay(pool, body, res, log) {
   const t0 = Date.now();

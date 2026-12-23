@@ -69,6 +69,20 @@ if [ "$name" = mail ]; then
     done
   fi
 fi
+# 23.12 (request 224: 7 apps were ready but only 1 reached his Drive - the plain drive tool answered
+# NOTHING for the big ones and the run ended): a local file ("file":{"path":...}) or one over 25 MB goes
+# by itself through tools/owner12-upload.mjs (8 MB pieces, any size) and the Drive link is printed.
+if [ "$name" = drive ]; then
+  dsrc=$({ if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; })
+  dpath=$(printf '%s' "$dsrc" | jq -r '.file.path // empty' 2>/dev/null)
+  if [ -n "$dpath" ] && [ -f "$dpath" ]; then
+    dfolder=$(printf '%s' "$dsrc" | jq -r '.folder // ("שלוחה 12 - בקשה " + (env.REQUEST_ID // "?"))' 2>/dev/null)
+    dname=$(printf '%s' "$dsrc" | jq -r '.name // empty' 2>/dev/null); [ -n "$dname" ] || dname=$(basename "$dpath")
+    up=$(OWNER12_SHORT= node "$(dirname "$0")/owner12-upload.mjs" "$dpath" "$dfolder" "$dname" "$(file -b --mime-type "$dpath" 2>/dev/null || echo application/octet-stream)" 2>&1 | tail -1)
+    if printf '%s' "$up" | jq -e '.webViewLink // .link // .url' >/dev/null 2>&1; then echo "$up"; exit 0; fi
+    echo "{\"error\":\"the upload of $dname to his Drive failed: $(printf '%s' "$up" | tr -d '"\\' | head -c 200). Try once more; if it fails again, write it in the answer - never say it is in his Drive.\"}"; exit 1
+  fi
+fi
 # The proof comes from the run's helper (tools/owner12-proof.mjs): the agents'
 # commands do not see GitHub's id-token variables themselves.
 jwt=$(curl -s -m 25 http://127.0.0.1:47812/jwt 2>/dev/null || true)
@@ -87,6 +101,8 @@ fi
 # EVERY later call. For the free engines (OWNER12_SHORT=1) a big answer is cut; the whole answer
 # stays in the file, to read with jq/grep.
 n=$(stat -c %s "$out")
+# 23.12 (request 224): an EMPTY answer is not success - say so plainly.
+if [ "$n" = 0 ]; then echo "{\"error\":\"the server gave an EMPTY answer to the $name tool (it probably timed out). Nothing was done. For a file use \\\"file\\\":{\\\"path\\\":\\\"<local file>\\\"} (any size, it goes in pieces) and check the link it prints.\"}"; exit 1; fi
 if [ -n "${OWNER12_SHORT:-}" ] && [ "$n" -gt 16000 ]; then
   head -c 8000 "$out"; printf '\n...[cut: the answer is %s bytes. The WHOLE answer is in %s - read only what you need with jq or grep]\n' "$n" "$out"
 else cat "$out"; echo; fi
