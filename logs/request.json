@@ -1,1 +1,1 @@
-{"name":"a5fc2ab02ee444394e6a9620","hours":30,"units":["ext2"],"grep":"TV (REC|REPLAY|FILL|WATCH)[^h]*(fail|error|stall|restart|no source|paused|short|skip|gave up)|mako|ערוץ 12"}
+{"name":"bd26b9290a1845d98dcc83ea","hours":30,"units":["ext2"],"grep":"TV (REPLAY|FILL|PUBLISH)|replay"}
