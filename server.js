@@ -4613,7 +4613,12 @@ async function youtubeCallHandler(call) {
       it.publishedAt=facts?.publishedAt||null;
       it.viewCount=facts?.viewCount||null;
       // Confirmation before any download (owner, 18.11), as with YouTube.
-      const about='בחרת את '+it.title+', מאתר '+W.siteName(it.site)+(W.lengthText(it.durationSeconds)?', '+W.lengthText(it.durationSeconds):'')+(facts?.publishedAt?', הסרטון עלה '+publishedAgoHebrew(facts.publishedAt):'')+'. ';
+      // 23.12 (owner: "when I press a result I hear how long ago it went up and how many views it has"):
+      // both are said for every result - and when the site does not give them, that is said too.
+      const views=facts?.viewCount!=null?viewsHebrew(facts.viewCount):'';
+      const about='בחרת את '+it.title+', '+(it.siteLabel?'מ'+it.siteLabel:'מאתר '+W.siteName(it.site))+(W.lengthText(it.durationSeconds)?', '+W.lengthText(it.durationSeconds):'')
+        +(facts?.publishedAt&&publishedAgoHebrew(facts.publishedAt)?', '+(it.hasVideo?'הסרטון עלה ':'ההקלטה עלתה ')+publishedAgoHebrew(facts.publishedAt):', האתר לא מסר מתי זה עלה')
+        +(views?', '+views:', האתר לא מסר כמה צפיות יש')+'. ';
       // 19.11: a recording already saved is said so, and plays at once.
       const saved=await Promise.race([(typeof lookupCachedYouTubeAudio==='function'?lookupCachedYouTubeAudio(it.videoId):Promise.resolve(null)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2500))]);
       const choice=await tap(about+(saved?.playbackPaths?.length?'הקובץ הזה כבר שמור במערכת, ויושמע מיד בלי הורדה נוספת. ':'')+'להשמעה ולשמירה בתיקיית אודיו הקש 1. '+(it.hasVideo?'להורדת הסרטון לתיקיית וידאו הקש 2. ':'')+'לחזרה לתוצאות הקש 3. לתפריט הראשי הקש כוכבית.',{sec_wait:15});

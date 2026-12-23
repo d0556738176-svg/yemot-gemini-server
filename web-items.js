@@ -64,7 +64,8 @@ export async function webItem(id) {
 export function webFacts(w) {
   if (!w) return null;
   const d = String(w.uploadDate || '');
-  const publishedAt = /^\d{8}$/.test(d) ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8) + 'T00:00:00Z' : null;
+  // 23.12: podcast episodes give a full date ("2026-12-01T05:00:00Z"), the download tool YYYYMMDD.
+  const publishedAt = /^\d{8}$/.test(d) ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8) + 'T00:00:00Z' : /^\d{4}-\d\d-\d\d/.test(d) && !Number.isNaN(Date.parse(d)) ? new Date(d).toISOString() : null;
   return {
     durationSeconds: Number(w.durationSec) || null, publishedAt, viewCount: Number.isFinite(w.views) ? w.views : null,
     // The site by its own name ("הידברות", not "hidabroot.org"), 19.11.
