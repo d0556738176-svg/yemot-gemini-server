@@ -93,14 +93,18 @@ export async function kidsHidabrootCandidates(q, { fetchImpl = fetch, timeoutMs 
         return Array.isArray(items) ? items : [];
       } catch { return []; }
     }));
-    const need = wordsAll.length <= 1 ? 1 : 2;
+    // 23.12 (live: "שיעור הרב יגאל כהן" brought Rabbi Zamir Cohen's films - only "הרב" and "כהן" matched):
+    // the common words do not count; every distinctive word (up to 3) must be in the title or text.
+    const COMMON = /^(?:ה?רב|ה?רבנית|שיעור|שיעורי|סרט|סרטון|פרק|הרצאה|בהידברות|הידברות|ילדים)$/;
+    const distinct = wordsAll.filter(w => !COMMON.test(w));
+    const need = Math.max(1, Math.min(distinct.length || wordsAll.length, 3));
     const byUrl = new Map();
     for (const it of lists.flat()) {
       const url = String(it?.link || '');
       if (!/^https:\/\/(?:www\.)?kids\.hidabroot\.org\/(?:movie|movies\/item|series\/item)\/\d+/i.test(url)) continue;
       const title = String(it.title || '').trim();
       if (!title) continue;
-      const overlap = wordsAll.filter(w => normForMatch(title + ' ' + (it.content || '')).includes(w)).length;
+      const overlap = (distinct.length ? distinct : wordsAll).filter(w => normForMatch(title + ' ' + (it.content || '')).includes(w)).length;
       if (overlap < need || byUrl.has(url)) continue;
       byUrl.set(url, { url, title, snippet: String(it.content || it.seo_description || '').slice(0, 200), site: 'kids.hidabroot.org', source: 'hidabroot-kids', image: it.pic_parsed || null, boost: overlap >= 2 ? 1 : 0, overlap });
     }
