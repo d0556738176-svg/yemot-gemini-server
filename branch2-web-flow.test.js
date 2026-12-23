@@ -215,3 +215,12 @@ test('the same lecture as a big mp4 and as a playlist: the playlist is taken', a
     probeStreams: async () => ({ streams: [{ codec_type: 'audio' }, { codec_type: 'video' }], format: { duration: 2830 } }), isLive: async () => false });
   assert.match(it.url, /master\.m3u8/);
 });
+
+test('23.12: a podcast episode is an item at once (no slow check); unrelated Telegram posts are dropped', async () => {
+  const { inspectLink } = await import('./web-media.js');
+  const it = await inspectLink({ url: 'https://traffic.example.com/ep465.mp3', page: 'https://podcasts.apple.com/x', title: 'נפוליאון - עושים היסטוריה', source: 'podcast', siteLabel: 'הפודקאסט עושים היסטוריה', durationSec: 3600 }, { followRedirect: async u => u });
+  assert.equal(it.url, 'https://traffic.example.com/ep465.mp3'); assert.equal(it.hasVideo, false); assert.equal(it.durationSec, 3600); assert.ok(it.id);
+  const r = await searchWebMedia('שיר אמונה בטלגרם', { onlySite: 't.me', candidates: [{ url: 'https://t.me/a/1', title: 'a' }, { url: 'https://t.me/b/2', title: 'b' }],
+    inspect: async c => c.url.includes('/a/') ? { id: 'A', title: 'موزیک قلبم', site: 't.me' } : { id: 'B', title: 'אמונה - שיר חדש', site: 't.me' } });
+  assert.deepEqual(r.items.map(x => x.id), ['B']);
+});

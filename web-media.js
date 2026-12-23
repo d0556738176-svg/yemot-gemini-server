@@ -412,6 +412,14 @@ export async function inspectLink(c0, opts = {}) {
       return { ...item, id: registerWebItem(item) };
     }
   }
+  // 23.12 (live check: every podcast episode was dropped as "timeout"): an episode from the podcast
+  // directory already has its own recording address, length and title - it is an item at once.
+  if (c0.source === 'podcast' && /^https?:\/\//.test(c0.url || '')) {
+    const item = { url: c0.url, page: c0.page || null, title: c0.title || 'פרק', site: 'podcast', siteName: c0.siteLabel || 'פודקאסט', uploader: c0.podcast || null,
+      description: c0.snippet || '', thumbnail: c0.image || null, durationSec: c0.durationSec || null, uploadDate: c0.date || null,
+      views: null, tags: null, hasVideo: false, hasAudio: true, impersonate: false, live: false, httpHeaders: {}, siteLabel: c0.siteLabel || null };
+    return { ...item, id: registerWebItem(item) };
+  }
   // 11.12 (owner, verified on the server): Hidabroot's single video pages are
   // read fastest through the browser (8 s against 18 s by the download tool,
   // which held the search's few workers); they go to the browser first.
@@ -685,6 +693,23 @@ export function interleaveHosts(list) {
   return out;
 }
 
+// Only where unrelated posts were seen: the social networks / Telegram, or a title with no Hebrew
+// at all for a search in Hebrew.
+const HEB = /[\u05D0-\u05EA]/;
+export function looksForeign(q, it, onlySite) {
+  const h = String(it?.site || '').replace(/^www\./, '');
+  return /^(?:t\.me|telegram\.me|facebook\.com|instagram\.com|tiktok\.com|x\.com|twitter\.com)$/.test(onlySite || h) || (HEB.test(q) && !HEB.test(String(it?.title || '') + ' ' + String(it?.description || '').slice(0, 300)));
+}
+// The search's own words (without the site named and short joiners) - at least one must appear.
+export function sharesWord(q, text, onlySite = null) {
+  const siteWords = onlySite && SITE_WORDS[onlySite] ? SITE_WORDS[onlySite].split('|').join(' ').split(/\s+/) : [];
+  const norm = t => String(t || '').toLowerCase().replace(/["'״׳`]/g, '');
+  const words = norm(q).split(/\s+/).map(w => w.replace(/^[בהולמש](?=[\u05D0-\u05EA]{3,})/, '')).filter(w => w.length > 1 && !siteWords.some(s => s.replace(/^[בהולמש]/, '') === w) && !/^(?:של|את|על|עם|שיר|שירים|סרטון|הקלטה|שיעור|פרק)$/.test(w));
+  if (!words.length) return true;
+  const t = norm(text);
+  return words.some(w => t.includes(w));
+}
+
 export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, maxBudgetMs = 360000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null, page = 1, skip = null, onlySite = null } = {}) {
   let started = Date.now();
   const liveNow = live && !candidates && page <= 1 ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
@@ -743,6 +768,9 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
       // 23.12: a podcast episode is told by its podcast's name, not the file's host.
       if (it && c.siteLabel) { it.siteLabel = c.siteLabel; if (!it.durationSec && c.durationSec) it.durationSec = c.durationSec; }
       checkedUrls.push(c.url);
+      // 23.12 (live check: "שיר אמונה בטלגרם" gave posts in Arabic and Russian): a result that shares
+      // no word of the search in its title, description or the engine's snippet is not an answer.
+      if (it && !it.youtube && !it.live && looksForeign(q, it, onlySite) && !sharesWord(q, [it.title, it.description, c.title, c.snippet, c.podcast].join(' '), onlySite)) { onProgress({ stage: 'checking', total: list.length, done, found: found.length, items: found, youtube }); continue; }
       if (it?.youtube) youtube.push({ url: it.youtube, title: it.title || c.title });
       else if (it && !found.some(x => x.id === it.id)) found.push(it);
       onProgress({ stage: 'checking', total: list.length, done, found: found.length, items: found, youtube });
