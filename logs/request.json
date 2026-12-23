@@ -1,1 +1,1 @@
-{"name":"76a66e656aca9e4463b3e3bd","hours":30,"units":["ext2"],"grep":"20261222-0[5-9]|20261222-11|ערוץ 12|channel 2|replay.*(ch2|2 )"}
+{"name":"a5fc2ab02ee444394e6a9620","hours":30,"units":["ext2"],"grep":"TV (REC|REPLAY|FILL|WATCH)[^h]*(fail|error|stall|restart|no source|paused|short|skip|gave up)|mako|ערוץ 12"}
