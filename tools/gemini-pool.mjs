@@ -56,7 +56,13 @@ export class Pool {
   note(pair, kind) {
     const id = pair.m + '|' + pair.k;
     if (kind === 'day') { this.used.add(pairId(pair.m, pair.k)); this.onDayUsed(pairId(pair.m, pair.k)); this.stats.day++; }
-    else if (kind === 'minute') { this.rest.set(id, this.now() + 62000); this.stats.minute++; }
+    else if (kind === 'minute') {
+      this.rest.set(id, this.now() + 62000); this.stats.minute++;
+      // 23.12 (request 221: 1,856 refusals in a row): a Gemma model's per-minute token limit is smaller
+      // than one prompt of this engine, so every key refuses it - one such refusal rests the whole model
+      // for 20 minutes (it stays a reserve, it no longer burns the session).
+      if (/^gemma/i.test(pair.m)) this.modelRest.set(pair.m, this.now() + 20 * 60000);
+    }
     // 18.12 (request 164: 49 of 96 calls were "503 busy", key after key on the same model):
     // "busy" is Google's model being overloaded, not the key - another key of the same model
     // is busy too. Two busy answers in a row rest the whole model 90 s and the next model works.

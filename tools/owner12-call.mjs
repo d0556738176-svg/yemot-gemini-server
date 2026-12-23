@@ -124,6 +124,8 @@ async function main() {
     if (p.goTo) console.log('goes to: ' + p.goTo);
     if (p.hangup) console.log('hangs up');
     for (const x of p.problems) { console.log('PROBLEM: ' + x); problems++; }
+    // 23.12: what was heard goes into the run's tool log, so the "done" check can see it
+    try { appendFileSync('/tmp/owner12-toollog', `${Math.floor(Date.now() / 1000)} HEARD ${path || '/'} ${[...p.said, ...p.problems].join(' / ').replace(/\s+/g, ' ').slice(0, 300)}\n`); } catch {}
     if (status >= 400) { console.log(`PROBLEM: HTTP ${status}`); problems++; }
     if (!p.read || step >= keys.length) {
       if (p.read) console.log(`waits for: ${p.read.kind === 'record' ? 'a recording' : p.read.kind === 'speech' ? 'speech' : p.read.kind === 'typed text' ? 'TYPED TEXT (give the Hebrew text itself as the next answer)' : 'a key press'} (${p.read.name})`);

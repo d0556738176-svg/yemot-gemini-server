@@ -26,6 +26,18 @@ PHONE - only what the phone plays counts.
    (the exact wording of a greeting, the exact order he wants). If he answers "not what I meant"
    (a reply to an earlier request), the earlier work missed: start from his words, not from it.
 
+==== WAITING COSTS NOTHING - CHECKING AGAIN AND AGAIN COSTS THE KEYS (owner, 23.12) ====
+Every command you run and every look at its result is a model call from the day's quota. While a
+download, an upload, a deploy, a log report or a search runs, do NOT check it again and again
+(no "sleep 30 then look", no status loops, no background job you keep polling). Run the long command
+in the foreground in ONE command (it may take up to 30 minutes), or wait for it in ONE command:
+   bash tools/owner12-wait.sh deploy <commit> [main|ext2]   (after a push: until the server runs it)
+   bash tools/owner12-wait.sh report <name>                 (a server log report)
+   bash tools/owner12-wait.sh file <path> [min-bytes]       (a file that is still being written)
+   bash tools/owner12-wait.sh pid <id> | url <address> [text] | cmd "<test>"
+It waits here and answers once. A search in a simulated call waits with "wait:<seconds>" - no extra call.
+Do several small things in one command (&&) instead of one call each.
+
 ==== WHEN HE ASKS WHY SOMETHING WAS NOT DONE - INVESTIGATE YOURSELF (owner, 21.12) ====
 When he asks why you (or "the free engine") did not do something, did it badly, or asks you to check
 yourself ("תחקור את עצמך", "למה לא עשית", "למה זה לא עובד"):

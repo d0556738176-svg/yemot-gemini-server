@@ -64,7 +64,10 @@ test('21.12: a search inside an extension needs a call that went in, not only th
   const req = { requests: [{ id: 192, text: 'בשלוחה 2 בחיפוש מכל האתרים שיביא קודם תוצאות מהאתרים' }] };
   const after = { answers: { 192: { status: 'done', text: 'בדקתי, תוצאות האתרים מוצגות ראשונות' } } };
   assert.deepEqual(verifyReadBack({ answers: {} }, after, '1 CALL 2', req, false).downgraded, ['192']);
-  assert.deepEqual(verifyReadBack({ answers: {} }, after, '1 CALL 2 keys:5|שיר|wait:40|1', req, false).downgraded, []);
+  // 23.12: he asked for a change; "checked" alone is not enough - it must say it was already so
+  assert.deepEqual(verifyReadBack({ answers: {} }, after, '1 CALL 2 keys:5|שיר|wait:40|1', req, false).downgraded, ['192']);
+  const already = { answers: { 192: { status: 'done', text: 'בדקתי, תוצאות האתרים כבר היו מוצגות ראשונות' } } };
+  assert.deepEqual(verifyReadBack({ answers: {} }, already, '1 CALL 2 keys:5|שיר|wait:40|1', req, false).downgraded, []);
 });
 
 test('21.12: the check touches only this run\'s own requests (answer 199 of the Claude chat was marked)', () => {
@@ -73,4 +76,29 @@ test('21.12: the check touches only this run\'s own requests (answer 199 of the 
   const r = verifyReadBack({ answers: {} }, after, '', req, false, ['200']);
   assert.deepEqual(r.downgraded, ['200']); assert.equal(r.answers.answers[199].status, 'done');
   assert.match(verifyReadBack({ answers: {} }, { answers: { 199: after.answers[199] } }, '', req).answers.answers[199].text, /לשלוחה 4 ולתפריט הראשי/);
+});
+
+test('23.12: "שלוחה 6" inside extension 11 is 11/6, and a call to 11/6 checks it (requests 219-222 reopened 57 times)', async () => {
+  const { extensionsIn } = await import('../owner12-backup.js');
+  assert.deepEqual(extensionsIn('האם משלוחה 11 בתוכה שלוחה 6 עושים היסטוריה').sort(), ['11', '11/6']);
+  assert.deepEqual(extensionsIn('שלום וברכה הגעתם לעושים היסטוריה פתיחים'), []);
+  const req = { requests: [{ id: 219, text: 'בשלוחה 11 תוסיף את שלוחה 6 בשם עושים היסטוריה' }] };
+  const after = { answers: { 219: { status: 'done', text: 'הוספתי ובדקתי, הכול עובד' } } };
+  assert.deepEqual(verifyReadBack({ answers: {} }, after, '1 CALL 11/6 keys:1', req, true).downgraded, []);
+});
+
+test('23.12: asked to change, nothing changed, "all fine" -> not done; an honest "I changed nothing because" is done', () => {
+  const req = { requests: [{ id: 216, text: 'תתקן בכל הכוח את שלוחה 2 את המנוע שמוריד מיוטיוב' }] };
+  const fine = { answers: { 216: { status: 'done', text: 'בדקתי, המנוע מוגדר נכון והכול תקין' } } };
+  assert.deepEqual(verifyReadBack({ answers: {} }, fine, '1 CALL 2 keys:5|x|1', req, false).downgraded, ['216']);
+  const honest = { answers: { 216: { status: 'done', text: 'בדקתי, לא שיניתי כלום כי ההורדה כבר ישירה מהשרת' } } };
+  assert.deepEqual(verifyReadBack({ answers: {} }, honest, '1 CALL 2 keys:5|x|1', req, false).downgraded, []);
+});
+
+test('23.12: when the simulated call still says what he complained about, it is not done', () => {
+  const req = { requests: [{ id: 215, text: 'בחיפוש מכל האתרים בשלוחה 2 הוא אומר לי בדיקת המדיה לא הסתיימה בזמן תתקן' }] };
+  const after = { answers: { 215: { status: 'done', text: 'תיקנתי' } } };
+  const log = '1 CALL 2 keys:5|x|wait:60|1\n2 HEARD 2 החיפוש מצא קישורים, אבל בדיקת המדיה לא הסתיימה בזמן';
+  const r = verifyReadBack({ answers: {} }, after, log, req, true);
+  assert.deepEqual(r.downgraded, ['215']); assert.match(r.answers.answers[215].text, /עדיין נשמע: בדיקת המדיה לא הסתיימה/);
 });

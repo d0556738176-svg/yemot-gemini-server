@@ -13,6 +13,29 @@ bodyfile=""; [ "${body:0:1}" = "@" ] && { bodyfile=${body:1}; body=""; }
 # A mail to HIM leaves "to" empty (the server knows his address). Any other address must be written in
 # one of his requests - an address nobody gave is refused here, before it is sent.
 if [ "$name" = mail ]; then
+  # 23.12 (owner): a mail is text only - every file and picture goes to his private Drive, the mail links them
+  att=$({ if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | jq -r '((.files // []) + (.inline // [])) | length' 2>/dev/null || echo 0)
+  if [ "${att:-0}" != 0 ]; then echo '{"error":"refused: no attachments or inline pictures (owner, 23.12). Upload every file and picture to his private Drive (drive tool or tools/owner12-upload.mjs, share false) and put the Drive links in the mail text."}'; exit 1; fi
+  # (23.12: pictures shown inside the mail body - <img> - count too: request 225's news mail had them)
+  if { if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | jq -r '.html // ""' 2>/dev/null | grep -qi '<img'; then
+    echo '{"error":"refused: no pictures inside the mail (<img>). Put every picture in his private Drive and give its link in the text."}'; exit 1; fi
+  # 23.12 (owner: "everything in the mail - explanations, code, guides, anything - is ALSO in my private
+  # Drive"): a full copy of every mail goes to his Drive first (folder "שלוחה 12 - מיילים"), as a Word
+  # document, and its link is added at the end of the mail.
+  if [ -z "${OWNER12_MAIL_NO_COPY:-}" ]; then
+    src=$(mktemp --suffix=.json); { if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } > "$src"
+    subj=$(jq -r '.subject // "מייל"' "$src" | tr -d '/\\:*?"<>|' | cut -c1-80)
+    d=$(mktemp -d); jq -r '"<html dir=\"rtl\" lang=\"he\"><head><meta charset=\"utf-8\"><title>" + (.subject // "") + "</title></head><body dir=\"rtl\"><h2>" + (.subject // "") + "</h2>" + (if (.html // "") != "" then .html else ((.text // "") | gsub("&";"&amp;") | gsub("<";"&lt;") | gsub("\n";"<br>")) end) + "</body></html>"' "$src" > "$d/mail.html"
+    out="$d/mail.html"; mime=text/html; ext=html
+    if command -v pandoc >/dev/null 2>&1 && pandoc "$d/mail.html" -f html -t docx -M dir=rtl -M lang=he -o "$d/mail.docx" 2>/dev/null; then out="$d/mail.docx"; mime=application/vnd.openxmlformats-officedocument.wordprocessingml.document; ext=docx; fi
+    up=$(OWNER12_SHORT= node "$(dirname "$0")/owner12-upload.mjs" "$out" "שלוחה 12 - מיילים" "בקשה ${REQUEST_ID:-?} - $subj.$ext" "$mime" 2>/dev/null | tail -1)
+    link=$(printf '%s' "$up" | jq -r '.webViewLink // .link // .url // empty' 2>/dev/null)
+    if [ -n "$link" ]; then
+      jq --arg l "$link" '(if (.html // "") != "" then .html += "<p dir=\"rtl\">עותק מלא של המייל הזה, עם כל מה שכתוב בו, שמור בדרייב הפרטי שלך: <a href=\"" + $l + "\">" + $l + "</a></p>" else . end) | .text = ((.text // "") + "\n\nעותק מלא של המייל הזה שמור בדרייב הפרטי שלך: " + $l)' "$src" > "$src.2" && mv "$src.2" "$src"
+      echo "(a full copy of this mail is in his Drive: $link)" >&2
+    else echo "(could not save a copy of the mail to Drive: $(printf '%s' "$up" | head -c 200)) - put the mail's content in his Drive yourself and add the link" >&2; fi
+    bodyfile="$src"; body=""; rm -rf "$d"
+  fi
   to=$({ if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | jq -r '.to // "" | if type=="array" then join(",") else . end' 2>/dev/null || true)
   if [ -n "$to" ]; then
     for a in $(printf '%s' "$to" | tr ',; ' '\n\n\n' | grep -v '^$'); do

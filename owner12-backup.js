@@ -162,12 +162,29 @@ export function extensionsIn(text = '') {
   for (const m of t.matchAll(/שלוח(?:ה|ות)\s+((?:אחת|אחד|שתיים|שתים|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשר)(?:\s+עשרה?)?)/g)) {
     const n = NUM_WORDS[m[1]] ?? NUM_WORDS[m[1].split(/\s+/)[0]]; if (n) out.add(String(n));
   }
-  if (/תפריט\s*(?:ה)?ראשי|הפתיח|פתיח של המערכת|ברכת הפתיחה/.test(t)) out.add('/');
+  // 23.12 (requests 219-222 were reopened 57 times: "שלוחה 6" there is 11/6, read as extension 6):
+  // "שלוחה 11 ... (בתוכה / תת) שלוחה 6" is the sub-extension 11/6.
+  for (const m of t.matchAll(/שלוח(?:ה|ות)\s*(\d+)[^.?!¶\n]{0,40}?(?:בתוכה|ובתוכה|ובה|בה|תת[-\s]?|תת\s+)\s*שלוח(?:ה|ות)\s*(\d+)/g)) { out.delete(m[2]); out.add(m[1] + '/' + m[2]); }
+  for (const m of t.matchAll(/(?:^|[^\d\/])(\d+)\s*\/\s*(\d+)(?:\s*\/\s*(\d+))?/g)) if (out.has(m[2]) && out.has(m[1])) out.delete(m[2]);
+  if (/תפריט\s*(?:ה)?ראשי|הפתיח (?:של|הראשי)|פתיח של המערכת|ברכת הפתיחה/.test(t)) out.add('/');
   out.delete('12');
   return [...out];
 }
-const CLAIMS_CHANGE = /תיקנתי|שיניתי|עדכנתי|הגדרתי|הוספתי|הסרתי|מחקתי|העליתי|הועלה|עלה ל|נפרס|פרסתי|הותקן|התקנתי|דחפתי|בשרת החי|השינוי נשמר|נשמר במערכת|הבדיקות האוטומטיות עברו/;
+const CLAIMS_CHANGE = /הפרדתי|שיפרתי|הגדלתי|הקטנתי|סיננתי|פיצלתי|חיברתי|הפעלתי|כיביתי|שילבתי|יצרתי|בניתי|תיקנתי|שיניתי|עדכנתי|הגדרתי|הוספתי|הסרתי|מחקתי|העליתי|הועלה|עלה ל|נפרס|פרסתי|הותקן|התקנתי|דחפתי|בשרת החי|השינוי נשמר|נשמר במערכת|הבדיקות האוטומטיות עברו/;
 const CLAIMS_CHECK = /תיקנתי|שיניתי|עדכנתי|הגדרתי|הוספתי|הסרתי|בדקתי|אימתתי|תקין|תקינה|עובד|עובדת|פועל|פועלת|נבדק/;
+// 23.12 (requests 215-218: asked to fix / add / change, answered "checked, everything is fine" with no
+// change at all): a request that asks to change something, ended with nothing changed, is "done" only
+// when the answer says so plainly ("לא שיניתי כלום כי ...").
+export const ASKS_CHANGE = /(?:^|\s)[וש]?(?:ת?תקנ?[ןי]|תתקל|תקן|תוסיף|הוסף|תשנה|שנה|תסיר|הסר|תמחק|תגדיר|תעדכן|תבנה|תפצל|תחבר|תעביר|תעשה ש|שיביא|שיוריד|שיהיה|שלא יהיה|שלא יהא|שיתעדכן)/;
+export const SAYS_NO_CHANGE = /כבר (?:היה|היו|עובד|עובדת|עובדים|מוגדר|מוגדרת|קיים|קיימת|ככה|כך)|לא שיניתי|לא ביצעתי שינוי|לא נדרש שינוי|אין צורך בשינוי|לא היה צורך|לא נגעתי|לא תיקנתי|לא הספקתי/;
+// what the owner says he HEARS ("הוא אומר לי בדיקת המדיה לא הסתיימה בזמן"), to compare with the call
+export function complaintsIn(text = '') {
+  const out = new Set(['שגיאה בהקראה'].filter(x => String(text).includes(x)));
+  for (const m of String(text).matchAll(/(?:אומר(?:ת)?(?:\s+לי)?|אני שומע(?:\s+רק)?|שומעים|מוקרא|נאמר)\s+([^,.?!¶\n"]{8,60})/g)) {
+    const w = m[1].trim().split(/\s+/).slice(0, 4).join(' '); if (w.split(' ').length >= 2) out.add(w);
+  }
+  return [...out];
+}
 export function verifyReadBack(before, after, toolLog, requests = null, moved = false, only = null) {
   const B = before?.answers || {}, A = JSON.parse(JSON.stringify(after || { answers: {} }));
   A.answers = A.answers || {};
@@ -176,7 +193,10 @@ export function verifyReadBack(before, after, toolLog, requests = null, moved = 
   let lastWrite = -1; lines.forEach((m, i) => { if (YEMOT_WRITE.test(m[2])) lastWrite = i; });
   const wrote = lastWrite >= 0;
   const raw = String(toolLog || '').split('\n').map(l => l.trim()).filter(l => /^\d+\s+\S+/.test(l));
-  const callsAfter = ext => raw.filter((l, i) => i > lastWrite && /^\d+\s+CALL\s/.test(l)).filter(l => { const e = l.split(/\s+/)[2]; return e === ext || (ext !== '/' && String(e).split('/')[0] === ext.split('/')[0]); });
+  const callsAfter = ext => raw.filter((l, i) => i > lastWrite && /^\d+\s+CALL\s/.test(l)).filter(l => {
+    const e = String(l.split(/\s+/)[2] || ''); if (e === ext) return true; if (ext === '/' || e === '/') return false;
+    // 23.12: a call to 11/6 also checks 11 and the sub-extension 6; a call to 11 checks 11/6 only with key presses
+    return ext.includes('/') ? (e.startsWith(ext + '/') || (e === ext.split('/')[0] && / keys:/.test(l))) : e.split('/').includes(ext) || e.split('/')[0] === ext.split('/')[0]; });
   const calledAfter = ext => callsAfter(ext).length > 0;
   // 21.12 (request 198 checked extension 2's search by hearing only its opening menu): a request about
   // something INSIDE an extension (a search, results, a key) needs a call that went in (key presses).
@@ -189,12 +209,18 @@ export function verifyReadBack(before, after, toolLog, requests = null, moved = 
     const said = String(a.text || ''), why = [];
     if (unreadYemotWrite(toolLog)) why.push('המערכת לא מצאה שקראתי בחזרה מימות המשיח את השינוי האחרון');
     if (requests) {
+      const asked = textOf(id).replace(/\(ביקשתי:[\s\S]*?התשובה הייתה:[\s\S]*?\)\.?/g, ' ');
+      if (ASKS_CHANGE.test(asked) && !wrote && !moved && !SAYS_NO_CHANGE.test(said)) why.push('ביקשת לשנות או לתקן, ובריצה הזו לא שיניתי כלום, לא בקוד ולא בימות המשיח. אם באמת אין מה לשנות, צריך לכתוב לך את זה במפורש ולמה');
+      // the last thing the simulated call heard (HEARD lines of tools/owner12-call.mjs) still has his complaint
+      const heard = raw.filter((l, i) => i > lastWrite && /^\d+\s+HEARD\s/.test(l)).map(l => l.replace(/^\d+\s+HEARD\s+\S+\s*/, '')).join(' ');
+      const still = complaintsIn(asked).filter(c => heard.includes(c));
+      if (still.length) why.push('בשיחה המדומה האחרונה עדיין נשמע: ' + still.join(', '));
       const missing = extensionsIn(textOf(id)).filter(e => !calledAfter(e));
       if (missing.length && CLAIMS_CHECK.test(said)) why.push('לא האזנתי ' + missing.map((e, i) => (i ? 'ו' : '') + (e === '/' ? 'לתפריט הראשי' : 'לשלוחה ' + e)).join(' ') + ' כמו שהטלפון שומע אחרי השינוי');
       const inside = /חיפוש|תוצאות|מקיש|הקש|מקש|אפשרות|שידור|הורד|תפריט של|בתוך/.test(textOf(id));
       const shallow = extensionsIn(textOf(id)).filter(e => e !== '/' && calledAfter(e) && !wentIn(e));
       if (inside && shallow.length && CLAIMS_CHECK.test(said)) why.push('בשלוחה ' + shallow.join(' ובשלוחה ') + ' שמעתי רק את התפריט הפותח, בלי להיכנס ולעשות את מה שתיארת');
-      if (CLAIMS_CHANGE.test(said) && !wrote && !moved) why.push('לא נמצא שום שינוי שנשמר בריצה הזו, לא בימות המשיח ולא בקוד');
+      if (CLAIMS_CHANGE.test(said.replace(/לא\s+\S+/g, ' ')) && !wrote && !moved) why.push('לא נמצא שום שינוי שנשמר בריצה הזו, לא בימות המשיח ולא בקוד');
     }
     if (why.length) {
       a.status = 'in_progress';

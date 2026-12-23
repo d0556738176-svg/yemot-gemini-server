@@ -96,10 +96,15 @@ save_notes() {
     git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers 2>/dev/null
     git worktree add -f /tmp/owner12-notes origin/owner/answers >/dev/null 2>&1 || break
     ( cd /tmp/owner12-notes && git checkout -q -B owner12-notes-$$ && mkdir -p progress &&
-      for id in $P; do hide < "$NOTES" | tail -n 200 > "progress/$id.md"
+      # 23.12 (requests 224, 225: NO diary was ever saved for a request that made no Yemot command - the
+      # tool-log line ended the loop with "false", so nothing was committed; every next run started from
+      # zero, re-sent every mail, and the continuation limit never counted). Each step stands alone now.
+      for id in $P; do hide < "$NOTES" | tail -n 300 > "progress/$id.md"
         # 21.12: the Yemot commands and simulated calls of every run, kept for the engine's self-check
-        [ -s /tmp/owner12-toollog ] && { grep -v "run ${GITHUB_RUN_ID:-x} " "progress/$id.tools" 2>/dev/null; sed "s/^/run ${GITHUB_RUN_ID:-x} /" /tmp/owner12-toollog; } | tail -n 300 > "$B/tools.tmp" && mv "$B/tools.tmp" "progress/$id.tools"
-      done && git add progress &&
+        if [ -s /tmp/owner12-toollog ]; then { grep -v "^run ${GITHUB_RUN_ID:-x} " "progress/$id.tools" 2>/dev/null; sed "s/^/run ${GITHUB_RUN_ID:-x} /" /tmp/owner12-toollog; } | tail -n 400 > "$B/tools.tmp"; mv "$B/tools.tmp" "progress/$id.tools"; fi
+        # how many continuation runs this request already had (kept apart from the diary, which is cut)
+        [ -n "${CONT_NOW:-}" ] && echo "$CONT_NOW" > "progress/$id.cont"
+      done; git add progress &&
       { git diff --cached --quiet || { git commit -qm "owner12: work diary for $P" && git push -q origin HEAD:refs/heads/owner/answers; }; } ) && break
     sleep 5
   done
@@ -238,7 +243,7 @@ oc_run() { # provider model key prompt-text -> output; exit code
     # wait until it ends"): a running download, upload or conversion is work, not a stuck engine.
     # The model makes no calls while it waits for that command, so waiting costs no quota.
     # (18.12: not the engine itself - its prompt text names these tools - and not our heartbeat's curl)
-    pgrep -af 'owner12-(upload|tool|media)|yt-dlp|aria2c|ffmpeg|7z |unzip |wget |curl .*(-o|--output|-O|googleapis|winudf|apkpure)' 2>/dev/null | grep -v -e 'opencode' -e 'timeout ' -e '/dev/null' -e 'pgrep' | grep -q . && still=0
+    pgrep -af 'owner12-(upload|tool|media|wait|call|keyguide|selfcheck)|yt-dlp|aria2c|ffmpeg|7z |unzip |wget |curl .*(-o|--output|-O|googleapis|winudf|apkpure)' 2>/dev/null | grep -v -e 'opencode' -e 'timeout ' -e '/dev/null' -e 'pgrep' | grep -q . && still=0
     # the Gemini pool says every key and model is used up for today: nothing more to wait for
     if [ "$1" = geminipool ] && grep -q '^pool: exhausted' "$B/pool.err" 2>/dev/null; then echo; echo "Gemini: every key is used up for today - going on to the other engines"; pkill -P $pid 2>/dev/null; kill $pid 2>/dev/null; wait $pid 2>/dev/null; return 124; fi
     stall=${OC_STALL:-150}; [ "$1" = geminipool ] && stall=${OC_STALL_POOL:-420}
@@ -344,6 +349,23 @@ if [ "${ENGINE:-claude}" != "free" ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
   [ -z "$(pending)" ] && { finish "claude-api" && exit 0; }
 fi
 
+# 21.12 / 23.12: a continuation run of the same request, at once (up to 3, counted in progress/<id>.cont)
+try_continue() {
+  local cont req
+  cont=$(git show "origin/owner/answers:progress/${REQUEST_ID:-x}.cont" 2>/dev/null | grep -oE '^[0-9]+' | head -1); cont=${cont:-0}
+  [ -n "${REQUEST_ID:-}" ] && [ -n "$(pending)" ] || return 0
+  [ "$cont" -lt 3 ] || { echo "no continuation: request $REQUEST_ID already had $cont continuation runs"; return 0; }
+  grep -q '^pool: exhausted' "$B/pool.err" 2>/dev/null && return 0
+  [ -n "${CONT_SOON:-}" ] || grep -qE '^run note: engine gemini:pool\|(time|stuck|notdone|ended) ' "$NOTES" 2>/dev/null || return 0
+  req=$(jq -c --arg i "$REQUEST_ID" '.requests[] | select((.id|tostring)==$i) | {id,at,channel,text}' /tmp/requests.json 2>/dev/null | base64 -w0)
+  [ -n "$req" ] || return 0
+  if gh workflow run owner12.yml -R "${GITHUB_REPOSITORY:-d0556738176-svg/yemot-gemini-server}" --ref main -f request_id="$REQUEST_ID" -f engine=free -f server="$SERVER" -f request="$req" 2>&1; then
+    CONT_NOW=$((cont+1)); echo "run note: continuation run $((cont+1)) of 3 started at $(date -u +%H:%M) - the work was not finished in this run's time" >> "$NOTES"; save_notes
+    echo "a continuation run for request $REQUEST_ID was started (no. $((cont+1)) of 3)"; step "result|run|continued"
+    report "" false; exit 0
+  fi
+}
+
 # ---- 2. Gemini ----
 if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   mapfile -t KEYS < <(jq -r '.gemini.keys[]' "$B/eng.json")
@@ -420,6 +442,8 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   # project, answers through the same endpoint and calls tools (checked 18.12: gemma-4-26b-a4b-it
   # returned a tool call) - the last reserve after every Gemini model is used up.
   POOLM="${POOLM},gemma-4-26b-a4b-it,gemma-4-31b-it"
+  # (23.12, owner: "keep the backups": Gemma stays the last reserve; one per-minute refusal now rests the
+  # whole Gemma model for 20 minutes - request 221 got 1,856 refusals in a row and the session died)
   echo "$POOLM" > "$B/models.txt"
   node "$KIT/gemini-pool.mjs" 47813 "$B/gkeys.txt" "$POOLM" "$B/used.txt" "$B/used-new.txt" 2> "$B/pool.err" &
   POOL=$!; sleep 2; head -1 "$B/pool.err"
@@ -430,7 +454,7 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   # up to 3 sessions - only quota really used up (or too little time) sends the work on.
   for ps in 1 2 3; do
     mkprompt "gemini:pool"; log="$B/gemini-pool-$ps.log"
-    OC_TIMEOUT=$(( $(left) > 1500 ? $(left) - 900 : $(left) ))s oc_run geminipool auto none "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+    OC_TIMEOUT=$(( $(left) > 900 ? $(left) - 420 : $(left) ))s oc_run geminipool auto none "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
     grep -q '^pool: exhausted' "$B/pool.err" && pw=exhausted || pw=$(why "$log" $rc)
     echo "gemini pool session $ps: exit $rc, $pw; calls $(curl -s -m 5 http://127.0.0.1:47813/stats)"
     if [ -z "$(pending)" ]; then finish "gemini:pool" && exit 0; pw=notdone; auto_notes "$log" "gemini:pool" "$pw"; save_notes
@@ -441,10 +465,16 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
     # two - the next one drifted into unrelated work. Stuck or time-out sessions still get up to three.
     [ "$pw" = ended ] && [ "${ended_once:-}" = 1 ] && { echo "gemini pool: ended twice without an answer - on to the next engine"; break; }
     [ "$pw" = ended ] && { ended_once=1; echo "run note: the last Gemini session ENDED WITHOUT WRITING THE ANSWER. Your first job: do only what request(s) $(pending) ask, then write the answer (rule 4)." >> "$NOTES"; }
-    [ "$(left)" -lt 1500 ] && { echo "gemini pool: too little time left for another session"; break; }
+    [ "$(left)" -lt 900 ] && { echo "gemini pool: too little time left for another session"; break; }
     echo "gemini pool: Gemini still has quota - a new session continues from the work diary"
   done
   kill $POOL 2>/dev/null
+  # 23.12 (owner: "keep the backup engines - they are the backup"): when Gemini stopped only for TIME
+  # (or got stuck) and still has quota, the work goes on in a new run with Gemini, from the diary - the
+  # backups get the request when Gemini's quota is really used up or after 3 continuation runs.
+  if [ -n "${REQUEST_ID:-}" ] && [ -n "$(pending)" ] && ! grep -q '^pool: exhausted' "$B/pool.err" 2>/dev/null && [ "${pw:-}" != exhausted ] && [ "${pw:-}" != quota ]; then
+    CONT_SOON=1; echo "gemini pool: Gemini still has quota - a continuation run with Gemini comes before the backup engines"
+  fi
   [ -z "$(pending)" ] && { finish "gemini:pool" && exit 0; }
 else echo "no Gemini keys for the backup chain"; fi
 
@@ -454,6 +484,7 @@ timeout 90 opencode models opencode > "$B/zen.txt" 2>/dev/null || true
 ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
 [ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
 echo "OpenCode Zen free models: ${ZEN:-none}"
+[ -n "${CONT_SOON:-}" ] && try_continue
 for pv in nvidia ollama zen groq mistral openrouter; do
   jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not available"; continue; }
   oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
@@ -487,16 +518,7 @@ else echo "DeepSeek is not connected (optional: $SERVER/owner12/deepseek-setup)"
 # only 2 hours later): when the work was going on (an engine ran out of TIME, not the day's quota) and
 # Gemini still has quota, this run starts a continuation run of the same request at once - up to 3,
 # counted in the work diary. It reads the diary and the system's notes and goes on.
-cont=$(grep -c '^run note: continuation run' "$NOTES" 2>/dev/null); cont=${cont:-0}
-if [ -n "${REQUEST_ID:-}" ] && [ -n "$(pending)" ] && [ "$cont" -lt 3 ] && ! grep -q '^pool: exhausted' "$B/pool.err" 2>/dev/null \
-   && grep -qE '^run note: engine gemini:pool\|(time|stuck|notdone|ended) ' "$NOTES" 2>/dev/null; then
-  req=$(jq -c --arg i "$REQUEST_ID" '.requests[] | select((.id|tostring)==$i) | {id,at,channel,text}' /tmp/requests.json 2>/dev/null | base64 -w0)
-  if [ -n "$req" ] && gh workflow run owner12.yml -R "${GITHUB_REPOSITORY:-d0556738176-svg/yemot-gemini-server}" --ref main -f request_id="$REQUEST_ID" -f engine=free -f server="$SERVER" -f request="$req" 2>&1; then
-    echo "run note: continuation run $((cont+1)) of 3 started at $(date -u +%H:%M) - the work was not finished in this run's time" >> "$NOTES"; save_notes
-    echo "a continuation run for request $REQUEST_ID was started (no. $((cont+1)) of 3)"; step "result|run|continued"
-    report "" false; exit 0
-  fi
-fi
+try_continue
 echo "no engine could answer requests: $(pending). The server tries again later."; step "fail||"; save_notes
 report "" false
 exit 1

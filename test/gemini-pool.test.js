@@ -90,3 +90,10 @@ test('19.12: a missing model is set aside and an "other" refusal rests its pair'
   pool.note({ m: 'gone', k: 'k1' }, 'model'); assert.ok(pool.badModel.has('gone'));
   pool.note({ m: 'm2', k: 'k1' }, 'other'); assert.ok(pool.rest.get('m2|k1') > Date.now());
 });
+
+test('23.12: one per-minute refusal of a Gemma model rests the whole model (request 221)', async () => {
+  const { Pool } = await import('../tools/gemini-pool.mjs');
+  const pool = new Pool({ keys: ['k1', 'k2'], models: ['gemma-4-26b-a4b-it'] });
+  pool.note({ m: 'gemma-4-26b-a4b-it', k: 'k1' }, 'minute');
+  assert.ok(pool.modelRest.get('gemma-4-26b-a4b-it') > Date.now() + 10 * 60000);
+});
