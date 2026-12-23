@@ -927,8 +927,40 @@ function channelsThisRound(t, topic, st) {
   st.lobbyCursor[t] = from + part.length >= lobby.length ? 0 : from + part.length;
   return [...fixed, ...part];
 }
+// 23.12 (live log: the same news item was downloaded and published twice,
+// minutes apart - Z8a8Rbe-k7E, -5VysuTQgok, wVnET_ZjWyA, dZlmqCg_fBs... - each
+// time one more request to YouTube): a channel round reads the state, then
+// spends minutes on the network, then wrote its whole copy back - undoing
+// what the download lanes had written meanwhile (a published item taken off
+// the waiting list came back; tries and "not a bot" counts were reset).
+// The round now writes back only what IT changed, on top of the state as it
+// is on disk at that moment (a three-way merge, key by key).
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export function mergeState(before, mine, disk) {
+  const out = {};
+  for (const k of new Set([...Object.keys(before || {}), ...Object.keys(mine || {}), ...Object.keys(disk || {})])) {
+    const b = before?.[k], m = mine?.[k], d = disk?.[k];
+    const obj = x => x && typeof x === 'object' && !Array.isArray(x);
+    if (obj(m) && obj(d) && (obj(b) || b === undefined)) {
+      const o = {};
+      for (const kk of new Set([...Object.keys(b || {}), ...Object.keys(m), ...Object.keys(d)])) {
+        const bb = b?.[kk], mm = m[kk], dd = d[kk];
+        const pick = same(mm, bb) ? dd : same(dd, bb) ? mm : dd; // both changed: the lanes' (disk) version wins - it is what really happened
+        if (pick !== undefined) o[kk] = pick;
+      }
+      out[k] = o;
+    } else {
+      const pick = same(m, b) ? d : m;
+      if (pick !== undefined) out[k] = pick;
+    }
+  }
+  // A published item never comes back to the waiting list.
+  for (const id of Object.keys(out.queue || {})) if (out.seen?.[id] === 'done') delete out.queue[id];
+  return out;
+}
 export async function pollOnce(deps, now = Date.now()) {
   const st = loadState();
+  const before = JSON.parse(JSON.stringify(st));
   searchBudget.left = deps.searchesPerRound ?? 6;
   if (deps.io && !droppedChecked) { droppedChecked = true; st.seen ||= {}; await moveNewsToMainPart(deps.io).catch(() => 0); await moveNewsToMainPart(deps.io, '2', NEWS_ROOT + '/2').catch(() => 0); await moveNewsToMainPart(deps.io, '3', NEWS_ROOT + '/3').catch(() => 0); await setAsideTech(deps.io).catch(() => 0); await setAsideHistory(deps.io).catch(() => 0); await splitHistory(deps.io, st).catch(() => 0); await fixHistorySources(deps.io).catch(() => 0); await moveChannelFiles(deps.io, st).catch(() => 0); await removeDroppedChannels(deps.io, st).catch(() => 0); await moveTopicFolder(deps.io, '5', NEWS_ROOT + '/1/2', 'to-11-5-29.11').catch(() => 0); }
   // The music sort is tried again at every round until both folders are done (a network error must not leave it half-way for good).
@@ -1040,7 +1072,10 @@ export async function pollOnce(deps, now = Date.now()) {
   // Keep the seen list bounded.
   const seen = Object.entries(st.seen);
   if (seen.length > 8000) st.seen = Object.fromEntries(seen.slice(-6000));
-  saveState(st);
+  const merged = mergeState(before, st, loadState());
+  saveState(merged);
+  for (const k of Object.keys(st)) delete st[k];
+  Object.assign(st, merged);
   status.lastPoll = new Date(now).toISOString();
   status.queue = Object.entries(st.queue).map(([v, q]) => ({ id: v, topic: topicOf(q), ch: q.ch, title: q.title?.slice(0, 80), tries: q.tries, wait: q.wait || null }));
   return Object.keys(st.queue).length;
