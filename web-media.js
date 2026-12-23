@@ -31,7 +31,7 @@ export async function podcastCandidates(q, { fetchImpl = fetch, timeoutMs = 9000
     return (j?.results || []).filter(x => /^https?:\/\//.test(x?.episodeUrl || '')).map(x => ({
       url: x.episodeUrl, page: x.trackViewUrl || null, title: String(x.trackName || '').trim(), // the podcast's name is said once, as its "site"
       snippet: String(x.collectionName || '') + ' ' + String(x.shortDescription || x.description || '').slice(0, 200), site: 'podcast', source: 'podcast',
-      siteLabel: 'הפודקאסט ' + String(x.collectionName || '').replace(/\s+(?:with|עם)\s+.*$/i, '').replace(/\s+[A-Za-z][A-Za-z\s&()'’-]*$/, '').trim(), podcast: String(x.collectionName || '') + ' ' + String(x.artistName || ''),
+      siteLabel: 'הפודקאסט ' + String(x.collectionName || '').replace(/^\s*(?:ה?פודקאסט|ה?הסכת)\s+(?:של\s+)?/, '').replace(/\s+(?:with|עם)\s+.*$/i, '').replace(/\s+[A-Za-z][A-Za-z\s&()'’-]*$/, '').trim(), podcast: String(x.collectionName || '') + ' ' + String(x.artistName || ''),
       durationSec: x.trackTimeMillis ? Math.round(x.trackTimeMillis / 1000) : null, image: x.artworkUrl600 || x.artworkUrl160 || null, date: x.releaseDate || null,
     }));
   } catch { return []; }
