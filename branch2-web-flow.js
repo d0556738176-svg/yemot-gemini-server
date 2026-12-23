@@ -16,7 +16,11 @@ const SITES = {
   'podcasts.apple.com': 'הפודקאסטים של אפל', 'drive.google.com': 'גוגל דרייב', '103fm.maariv.co.il': 'רדיו 103',
 };
 // Other names a caller may say for a site (23.12: "בעושים היסטוריה", "ברן לוי").
-const ALIASES = [['רן לוי', 'ranlevi.com'], ['פישלר', 'doronfishler.com'], ['דרייב', 'drive.google.com'], ['קולהלשון', 'kolhalashon.com']];
+const ALIASES = [['דרייב', 'drive.google.com'], ['קולהלשון', 'kolhalashon.com']];
+// 23.12 (owner: "in Doron Fishler, will it find what he has on Facebook too?"): a PERSON's name is
+// words to search everywhere (his site, his podcasts, his Facebook...), never "only one site".
+// When the words name a person AND a site ("דורון פישלר בפייסבוק"), the site decides.
+const PERSON_NAMES = /^(?:דורון פישלר|רן לוי)$/;
 
 // Owner (request 203): 9 results on every page; pressing 0 (and #) brings
 // the next 9 (server.js advances the start by this size).
@@ -122,7 +126,7 @@ export function namedSiteOf(q) {
   const has = name => [' ', ' ב', ' מ', ' ו', ' וב', ' ומ'].some(p => text.includes(p + name + ' '));
   const pairs = [...ALIASES, ...Object.entries(SITES).map(([host, name]) => [name, host])];
   for (const [name, host] of pairs.sort((a, b) => b[0].length - a[0].length)) {
-    if (name.length < 3 || /^(?:יוטיוב|כאן|מאיר|אקס|ynet|וואלה|מאקו ספורט)$/.test(name)) continue;
+    if (name.length < 3 || PERSON_NAMES.test(name) || /^(?:יוטיוב|כאן|מאיר|אקס|ynet|וואלה|מאקו ספורט)$/.test(name)) continue;
     if (has(name)) return host;
   }
   return null;

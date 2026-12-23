@@ -64,7 +64,7 @@ export async function webCandidates(q, { env = process.env, fetchImpl = fetch, t
   return onlySite ? all.filter(c => onSite(c, onlySite)) : all;
 }
 // The Hebrew names that point at a site (kept beside branch2-web-flow's list).
-const SITE_WORDS = { 'prog.co.il': 'פרוג', 'hidabroot.org': 'הידברות', 'mako.co.il': 'מאקו', 'kolhalashon.com': 'קול הלשון', 'ranlevi.com': 'עושים היסטוריה|רן לוי', 'doronfishler.com': 'דורון פישלר|פישלר', 'historia.co.il': 'היסטוריה גדולה בקטנה', 't.me': 'טלגרם', 'soundcloud.com': 'סאונדקלאוד', 'facebook.com': 'פייסבוק', 'instagram.com': 'אינסטגרם', 'tiktok.com': 'טיקטוק', 'drive.google.com': 'גוגל דרייב|דרייב' };
+const SITE_WORDS = { 'prog.co.il': 'פרוג', 'hidabroot.org': 'הידברות', 'mako.co.il': 'מאקו', 'kolhalashon.com': 'קול הלשון', 'ranlevi.com': 'עושים היסטוריה', 'historia.co.il': 'היסטוריה גדולה בקטנה', 't.me': 'טלגרם', 'soundcloud.com': 'סאונדקלאוד', 'facebook.com': 'פייסבוק', 'instagram.com': 'אינסטגרם', 'tiktok.com': 'טיקטוק', 'drive.google.com': 'גוגל דרייב|דרייב' };
 const onlySiteWords = host => SITE_WORDS[host] || null;
 
 const normForMatch = t => String(t || '').toLowerCase().replace(/["'״׳`]/g, '');
