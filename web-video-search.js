@@ -191,9 +191,9 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
     /\bsite:/.test(q) || page > 1 ? Promise.resolve([]) : Promise.all(TARGET_SITES.map(d => langsearch(q + ' site:' + d, env, fetchImpl, timeoutMs).then(x => x || []).catch(() => []))).then(lists => lists.flat()),
   ]);
   // 23.12: the many named sites, a few grouped Google searches (see MORE_SITES).
-  // 23.12 18:24 (owner: "only when 0 is pressed there are more results"): to save Google credits these
-  // grouped searches run only when he asks for more (page 2 on = their own page 1 on).
-  const grouped = /\bsite:/.test(q) || page < 2 ? [] : (await Promise.all(MORE_SITES.map(g => serper('search', { q: q + ' (' + siteGroup(g) + ')', ...base, num: 20, page: page - 1 }, env, fetchImpl, timeoutMs)))).flatMap(r => r?.organic || []);
+  // 23.12 18:32 (owner: "the first search brings 9 full results from all the sites we set, and 0 brings
+  // more from the sites"): the grouped searches run on every search; 0 asks their next page.
+  const grouped = /\bsite:/.test(q) ? [] : (await Promise.all(MORE_SITES.map(g => serper('search', { q: q + ' (' + siteGroup(g) + ')', ...base, num: 20, page }, env, fetchImpl, timeoutMs)))).flatMap(r => r?.organic || []);
   const out = [], seen = new Set();
   const add = (x, from, weight) => {
     let url = String(x.link || x.url || '').trim();

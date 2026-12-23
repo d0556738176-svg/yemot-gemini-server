@@ -7452,6 +7452,44 @@ function placeSerperKey(key){
   process.env[free]=key; return free;
 }
 loadPageSerperKeys();
+// 23.12 18:32 (owner: "the page does not open in NetFree - find another way"): he mails the key to
+// HIMSELF with the subject "מפתח חיפוש". Every 10 minutes the server reads such mails of the last 3 days
+// in his Gmail (through his own Google script), tests each key with Serper and keeps the ones that work.
+// It answers him by mail ("saved and working" / "Serper did not accept it") - never with the key itself.
+const SERPER_MAIL_DONE='/var/lib/yemot-data/serper-mail-done.json';
+async function serperKeysFromMail(){
+  try {
+    const T=await import('./owner12-tools.js'); const { readFile, writeFile }=await import('node:fs/promises');
+    const cfg=await T.extrasConfig(readFile); if(!cfg) return;
+    let done=[]; try { done=JSON.parse(readFileSync(SERPER_MAIL_DONE,'utf8')); } catch {}
+    const api=async url=>{ const r=await T.extrasCall(cfg,{op:'api',method:'GET',url,body:null,binary:false}); try { return JSON.parse(r?.body||'{}'); } catch { return {}; } };
+    const list=await api('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&q='+encodeURIComponent('subject:"מפתח חיפוש" -subject:"אישור" newer_than:3d'));
+    for(const m of list.messages||[]) {
+      if(done.includes(m.id)) continue;
+      const msg=await api('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+m.id+'?format=full');
+      const parts=[]; const walk=p=>{ if(!p) return; if(p.body?.data&&/text\/plain/.test(p.mimeType||'')) parts.push(Buffer.from(String(p.body.data).replace(/-/g,'+').replace(/_/g,'/'),'base64').toString('utf8')); (p.parts||[]).forEach(walk); };
+      walk(msg.payload);
+      const text=(parts.join(' ')+' '+String(msg.snippet||'')).replace(/<[^>]+>/g,' ');
+      const keys=[...new Set(text.match(/\b[A-Za-z0-9]{32,64}\b/g)||[])];
+      const said=[];
+      for(const key of keys) {
+        if(keysFor('SERPER_API_KEY').includes(key)) { said.push('המפתח כבר היה שמור ועובד.'); continue; }
+        let ok=false; try { const r=await fetch('https://google.serper.dev/search',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'X-API-KEY':key,'content-type':'application/json'},body:JSON.stringify({q:'בית שמש',gl:'il',hl:'iw',num:1})}); ok=r.ok&&Array.isArray((await r.json().catch(()=>({})))?.organic); } catch {}
+        if(!ok) { said.push('Serper לא קיבל את אחד המפתחות (אולי לא הועתק במלואו). הוא לא נשמר.'); continue; }
+        const slot=placeSerperKey(key); if(slot==='full') { said.push('כל המקומות למפתחות תפוסים. לא נשמר.'); continue; }
+        let saved=[]; try { saved=JSON.parse(readFileSync(SERPER_KEYS_FILE,'utf8')); } catch {}
+        if(!saved.includes(key)) saved.push(key);
+        await writeFile(SERPER_KEYS_FILE,JSON.stringify(saved),{mode:0o600});
+        said.push('✅ מפתח החיפוש בגוגל נשמר ועובד. עכשיו יש במערכת '+keysFor('SERPER_API_KEY').length+' מפתחות לחיפוש.');
+        console.info('[SERPER_KEY] added from his mail',{slot,keys:keysFor('SERPER_API_KEY').length});
+      }
+      if(!keys.length) said.push('לא מצאתי מפתח במייל עם הנושא "מפתח חיפוש". הדבק בגוף המייל רק את המפתח עצמו.');
+      done.push(m.id); await writeFile(SERPER_MAIL_DONE,JSON.stringify(done.slice(-200)));
+      await T.extrasCall(cfg,{op:'mail',to:'',subject:'אישור על המפתח ששלחת',text:said.join('\n'),html:'',name:'כינור דוד',files:[],inline:[]}).catch(()=>{});
+    }
+  } catch(e) { console.warn('[SERPER_KEY] mail check failed',{message:String(e?.message||e).slice(0,120)}); }
+}
+setTimeout(()=>{ void serperKeysFromMail(); setInterval(()=>void serperKeysFromMail(),10*60*1000).unref?.(); },90*1000).unref?.();
 app.get('/serper-key',(req,res)=>{
   res.set('cache-control','no-store').type('html').send(`<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>מפתח חיפוש גוגל</title>
 <body style="font-family:Arial;max-width:560px;margin:40px auto;padding:0 16px;font-size:18px">
