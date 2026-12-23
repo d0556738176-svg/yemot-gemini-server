@@ -1,1 +1,1 @@
-{"name":"d59d94fa7e498172241fb475","hours":30,"units":["main"],"grep":"\\[TTS\\]|new call|EMPTY|empty prompt|read failed|Cannot send|uncaughtErrorHandler|exited from the extension /(1|3) ","max":300,"width":500}
+{"name":"8be386b467b5605bf5b8544a","hours":14,"units":["main"],"grep":"REPLY_PREVIEW|new call|CALL_FLOW\\] (conversation thread|input mode|returning_caller)|EXT3_MEDIA|EXT3_KEYS","max":400,"width":1500}
