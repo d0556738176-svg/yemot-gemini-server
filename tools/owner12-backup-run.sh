@@ -80,7 +80,7 @@ finish() { mark_answers "$1"
 # mail sent, project id) to $NOTES; the next engine - and the next run of the same request -
 # gets the diary in its prompt and continues from there. The diary is kept on the answers
 # branch as progress/<request>.md, so a later run (the server's follow-up) also continues.
-NOTES="$B/notes.md"; : > "$NOTES"
+NOTES="$B/notes.md"; : > "$NOTES"; export OWNER12_NOTES="$NOTES"
 git fetch -q origin +owner/answers:refs/remotes/origin/owner/answers 2>/dev/null
 for id in $P; do git show "origin/owner/answers:progress/$id.md" >> "$NOTES" 2>/dev/null || true; done
 # 19.12: a reply on the phone ("תגובה לבקשה מספר N ... הוספתי", e.g. after he added a missing key) goes on

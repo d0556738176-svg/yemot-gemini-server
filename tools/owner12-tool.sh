@@ -13,6 +13,16 @@ bodyfile=""; [ "${body:0:1}" = "@" ] && { bodyfile=${body:1}; body=""; }
 # A mail to HIM leaves "to" empty (the server knows his address). Any other address must be written in
 # one of his requests - an address nobody gave is refused here, before it is sent.
 if [ "$name" = mail ]; then
+  # 23.12 19:35 (owner: "why did I get many mails and not ONE mail for one request?" - requests 224 and
+  # 225 sent 3, 5 and 15 mails): ONE mail per request. A second one (in this run, or an earlier run
+  # of the same request - its diary) is refused unless his request itself asks for more than one mail.
+  if [ -n "${REQUEST_ID:-}" ]; then
+    sent_before=0; [ -f "/tmp/owner12-mails-$REQUEST_ID" ] && sent_before=1
+    [ -n "${OWNER12_NOTES:-}" ] && grep -q "owner12-tool.sh mail" "$OWNER12_NOTES" 2>/dev/null && sent_before=1
+    wants_more=$(jq -r --arg i "$REQUEST_ID" '.requests[]? | select((.id|tostring)==$i) | (.text // "")' /tmp/requests.json 2>/dev/null | grep -cE 'כמה מיילים|מייל נוסף|עוד מייל|מייל נפרד|במיילים נפרדים|בכמה מיילים' || true)
+    if [ "$sent_before" = 1 ] && [ "${wants_more:-0}" = 0 ]; then
+      echo '{"error":"refused: a mail for this request was already sent (ONE mail per request - owner, 23.12). Do not send it again. If something new must reach him, put it in his Drive folder of the request and write it in your answer."}'; exit 1; fi
+  fi
   # 23.12 17:40 (owner: "the mail may be pretty, with pictures - but besides its text, EVERYTHING sent
   # in the mail also gets a link to my private Drive; files are attached ONLY when I ask for that"):
   # every picture and file of the mail is uploaded to his Drive (folder "שלוחה 12 - בקשה N") and a list
@@ -96,11 +106,13 @@ out=/tmp/owner12-last-$name.json
 if [ "$name" = yemot ]; then
   { if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | jq -r '.cmd // empty' 2>/dev/null | head -1 | sed "s/^/$(date +%s) /" >> /tmp/owner12-toollog 2>/dev/null || true
 fi
+[ "$name" = mail ] && [ -n "${REQUEST_ID:-}" ] && : > "/tmp/owner12-mails-$REQUEST_ID.pending"
 { if [ -n "$bodyfile" ]; then cat "$bodyfile"; else printf '%s' "$body"; fi; } | curl -s -m 900 -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data-binary @- "${OWNER12_SERVER:-$(cat /tmp/owner12-server 2>/dev/null || echo https://main.176-97-205-33.sslip.io)}/owner12/tool/$name" > "$out"
 # 18.12 (owner: save the free engine's keys): everything printed here is sent to the model again in
 # EVERY later call. For the free engines (OWNER12_SHORT=1) a big answer is cut; the whole answer
 # stays in the file, to read with jq/grep.
 n=$(stat -c %s "$out")
+[ "$name" = mail ] && [ -n "${REQUEST_ID:-}" ] && grep -q '"ok":true' "$out" 2>/dev/null && mv -f "/tmp/owner12-mails-$REQUEST_ID.pending" "/tmp/owner12-mails-$REQUEST_ID" 2>/dev/null
 # 23.12 (request 224): an EMPTY answer is not success - say so plainly.
 if [ "$n" = 0 ]; then echo "{\"error\":\"the server gave an EMPTY answer to the $name tool (it probably timed out). Nothing was done. For a file use \\\"file\\\":{\\\"path\\\":\\\"<local file>\\\"} (any size, it goes in pieces) and check the link it prints.\"}"; exit 1; fi
 if [ -n "${OWNER12_SHORT:-}" ] && [ "$n" -gt 16000 ]; then
