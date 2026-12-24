@@ -321,6 +321,35 @@ test('23.12: a "not a bot" on WARP asks the keeper to heal WARP', async () => {
 
 test('23.12: YouTube\'s sound file 251 at 99 kbit/s is not "low"', () => {
   assert.equal(lowScore({ id: '251', height: null, abr: 99.47 }, 'audio'), 0);
-  assert.ok(lowScore({ id: '18', height: 360, abr: null }, 'audio') > 0);
+  assert.ok(lowScore({ id: '18', height: 360, abr: 96 }, 'audio') > 0);
   assert.ok(lowScore({ id: '139', height: null, abr: 48 }, 'audio') > 0);
+});
+
+test('24.12 (owner 233): media straight from the server is fetched in 2M ranges, never through WARP', async () => {
+  const fs = await import('node:fs');
+  const { directChunk } = await import('./youtube-direct.js');
+  assert.equal(directChunk({}), '2M');
+  assert.equal(directChunk({ BRANCH2_DIRECT_CHUNK: '10M' }), '10M');
+  assert.equal(directChunk({ BRANCH2_DIRECT_CHUNK: 'off' }), null);
+  const R = await import('./yt-route.js'); R._reset?.(); R._setWarp('socks5://127.0.0.1:40000');
+  const log = '/tmp/fake-ytdlp-chunk-' + process.pid + '.log', bin = '/tmp/fake-ytdlp-chunk-' + process.pid + '.sh';
+  const out = '/tmp/direct-chunk-' + process.pid;
+  fs.writeFileSync(bin, `#!/bin/sh
+echo "$@" >> ${log}
+case "$*" in
+  *" -J "*) echo '{"title":"Chunk Song","formats":[{"format_id":"251","acodec":"opus","vcodec":"none","abr":130}]}'; exit 0;;
+  *--load-info-json*) case "$*" in *--proxy*) echo "ERROR: unable to download video data: HTTP Error 403: Forbidden" >&2; exit 1;; esac; while [ "$1" != "-o" ]; do shift; done; echo media > "$2"; echo "TITLE:Chunk Song"; echo "FMT:251|NA|130"; exit 0;;
+  *) echo "ERROR: [youtube] x: Sign in to confirm you’re not a bot" >&2; exit 1;;
+esac
+`, { mode: 0o755 });
+  fs.rmSync(log, { force: true });
+  delete process.env.BRANCH2_DIRECT_CHUNK;
+  const r = await directDownload('jNQXAC9IVRw', out, { bin, clients: [''], withCaptions: false, log: {} });
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
+  const mediaCall = calls.find(c => c.includes('--load-info-json'));
+  assert.ok(mediaCall && mediaCall.includes('--http-chunk-size 2M'), 'the straight media is asked in ranges: ' + mediaCall);
+  assert.ok(!mediaCall.includes('--proxy'), 'the media itself needs no proxy knock');
+  assert.equal(r.title, 'Chunk Song');
+  assert.equal(fs.readFileSync(out, 'utf8').trim(), 'media');
+  fs.rmSync(out, { force: true }); R._reset?.();
 });

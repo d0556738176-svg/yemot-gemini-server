@@ -65,6 +65,22 @@ export function formatFor(mode, height) {
   return `bestvideo[height<=${h}][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=${h}]+bestaudio/best[height<=${h}]/best`;
 }
 
+// 24.12 (owner request 233: "as fast as possible from the server, and not
+// blocked"): the media file straight from the server came as ONE long request,
+// which YouTube slows to about playing speed. Measured live 24.12 (the split
+// way): songs of 2-5 MB took 8-19 s at 1.4-4 Mbit/s in one piece, while a
+// 50 MB file ran at 38 Mbit/s - the throttle bites after the first bytes.
+// Fetched in 2M ranges (--http-chunk-size, the cases the 15.12 diag probe
+// measured on this server) every range is a fresh request at full speed.
+// Owner downloads only, and only where the media comes straight (the split
+// way and the direct way): the background news keep their gentle single-piece
+// way through WARP, and the WARP way itself is the bottleneck there, not the
+// request shape. BRANCH2_DIRECT_CHUNK=off turns it off.
+export function directChunk(env = process.env) {
+  const v = String(env.BRANCH2_DIRECT_CHUNK ?? '2M').trim();
+  return /^\d+[KM]$/.test(v) ? v : null;
+}
+
 // A video YouTube no longer gives anyone (removed, private, unavailable).
 export const BG_AUDIO_FORMAT = 'bestaudio[abr<=80][abr>=40]/worstaudio[abr>=40]/bestaudio/best[height<=360]/best';
 export const SOFT_RE = /Requested format is not available/i;
@@ -227,12 +243,13 @@ export async function tryWarpSplit({ videoId, output, mode, height, ffmpegPath, 
       await fs.rm(output, { force: true });
       let fmt = null;
       const t0 = Date.now();
-      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, ffmpegPath, proxy: null, infoFile }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } });
+      const chunk = directChunk();
+      const title = await runOnce(bin, argsFor(videoId, output, { mode, height, ffmpegPath, proxy: null, infoFile, chunk }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } });
       const { size } = await fs.stat(output);
       if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });
       if (size > maxBytes) { await fs.rm(output, { force: true }); throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' }); }
       const secs = Math.max(1, (Date.now() - t0) / 1000);
-      log.info?.('[DIRECT] split download: WARP got the address, the media came straight from the server', { videoId, mode, via: 'warp+direct', bytes: size, seconds: Math.round(secs), mbit: Math.round(size * 8 / secs / 1e5) / 10, format: fmt?.id || null, height: fmt?.height ?? null, abr: fmt?.abr ?? null });
+      log.info?.('[DIRECT] split download: WARP got the address, the media came straight from the server', { videoId, mode, via: 'warp+direct', bytes: size, seconds: Math.round(secs), mbit: Math.round(size * 8 / secs / 1e5) / 10, chunk, format: fmt?.id || null, height: fmt?.height ?? null, abr: fmt?.abr ?? null });
       noteResult('warp', true);
       return { result: await finishDirect({ videoId, output, mode, client: '', title: title || String(info.title || ''), withCaptions, bin, log, proxy, target: undefined, web: null, ffmpegPath, deferCaptions }) };
     } catch (e) {
@@ -458,7 +475,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       await fs.rm(output, { force: true });
       if (!web) await backgroundPace();
       let fmt = null;
-      const title = await (web ? (f => f()) : (f => ytGate(f, { signal })))(() => runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy, parallel }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } }));
+      const title = await (web ? (f => f()) : (f => ytGate(f, { signal })))(() => runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy, parallel, chunk: (!web && route.via === 'direct' && !isBg()) ? directChunk() : null }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } }));
       const { size } = await fs.stat(output);
       if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });
       if (size > maxBytes) { await fs.rm(output, { force: true }); throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' }); }
