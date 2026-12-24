@@ -9,7 +9,7 @@ jobs:
       - run: |
           M=https://main.176-97-205-33.sslip.io; E=https://ext2.176-97-205-33.sslip.io
           for i in $(seq 1 80); do d=$(curl -s -m 20 $M/deploy-status); a=$(echo "$d" | jq -r '.main.running // ""'); b=$(echo "$d" | jq -r '.ext2.running // ""');
-            case "$a$b" in 04f5bcf*81cc15d*) echo "both live: ${a:0:7} ${b:0:7}"; break;; esac; [ $((i % 6)) = 1 ] && echo "waiting: main ${a:0:7} ext2 ${b:0:7}"; sleep 30; done
+            case "$a$b" in 04f5bcf*56b23e7*) echo "both live: ${a:0:7} ${b:0:7}"; break;; esac; [ $((i % 6)) = 1 ] && echo "waiting: main ${a:0:7} ext2 ${b:0:7}"; sleep 30; done
           sleep 60
           echo "lock main: $(curl -s -m 20 $M/yemot-lock)"; echo "lock ext2: $(curl -s -m 20 $E/yemot-lock)"
           id="sim$RANDOM$RANDOM"; base="$E/yemot-youtube?ApiCallId=$id&ApiYFCallId=$id&ApiDID=0772296638&ApiRealDID=0772296638&ApiPhone=0500000001&ApiExtension=5/2&tv=live2"
