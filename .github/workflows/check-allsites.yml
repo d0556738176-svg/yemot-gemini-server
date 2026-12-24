@@ -4,9 +4,11 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io
-          curl -s -m 20 $M/deploy-status | jq -c '{main:.main.running}'
-          curl -s -m 20 $M/owner-line-status | jq -c 'del(.list)'
+          M=https://main.176-97-205-33.sslip.io; E=https://ext2.176-97-205-33.sslip.io
+          curl -s -m 20 $M/deploy-status | jq -c '{main:.main.running,ext2:.ext2.running}'
+          for i in 1 2 3 4 5; do for u in $M/health $E/health; do curl -s -o /dev/null -m 30 -w "$u %{http_code} %{time_total}s\n" $u; done; sleep 5; done
+          curl -s -m 30 $E/server-resources | head -c 3000; echo
+          curl -s -m 30 $E/tv-status | jq -c '{live:[.live[]?|{title,inYemot,gapsMs}]}' | head -c 1500; echo
