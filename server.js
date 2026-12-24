@@ -4823,6 +4823,19 @@ async function youtubeCallHandler(call) {
       return call.go_to_folder('/11/1/1');
     }
   }
+  // Extension 14 (owner, 24.12): extension 11 with no ads (news14.js).
+  const ext14Part=String(call?.values?.ext14 ?? call?.req?.query?.ext14 ?? '').trim();
+  if(ext14Part==='menu') {
+    try {
+      const N=await import('./news-ext11.js'); const io=await newsIo(); const { createNews14 }=await import('./news14.js');
+      return await createNews14({ N, io, sanitize:sanitizeForYemot, isHangup:e=>isCallerGoneError(e)||isCallerHangupError(e), log:(...a)=>console.info('[EXT14]',...a) })(call);
+    } catch(e) {
+      if(e instanceof ExitError) throw e;
+      if(isCallerGoneError(e)) return;
+      console.warn('[EXT14] failed',{message:String(e?.message||e).slice(0,200)});
+      return call.go_to_folder('/');
+    }
+  }
   const tvPart=String(call?.values?.tv ?? call?.req?.query?.tv ?? '').trim();
   if(tvPart) {
     try { return await ext5Call(tvPart); }
@@ -7147,6 +7160,13 @@ async function configureYemotStructure() {
           for (let a = 1; a <= (idx.archives || 0); a++) { const d = N.archiveDir(k, a); await io.saveSettings(d, N.playIni(publicUrl, d, 'ארכיון ' + N.TOPICS[k].title + ' ' + a)); }
         }
         console.log('[NEWS11] Yemot extension 11 set');
+        // 24.12 (owner): extension 14 = extension 11 with no ads, played through the API by this server.
+        if (String(process.env.EXT14_NEWS || 'on').toLowerCase() !== 'off') {
+          const before14 = await rio.getText('ivr2:/14/ext.ini').catch(() => null);
+          if (before14 && before14.trim() && !/ext14=menu/.test(before14) && !(await rio.getText('ivr2:/14/ext_before_14.ini').catch(() => null))) await rio.putText('ivr2:/14/ext_before_14.ini', before14).catch(() => {});
+          await io.saveSettings('/14', ['type=api', 'api_link=' + String(publicUrl).replace(/\/$/, '') + '/yemot-youtube', 'api_add_0=ext14=menu', 'title=האזנה לשלוחה 11 ללא פרסומות'].join('\n') + '\n');
+          console.log('[EXT14] Yemot extension 14 set (extension 11 with no ads)');
+        }
       } catch (e) { console.warn('[NEWS11] extension 11 not configured', { message: String(e?.message || e).slice(0, 200) }); }
     }
     // Playback extensions: * = Yemot star menu, 0 = main menu (owner, 12.11).
