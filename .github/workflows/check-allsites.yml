@@ -7,6 +7,9 @@ jobs:
     timeout-minutes: 6
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io; E=https://ext2.176-97-205-33.sslip.io
-          curl -s -m 20 $M/deploy-status | jq -c '.' | head -c 3000; echo
-          for u in $E/health "$E/yemot-youtube?ApiPhone=0500000000&ApiExtension=14&ext14=menu" "$E/yemot-youtube?ApiPhone=0500000000&ApiExtension=5/2&tv=live2"; do echo "== $u"; curl -s -m 30 -w "\nHTTP %{http_code} %{time_total}s\n" "$u" | head -c 600; echo; done
+          E=https://ext2.176-97-205-33.sslip.io
+          for q in "ApiExtension=14&ext14=menu" "ApiExtension=5/2&tv=live2" "ApiExtension=2"; do
+            id="probe$RANDOM$RANDOM"; u="$E/yemot-youtube?ApiCallId=$id&ApiYFCallId=$id&ApiDID=0772296638&ApiRealDID=0772296638&ApiPhone=0500000001&ApiTime=$(date +%s)&$q"
+            echo "== $q"; curl -s -m 40 -w "\nHTTP %{http_code} %{time_total}s\n" "$u" | head -c 700; echo
+            curl -s -m 5 "$E/yemot-youtube?ApiCallId=$id&ApiYFCallId=$id&ApiDID=0772296638&ApiRealDID=0772296638&ApiPhone=0500000001&ApiTime=$(date +%s)&$q&hangup=yes" >/dev/null
+          done
