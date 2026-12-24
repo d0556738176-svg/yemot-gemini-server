@@ -4,11 +4,14 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 100
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io; E=https://ext2.176-97-205-33.sslip.io
-          curl -s -m 20 $M/deploy-status | jq -c '{main:.main.running,ext2:.ext2.running}'
-          for i in 1 2 3 4 5; do for u in $M/health $E/health; do curl -s -o /dev/null -m 30 -w "$u %{http_code} %{time_total}s\n" $u; done; sleep 5; done
-          curl -s -m 30 $E/server-resources | head -c 3000; echo
+          for i in $(seq 1 180); do d=$(curl -s -m 20 $M/deploy-status); a=$(echo "$d" | jq -r '.main.running // ""'); b=$(echo "$d" | jq -r '.ext2.running // ""');
+            case "$a$b" in 496814c*0a2dca1*) echo "both live: ${a:0:7} ${b:0:7}"; break;; esac; [ $((i % 10)) = 1 ] && echo "waiting: main ${a:0:7} ext2 ${b:0:7} $(echo "$d" | jq -c '.ext2.waiting // .ext2.why // empty' 2>/dev/null)"; sleep 30; done
+          sleep 120
+          curl -s -m 20 $M/owner-line-status | jq -c 'del(.list)'
+          curl -s -m 30 $E/server-resources | jq -c '{load,cpuBusyPct}'
+          for i in 1 2 3; do for u in $M/health $E/health; do curl -s -o /dev/null -m 30 -w "$u %{time_total}s\n" $u; done; done
           curl -s -m 30 $E/tv-status | jq -c '{live:[.live[]?|{title,inYemot,gapsMs}]}' | head -c 1500; echo
