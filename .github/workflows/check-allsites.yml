@@ -4,12 +4,8 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 30
     steps:
       - run: |
           E=https://ext2.176-97-205-33.sslip.io
-          for q in "ApiExtension=14&ext14=menu" "ApiExtension=5/2&tv=live2" "ApiExtension=2"; do
-            id="probe$RANDOM$RANDOM"; u="$E/yemot-youtube?ApiCallId=$id&ApiYFCallId=$id&ApiDID=0772296638&ApiRealDID=0772296638&ApiPhone=0500000001&ApiTime=$(date +%s)&$q"
-            echo "== $q"; curl -s -m 40 -w "\nHTTP %{http_code} %{time_total}s\n" "$u" | head -c 700; echo
-            curl -s -m 5 "$E/yemot-youtube?ApiCallId=$id&ApiYFCallId=$id&ApiDID=0772296638&ApiRealDID=0772296638&ApiPhone=0500000001&ApiTime=$(date +%s)&$q&hangup=yes" >/dev/null
-          done
+          for i in $(seq 1 50); do echo "$(date -u +%H:%M:%S) $(curl -s -m 20 $E/tv-status | jq -c '[.live[]?|{title,pieces,inYemot,error,gapsMs,ev:(.events[-4:])}]' | head -c 1800)"; sleep 30; done
