@@ -738,7 +738,7 @@ const DOWNLOAD_OWNERS='ivr2:/2/youtubeaudio/download_owners.json';
 const NEWS_OWNERS='ivr2:/2/youtubeaudio/news_download_owners.json';
 const CHOSEN_OWNERS='ivr2:/2/youtubeaudio/chosen_download_owners.json';
 const ownersFile=kind=>kind==='news'?NEWS_OWNERS:kind==='chosen'?CHOSEN_OWNERS:DOWNLOAD_OWNERS;
-const kindKey=kind=>kind==='news'||kind==='chosen'?'|'+kind:'';
+const kindKey=kind=>kind==='news'||kind==='chosen'||kind==='web'?'|'+kind:'';
 export const DOWNLOAD_TEST_RESULT='ivr2:/2/selftest/download_copy_result_v3.json';
 let downloadPolicyCache=null;
 async function downloadCopyPolicy(){
@@ -781,6 +781,8 @@ async function uploadDownloadVerified(file,remote,temp){
 // never saved twice at the same time.
 const copyInFlight=new Set();
 async function saveDownloadCopy(id,source,title,temp,policy,durationSec=null,titleSuffix='',{kind='audio'}={}){
+  // 24.12 (owner): a recording from the all-sites search goes to "כל האתרים אודיו".
+  if(kind==='audio'&&/^w[A-Za-z0-9]{10}$/.test(String(id||'')))kind='web';
   const key=id+(titleSuffix?'-he':'')+kindKey(kind);
   copyInFlight.add(key);
   const ev=(await import('./download-events.js')).downloadEvent;

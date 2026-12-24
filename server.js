@@ -3960,7 +3960,8 @@ function startYouTubeVideoJob(video) {
   if (id.endsWith('|chosen')) { id = id.slice(0, -7); video = { ...video, videoId: id, folderKind: 'chosen' }; }
   const news = video?.folderKind === 'news';
   const chosen = video?.folderKind === 'chosen';
-  const folderKindOf = news ? 'news' : chosen ? 'chosen' : 'video';
+  // 24.12 (owner): video from the chosen -> "הנבחרים וידאו", from all the sites -> "כל האתרים וידאו".
+  const folderKindOf = news ? 'news' : chosen ? 'chosen-video' : /^w[A-Za-z0-9]{10}$/.test(String(id||'')) ? 'web-video' : 'video';
   const jobKey = news ? id + '|news' : chosen ? id + '|chosen' : id;
   const existing = youtubeVideoJobs.get(jobKey);
   if (existing && existing.status === 'running') return existing;
@@ -4219,7 +4220,7 @@ async function youtubeCallHandler(call) {
   let searchMode=null, typedOnce=false; // 'voice' | 'type' (owner, 08.11)
   // Owner, 9.12: keys 7-9 = a YouTube search whose downloads go to the folder הנבחרים.
   let chosenMode=false;
-  const folderWord=()=>chosenMode?'הנבחרים':'וידאו';
+  const folderWord=()=>chosenMode?'הנבחרים וידאו':'וידאו';
   let transcriptFailAttempts=0;
   // Owner, 18.11: 20 results a page, read at once ("1, ... 2, ..."); several
   // digits select any result heard; 0 = 20 more (no limit); 0 then # = all
@@ -4408,7 +4409,12 @@ async function youtubeCallHandler(call) {
     const startedAt=Date.now();
     while(true) {
       relay.touch();
-      let piece=nextPiece(relay,last);
+      // 24.12 (owner: "the live broadcast continuous, NO break between the pieces"): the caller is kept a
+      // few pieces behind the newest (a cushion), so the next pieces are always already in Yemot when a
+      // batch ends, and up to 9 pieces (3 minutes) are played in ONE prompt - Yemot plays them back to
+      // back. Before: 3 pieces from right at the live edge, so every minute it waited for the next one.
+      const cushion=relay.pieces.length>=5?4:(Date.now()-startedAt>100000?Math.max(0,relay.pieces.length-2):99);
+      let piece=last===null?nextPiece(relay,null,{buffer:cushion}):nextPiece(relay,last);
       // In the middle of a broadcast the next piece is usually seconds away:
       // wait quietly (the line stays silent) instead of speaking a message.
       for(let i=0;!piece&&last!==null&&!relay.stopped&&i<6;i++) { await new Promise(x=>setTimeout(x,2000)); relay.touch(); piece=nextPiece(relay,last); }
@@ -4426,11 +4432,13 @@ async function youtubeCallHandler(call) {
         continue;
       }
       waited=0;
-      const batch=followingPieces(relay,piece,3);
+      const batch=followingPieces(relay,piece,9);
+      if(last!==null&&relay._lastBatchEnd) { const gap=Date.now()-relay._lastBatchEnd; relay._gaps=[...(relay._gaps||[]).slice(-50),gap]; }
       last=batch[batch.length-1].no;
       const playStart=Date.now();
       const k=String(await call.read(batch.map(x=>({type:'file',data:x.play})),'tap',
         {max_digits:1,min_digits:1,sec_wait:1,allow_empty:true,empty_val:'None',typing_playback_mode:'No',val_name:'lp'+(++tapNo),timeout:10*60*1000})||'None').trim();
+      relay._lastBatchEnd=Date.now();
       if(item.backKey) {
         // Extension 5 (owner, 19.11): 0 = back to the channels, # = main menu.
         // Yemot sends nothing for # alone, so # is an empty answer that came
@@ -4644,7 +4652,7 @@ async function youtubeCallHandler(call) {
         if(!it.web) { const gate=await videoStartGate(v); if(gate) { void import('./download-events.js').then(m=>m.downloadEvent('video-gate',it.videoId,{ask:gate.ask,subtitles:!!v.subtitles,flow:'web-results'})); note='ההורדה החינמית של הסרטון הזה מיוטיוב לא זמינה כרגע. אפשר למצוא אותו בחיפוש ביוטיוב ושם לאשר את מנוע הגיבוי. '; continue; } }
         const st=startYouTubeVideoJob(v);
         console.info('[WEB_SEARCH] video requested',{videoId:it.videoId,web:it.web,status:st.status,subtitles:v.subtitles});
-        note='הורדת הסרטון התחילה'+(v.subtitles?', עם כתובית בעברית':'')+'. הוא יישמר בתיקיית וידאו עם התמונה והפרטים שלו, ומאותה הורדה יוכן גם השמע. אין צורך להמתין על הקו. ';
+        note='הורדת הסרטון התחילה'+(v.subtitles?', עם כתובית בעברית':'')+'. הוא יישמר בתיקיית כל האתרים וידאו עם התמונה והפרטים שלו, ומאותה הורדה יוכן גם השמע. אין צורך להמתין על הקו. ';
         continue;
       }
       note='';
@@ -5207,7 +5215,7 @@ async function youtubeCallHandler(call) {
           const {ask,...v}=pendingPaidVideo; pendingPaidVideo=null;
           const st=startYouTubeVideoJob({...v,paidConsent:true,redoConsent:true});
           console.info('[VIDEO] requested by caller after consent',{videoId:v.videoId,ask,status:st.status,subtitles:v.subtitles});
-          nextPrompt=(ask==='redo'?'הורדת הווידאו מחדש התחילה':'הורדת הווידאו במנוע הגיבוי התחילה')+(v.subtitles?', עם כתובית בעברית מוטבעת בתוך הסרטון.':'.')+' הסרטון יישמר בתיקיית '+(v.folderKind==='chosen'?'הנבחרים':'וידאו')+', ומאותה הורדה יוכן גם השמע. אין צורך להישאר על הקו. אמור חיפוש חדש, או מספר של תוצאה אחרת.';
+          nextPrompt=(ask==='redo'?'הורדת הווידאו מחדש התחילה':'הורדת הווידאו במנוע הגיבוי התחילה')+(v.subtitles?', עם כתובית בעברית מוטבעת בתוך הסרטון.':'.')+' הסרטון יישמר בתיקיית '+(v.folderKind==='chosen'?'הנבחרים וידאו':'וידאו')+', ומאותה הורדה יוכן גם השמע. אין צורך להישאר על הקו. אמור חיפוש חדש, או מספר של תוצאה אחרת.';
           continue;
         }
         if(isNoConfirm(transcript)) { void import('./download-events.js').then(m=>m.downloadEvent('video-declined',pendingPaidVideo?.videoId,{ask:pendingPaidVideo?.ask})); pendingPaidVideo=null; nextPrompt='בסדר, לא הורדתי כלום ולא היה חיוב. אמור מספר של תוצאה אחרת, או חיפוש חדש.'; continue; }
@@ -6581,7 +6589,7 @@ app.get('/tv-status', rateLimit(30, 60 * 1000, 'tv-status'), async (req,res)=>{
   const recordings={}; for(const ch of TV.TV_CHANNELS) recordings[ch.key]={ ...(recStatus[ch.key]||{}), hours: await hoursAvailable(ch.key) };
   const { fillLog }=await import('./tv-fill.js');
   res.json({ ext5: ext5Status, replays: replayLog, fills: fillLog.slice(0,30), recordings, channels: TV.tvStatus(_relays),
-    live: [..._relays.values()].filter(r=>!r.stopped).map(r=>({ title:r.title, site:host(r.url), pieces:r.next, inYemot:r.pieces.length, error:r.error, events:r.events.slice(-12) })),
+    live: [..._relays.values()].filter(r=>!r.stopped).map(r=>({ title:r.title, site:host(r.url), pieces:r.next, inYemot:r.pieces.length, error:r.error, events:r.events.slice(-12), gapsMs:(r._gaps||[]).slice(-20) })),
     stopped: relayHistory().map(r=>({ ...r, url:undefined, site:host(r.url) })) });
 });
 // 10.12 (owner): extension 12's morning report - the last 24 hours of the

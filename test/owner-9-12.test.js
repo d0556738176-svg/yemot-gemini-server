@@ -16,7 +16,7 @@ test('9.12: extension 11 menus are Yemot menus; 11/3 says the two music parts; 0
   for (const x of N.nativeMenuLayout()) assert.doesNotMatch(x.ini, /type=api/);
 });
 test('9.12: extension 2 keys 7-9 go to the folder הנבחרים, with their own search list', async () => {
-  assert.equal(await nextFolder('chosen', { readJson: async () => null }), 'ivr2:/הנבחרים');
+  assert.equal(await nextFolder('chosen', { readJson: async () => null }), 'ivr2:/הנבחרים אודיו'); // 24.12: sound and video apart
   assert.equal(historyPath('0501234567', 'chosen'), 'ivr2:/2/youtubejobs/history/chosen-0501234567.json');
   assert.equal(historyPath('0501234567'), 'ivr2:/2/youtubejobs/history/0501234567.json');
   assert.equal(backoffMs(1), 15 * 60e3); assert.equal(backoffMs(20), 6 * 3600e3);

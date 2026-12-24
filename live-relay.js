@@ -29,7 +29,9 @@ export const UPLOAD_GIVE_UP_MS = 8 * 60 * 1000;
 // and was taken as '#'); 30 pieces = 10 minutes, and a caller is moved up to
 // near-live when he falls more than LAG_MAX pieces behind.
 const IDLE_MS = 3 * 60 * 1000, MAX_MS = (Number(process.env.LIVE_MAX_HOURS) || 0) * 3600 * 1000, KEEP = 30;
-export const LAG_MAX = 6;
+// 24.12: 15 (5 minutes) - the caller now sits a few pieces behind on purpose (no gaps); he is moved
+// up only when something really held him back.
+export const LAG_MAX = 15;
 // 11.12 (owner: at the end of every ~hour channel 12's live stopped and he had
 // to connect again): the stream address carries a signed token that stops
 // working ~45 min after it was given. ffmpeg then hangs or ends, the caller
