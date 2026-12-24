@@ -36,6 +36,19 @@ import { callCompatibleChatCompletion } from './provider-fallback.js';
 import { isMultimodalAnalysisRequest, isVisualContinuationRequest } from './visual-intent.js';
 import { selectRelevantHistoryForTurn, resolvePendingLookupQuestion } from './conversation-context.js';
 import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmacy-search.js';
+// 24.12 (owner: "I press an extension and sometimes it enters only after minutes"): on 2 cores the TV
+// recorders (9 ffmpeg, set to priority -5 so the replays have no holes) and the downloads took the CPU
+// first, and Yemot's requests to this server waited in line. The phone calls now come first: this
+// server runs above the recorders (-10); everything it starts for downloads keeps the normal level.
+try {
+  const os_ = await import('node:os'); os_.setPriority(process.pid, -10);
+  // A child would inherit -10: what this server starts (downloads, yt-dlp, conversions) runs at +10, below
+  // the calls; the recorders and the live relay set their own -5 after they start.
+  const M_ = await import('node:module'); const cp_ = M_.createRequire(import.meta.url)('child_process');
+  for (const fn of ['spawn', 'execFile', 'exec']) { const orig = cp_[fn]; cp_[fn] = function (...a) { const c = orig.apply(this, a); try { if (c?.pid) os_.setPriority(c.pid, 10); } catch {} return c; }; }
+  M_.syncBuiltinESMExports();
+  console.info('[PRIORITY] calls first: server at -10, its background work at +10');
+} catch (e) { console.warn('[PRIORITY] not raised', String(e?.message || e).slice(0, 80)); }
 
 const app = express();
 app.disable('x-powered-by');

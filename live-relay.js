@@ -179,6 +179,8 @@ export function startRelay(item, deps) {
       await new Promise(res => {
         const bin = bins[binIdx];
         r.proc = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+        // 24.12: the live pieces a caller is hearing are made at the recorders' priority (-5), not at the +10 of other background work.
+        try { if (r.proc.pid) os.setPriority(r.proc.pid, -5); } catch {}
         // Watch: a planned switch before the token dies; a stall (no new sound).
         const ageAtStart = tokenAgeMs(src);
         let sig = '', sigAt = Date.now();
