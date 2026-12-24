@@ -4510,7 +4510,8 @@ async function youtubeCallHandler(call) {
         continue;
       }
       waited=0;
-      const batch=followingPieces(relay,piece,9);
+      // Up to 20 pieces (about 6.5 minutes) in one prompt: one short break at most every few minutes.
+      const batch=followingPieces(relay,piece,20);
       if(last!==null&&relay._lastBatchEnd) { const gap=Date.now()-relay._lastBatchEnd; relay._gaps=[...(relay._gaps||[]).slice(-50),gap]; }
       last=batch[batch.length-1].no;
       const playStart=Date.now();
