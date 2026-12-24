@@ -4436,7 +4436,7 @@ async function youtubeCallHandler(call) {
         if(last===null&&Date.now()-startedAt>150000) { relay.stop('no_pieces'); return {say:'השידור החי לא מגיע כרגע. אפשר לנסות שוב בעוד רגע. '}; }
         if(last!==null&&++waited>40) return {say:'השידור החי נקטע. '};
         const keysText=item.backKey?'בזמן השידור, '+(item.backText||'לחזרה לרשימת הערוצים')+' הקישו אפס, ולתפריט הראשי סולמית.':'בזמן השידור, לעצירה הקש סולמית, ולתפריט הראשי כוכבית.';
-        const k=String(await call.read([{type:'text',data:sanitizeForYemot(said?'ממשיך להתחבר לשידור, נא להמתין.':'מתחבר לשידור החי של '+it.title+'. ההשמעה תתחיל בעוד כדקה. '+keysText)}],'tap',
+        const k=String(await call.read([{type:'text',data:sanitizeForYemot(said?'ממשיך להתחבר לשידור, נא להמתין.':'מתחבר לשידור החי של '+it.title+'. ההשמעה תתחיל בעוד כדקה וחצי, ואז תימשך ברצף. '+keysText)}],'tap',
           {max_digits:1,min_digits:1,sec_wait:said?5:2,allow_empty:true,empty_val:'None',typing_playback_mode:'No',val_name:'lw'+(++tapNo),timeout:10*60*1000})||'None').trim();
         said=true;
         if(item.backKey) { if(k===item.backKey) return {say:''}; continue; }
