@@ -4,8 +4,26 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - run: |
-          E=https://ext2.176-97-205-33.sslip.io
-          for i in $(seq 1 50); do echo "$(date -u +%H:%M:%S) $(curl -s -m 20 $E/tv-status | jq -c '[.live[]?|{title,pieces,inYemot,error,gapsMs,ev:(.events[-4:])}]' | head -c 1800)"; sleep 30; done
+          M=https://main.176-97-205-33.sslip.io; E=https://ext2.176-97-205-33.sslip.io
+          for i in $(seq 1 80); do d=$(curl -s -m 20 $M/deploy-status); a=$(echo "$d" | jq -r '.main.running // ""'); b=$(echo "$d" | jq -r '.ext2.running // ""');
+            case "$a$b" in 04f5bcf*81cc15d*) echo "both live: ${a:0:7} ${b:0:7}"; break;; esac; [ $((i % 6)) = 1 ] && echo "waiting: main ${a:0:7} ext2 ${b:0:7}"; sleep 30; done
+          sleep 60
+          echo "lock main: $(curl -s -m 20 $M/yemot-lock)"; echo "lock ext2: $(curl -s -m 20 $E/yemot-lock)"
+          id="sim$RANDOM$RANDOM"; base="$E/yemot-youtube?ApiCallId=$id&ApiYFCallId=$id&ApiDID=0772296638&ApiRealDID=0772296638&ApiPhone=0500000001&ApiExtension=5/2&tv=live2"
+          q="$base"; t0=$(date +%s)
+          for i in $(seq 1 200); do
+            r=$(curl -s -m 60 "$q&ApiTime=$(date +%s)"); now=$(( $(date +%s) - t0 ))
+            short=$(printf '%s' "$r" | head -c 220 | tr '\n' ' ')
+            echo "t+${now}s ${short}"
+            name=$(printf '%s' "$r" | grep -o '=[a-z0-9_]*,no,' | head -1 | sed 's/^=//; s/,no,$//')
+            [ -z "$name" ] && break
+            # play time: a batch of f- files plays ~20 s each; answer as if the caller pressed nothing
+            nf=$(printf '%s' "$r" | grep -o 'f-' | wc -l); [ "$nf" -gt 0 ] && sleep $(( nf * 20 )) || sleep 2
+            q="$q&$name=None"
+            [ $now -gt 900 ] && break
+          done
+          curl -s -m 5 "$base&hangup=yes" >/dev/null
+          curl -s -m 20 $E/tv-status | jq -c '[.live[]?|{title,pieces,inYemot,gapsMs,ev:(.events[-5:])}]' | head -c 2500
