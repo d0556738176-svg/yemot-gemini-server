@@ -123,6 +123,9 @@ if [ "$n" -gt 0 ] && ! jq -e '.error' "$out" >/dev/null 2>&1; then
     mail) act "נשלח אליך מייל: $(printf '%s' "$src_b" | jq -r '.subject // ""' 2>/dev/null | cut -c1-80)";;
     yemot) c=$(printf '%s' "$src_b" | jq -r '.cmd // ""' 2>/dev/null); pth=$(printf '%s' "$src_b" | jq -r '.params.path // .params.what // ""' 2>/dev/null | sed 's/^ivr2://' | cut -c1-40)
       case "$c" in Get*|get*|Check*) ;; *) act "שינוי במערכת ימות: $c ${pth}";; esac;;
+    # 24.12 (request 236 uploaded with the raw Google API - the "done" check did not see it): an upload
+    # through the google tool counts too (the name Drive answered with).
+    google) if printf '%s' "$src_b" | jq -r '.url // ""' 2>/dev/null | grep -q 'upload/drive'; then gn=$(jq -r '.name // (.body|fromjson?|.name) // empty' "$out" 2>/dev/null | head -1); [ -n "$gn" ] && { act "נשמר בדרייב שלך: $gn"; echo "$(date +%s) DRIVE $gn" >> /tmp/owner12-toollog; }; fi;;
     drive) printf '%s' "$src_b" | jq -e '.upload' >/dev/null 2>&1 || { dn=$(printf '%s' "$src_b" | jq -r '.name // .file.name // empty' 2>/dev/null); [ -n "$dn" ] && { act "נשמר בדרייב שלך: $dn"; echo "$(date +%s) DRIVE $dn" >> /tmp/owner12-toollog; }; };;
   esac
 fi
