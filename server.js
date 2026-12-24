@@ -36,6 +36,71 @@ import { callCompatibleChatCompletion } from './provider-fallback.js';
 import { isMultimodalAnalysisRequest, isVisualContinuationRequest } from './visual-intent.js';
 import { selectRelevantHistoryForTurn, resolvePendingLookupQuestion } from './conversation-context.js';
 import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmacy-search.js';
+// 24.12 (live: "creating login token error (account locked)" - every upload of the live pieces was tried
+// again and again, which only keeps Yemot's lock going): when Yemot answers "account locked", EVERY call
+// of this server to Yemot's API waits 10 minutes (it fails at once, without asking Yemot), then tries again.
+{
+  const realFetch = globalThis.fetch;
+  let lockedUntil = 0, lockedSince = 0;
+  const SESSION_FILE = '/var/lib/yemot-data/yemot-session-' + (process.env.PORT || 'x') + '.json';
+  const sessionCache = new Map();
+  let loggingIn = null;
+  async function yemotSession(pair) {
+    if (sessionCache.has(pair)) return sessionCache.get(pair);
+    try { const j = JSON.parse((await import('node:fs')).readFileSync(SESSION_FILE, 'utf8')); if (j?.for === pair.split(':')[0] && j.token) { sessionCache.set(pair, j.token); return j.token; } } catch {}
+    if (loggingIn) return loggingIn;
+    loggingIn = (async () => {
+      const [username, ...rest] = pair.split(':');
+      const r = await realFetch('https://www.call2all.co.il/ym/api/Login?' + new URLSearchParams({ username, password: rest.join(':') }), { signal: AbortSignal.timeout(15000) });
+      const j = await r.json().catch(() => null);
+      if (/account locked/i.test(JSON.stringify(j || {}))) { lockedSince = lockedSince || Date.now(); lockedUntil = Date.now() + 10 * 60 * 1000; console.warn('[YEMOT LOCK] login: account locked'); return null; }
+      if (j?.responseStatus !== 'OK' || !j.token) return null;
+      sessionCache.set(pair, j.token);
+      try { const fs_ = await import('node:fs'); fs_.mkdirSync('/var/lib/yemot-data', { recursive: true }); fs_.writeFileSync(SESSION_FILE, JSON.stringify({ for: username, token: j.token, at: new Date().toISOString() }), { mode: 0o600 }); } catch {}
+      console.info('[YEMOT LOGIN] one login kept for all calls');
+      return j.token;
+    })().catch(() => null).finally(() => { loggingIn = null; });
+    return loggingIn;
+  }
+  globalThis.__yemotLock = () => ({ locked: Date.now() < lockedUntil, since: lockedSince ? new Date(lockedSince).toISOString() : null, until: lockedUntil ? new Date(lockedUntil).toISOString() : null });
+  globalThis.fetch = async function (input, init) {
+    const url = String(typeof input === 'string' ? input : input?.url || '');
+    if (!/call2all\.co\.il\/ym\/api\//i.test(url)) return realFetch(input, init);
+    if (Date.now() < lockedUntil) throw new Error('Yemot account locked - waiting until ' + new Date(lockedUntil).toISOString() + ' before calling Yemot again');
+    // Root of the lock: "number:password" as the token makes Yemot create a NEW login on EVERY call
+    // (thousands a day, and every restart's setup at once). One login is kept and reused (saved on disk,
+    // so a restart does not log in again); only when Yemot says that login is no longer valid, a new one.
+    let u2 = url, usedSession = null;
+    try {
+      const U = new URL(url); const tk = U.searchParams.get('token') || '';
+      if (/^\d{6,12}:/.test(tk) && !/\/Login\b/i.test(U.pathname) && typeof input === 'string') {
+        usedSession = await yemotSession(tk);
+        if (usedSession) { U.searchParams.set('token', usedSession); u2 = U.href; }
+      }
+    } catch {}
+    let res = await realFetch(u2 === url ? input : u2, init);
+    if (usedSession) {
+      try {
+        const t0 = /json|text/i.test(res.headers.get('content-type') || '') ? await res.clone().text() : '';
+        if (/token|login|התחבר|session/i.test(t0) && /not valid|invalid|expired|לא תקין|פג|error/i.test(t0) && !/account locked/i.test(t0)) {
+          sessionCache.delete(new URL(url).searchParams.get('token')); try { (await import('node:fs')).unlinkSync(SESSION_FILE); } catch {}
+          res = await realFetch(input, init); // this once with the number and password, the next call logs in anew
+        }
+      } catch {}
+    }
+    try {
+      if (/json|text/i.test(res.headers.get('content-type') || '')) {
+        const t = await res.clone().text();
+        if (/account locked/i.test(t)) {
+          if (!lockedSince || Date.now() > lockedUntil + 60000) lockedSince = Date.now();
+          lockedUntil = Date.now() + 10 * 60 * 1000;
+          console.warn('[YEMOT LOCK] Yemot says the account is locked - no calls to Yemot for 10 minutes', { since: new Date(lockedSince).toISOString() });
+        } else if (lockedSince && Date.now() > lockedUntil) { console.info('[YEMOT LOCK] Yemot answers again'); lockedSince = 0; }
+      }
+    } catch {}
+    return res;
+  };
+}
 // 24.12 (owner: "I press an extension and sometimes it enters only after minutes"): on 2 cores the TV
 // recorders (9 ffmpeg, set to priority -5 so the replays have no holes) and the downloads took the CPU
 // first, and Yemot's requests to this server waited in line. The phone calls now come first: this
@@ -6766,6 +6831,7 @@ app.get('/tv-check', rateLimit(4, 60 * 1000, 'tv-check'), async (req,res)=>{
   const TV=await import('./branch2-tv.js');
   res.json({ channels: await TV.checkAllChannels(await tvDeps()) });
 });
+app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json(globalThis.__yemotLock?.()||{}));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
 // 7.12 (owner): what a restart would cut right now, for the updater (local only):
 // calls inside an API extension, and downloads at work (extension 11's news,
