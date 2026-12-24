@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { nextPiece, LAG_MAX, liveIdFor } from '../live-relay.js';
 
 test('a caller far behind (after a Yemot backlog) is moved up near live, never to deleted pieces', () => {
-  const r = { pieces: Array.from({ length: 20 }, (_, i) => ({ no: i + 10 })) }; // 10..29
-  assert.equal(nextPiece(r, 25).no, 26, 'close to live: the next piece in order');
-  assert.equal(nextPiece(r, 29 - LAG_MAX).no, 30 - LAG_MAX);
-  assert.equal(nextPiece(r, 12).no, 27, 'far behind: two pieces behind the newest');
+  const r = { pieces: Array.from({ length: 40 }, (_, i) => ({ no: i + 10 })) }; // 10..49 (24.12: LAG_MAX 30)
+  assert.equal(nextPiece(r, 45).no, 46, 'close to live: the next piece in order');
+  assert.equal(nextPiece(r, 49 - LAG_MAX).no, 50 - LAG_MAX);
+  assert.equal(nextPiece(r, 12).no, 47, 'far behind: two pieces behind the newest');
 });
 
 test('a TV channel has one relay id whatever its (token-signed) address is', async () => {
