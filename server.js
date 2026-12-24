@@ -41,7 +41,22 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
 // of this server to Yemot's API waits 10 minutes (it fails at once, without asking Yemot), then tries again.
 {
   const realFetch = globalThis.fetch;
-  let lockedUntil = 0, lockedSince = 0;
+  let lockedUntil = 0, lockedSince = 0, lockLevel = 0;
+  // 24.12 (owner: extensions 5 and 14 dead for hours): every try after 10 minutes - from this server AND from the
+  // ext2 server, and after every restart - made Yemot start its lock again. Now each new 'locked' answer waits
+  // longer (10, 20, 40, 60 minutes), and the wait is kept on disk so a restart does not try at once.
+  const LOCK_FILE = '/var/lib/yemot-data/yemot-lock-' + (process.env.PORT || 'x') + '.json';
+  try { const j = JSON.parse(require_fs().readFileSync(LOCK_FILE, 'utf8')); if (j?.until > Date.now()) { lockedUntil = j.until; lockedSince = j.since || Date.now(); lockLevel = j.level || 0; } } catch {}
+  function require_fs() { return globalThis.process.getBuiltinModule('node:fs'); }
+  function bumpLock() {
+    lockedSince = lockedSince || Date.now();
+    
+    const mins = [10, 20, 40, 60][Math.min(lockLevel, 3)]; lockLevel++;
+    lockedUntil = Date.now() + mins * 60 * 1000;
+    try { const fs_ = require_fs(); fs_.mkdirSync('/var/lib/yemot-data', { recursive: true }); fs_.writeFileSync(LOCK_FILE, JSON.stringify({ until: lockedUntil, since: lockedSince, level: lockLevel })); } catch {}
+    return mins;
+  }
+  function clearLock() { lockedSince = 0; lockLevel = 0; try { require_fs().unlinkSync(LOCK_FILE); } catch {} }
   const SESSION_FILE = '/var/lib/yemot-data/yemot-session-' + (process.env.PORT || 'x') + '.json';
   const sessionCache = new Map();
   let loggingIn = null;
@@ -53,7 +68,7 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
       const [username, ...rest] = pair.split(':');
       const r = await realFetch('https://www.call2all.co.il/ym/api/Login?' + new URLSearchParams({ username, password: rest.join(':') }), { signal: AbortSignal.timeout(15000) });
       const j = await r.json().catch(() => null);
-      if (/account locked/i.test(JSON.stringify(j || {}))) { lockedSince = lockedSince || Date.now(); lockedUntil = Date.now() + 10 * 60 * 1000; console.warn('[YEMOT LOCK] login: account locked'); return null; }
+      if (/account locked/i.test(JSON.stringify(j || {}))) { bumpLock(); console.warn('[YEMOT LOCK] login: account locked'); return null; }
       if (j?.responseStatus !== 'OK' || !j.token) return null;
       sessionCache.set(pair, j.token);
       try { const fs_ = await import('node:fs'); fs_.mkdirSync('/var/lib/yemot-data', { recursive: true }); fs_.writeFileSync(SESSION_FILE, JSON.stringify({ for: username, token: j.token, at: new Date().toISOString() }), { mode: 0o600 }); } catch {}
@@ -92,10 +107,9 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
       if (/json|text/i.test(res.headers.get('content-type') || '')) {
         const t = await res.clone().text();
         if (/account locked/i.test(t)) {
-          if (!lockedSince || Date.now() > lockedUntil + 60000) lockedSince = Date.now();
-          lockedUntil = Date.now() + 10 * 60 * 1000;
-          console.warn('[YEMOT LOCK] Yemot says the account is locked - no calls to Yemot for 10 minutes', { since: new Date(lockedSince).toISOString() });
-        } else if (lockedSince && Date.now() > lockedUntil) { console.info('[YEMOT LOCK] Yemot answers again'); lockedSince = 0; }
+          const mins = bumpLock();
+          console.warn('[YEMOT LOCK] Yemot says the account is locked - no calls to Yemot for ' + mins + ' minutes', { since: new Date(lockedSince).toISOString() });
+        } else if (lockedSince && Date.now() > lockedUntil) { console.info('[YEMOT LOCK] Yemot answers again'); clearLock(); }
       }
     } catch {}
     return res;
