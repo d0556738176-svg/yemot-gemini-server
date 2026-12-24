@@ -6,14 +6,15 @@ export function progressAnnouncement(progress={},last={},now=Date.now()){
   const percent=measured?Math.min(99,Math.floor(bytes/total*100)):null;
   const providerMeasured=stage==='provider'&&typeof progress.providerPercent==='number'&&Number.isFinite(progress.providerPercent)&&progress.providerPercent>=0&&progress.providerPercent<=99;
   const providerPercent=providerMeasured?Math.floor(progress.providerPercent):null;
-  const bucket=providerMeasured?Math.floor(providerPercent/10)*10:percent===null?null:Math.floor(percent/20)*20;
+  const bucket=providerMeasured?Math.floor(providerPercent/10)*10:percent===null?null:Math.floor(percent/10)*10;
   const done=Number(progress.completed)||0,count=Number(progress.total)||0;
   const facts=stage==='provider'&&!providerMeasured?providerFactsKey(progress,now):'';
   const masterPct=stage==='converting'&&Number.isFinite(Number(progress.percent))?Math.floor(Number(progress.percent)/10)*10:'';
   const key=stage+':'+(stage==='transferring'||stage==='provider'?String(bucket)+':'+Boolean(progress.providerStale)+':'+facts:stage==='uploading'?done:stage==='converting'?masterPct:'');
   if(last.key===key&&now-last.at<35000)return null;
   // Avoid speaking every individual chunk or percentage change.
-  if(last.stage===stage&&now-last.at<12000)return null;
+  const firstMeasured=(stage==='transferring'&&measured&&!last.measured)||(stage==='converting'&&Number.isFinite(Number(progress.percent))&&!last.measured);
+  if(last.stage===stage&&!firstMeasured&&now-last.at<5000)return null;
   let text;
   switch(stage){
     case 'provider':
@@ -42,7 +43,8 @@ export function progressAnnouncement(progress={},last={},now=Date.now()){
       text='מצאתי עותק שמור של הסרטון. בודק את הקבצים לפני ההשמעה, ללא הורדה נוספת.';break;
     default:text='בודק אם הסרטון כבר שמור ומכין את ההשמעה. אעדכן אותך בהתקדמות. נא להמתין על הקו.';
   }
-  return {text,state:{key,stage,at:now}};
+  const hasMeasured=(stage==='transferring'&&measured)||(stage==='converting'&&Number.isFinite(Number(progress.percent)));
+  return {text,state:{key,stage,at:now,measured:hasMeasured}};
 }
 
 

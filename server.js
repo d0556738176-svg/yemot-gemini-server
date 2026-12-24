@@ -4870,10 +4870,30 @@ async function youtubeCallHandler(call) {
       }
       const announcement=progressAnnouncement(state.progress,lastAnnouncement,Date.now());
       if(announcement) lastAnnouncement=announcement.state;
+      // When a measured percentage exists even between stage/bucket thresholds,
+      // speak the current percentage instead of a generic "please hold".
+      const fallbackText=(()=>{
+        const pr=state.progress||{};
+        if(pr.stage==='transferring'){
+          const b=Number(pr.bytes),tot=Number(pr.totalBytes);
+          if(Number.isFinite(tot)&&tot>0&&Number.isFinite(b)&&b>=0){
+            const pct=Math.min(99,Math.floor(b/tot*100));
+            if(pr.direct) return (pr.web?'מוריד מהאתר':'מוריד ישירות מיוטיוב')+'. הורדו '+pct+' אחוז מהקובץ. נא להמתין.';
+            return 'התקבלו '+pct+' אחוז מהקובץ. נא להמתין.';
+          }
+        }
+        if(pr.stage==='provider'&&typeof pr.providerPercent==='number'&&Number.isFinite(pr.providerPercent)&&pr.providerPercent>=0&&pr.providerPercent<=99){
+          return 'הורדו '+Math.floor(pr.providerPercent)+' אחוז מקובץ המקור ביוטיוב. נא להמתין.';
+        }
+        if(pr.stage==='converting'&&Number.isFinite(Number(pr.percent))){
+          return 'מכוונן להשמעה בטלפון, הושלמו '+Math.floor(Number(pr.percent))+' אחוז. נא להמתין.';
+        }
+        return 'הכנת הסרטון נמשכת, נא להמתין על הקו';
+      })();
       // Use the known working text read transport for every hold response.
       const holdMessages=announcement
         ? [{type:'text',data:announcement.text}]
-        : [{type:'text',data:'הכנת הסרטון נמשכת, נא להמתין על הקו'}];
+        : [{type:'text',data:fallbackText}];
       holdCycles++;
       // Play the hold message and wait briefly. Any key pressed is ignored; an
       // empty return simply means "poll the job again". This keeps each HTTP

@@ -39,3 +39,9 @@ test('preparation forwards progress callback and skips downloader on cached resu
  await prepareYouTubePlayback({videoId:'abcdefghijk'},{env:{},log,onProgress:p=>seen.push(p.stage),lookupCached:async()=>({playbackPaths:paths}),downloadToYemot:async()=>assert.fail('cached playback must not download')});
  assert.deepEqual(seen,['checking','cached']);
 });
+test('owner 235: first measured percent is announced immediately even right after unmeasured transfer start',()=>{
+ const start=progressAnnouncement({stage:'transferring',direct:true,bytes:0,totalBytes:null},{},0);
+ assert.ok(start&&!start.text.includes('אחוז'));
+ const firstPct=progressAnnouncement({stage:'transferring',direct:true,bytes:25,totalBytes:100},start.state,2000);
+ assert.ok(firstPct&&firstPct.text.includes('25 אחוז'),firstPct?.text);
+});
