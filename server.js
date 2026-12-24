@@ -8120,7 +8120,8 @@ async function configureYemotStructure() {
     catch(e) { try { await updateExtension('ivr2:/13',{type:'api',api_link:publicUrl + '/yemot-mail',title:'מיילים'}); } catch {} console.warn('[Yemot automatic setup] extension 13 full setting rejected',String(e?.message||e).slice(0,200)); }
   }
   // Extension 14 (owner, 23.12): listening with no ads - an API extension that plays the folder's own files.
-  if (process.env.BRANCH14_AUTO_CONFIGURE !== 'false') {
+  // 24.12: extension 14 is now extension 11 with no ads, set by the extension 2 server (news14.js) - not here.
+  if (process.env.BRANCH14_AUTO_CONFIGURE === 'main') {
     try { await updateExtension('ivr2:/14',{type:'api',api_link:publicUrl + '/yemot-ext14'}); console.log('[Yemot automatic setup] extension 14 set (no-ads player)'); }
     catch(e) { console.warn('[Yemot automatic setup] extension 14 rejected',String(e?.message||e).slice(0,200)); }
   }

@@ -58,6 +58,9 @@ async function setGreeting(st) {
   const files = await rootFiles();
   if (!files) throw new Error('main menu folder not readable');
   // Owner, 20.12: the spoken opening is the text file M1000.tts (his key-by-key list): it stays.
+  // Owner, 24.12: the opening is now a RECORDED male voice (M1000.wav, made by setMenuVoice) - a recorded
+  // opening is kept; only a recording that is not ours (no voice marker) is taken away as before.
+  if (await getText(VOICE_MARK)) { st.greeting = 'recorded male-voice opening kept'; return; }
   const melody = files.filter(n => /^M1000\./i.test(n) && !/\.tts$/i.test(n));
   if (melody.length) {
     for (const f of melody) {
@@ -105,7 +108,38 @@ export function menuText(exts) {
   });
   return 'שלום וברכה, הגעתם למערכת. ' + lines.join(' ');
 }
+// Owner, 24.12: "a male-voice narration for the main menu - you make the sound file and upload it to
+// Yemot as the opening", with his exact words. Edge's Hebrew male voice (Avri), uploaded as M1000.wav
+// (Yemot converts it); the text opening M1000.tts is moved aside (kept as M1000_text.tts) so the
+// recording is what plays. A marker file holds the text: when the text here changes, it is made again.
+export const OPENING = 'שלום וברוכים הבאים לכינור דוד. לניתוב לכל מספר הקש 0. לעוזר האישי הקש 1. לחיפוש שירים וסרטונים הקש 2. לעוזרת האישית הקש 3. ליוצר השירים הקש 4. לשידורים חיים וחוזרים הקש 5. ללימוד הקש 6. לקבצים שהורדתי הקש 7. לחזרה למקום האחרון שהאזנתי הקש 8. לשידורי רדיו הקש 10. לעדכוני אונליין הקש 11. לבינה יוצרת ועושה הכל הקש 12. למייל הקש 13. להאזנה לשלוחה 11 ללא פרסומות הקש 14.';
+const VOICE_MARK = 'ivr2:/kinor-david-opening-voice.txt';
+async function setMenuVoice(st) {
+  if (String(process.env.MENU_VOICE || 'on').toLowerCase() === 'off') { st.menuVoice = 'off'; return; }
+  if (String(await getText(VOICE_MARK) || '').trim() === OPENING) {
+    const files = await rootFiles() || [];
+    if (files.some(n => /^M1000\.(?:wav|mp3)$/i.test(n))) { st.menuVoice = 'recorded opening in place'; return; }
+  }
+  const { synthesize } = await import('./edge-tts.js');
+  const mp3 = await synthesize(OPENING, { voice: process.env.MENU_VOICE_NAME || 'he-IL-AvriNeural', rate: '-3%', timeoutMs: 60000 });
+  const u = new URL(API + '/UploadFile');
+  u.searchParams.set('token', token()); u.searchParams.set('path', 'ivr2:/M1000.wav');
+  u.searchParams.set('convertAudio', '1'); u.searchParams.set('autoNumbering', 'false');
+  const form = new FormData();
+  form.append('file', new Blob([mp3], { type: 'audio/mpeg' }), 'M1000.mp3');
+  const j = await (await fetch(u, { method: 'POST', body: form, signal: AbortSignal.timeout(90000) })).json().catch(() => null);
+  if (j?.responseStatus !== 'OK') throw new Error('opening upload: ' + JSON.stringify(j).slice(0, 160));
+  const files = await rootFiles() || [];
+  if (!files.some(n => /^M1000\.wav$/i.test(n))) throw new Error('the recorded opening is not in Yemot after the upload');
+  // The text opening moves aside, so Yemot plays the recording.
+  const tts = await getText('ivr2:/M1000.tts');
+  if (tts !== null) { await putText('ivr2:/M1000_text.tts', tts); await api('FileAction', { action: 'delete', what: 'ivr2:/M1000.tts' }); }
+  await putText(VOICE_MARK, OPENING);
+  st.menuVoice = 'recorded male-voice opening uploaded (' + Math.round(mp3.length / 1024) + ' KB)';
+}
+
 async function setMenuText(st) {
+  if (await getText(VOICE_MARK)) { st.menuText = 'not used: the opening is the recorded male voice (24.12)'; return; }
   try { if (JSON.parse(readFileSync(MENU_DONE, 'utf8'))?.done) { st.menuText = 'already written'; return; } } catch {}
   const j = await api('GetIVR2Dir', { path: 'ivr2:/' });
   if (j?.responseStatus !== 'OK') throw new Error('main menu folder not readable');
@@ -132,6 +166,7 @@ export async function setupOwnerLine() {
   if (!token()) { st.error = 'no Yemot credentials'; Object.assign(ownerLineStatus, st); return st; }
   try { await setGreeting(st); } catch (e) { st.greetingError = String(e?.message || e).slice(0, 160); }
   try { await setWhiteList(st); } catch (e) { st.whiteListError = String(e?.message || e).slice(0, 160); }
+  try { await setMenuVoice(st); } catch (e) { st.menuVoiceError = String(e?.message || e).slice(0, 160); }
   try { await setMenuText(st); } catch (e) { st.menuTextError = String(e?.message || e).slice(0, 160); }
   // What Yemot really holds now (read back).
   try {
