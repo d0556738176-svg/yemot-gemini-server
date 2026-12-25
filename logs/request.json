@@ -1,1 +1,1 @@
-{"name":"1a1e22560441886852eaf130","hours":2,"units":["main","ext2"],"grep":"YEMOT LOCK|YEMOT LOGIN|account locked|ext14|extension 14|setup"}
+{"name":"ed010ba9c51b6b48483f3476","hours":8,"units":["main","ext2"],"grep":"owner-digest|MORNING|digest|ext2.*(timeout|ERR|error)|event.?loop|lag"}
