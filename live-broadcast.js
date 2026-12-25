@@ -207,10 +207,19 @@ export async function checkStreamUrls(urls) {
 // is "true" it is switched off at every start: pressing 5 goes back to the
 // main menu, the live channels are off, and nothing turns it on again.
 export const liveEnabled = () => /^(true|1|yes|on)$/i.test(String(process.env.BRANCH5_ENABLED || ''));
+// Owner, 25.12 (request 244: extension 5 and 14 not active): hands off /5 whenever this server
+// must not touch it - the ext2 server owns it (ext5_tv=yes, or the web-audio library), OR its current
+// settings could not be read at all (null: Yemot locked / request failed). Before, an unreadable
+// ext.ini looked empty, so the main server wrote go_to_folder=/ over the TV extension 5.
+export function ext5HandsOff(existingText) {
+  if (existingText === null || existingText === undefined) return true;
+  const t = String(existingText);
+  return /^ext5_tv=yes\s*$/m.test(t) || /^ext5_web_audio_library=yes\s*$/m.test(t);
+}
 export async function disableLiveExtension() {
   if (!token()) return;
   const before = await getText(FOLDER + '/ext.ini');
-  if (/^ext5_tv=yes\s*$/m.test(String(before || ''))) return; // the TV channels (19.11) stay
+  if (ext5HandsOff(before)) { if (before === null) log('extension 5 settings not readable - leaving extension 5 exactly as it is'); return; } // the TV channels (19.11) stay, and an unreadable /5 is never overwritten
   if (!/go_to_folder=\/\s*$/m.test(String(before || '')) || /type=api/.test(String(before || ''))) {
     await putText(FOLDER + '/ext.ini', 'type=go_to_folder\ngo_to_folder=/\n');
     log('extension 5 cancelled: pressing 5 returns to the main menu');
@@ -221,14 +230,14 @@ export async function disableLiveExtension() {
 export async function configureLiveExtension(publicUrl) {
   // Extension 5 is now also an owner-managed website audio library.
   const existing = token() ? await getText(FOLDER + '/ext.ini') : '';
-  if (/^ext5_web_audio_library=yes\s*$/m.test(String(existing || ''))) return;
-  // Owner, 19.11: extension 5 is the live TV channels, set by the extension-2 app.
-  if (/^ext5_tv=yes\s*$/m.test(String(existing || ''))) return;
+  // Owner, 19.11: extension 5 is the live TV channels, set by the extension-2 app. And 25.12: if the
+  // current settings cannot be read (Yemot locked), leave /5 alone instead of overwriting it.
+  if (ext5HandsOff(existing)) { if (existing === null) log('extension 5 settings not readable - leaving extension 5 exactly as it is'); return; }
   if (!liveEnabled()) return disableLiveExtension();
   if (process.env.BRANCH5_LIVE_AUTO_CONFIGURE === 'false' || /staging|test/i.test(process.env.RENDER_SERVICE_NAME || '')) return;
   if (!token() || !publicUrl) return;
   const want = 'type=api\napi_link=' + publicUrl.replace(/\/$/, '') + '/yemot-live\ntitle=שידור חי\n';
-  const before = await getText(FOLDER + '/ext.ini');
+  const before = existing; // already read above: same settings, no second read to go stale
   if (String(before || '').includes('/yemot-live')) { log('extension 5 already set'); }
   else {
     log('setting extension 5; previous ext.ini:', JSON.stringify(String(before || '').replace(/(password|token|api_key)[^\n]*/gi, '$1=…').slice(0, 400)));
