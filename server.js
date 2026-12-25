@@ -7016,6 +7016,11 @@ async function buildMorningReport({daily=false}={}){
     // host: asking one always failed and raised a false 'not answering').
     let [ext2,units]=await Promise.all([get('http://127.0.0.1:'+ext2Port+'/owner-digest',daily?60000:20000),yemotUnits()]);
     if(ext2&&!ext2.replays) ext2=null;
+    // 25.12: the 04:00 report called a busy ext2 (ffmpeg mastering an hour of audio)
+    // 'not answering' (request 247). One more try, then a quick /health: a server
+    // that answers there is alive, only too busy to build the digest right now.
+    if(!ext2) { ext2=await get('http://127.0.0.1:'+ext2Port+'/owner-digest',60000); if(ext2&&!ext2.replays) ext2=null; }
+    if(!ext2&&await get('http://127.0.0.1:'+ext2Port+'/health',10000)) ext2={busy:true};
     const ext1Ok=true; // served by this very process
     const rollbacks=[]; const { readFile, writeFile, rename }=await import('node:fs/promises');
     for(const [n,he] of [['main','השרת הראשי'],['ext2','שרת שלוחה 2']]) {

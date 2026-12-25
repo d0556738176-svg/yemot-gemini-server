@@ -41,3 +41,10 @@ test('once a day from 06:00 Israel, also after a power cut later in the day', ()
   assert.equal(dueToday('2026-12-10T04:01:00Z', now), false);
   assert.equal(dueToday('2026-12-09T04:01:00Z', new Date('2026-12-10T10:00:00Z')), true);
 });
+
+test('extension 2 busy but alive: not called down, nothing given to the chat', () => {
+  const r = composeReport({ ext2: { busy: true }, ext1Ok: true }, now);
+  assert.doesNotMatch(r.text, /לא עונה/);
+  assert.match(r.text, /עמוס/);
+  assert.equal(r.problems.length, 0);
+});

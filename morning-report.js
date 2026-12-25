@@ -81,7 +81,8 @@ export function composeReport(d, now = new Date()) {
     if (news.failed || news.gaveUp) fixes.push('הורדות בשלוחה 11 שנכשלו נוסו שוב' + (news.gaveUp ? ', ו' + cnt(news.gaveUp, 'סרטון אחד שלא היה זמין דולג', 'סרטונים שלא היו זמינים דולגו') : ''));
     const ways = d.ext2?.youtubeRoute?.ways;
     if (Array.isArray(ways) && !ways.length) { parts.push('יוטיוב חוסם כרגע את כל דרכי ההורדה, וההורדות ממתינות עד שהחסימה תעבור.'); problems.push('youtube: every download way is resting (blocked)'); }
-  } else if (d.ext2) problems.push('extension 11 status unreadable: ' + (news?.error || 'none'));
+  } else if (d.ext2?.busy) parts.push('שרת שלוחה 2 עובד, אך היה עמוס מכדי למסור את פירוט הלילה.');
+  else if (d.ext2) problems.push('extension 11 status unreadable: ' + (news?.error || 'none'));
 
   // Units, disk
   if (typeof d.units === 'number') {
