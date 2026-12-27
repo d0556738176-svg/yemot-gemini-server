@@ -6490,6 +6490,8 @@ async function menuAudioFor(dir, text) {
     const ffmpegPath=(await import('ffmpeg-static')).default;
     await new Promise((ok,bad)=>{ const c=spawn(ffmpegPath,['-v','error','-y','-i',mp3,'-af','apad=pad_dur=0.6','-ar','16000','-ac','1','-c:a','pcm_s16le',wav]); c.on('error',bad); c.on('close',x=>x===0?ok():bad(new Error('ffmpeg '+x))); });
     await p.uploadToYemot(wav,remote,undefined,{convertAudio:true});
+    // 27.12 (request 253): the new Yemot system sometimes keeps the upload as "~M1000.wav" (not played): moved to its real name.
+    if (!(await ready())) { try { const x=new URL(p.YEMOT_API_BASE+'/FileAction'); x.searchParams.set('token',p.yemotApiKey()); x.searchParams.set('action','move'); x.searchParams.set('what','ivr2:'+dir+'/~M1000.wav'); x.searchParams.set('target',remote); await fetch(x,{signal:AbortSignal.timeout(15000)}); } catch {} }
     if (!(await ready())) throw new Error('menu audio '+remote+' not verified in Yemot');
     await rio.putText(mark,hash);
     return 'made';
