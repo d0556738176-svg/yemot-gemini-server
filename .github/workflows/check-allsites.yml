@@ -4,14 +4,8 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - run: |
-          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
-          for i in $(seq 1 30); do d=$(curl -s -m 20 $M/deploy-status); a=$(echo "$d" | jq -r '.main.running[0:7]'); b=$(echo "$d" | jq -r '.ext2.running[0:7]'); [ "$a$b" = 8a3cc1906e1d38 ] && break; echo "waiting $a $b"; sleep 30; done
-          echo "deploy: $a $b"
-          sleep 240
-          curl -s -m 90 $E/news-status > s.json; echo "TOPICS: $(jq -c '[.topics|to_entries[]|select(.value.files>0 or .value.next>0)|{k:.key,f:.value.files,n:.value.next}]' s.json)"
-          curl -s -m 60 $E/news-health > h.json; echo "PROBLEMS: $(jq -c '[.recentProblems[0:6][]|{at,topic,error}]' h.json)"; echo "WORKING: $(jq -c '.working' h.json | head -c 600)"
-          echo "LAYOUT: $(curl -s -m 120 $M/layout-check | jq -c '{exts:.exts["code 11 = system /5"],rootFiles,rootDirs}')"
-          echo "SEARCH: $(curl -s -m 260 "$E/web-search-probe?q=$(jq -rn --arg q 'המהדורה המרכזית חדשות 12' '$q|@uri')&ms=200000" | head -c 3000)"
+          M=https://main.176-97-205-33.sslip.io
+          echo "OWNERLINE: $(curl -s -m 60 $M/owner-line-status | head -c 3000)"
