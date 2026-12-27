@@ -87,6 +87,8 @@ export const OTHER_NEWS_CHANNELS = [
   q('bluepaw', 'Blue Paw Print', 'Blue Paw Print', ['Blue Paw Print', 'BluePawPrint'], { dub: true, handles: ['BluePawPrint', 'bluepawprint'] }),
   q('keshet12', 'קשת 12', 'קשת 12', ['קשת 12', 'Keshet 12', 'mako'], { handles: ['keshet12', 'Keshet12Official', 'mako'] }),
 ];
+// 27.12 (owner, new system): no channels that speak only English (the dubbed ones) in the online updates.
+if (String(process.env.YEMOT_LAYOUT || '').trim() === 'v2') for (let k = OTHER_NEWS_CHANNELS.length - 1; k >= 0; k--) if (OTHER_NEWS_CHANNELS[k].dub) OTHER_NEWS_CHANNELS.splice(k, 1);
 // Owner, 25.11: Torah lessons. Yedid Nefesh is not on YouTube: its own
 // channel site (chatfree) lists the posts publicly, each video a plain file.
 export const TORAH_CHANNELS = [

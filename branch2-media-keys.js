@@ -159,6 +159,21 @@ async function handleMediaKeyInner(q, deps, log = console) {
     return skippable([...(lines?.length ? lines : ['אין לי פרטים נוספים על הקובץ הזה']), ...more]);
   }
 
+  // 27.12 (owner, new system): key 9 in every played file - 1 Hebrew dubbing, 2 Hebrew subtitles to his Drive,
+  // 3 download (video / audio, with or without subtitles, to Yemot or to his Drive - the 8-8 question).
+  if (key === '9' && YL.layoutOn() && (q.k9 === undefined || q.k9 === '')) {
+    if (!item?.videoId && !(item?.url && deps.startSiteVideo)) return say('לקובץ הזה אין סרטון מקור, ולכן אין לו אפשרויות תרגום והורדה') + '&' + back;
+    const question = ['לתרגום הקובץ לדיבוב בעברית הקש 1', item?.videoId && deps.subtitlesToDrive ? 'לשליחת כתובית בעברית לדרייב הפרטי הקש 2' : '', p && deps.canVideo?.(p.dir) ? 'להורדת הקובץ כסרטון או כקובץ שמע, לימות או לדרייב, הקש 3' : '', 'לביטול הקש 0'].filter(Boolean).map(t => 't-' + clean(t)).join('.');
+    return 'read=' + question + '=k9,no,1,1,10,No,yes,no,,0.1.2.3,1,Ok,0,';
+  }
+  if (key === '9' && YL.layoutOn() && String(q.k9) === '2') {
+    if (!item?.videoId || !deps.subtitlesToDrive) return say('אי אפשר להכין כתובית לקובץ הזה') + '&' + back;
+    const st = await Promise.resolve(deps.subtitlesToDrive(item)).catch(() => null);
+    if (!st) return say('לא הצלחתי להתחיל את הכנת הכתובית. ממשיכים בהשמעה') + '&' + back;
+    return say('הכנת הכתובית בעברית התחילה', 'כשהיא תהיה מוכנה היא תישמר בדרייב הפרטי שלך', 'אין צורך להמתין', 'ממשיכים בהשמעה') + '&' + back;
+  }
+  if (key === '9' && YL.layoutOn() && String(q.k9) === '3') return handleMediaKeyInner({ ...q, PressKey: '8', skip8: '8', k9: '' }, deps, log);
+  if (key === '9' && YL.layoutOn() && String(q.k9) !== '1') return say('בוטל. ממשיכים בהשמעה') + '&' + back;
   if (key === '9') {
     if (!item?.videoId) return say('לא מצאתי מאיזה סרטון הקובץ הזה, ולכן אי אפשר לדבב אותו') + '&' + back;
     if (item.dub) return say('הקובץ הזה כבר מדובב לעברית') + '&' + back;
@@ -176,6 +191,8 @@ async function handleMediaKeyInner(q, deps, log = console) {
 
 // 27.12: 4/5/6 after 8 and 8 = 1/2/3 to his private Drive instead of the folder חדשים.
 export async function handleMediaKey(q = {}, deps = {}, log = console) {
+  // A download from a file of extension 7 / 8 goes to the folder רשימות השמעה (download-folders.js).
+  try { const d = parseWhat(String(q?.what || '')).dir; if (d && !/^\/11(\/|$)/.test(d)) DEST.enterSource('lists'); } catch {}
   const vs = String(q?.vid_sub ?? '');
   if (!['4', '5', '6'].includes(vs)) return handleMediaKeyInner(q, deps, log);
   DEST.enter('drive');

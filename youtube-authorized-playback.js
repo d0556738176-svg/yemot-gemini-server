@@ -786,7 +786,8 @@ async function saveDownloadCopy(id,source,title,temp,policy,durationSec=null,tit
   if(kind==='audio'&&/^w[A-Za-z0-9]{10}$/.test(String(id||'')))kind='web';
   // 27.12 (new system): extension 2 plays only (no copy); extension 11 saves to Yemot or to his Drive.
   DEST.mark(id);
-  if(!DEST.copyAllowed(id,kind)){ console.info('[DOWNLOADS] no copy: in the new system extension 2 only plays',{videoId:id}); return {saved:[],skipped:true}; }
+  if(kind==='news'&&DEST.sourceOf(id)==='lists')kind='lists'; // 27.12: from extension 7 / 8 -> רשימות השמעה
+  if(!DEST.copyAllowed(id,kind==='lists'?'news':kind)){ console.info('[DOWNLOADS] no copy: in the new system extension 2 only plays',{videoId:id}); return {saved:[],skipped:true}; }
   const key=id+(titleSuffix?'-he':'')+kindKey(kind);
   copyInFlight.add(key);
   const ev=(await import('./download-events.js')).downloadEvent;

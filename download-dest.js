@@ -10,8 +10,14 @@ import * as YL from './yemot-layout.js';
 const als = new AsyncLocalStorage();
 const byId = new Map(); // videoId -> { dest, at } (a download that runs after the caller hung up)
 
-export function enter(dest) { als.enterWith({ dest }); }
+export function enter(dest) { als.enterWith({ ...(als.getStore() || {}), dest }); }
 export function current() { return als.getStore()?.dest || null; }
+// Where a download from a playing file came from: 'lists' = extension 7 / 8 (his playlists), else the news.
+export function enterSource(source) { als.enterWith({ ...(als.getStore() || {}), source }); }
+export function source() { return als.getStore()?.source || null; }
+const srcById = new Map();
+export function markSource(id, src = source()) { if (id && src) srcById.set(String(id), src); }
+export function sourceOf(id) { return srcById.get(String(id || '').replace(/\|.*$/, '')) || source(); }
 export function mark(id, dest = current()) { if (id && dest) byId.set(String(id), { dest, at: Date.now() }); }
 export function destOf(id) {
   const k = String(id || '').replace(/\|.*$/, '').replace(/-he$/, '');

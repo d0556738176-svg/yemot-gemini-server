@@ -4079,7 +4079,7 @@ function startYouTubeVideoJob(video) {
   const news = video?.folderKind === 'news';
   const chosen = video?.folderKind === 'chosen';
   // 24.12 (owner): video from the chosen -> "הנבחרים וידאו", from all the sites -> "כל האתרים וידאו".
-  const folderKindOf = news ? (YL.layoutOn() ? 'news-video' : 'news') : chosen ? 'chosen-video' : /^w[A-Za-z0-9]{10}$/.test(String(id||'')) ? 'web-video' : 'video';
+  const folderKindOf = news ? (YL.layoutOn() ? (DEST.sourceOf(id) === 'lists' ? 'lists-video' : 'news-video') : 'news') : chosen ? 'chosen-video' : /^w[A-Za-z0-9]{10}$/.test(String(id||'')) ? 'web-video' : 'video';
   const jobKey = news ? id + '|news' : chosen ? id + '|chosen' : id;
   // 27.12 (new system): extension 2 saves no video; extension 11 sends it to Yemot or to his Drive.
   DEST.mark(id);
@@ -6009,6 +6009,35 @@ async function startSiteVideoJob(item) {
   const id = await siteWebId(item);
   return startYouTubeVideoJob({ videoId: id, title: item.title, channelTitle: item.channel || '', subtitles: !!item.subtitles, redoConsent: true, folderKind: 'news' });
 }
+// 27.12 (owner): key 9 then 2 in any played file - the Hebrew subtitles (translated if the video is in
+// another language) as an .srt file in his private Drive.
+const subsJobs = new Map();
+async function startSubtitlesToDrive(item) {
+  const id = String(item?.videoId || '');
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error('no YouTube video');
+  if (subsJobs.get(id)?.status === 'running') return subsJobs.get(id);
+  const st = { status: 'running', startedAt: Date.now() }; subsJobs.set(id, st);
+  (async () => {
+    const os_ = await import('node:os'), path_ = await import('node:path'), fsp = await import('node:fs/promises');
+    const temp = await fsp.mkdtemp(path_.join(os_.tmpdir(), 'subs-'));
+    try {
+      const ffmpegPath = (await import('ffmpeg-static')).default;
+      const { directDownload } = await import('./youtube-direct.js');
+      const src = path_.join(temp, 'source');
+      await directDownload(id, src, { mode: 'audio', ffmpegPath, maxBytes: 2048 * 1024 * 1024 });
+      const files = (await fsp.readdir(temp)).filter(n => n.startsWith('source')); const file = path_.join(temp, files[0] || 'source');
+      const r = await (await import('./youtube-subtitles.js')).hebrewSubtitlesFor(file, temp, { ffmpegPath, force: true, log: console });
+      if (!r?.srt) throw new Error('no subtitles made (' + String(r?.skipped || 'failed') + ')');
+      const { titleFileName } = await import('./youtube-audio-cache.js');
+      const name = (titleFileName ? titleFileName(item.title || id) : (item.title || id)) + ' - כתובית בעברית.srt';
+      const srtFile = path_.join(temp, 'he.srt'); await fsp.writeFile(srtFile, '\ufeff' + r.srt);
+      await DEST.saveFileToDrive(srtFile, name, 'application/x-subrip');
+      st.status = 'ready'; console.info('[SUBS2DRIVE] Hebrew subtitles in his Drive', { videoId: id, cues: r.cues, mode: r.mode });
+    } catch (e) { st.status = 'failed'; console.warn('[SUBS2DRIVE] failed', { videoId: id, message: String(e?.message || e).slice(0, 200) }); }
+    finally { await fsp.rm(temp, { recursive: true, force: true }).catch(() => {}); }
+  })();
+  return st;
+}
 // Owner, 3.12: key 8, 8 and 3 - the sound to the אודיו folder (YouTube or a site).
 const audioCopyJobs = new Map();
 async function startAudioCopyJob(item) {
@@ -6059,7 +6088,9 @@ app.get('/yemot-media', async (req, res) => {
       details: mediaDetails, dubStatus: dubStatusOf, startDub: startDubJob,
       // 8 and 8 again (owner, 27.11): the video to the video folder, in every
       // folder of extension 11, by the same download as extension 2.
-      canVideo: dir => !!N.topicOfDir(String(dir).replace(/\/$/, '')),
+      // 27.12 (owner, new system): every played file - extension 7 too - can be downloaded (key 9, then 3).
+      canVideo: dir => !!N.topicOfDir(String(dir).replace(/\/$/, '')) || (YL.layoutOn() && String(dir).replace(/\/$/, '') === '/7'),
+      subtitlesToDrive: item => startSubtitlesToDrive(item),
       videoGate: v => videoStartGate({ ...v, folderKind: 'news' }),
       startVideo: v => startYouTubeVideoJob({ ...v, folderKind: 'news' }),
       language: async (vid, title) => (await import('./youtube-video-facts.js')).videoLanguage(await fetchVideoFacts(vid, process.env).catch(() => null), title),
@@ -7256,7 +7287,20 @@ async function configureYemotStructure() {
         await updateExtension(EXT8_PATH, { ...EXT8_SETTINGS, api_link: publicUrl + '/yemot-media' });
         // The video folder exists from the start (visible in the file manager).
         // Download folders live at the top, outside every extension.
-        for (const [dir, title] of [['ivr2:/אודיו', 'אודיו'], ['ivr2:/וידאו', 'וידאו']])
+        // 27.12 (owner, new system): no download folders in the main menu - they are inside extension 11.
+        if (YL.layoutOn()) void (async () => {
+          const call = async (fn, params) => (await fetch(base + '/' + fn + '?' + new URLSearchParams({ token, ...params }), { signal: AbortSignal.timeout(20000) })).json().catch(() => null);
+          const gone = [];
+          for (const dir of ['ivr2:/אודיו', 'ivr2:/וידאו']) {
+            const d = await call('GetIVR2Dir', { path: dir });
+            if (d?.responseStatus === 'OK' && !(d.files || []).length && !(d.dirs || []).length) { const r = await call('FileAction', { action: 'delete', what: dir }); if (r?.responseStatus === 'OK') gone.push(dir); }
+          }
+          // folders that an older version made inside extension 11 by mistake (numbered, empty)
+          const d11 = await call('GetIVR2Dir', { path: 'ivr2:/15' });
+          for (const x of d11?.dirs || []) { const n = String(x?.name ?? x?.fileName ?? ''); if (/^\d+(_old)?$/.test(n)) { const r = await call('FileAction', { action: 'delete', what: 'ivr2:/15/' + n }); if (r?.responseStatus === 'OK') gone.push('11/' + n); } }
+          console.log('[LAYOUT] main menu / extension 11 folders cleaned', { gone });
+        })().catch(e => console.warn('[LAYOUT] folder cleanup skipped', { message: String(e?.message || e).slice(0, 120) }));
+        else for (const [dir, title] of [['ivr2:/אודיו', 'אודיו'], ['ivr2:/וידאו', 'וידאו']])
           await updateExtension(dir, { title }).catch(e => console.warn('[Yemot automatic setup] folder not created now; it is created with the first file', { dir, message: String(e?.message || e).slice(0, 120) }));
         // Remove keys of an older layout that UpdateExtension would keep.
         const { stripUnusedKeys } = await import('./branch2-ext7.js');

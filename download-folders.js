@@ -28,7 +28,10 @@ const BASES = { audio: AUDIO_BASE, video: VIDEO_BASE, news: NEWS_BASE, chosen: C
 // in short folder names: news (online updates) "חדשים א" / "חדשים ו", YouTube "יוטיוב א" / "יוטיוב ו",
 // the other sites "אתרים א" / "אתרים ו" (א = audio, ו = video).
 const V2 = 'ivr2:/15/';
-const BASES_V2 = { audio: V2 + 'יוטיוב א', video: V2 + 'יוטיוב ו', chosen: V2 + 'יוטיוב א', 'chosen-video': V2 + 'יוטיוב ו', web: V2 + 'אתרים א', 'web-video': V2 + 'אתרים ו', news: V2 + 'חדשים א', 'news-video': V2 + 'חדשים ו' };
+// 27.12 evening (owner): a folder for every source, with א / ו inside: יוטיוב, אתרים, חדשים (online updates),
+// רשימות השמעה (downloads from what plays in extensions 7 and 8).
+const Y = V2 + 'יוטיוב/', W = V2 + 'אתרים/', N = V2 + 'חדשים/', L = V2 + 'רשימות השמעה/';
+const BASES_V2 = { audio: Y + 'יוטיוב א', video: Y + 'יוטיוב ו', chosen: Y + 'יוטיוב א', 'chosen-video': Y + 'יוטיוב ו', web: W + 'אתרים א', 'web-video': W + 'אתרים ו', news: N + 'חדשים א', 'news-video': N + 'חדשים ו', lists: L + 'רשימות השמעה א', 'lists-video': L + 'רשימות השמעה ו' };
 const v2On = () => String(process.env.YEMOT_LAYOUT || '').trim() === 'v2';
 export const baseOf = kind => v2On() ? (BASES_V2[kind] || BASES_V2.audio) : (BASES[kind] || (kind === 'news-video' ? NEWS_BASE : AUDIO_BASE));
 

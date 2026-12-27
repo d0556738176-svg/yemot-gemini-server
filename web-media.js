@@ -43,6 +43,7 @@ export const NAMED_PODCASTS = { 'ranlevi.com': /עושים|רן לוי|ran levi|
 const sameHost = (h, host) => { const a = String(h).replace(/-/g, ''), b = String(host).replace(/-/g, ''); return a === b || a.endsWith('.' + b); };
 const onSite = (c, host) => { const h = hostOf(c.page || c.url) || String(c.site || ''); return sameHost(h, host) || (NAMED_PODCASTS[host]?.test(c.podcast || '') ?? false); };
 
+export const NEWS_SITES_QUERY = '(site:mako.co.il OR site:13tv.co.il OR site:kan.org.il OR site:now14.co.il OR site:c14.co.il OR site:i24news.tv OR site:kikar.co.il OR site:ynet.co.il)';
 export async function webCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 20000, native = nativeSearches, kids = kidsHidabrootCandidates, podcasts = podcastCandidates, page = 1, onlySite = null } = {}) {
   // 21.11: the sites yt-dlp can search by itself (SoundCloud) are searched
   // directly too, with no search credits, side by side with the engines.
@@ -53,14 +54,16 @@ export async function webCandidates(q, { env = process.env, fetchImpl = fetch, t
   // of the engines when the caller presses 0 for more.
   const first = page <= 1;
   const words = onlySite ? String(q).replace(new RegExp('(?:^|\\s)[בומ]?(?:' + (onlySiteWords(onlySite) || '\\u0000') + ')(?=\\s|$)', 'gi'), ' ').replace(/\s+/g, ' ').trim() || q : q;
-  const [fromEngines, fromSites, fromKids, fromPods] = await Promise.all([
+  const [fromEngines, fromSites, fromKids, fromPods, fromNews] = await Promise.all([
     enginesCandidates(q, { env, fetchImpl, timeoutMs, page }),
     native && first ? native(words).catch(() => []) : [],
     kids && first ? kids(words, { fetchImpl }).catch(() => []) : [],
     podcasts && first ? podcasts(words, { fetchImpl }).catch(() => []) : [],
+    // 27.12 (owner): the news channels' own sites are searched too (Channel 12 / mako, 13, Kan, 14, i24, Kikar, ynet).
+    !onlySite ? enginesCandidates(q + ' ' + NEWS_SITES_QUERY, { env, fetchImpl, timeoutMs, page }).catch(() => []) : [],
   ]);
   const seen = new Set();
-  const all = [...fromEngines, ...fromPods, ...fromSites, ...fromKids].filter(x => x?.url && !seen.has(x.url) && (seen.add(x.url), true));
+  const all = [...fromEngines, ...(fromNews || []), ...fromPods, ...fromSites, ...fromKids].filter(x => x?.url && !seen.has(x.url) && (seen.add(x.url), true));
   return onlySite ? all.filter(c => onSite(c, onlySite)) : all;
 }
 // The Hebrew names that point at a site (kept beside branch2-web-flow's list).
