@@ -570,11 +570,11 @@ async function inspectLinkPlain(c, opts = {}) {
 // already handles YouTube through its own, richer path).
 // Live broadcasts on YouTube right now: YouTube's own search with its
 // "live" filter (yt-dlp reads the results page; no key needed).
-export function youtubeLiveNow(q, { bin = ytdlpPath(), timeoutMs = 40000, max = 10 } = {}) {
+export function youtubeLiveNow(q, { bin = ytdlpPath(), timeoutMs = 40000, max = 10, proxy = null } = {}) {
   const words = String(q).replace(LIVE_WORDS, ' ').replace(/\s+/g, ' ').trim() || String(q);
   const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(words) + '&sp=EgJAAQ%253D%253D';
   return new Promise(resolve => {
-    const p = spawn(bin, ['--no-warnings', '--flat-playlist', '--dump-single-json', '--playlist-items', '1-' + max, '--', url], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(bin, ['--no-warnings', ...(proxy ? ['--proxy', proxy] : []), '--flat-playlist', '--dump-single-json', '--playlist-items', '1-' + max, '--', url], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     const t = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
     p.stdout.on('data', d => { out += d; });

@@ -6172,12 +6172,18 @@ async function tvDeps() {
     const j=await (await fetch(u,{signal:AbortSignal.timeout(6000)})).json().catch(()=>null);
     if(j?.responseStatus==='OK') overrides=parseOverrides(j.contents);
   } catch {}
-  return { resolveStream, youtubeLiveNow, inspect: inspectLink, overrides };
+  // Owner, 27.12: extension 5's YouTube lookups are an engine of their own - only
+  // through WARP, never from the server's own address (extension 2 keeps it clean).
+  const R=await import('./yt-route.js'); const W=()=>R.warpProxy();
+  const isYt=u=>/(?:youtube\.com|youtu\.be)/i.test(String(u||''));
+  const tvResolve=(u,o={})=>{ if(!isYt(u)) return resolveStream(u,o); const w=W(); return w?resolveStream(u,{...o,proxy:w}):Promise.resolve(null); };
+  const tvLive=q=>{ const w=W(); return w?youtubeLiveNow(q,{proxy:w}):Promise.resolve([]); };
+  return { resolveStream: tvResolve, youtubeLiveNow: tvLive, inspect: inspectLink, overrides };
 }
 // Keep the six channel sources found in advance (every 15 minutes), so a
 // caller who presses a channel starts at once instead of waiting for a lookup.
 if (process.env.BRANCH2_TV_WARM !== 'off') {
-  const warm=async()=>{ try { const TV=await import('./branch2-tv.js'); const r=await TV.checkAllChannels(await tvDeps()); console.info('[TV] sources',JSON.stringify(r.map(x=>x.key+':'+(x.ok?x.how:'none')))); } catch(e) { console.warn('[TV] warm failed',String(e?.message||e).slice(0,120)); } };
+  const warm=async()=>{ try { if((await import('./tv-freeze.js')).tvFrozen()) return; const TV=await import('./branch2-tv.js'); const r=await TV.checkAllChannels(await tvDeps()); console.info('[TV] sources',JSON.stringify(r.map(x=>x.key+':'+(x.ok?x.how:'none')))); } catch(e) { console.warn('[TV] warm failed',String(e?.message||e).slice(0,120)); } };
   setTimeout(warm,90*1000).unref?.();
   setInterval(warm,15*60*1000).unref?.();
 }
@@ -6188,6 +6194,7 @@ setTimeout(async()=>{ try { const H=await import('./yt-health.js'); const D=awai
   H.startYtHealth({ bin: D.ytdlpPath(), pluginDir: D.POT_PLUGIN_DIR, busy: R.userBusy, log: console }); } catch(e) { console.warn('[YT_HEALTH] not started', String(e?.message||e).slice(0,120)); } }, 30000).unref?.();
 // Replays (5/9): every channel is recorded around the clock (owner, 19.11).
 setTimeout(async()=>{ try {
+  if((await import('./tv-freeze.js')).tvFrozen()) { console.info('[TV REC] frozen (owner, request 255)'); return; }
   const TV=await import('./branch2-tv.js'); const { startRecorders }=await import('./tv-recorder.js');
   startRecorders({ channels: TV.TV_CHANNELS, ffmpegPath: (await import('ffmpeg-static')).default, log: console,
     findSource: async (ch,{fresh}={}) => TV.findChannelSource(ch, await tvDeps(), { fresh }) });
@@ -6212,6 +6219,7 @@ function tvFreshStreamMaker(TV) {
 // there - channels that keep only 30 s - 6 min (14, 16, i24 radio) need it
 // within minutes; the hour build fills again before it joins (tv-replay-folder.js).
 setTimeout(()=>{ let on=false; const tick=async()=>{ if(on) return; on=true; try {
+  if((await import('./tv-freeze.js')).tvFrozen()) return;
   const TV=await import('./branch2-tv.js'); const REC=await import('./tv-recorder.js'); const F=await import('./tv-fill.js');
   const { SYSTEM_FFMPEG }=await import('./live-relay.js'); const { existsSync }=await import('node:fs'); const pth=await import('node:path');
   const bin=SYSTEM_FFMPEG.find(b=>existsSync(b))||'ffmpeg'; const now=Date.now();
@@ -6754,6 +6762,7 @@ app.get('/news-status', rateLimit(30, 60 * 1000, 'news-status'), async (req,res)
 // Replays (owner, 19.11): every finished hour of every channel is uploaded to
 // Yemot by itself and kept for good; checked every 5 minutes.
 setTimeout(()=>{ const run=async()=>{ try {
+  if((await import('./tv-freeze.js')).tvFrozen()) return;
   const TV=await import('./branch2-tv.js'); const RF=await import('./tv-replay-folder.js');
   await RF.publishPending(TV.TV_CHANNELS, await replayIo());
   await RF.clearPublished(await replayIo()).catch(()=>{});

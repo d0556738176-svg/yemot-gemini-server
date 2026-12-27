@@ -73,10 +73,10 @@ export function isDirectStreamUrl(url) {
     /_mp3(?:\?|$)/i.test(String(url || '')) ||
     /radiomood\.co\.il\/api\/radio-stream/i.test(String(url || ''));
 }
-export function resolveStreamInfo(url, { bin = ytdlpPath(), timeoutMs = 45000, impersonate = false, referer = null, direct = false } = {}) {
+export function resolveStreamInfo(url, { bin = ytdlpPath(), timeoutMs = 45000, impersonate = false, referer = null, direct = false, proxy = null } = {}) {
   return new Promise(resolve => {
     if (direct || isDirectStreamUrl(url)) return resolve({ url, headers: referer ? { Referer: referer } : {} });
-    const p = spawn(bin, ['--no-warnings', '-j', '-f', 'bestaudio/best[height<=480]/best', '--no-playlist', ...(impersonate ? ['--impersonate', 'chrome'] : []), ...(referer ? ['--referer', referer] : []), '--', url], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(bin, ['--no-warnings', '-j', '-f', 'bestaudio/best[height<=480]/best', '--no-playlist', ...(proxy ? ['--proxy', proxy] : []), ...(impersonate ? ['--impersonate', 'chrome'] : []), ...(referer ? ['--referer', referer] : []), '--', url], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     const t = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
     p.stdout.on('data', d => { out += d; if (out.length > 20e6) p.kill('SIGKILL'); });
