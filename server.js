@@ -82,6 +82,12 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
     const url = String(typeof input === 'string' ? input : input?.url || '');
     if (!/call2all\.co\.il\/ym\/api\//i.test(url)) return realFetch(input, init);
     if (Date.now() < lockedUntil) throw new Error('Yemot account locked - waiting until ' + new Date(lockedUntil).toISOString() + ' before calling Yemot again');
+    // 27.12 (owner: "just connect to the new system, I will tell you which extensions to put in it"):
+    // with YEMOT_HOLD=1 this server writes NOTHING into Yemot (no settings, files or folders); reading works.
+    if (process.env.YEMOT_HOLD === '1' && /\/ym\/api\/(?:Upload|Update|FileAction|Create|Delete|Set|Move|Copy|Run|Send|Make)/i.test(url)) {
+      if (!globalThis.__holdNoted) { globalThis.__holdNoted = true; console.info('[YEMOT HOLD] nothing is written into Yemot until the owner says which extensions'); }
+      throw new Error('held: nothing is written into the new Yemot system yet (YEMOT_HOLD)');
+    }
     // Root of the lock: "number:password" as the token makes Yemot create a NEW login on EVERY call
     // (thousands a day, and every restart's setup at once). One login is kept and reused (saved on disk,
     // so a restart does not log in again); only when Yemot says that login is no longer valid, a new one.
@@ -6846,7 +6852,7 @@ app.get('/tv-check', rateLimit(4, 60 * 1000, 'tv-check'), async (req,res)=>{
   const TV=await import('./branch2-tv.js');
   res.json({ channels: await TV.checkAllChannels(await tvDeps()) });
 });
-app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json(globalThis.__yemotLock?.()||{}));
+app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json({...(globalThis.__yemotLock?.()||{}),hold:process.env.YEMOT_HOLD==='1'}));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
 // 7.12 (owner): what a restart would cut right now, for the updater (local only):
 // calls inside an API extension, and downloads at work (extension 11's news,
