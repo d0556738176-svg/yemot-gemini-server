@@ -88,6 +88,12 @@ import { branch1Clarification, branch1FollowUpHistory, filterBranch1Results, cre
     const url = String(typeof input === 'string' ? input : input?.url || '');
     if (!/call2all\.co\.il\/ym\/api\//i.test(url)) return realFetch(input, init);
     if (Date.now() < lockedUntil) throw new Error('Yemot account locked - waiting until ' + new Date(lockedUntil).toISOString() + ' before calling Yemot again');
+    // 27.12 (owner: "just connect to the new system, I will tell you which extensions to put in it"):
+    // with YEMOT_HOLD=1 this server writes NOTHING into Yemot (no settings, files or folders); reading works.
+    if (process.env.YEMOT_HOLD === '1' && /\/ym\/api\/(?:Upload|Update|FileAction|Create|Delete|Set|Move|Copy|Run|Send|Make)/i.test(url)) {
+      if (!globalThis.__holdNoted) { globalThis.__holdNoted = true; console.info('[YEMOT HOLD] nothing is written into Yemot until the owner says which extensions'); }
+      throw new Error('held: nothing is written into the new Yemot system yet (YEMOT_HOLD)');
+    }
     // Root of the lock: "number:password" as the token makes Yemot create a NEW login on EVERY call
     // (thousands a day, and every restart's setup at once). One login is kept and reused (saved on disk,
     // so a restart does not log in again); only when Yemot says that login is no longer valid, a new one.
@@ -6778,7 +6784,7 @@ app.get('/api/conversations', rateLimit(60, 60 * 1000, 'dashboard'), requireDash
   totalCallers:new Set(conversationLog.map(x=>x.phone)).size,
   serverTime:new Date().toISOString()
 }));
-app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json(globalThis.__yemotLock?.()||{}));
+app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json({...(globalThis.__yemotLock?.()||{}),hold:process.env.YEMOT_HOLD==='1'}));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
 // SMS to mail (18.12): state only - running, last check, how many mailed, last error. No message content.
 // Owner, 18.12: one-time page to connect the virtual number (053-3472997) to SMS-to-mail.
@@ -7300,6 +7306,8 @@ app.post('/owner12/yemot-switch',rateLimit(4,60*60*1000,'yemot-switch'),express.
     const lines=txt.split('\n').filter(l=>l&&!/^(YEMOT_API_USERNAME|YEMOT_API_PASSWORD|YEMOT_TOKEN)(_OLD)?=/.test(l));
     for(const k of ['YEMOT_API_USERNAME','YEMOT_API_PASSWORD','YEMOT_TOKEN']) { const v=get(k); if(v) lines.push(k+'_OLD="'+v.replace(/"/g,'')+'"'); }
     lines.push('YEMOT_API_USERNAME="'+number+'"','YEMOT_API_PASSWORD="'+password+'"');
+    // Nothing is written into the new system until the owner says which extensions (YEMOT_HOLD).
+    if(!lines.some(l=>/^YEMOT_HOLD=/.test(l))) lines.push('YEMOT_HOLD="1"');
     fs_.writeFileSync(f+'.new',lines.join('\n')+'\n',{mode:0o600}); fs_.renameSync(f+'.new',f);
     changed.push(app_);
   }
