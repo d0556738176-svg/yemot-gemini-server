@@ -4,12 +4,11 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
       - run: |
-          M=https://main.176-97-205-33.sslip.io
+          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
           echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7]}')"
-          node tools/sim-call.mjs "$(cat tools/sim-calls.json)"
+          echo "HEALTH: $(curl -s -m 60 $E/news-health | head -c 2500)"
+          echo "MENU: $(curl -s -m 60 $E/news-menu-status | head -c 2500)"
+          echo "STATUS: $(curl -s -m 90 $E/news-status | head -c 6000)"
