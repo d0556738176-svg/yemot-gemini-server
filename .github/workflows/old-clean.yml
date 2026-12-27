@@ -9,8 +9,8 @@ jobs:
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          for i in $(seq 1 50); do r=$(curl -s -m 20 $M/old-clean-status | jq -r '.ready // false' 2>/dev/null); [ "$r" = true ] && { echo "server ready"; break; }; echo "waiting for the server to update"; sleep 30; done
+          for i in $(seq 1 50); do r=$(curl -s -m 20 $M/old-clean-status | jq -r '.ready // false' 2>/dev/null || true); [ "$r" = true ] && { echo "server ready"; break; }; echo "waiting for the server to update"; sleep 30; done
           jwt=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r .value)
           echo "start: $(curl -s -m 60 -X POST -H "Authorization: Bearer $jwt" $M/owner12/old-clean)"
-          for i in $(seq 1 110); do sleep 30; s=$(curl -s -m 20 $M/old-clean-status); st=$(printf '%s' "$s" | jq -r .status); echo "$(printf '%s' "$s" | jq -c '{status,folders,settingsCleaned,filesDeleted,errors,error}')"; [ "$st" = running ] || break; done
+          for i in $(seq 1 110); do sleep 30; s=$(curl -s -m 20 $M/old-clean-status); st=$(printf '%s' "$s" | jq -r .status 2>/dev/null || echo running); echo "$(printf '%s' "$s" | jq -c '{status,folders,settingsCleaned,filesDeleted,errors,error}' 2>/dev/null || echo "${s:0:100}")"; [ "$st" = running ] || break; done
           echo "result: $(curl -s -m 20 $M/old-clean-status)"

@@ -15,7 +15,7 @@ jobs:
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io; E=https://ext2.176-97-205-33.sslip.io
-          for i in $(seq 1 50); do a=$(curl -s -m 20 $M/yemot-lock | jq -r '.layoutReady // false' 2>/dev/null); b=$(curl -s -m 20 $E/yemot-lock | jq -r '.layoutReady // false' 2>/dev/null); [ "$a$b" = truetrue ] && { echo "both servers ready"; break; }; echo "waiting for the servers to update (main $a ext2 $b)"; sleep 30; done
+          for i in $(seq 1 50); do a=$(curl -s -m 20 $M/yemot-lock | jq -r '.layoutReady // false' 2>/dev/null || true); b=$(curl -s -m 20 $E/yemot-lock | jq -r '.layoutReady // false' 2>/dev/null || true); [ "$a$b" = truetrue ] && { echo "both servers ready"; break; }; echo "waiting for the servers to update (main $a ext2 $b)"; sleep 30; done
           jwt=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r .value)
           a=$(jq -n --arg l "${{ inputs.layout }}" --arg h "${{ inputs.hold }}" --arg d "${{ inputs.drop_old }}" '{layout:$l,hold:$h,drop_old:$d}' | curl -s -m 60 -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data @- $M/owner12/yemot-layout)
           echo "answer of the server: $a"; printf '%s' "$a" | grep -q '"ok":true' || exit 1
