@@ -6504,7 +6504,10 @@ async function setupNativeNewsMenus(N, io, rio) {
       if (m.text) {
         const hash=crypto.createHash('sha1').update(m.text).digest('hex').slice(0,16);
         const mark='ivr2:'+m.dir+'/menu_text.txt';
-        if (String(await rio.getText(mark).catch(()=>null)||'').trim()!==hash) {
+        // 27.12 (request 253): the mark alone is not trusted - the recording must really be in Yemot (the new system had the marks but no M1000.wav, so extension 5 was silent).
+        const pm=(await import('./youtube-authorized-playback.js'))._pipeline;
+        const there=async()=>{ const f=await pm.getYemotFile('ivr2:'+m.dir+'/M1000.wav').catch(()=>null); return f?.file?.exists===true && Number(f?.file?.size)>10000; };
+        if (String(await rio.getText(mark).catch(()=>null)||'').trim()!==hash || !(await there())) {
           const tmp=await fsp.mkdtemp(path.join(os.tmpdir(),'menu11-'));
           try {
             const mp3=path.join(tmp,'m.mp3'), wav=path.join(tmp,'M1000.wav');
@@ -6512,6 +6515,7 @@ async function setupNativeNewsMenus(N, io, rio) {
             const ffmpegPath=(await import('ffmpeg-static')).default;
             await new Promise((ok,bad)=>{ const c=spawn(ffmpegPath,['-v','error','-y','-i',mp3,'-af','apad=pad_dur=0.6','-ar','16000','-ac','1','-c:a','pcm_s16le',wav]); c.on('error',bad); c.on('close',x=>x===0?ok():bad(new Error('ffmpeg '+x))); });
             await io.upload(wav,'ivr2:'+m.dir+'/M1000.wav');
+            if (!(await there())) throw new Error('menu audio '+m.dir+'/M1000.wav not verified in Yemot');
             await rio.putText(mark,hash);
             row.audio='made';
           } finally { await fsp.rm(tmp,{recursive:true,force:true}).catch(()=>{}); }
