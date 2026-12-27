@@ -18,7 +18,8 @@ import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const OWNER_PHONE = '0556738176', LINE = '0772296638';
+const OWNER_PHONE = '0556738176';
+let LINE = '0772297781'; // 27.12: the NEW Yemot system's number (the old 0772296638 is refused by the server on purpose); read live below
 const here = dirname(fileURLToPath(import.meta.url));
 
 // Characters Yemot's voice reads. Anything else in a "t-" text can make it say "שגיאה בהקראה":
@@ -80,6 +81,7 @@ async function main() {
   const path = pathArg.replace(/^\/+|\/+$/g, '');
   if (path === '12' || path.startsWith('12/')) { console.log('Extension 12 is his private line - never simulated.'); process.exit(2); }
   try { appendFileSync('/tmp/owner12-toollog', `${Math.floor(Date.now() / 1000)} CALL ${path || '/'}${keys.length ? ' keys:' + keys.join('|').replace(/\s+/g, '_').slice(0, 80) : ''}\n`); } catch {}
+  try { const u = String(yemot('GetSession', {}).username || '').replace(/\D/g, ''); if (u.length >= 9) LINE = u; } catch {}
   const where = path ? `ivr2:/${path}/` : 'ivr2:/';
   const ini = textOf(yemot('GetTextFile', { what: where + 'ext.ini' }));
   console.log(`=== simulated call to ${path ? 'extension ' + path : 'the MAIN MENU'} (as the phone hears it)`);
