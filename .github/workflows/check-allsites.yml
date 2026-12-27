@@ -4,8 +4,14 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          echo "OWNERLINE: $(curl -s -m 60 $M/owner-line-status | head -c 3000)"
+          echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7]}')"
+          echo "OWNERLINE: $(curl -s -m 60 $M/owner-line-status | jq -c '{greeting,menuVoice,menuVoiceError,rootGreeting}')"
+          node tools/sim-call.mjs "$(cat tools/sim-calls.json)"
+          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-27T18:25")|{id,at,channel,text:.text[0:300],answered}]')"
