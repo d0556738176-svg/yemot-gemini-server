@@ -60,6 +60,7 @@ async function setGreeting(st) {
   // Owner, 20.12: the spoken opening is the text file M1000.tts (his key-by-key list): it stays.
   // Owner, 24.12: the opening is now a RECORDED male voice (M1000.wav, made by setMenuVoice) - a recorded
   // opening is kept; only a recording that is not ours (no voice marker) is taken away as before.
+  if (String(process.env.YEMOT_LAYOUT || '').trim() === 'v2') { st.greeting = 'new system: the male-voice recording replaces the opening'; return; }
   if (await getText(VOICE_MARK)) { st.greeting = 'recorded male-voice opening kept'; return; }
   const melody = files.filter(n => /^M1000\./i.test(n) && !/\.tts$/i.test(n));
   if (melody.length) {
@@ -124,7 +125,11 @@ async function setMenuVoice(st) {
     if (files.some(n => /^M1000\.(?:wav|mp3)$/i.test(n))) { st.menuVoice = 'recorded opening in place'; return; }
   }
   const { synthesize } = await import('./edge-tts.js');
-  const mp3 = await synthesize(openingText(), { voice: process.env.MENU_VOICE_NAME || 'he-IL-AvriNeural', rate: '-3%', timeoutMs: 60000 });
+  let mp3;
+  for (let a = 0; a < 3 && !mp3; a++) { try { mp3 = await synthesize(openingText(), { voice: process.env.MENU_VOICE_NAME || 'he-IL-AvriNeural', rate: '-3%', timeoutMs: 120000 }); } catch (e) { if (a === 2) {
+    // 27.12: the voice service did not answer - the same words as Yemot's own spoken text meanwhile, so the menu is never silent.
+    if (String(process.env.YEMOT_LAYOUT || '').trim() === 'v2' && norm(await getText('ivr2:/M1000.tts')) !== norm(openingText())) await putText('ivr2:/M1000.tts', openingText());
+    throw e; } await new Promise(r => setTimeout(r, 5000)); } }
   const u = new URL(API + '/UploadFile');
   u.searchParams.set('token', token()); u.searchParams.set('path', 'ivr2:/M1000.wav');
   u.searchParams.set('convertAudio', '1'); u.searchParams.set('autoNumbering', 'false');
@@ -165,12 +170,15 @@ async function setMenuText(st) {
   st.menuText = 'written: ' + text.slice(0, 300);
 }
 
+let voiceRetries = 0;
 export async function setupOwnerLine() {
   const st = { at: new Date().toISOString() };
   if (!token()) { st.error = 'no Yemot credentials'; Object.assign(ownerLineStatus, st); return st; }
   try { await setGreeting(st); } catch (e) { st.greetingError = String(e?.message || e).slice(0, 160); }
   try { await setWhiteList(st); } catch (e) { st.whiteListError = String(e?.message || e).slice(0, 160); }
   try { await setMenuVoice(st); } catch (e) { st.menuVoiceError = String(e?.message || e).slice(0, 160); }
+  // 27.12: a failed recording is tried again in 5 minutes (a few times), not only after 6 hours.
+  if (st.menuVoiceError && voiceRetries++ < 6) setTimeout(() => setupOwnerLine().catch(() => {}), 5 * 60e3).unref?.(); else if (!st.menuVoiceError) voiceRetries = 0;
   try { await setMenuText(st); } catch (e) { st.menuTextError = String(e?.message || e).slice(0, 160); }
   // What Yemot really holds now (read back).
   try {
