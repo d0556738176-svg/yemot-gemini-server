@@ -24,7 +24,13 @@ const INDEX = 'ivr2:/2/youtubeaudio/download_folders.json';
 // folder ("אודיו 2", "אודיו 3"...), in every download folder.
 export const FOLDER_LIMIT = 2500;
 const BASES = { audio: AUDIO_BASE, video: VIDEO_BASE, news: NEWS_BASE, chosen: CHOSEN_AUDIO_BASE, 'chosen-video': CHOSEN_VIDEO_BASE, web: WEB_AUDIO_BASE, 'web-video': WEB_VIDEO_BASE };
-export const baseOf = kind => BASES[kind] || AUDIO_BASE;
+// 27.12 (owner, new system): every download to Yemot goes into extension 11 (code number 15, yemot-layout.js),
+// in short folder names: news (online updates) "חדשים א" / "חדשים ו", YouTube "יוטיוב א" / "יוטיוב ו",
+// the other sites "אתרים א" / "אתרים ו" (א = audio, ו = video).
+const V2 = 'ivr2:/15/';
+const BASES_V2 = { audio: V2 + 'יוטיוב א', video: V2 + 'יוטיוב ו', chosen: V2 + 'יוטיוב א', 'chosen-video': V2 + 'יוטיוב ו', web: V2 + 'אתרים א', 'web-video': V2 + 'אתרים ו', news: V2 + 'חדשים א', 'news-video': V2 + 'חדשים ו' };
+const v2On = () => String(process.env.YEMOT_LAYOUT || '').trim() === 'v2';
+export const baseOf = kind => v2On() ? (BASES_V2[kind] || BASES_V2.audio) : (BASES[kind] || (kind === 'news-video' ? NEWS_BASE : AUDIO_BASE));
 
 // The folders made before 24.12 were "אודיו_2", "אודיו_3": they are kept as they are; new ones are "אודיו 2".
 export function folderName(base, n) { return n <= 1 ? base : base + (OLD_STYLE.has(base) && n <= OLD_STYLE.get(base) ? '_' : ' ') + n; }

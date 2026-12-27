@@ -4058,7 +4058,7 @@ const paidAuto = () => String(process.env.BRANCH2_PAID_AUTO || 'on').toLowerCase
 globalThis.__destText = function () {
   const d = DEST.current();
   if (d === 'drive') return { audio: 'להשמעה ולשמירה בדרייב הפרטי הקש 1. ', video: 'להורדת הסרטון לדרייב הפרטי הקש 2. ', where: ' לדרייב הפרטי' };
-  if (d === 'yemot') return { audio: 'להשמעה ולשמירה בימות, בתיקיית הנבחרים אודיו, הקש 1. ', video: 'להורדת הסרטון לתיקיית הנבחרים וידאו הקש 2. ', where: ' לתיקיית הנבחרים וידאו' };
+  if (d === 'yemot') return { audio: 'להשמעה ולשמירה בימות, בתיקיות של שלוחה 11, הקש 1. ', video: 'להורדת הסרטון לתיקיות של שלוחה 11 הקש 2. ', where: ' לתיקיות של שלוחה 11' };
   if (YL.layoutOn()) return { audio: 'להשמעה הקש 1. ', video: '', where: '' };
   return { audio: 'להשמעה ולשמירה בתיקיית אודיו הקש 1. ', video: 'להורדת הסרטון לתיקיית וידאו הקש 2. ', where: ' לתיקיית וידאו' };
 }
@@ -4073,7 +4073,7 @@ function startYouTubeVideoJob(video) {
   const news = video?.folderKind === 'news';
   const chosen = video?.folderKind === 'chosen';
   // 24.12 (owner): video from the chosen -> "הנבחרים וידאו", from all the sites -> "כל האתרים וידאו".
-  const folderKindOf = news ? 'news' : chosen ? 'chosen-video' : /^w[A-Za-z0-9]{10}$/.test(String(id||'')) ? 'web-video' : 'video';
+  const folderKindOf = news ? (YL.layoutOn() ? 'news-video' : 'news') : chosen ? 'chosen-video' : /^w[A-Za-z0-9]{10}$/.test(String(id||'')) ? 'web-video' : 'video';
   const jobKey = news ? id + '|news' : chosen ? id + '|chosen' : id;
   // 27.12 (new system): extension 2 saves no video; extension 11 sends it to Yemot or to his Drive.
   DEST.mark(id);
