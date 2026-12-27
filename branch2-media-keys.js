@@ -1,3 +1,5 @@
+import * as DEST from './download-dest.js';
+import * as YL from './yemot-layout.js';
 // Keys 8 and 9 while listening in extensions 7/8 (owner, 07.11).
 // Yemot's playfile "send_api" sends: what (the playing file, e.g.
 // ivr2:/7/005.wav), PlayStop (where the caller stopped), PressKey; and on the
@@ -43,7 +45,7 @@ function startVideoSay(v, deps, log) {
   return sayThenPlay('הורדת הסרטון התחילה' + (v.subtitles ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית חדשים באיכות הטובה ביותר, גם אם הוא ארוך', 'אין צורך להמתין', 'ממשיכים בהשמעה');
 }
 
-export async function handleMediaKey(q, deps, log = console) {
+async function handleMediaKeyInner(q, deps, log = console) {
   if (q.hangup === 'yes') return 'noop';
   const what = String(q.what || '');
   const back = backTo(what, q.PlayStop);
@@ -108,9 +110,12 @@ export async function handleMediaKey(q, deps, log = console) {
     if (String(q.skip8) === '8' && p && deps.canVideo?.(p.dir)) {
       if (!item?.videoId && !(item?.url && deps.startSiteVideo)) return say(item?.text ? 'הקובץ הזה הוא עדכון כתוב שהוקרא בקול, ואין מאחוריו סרטון' : 'לקובץ הזה אין סרטון שאפשר להוריד') + '&' + back;
       const audio = !!deps.startAudioCopy;
-      const question = ['להורדת הקובץ כסרטון לתיקיית חדשים', 'עם כתובית בעברית הקש 1', 'בלי כתובית הקש 2', audio ? 'להורדה כקובץ שמע לתיקיית חדשים הקש 3' : ''].filter(Boolean).map(t => 't-' + clean(t)).join('.');
+      // 27.12 (owner, new system): the same three, also to his private Drive (4, 5, 6).
+      const drive = YL.layoutOn();
+      const question = ['להורדת הקובץ כסרטון לתיקיית חדשים', 'עם כתובית בעברית הקש 1', 'בלי כתובית הקש 2', audio ? 'להורדה כקובץ שמע לתיקיית חדשים הקש 3' : '',
+        ...(drive ? ['להורדה לדרייב הפרטי', 'כסרטון עם כתובית הקש 4', 'כסרטון בלי כתובית הקש 5', audio ? 'כקובץ שמע הקש 6' : ''] : [])].filter(Boolean).map(t => 't-' + clean(t)).join('.');
       // one key, 1 / 2 (/ 3), 10 seconds; no answer = cancel (0).
-      return 'read=' + question + '=vid_sub,no,1,1,10,No,yes,no,,' + (audio ? '1.2.3' : '1.2') + ',1,Ok,0,';
+      return 'read=' + question + '=vid_sub,no,1,1,10,No,yes,no,,' + (audio ? '1.2.3' : '1.2') + (drive ? (audio ? '.4.5.6' : '.4.5') : '') + ',1,Ok,0,';
     }
     return back;
   }
@@ -167,4 +172,13 @@ export async function handleMediaKey(q, deps, log = console) {
     return 'read=' + question + '=dub_ok,no,1,1,10,No,yes,no,,1.2,1,Ok,2,';
   }
   return back;
+}
+
+// 27.12: 4/5/6 after 8 and 8 = 1/2/3 to his private Drive instead of the folder חדשים.
+export async function handleMediaKey(q = {}, deps = {}, log = console) {
+  const vs = String(q?.vid_sub ?? '');
+  if (!['4', '5', '6'].includes(vs)) return handleMediaKeyInner(q, deps, log);
+  DEST.enter('drive');
+  const out = await handleMediaKeyInner({ ...q, vid_sub: { '4': '1', '5': '2', '6': '3' }[vs] }, deps, log);
+  return typeof out === 'string' ? out.replace(/לתיקיית חדשים/g, 'לדרייב הפרטי').replace(/בתיקיית חדשים/g, 'בדרייב הפרטי') : out;
 }

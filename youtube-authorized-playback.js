@@ -18,6 +18,7 @@ import { directDownload, directEnabled } from './youtube-direct.js';
 import { preparePhoneAudio, PHONE_AUDIO_VERSION } from './youtube-phone-audio.js';
 import { publishToExt7 } from './branch2-ext7.js';
 import { publishToExt5 } from './branch2-ext5.js';
+import * as DEST from './download-dest.js';
 
 import { createAudioCache, audioCachePaths, verifiedAudioFile, titleFileName } from './youtube-audio-cache.js';
 
@@ -783,6 +784,9 @@ const copyInFlight=new Set();
 async function saveDownloadCopy(id,source,title,temp,policy,durationSec=null,titleSuffix='',{kind='audio'}={}){
   // 24.12 (owner): a recording from the all-sites search goes to "כל האתרים אודיו".
   if(kind==='audio'&&/^w[A-Za-z0-9]{10}$/.test(String(id||'')))kind='web';
+  // 27.12 (new system): extension 2 plays only (no copy); extension 11 saves to Yemot or to his Drive.
+  DEST.mark(id);
+  if(!DEST.copyAllowed(id,kind)){ console.info('[DOWNLOADS] no copy: in the new system extension 2 only plays',{videoId:id}); return {saved:[],skipped:true}; }
   const key=id+(titleSuffix?'-he':'')+kindKey(kind);
   copyInFlight.add(key);
   const ev=(await import('./download-events.js')).downloadEvent;
@@ -800,6 +804,7 @@ export async function ensureDownloadCopy(videoId,{ waitMs=120000 }={}){
   const id=String(videoId||'').trim();
   if(!/^[A-Za-z0-9_-]{11}$/.test(id)||backfillTried.has(id))return;
   backfillTried.add(id);
+  if(!DEST.copyAllowed(id,'audio'))return;
   await new Promise(r=>setTimeout(r,waitMs)); // a fresh download registers its own copy first
   if(copyInFlight.has(id))return;
   const policy=await downloadCopyPolicy();
@@ -928,7 +933,7 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
     let r=null,lastErr=null;
     for(const [i,w] of [0,15000,45000,120000,300000].entries()){
       if(w)await new Promise(res=>setTimeout(res,w));
-      try{r=await uploadDownloadVerified(x.file,remote,temp);break;}
+      try{r=DEST.toDrive(id)?await DEST.saveFileToDrive(x.file,remote.split('/').pop(),DEST.mimeOf(x.file)):await uploadDownloadVerified(x.file,remote,temp);break;}
       catch(e){lastErr=e;console.warn('[DOWNLOADS] upload did not go through; trying again',{videoId:id,remote,attempt:i+1,message:String(e?.message||e).slice(0,140)});}
     }
     if(!r)throw lastErr;

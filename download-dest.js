@@ -1,0 +1,59 @@
+// 27.12 (owner, new system): where a call's downloads go.
+//  - extension 11 (code /15, "dl15=menu"): 1 = Yemot (folders הנבחרים אודיו / וידאו), 2 = his private Google Drive.
+//  - extension 2 in the new system: play only, nothing saved (no audio or video copy).
+// The choice is kept for the call (AsyncLocalStorage), so the downloads it starts carry it too.
+import { AsyncLocalStorage } from 'node:async_hooks';
+import fs from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import * as YL from './yemot-layout.js';
+
+const als = new AsyncLocalStorage();
+const byId = new Map(); // videoId -> { dest, at } (a download that runs after the caller hung up)
+
+export function enter(dest) { als.enterWith({ dest }); }
+export function current() { return als.getStore()?.dest || null; }
+export function mark(id, dest = current()) { if (id && dest) byId.set(String(id), { dest, at: Date.now() }); }
+export function destOf(id) {
+  const k = String(id || '').replace(/\|.*$/, '').replace(/-he$/, '');
+  const m = byId.get(k);
+  if (m && Date.now() - m.at < 24 * 3600e3) return m.dest;
+  return current();
+}
+// The new system's extension 2 saves nothing; news (extension 5) and extension 11 do.
+export function copyAllowed(id, kind) {
+  if (!YL.layoutOn()) return true;
+  if (kind === 'news') return true;
+  return !!destOf(id);
+}
+export const toDrive = id => destOf(id) === 'drive';
+
+const EXTRAS_FILE = '/var/lib/yemot-data/google-extras.json';
+const CHUNK = 8 * 1024 * 1024;
+async function call(cfg, body) {
+  const r = await fetch(cfg.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: cfg.key, ...body }), redirect: 'follow', signal: AbortSignal.timeout(5 * 60e3) });
+  const j = await r.json().catch(() => null);
+  if (!j) throw new Error('Google script answered ' + r.status);
+  if (j.error) throw new Error('Google script: ' + String(j.error).slice(0, 200));
+  return j;
+}
+// A finished local file into his private Drive (the same Google script as extensions 12/13), any size, in pieces.
+export async function saveFileToDrive(file, name, mime = 'application/octet-stream') {
+  const cfg = JSON.parse(await fs.readFile(EXTRAS_FILE, 'utf8').catch(() => 'null'));
+  if (!cfg?.url) throw new Error('Google Drive is not connected (the Google script of extension 12)');
+  const total = (await fs.stat(file)).size;
+  if (!total) throw new Error('empty file');
+  const { session } = await call(cfg, { op: 'drive_start', name, mime, folder: '' });
+  let sent = 0, done = null;
+  for await (const part of createReadStream(file, { highWaterMark: CHUNK })) {
+    const last = sent + part.length >= total;
+    for (let a = 0; ; a++) {
+      try { done = await call(cfg, { op: 'drive_chunk', session, mime, start: sent, total: last ? total : null, share: false, data: Buffer.from(part).toString('base64') }); break; }
+      catch (e) { if (a >= 3) throw e; await new Promise(r => setTimeout(r, 2000 * (a + 1))); }
+    }
+    sent += part.length;
+  }
+  if (!done?.id) throw new Error('Drive upload did not finish');
+  console.info('[DRIVE] saved to his Drive', { name, bytes: total });
+  return { id: done.id, bytes: total };
+}
+export const mimeOf = f => /\.mp3$/i.test(f) ? 'audio/mpeg' : /\.m4a$/i.test(f) ? 'audio/mp4' : /\.flac$/i.test(f) ? 'audio/flac' : /\.mp4$/i.test(f) ? 'video/mp4' : /\.wav$/i.test(f) ? 'audio/wav' : 'application/octet-stream';

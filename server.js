@@ -1,3 +1,5 @@
+import * as YL from './yemot-layout.js';
+import * as DEST from './download-dest.js';
 import { mountOwnerBrowser } from './owner-browser.js';
 import { mountOwnerVideo } from './owner-video.js';
 import { createVoiceRecorder } from './branch2-voice-recording.js';
@@ -78,8 +80,9 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
     return loggingIn;
   }
   globalThis.__yemotLock = () => ({ locked: Date.now() < lockedUntil, since: lockedSince ? new Date(lockedSince).toISOString() : null, until: lockedUntil ? new Date(lockedUntil).toISOString() : null });
+  YL.applyLayoutEnv();
   globalThis.fetch = async function (input, init) {
-    const url = String(typeof input === 'string' ? input : input?.url || '');
+    let url = String(typeof input === 'string' ? input : input?.url || '');
     if (!/call2all\.co\.il\/ym\/api\//i.test(url)) return realFetch(input, init);
     if (Date.now() < lockedUntil) throw new Error('Yemot account locked - waiting until ' + new Date(lockedUntil).toISOString() + ' before calling Yemot again');
     // 27.12 (owner: "just connect to the new system, I will tell you which extensions to put in it"):
@@ -88,6 +91,8 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
       if (!globalThis.__holdNoted) { globalThis.__holdNoted = true; console.info('[YEMOT HOLD] nothing is written into Yemot until the owner says which extensions'); }
       throw new Error('held: nothing is written into the new Yemot system yet (YEMOT_HOLD)');
     }
+    // 27.12: the new system's own extension numbers (yemot-layout.js); a write the layout refuses fails here.
+    ({ input, init } = YL.mapRequest(input, init)); url = String(typeof input === 'string' ? input : input?.url || '');
     // Root of the lock: "number:password" as the token makes Yemot create a NEW login on EVERY call
     // (thousands a day, and every restart's setup at once). One login is kept and reused (saved on disk,
     // so a restart does not log in again); only when Yemot says that login is no longer valid, a new one.
@@ -118,7 +123,7 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
         } else if (lockedSince && Date.now() > lockedUntil) { console.info('[YEMOT LOCK] Yemot answers again'); clearLock(); }
       }
     } catch {}
-    return res;
+    return YL.mapResponse(url, res);
   };
 }
 // 24.12 (owner: "I press an extension and sometimes it enters only after minutes"): on 2 cores the TV
@@ -136,6 +141,7 @@ try {
 } catch (e) { console.warn('[PRIORITY] not raised', String(e?.message || e).slice(0, 80)); }
 
 const app = express();
+app.use(YL.expressLayout); // 27.12: Yemot's folders <-> the code's numbers (YEMOT_LAYOUT)
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
@@ -3998,7 +4004,7 @@ async function confirmPlaybackPrompt(video) {
   const vstatus = videoJobStatusText(video?.videoId);
   let said = video?.title || '';
   try { const h = await import('./youtube-title-hebrew.js'); await h.hebrewizeResults([video]); said = h.spokenTitle(video); } catch {}
-  return 'בחרת את ' + sanitizeForYemot(said) + '.' + suffix + (status ? ' ' + status : '') + (vstatus ? ' ' + vstatus : '') + ' האם להשמיע את הסרטון הזה? אמור כן או לא. להורדת הסרטון עצמו לתיקיית וידאו, אמור כן לוידאו.';
+  return 'בחרת את ' + sanitizeForYemot(said) + '.' + suffix + (status ? ' ' + status : '') + (vstatus ? ' ' + vstatus : '') + ' האם להשמיע את הסרטון הזה? אמור כן או לא.'+((globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video?' להורדת הסרטון עצמו'+(globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).where+', אמור כן לוידאו.':'');
 }
 
 // When the caller comes back to a video that is already being prepared (for
@@ -4048,6 +4054,14 @@ const VIDEO_OPTIONS = 'ivr2:/2/youtubejobs/video_options.json';
 // downloads of extension 11 stay on the free way only (they call the
 // download directly with consent=false). BRANCH2_PAID_AUTO=off restores the key.
 const paidAuto = () => String(process.env.BRANCH2_PAID_AUTO || 'on').toLowerCase() !== 'off';
+// 27.12 (new system): what the confirmation says, by where this call's downloads go (download-dest.js).
+globalThis.__destText = function () {
+  const d = DEST.current();
+  if (d === 'drive') return { audio: 'להשמעה ולשמירה בדרייב הפרטי הקש 1. ', video: 'להורדת הסרטון לדרייב הפרטי הקש 2. ', where: ' לדרייב הפרטי' };
+  if (d === 'yemot') return { audio: 'להשמעה ולשמירה בימות, בתיקיית הנבחרים אודיו, הקש 1. ', video: 'להורדת הסרטון לתיקיית הנבחרים וידאו הקש 2. ', where: ' לתיקיית הנבחרים וידאו' };
+  if (YL.layoutOn()) return { audio: 'להשמעה הקש 1. ', video: '', where: '' };
+  return { audio: 'להשמעה ולשמירה בתיקיית אודיו הקש 1. ', video: 'להורדת הסרטון לתיקיית וידאו הקש 2. ', where: ' לתיקיית וידאו' };
+}
 function startYouTubeVideoJob(video) {
   if (paidAuto() && video && !video.paidConsent) video = { ...video, paidConsent: true };
   let id = String(video?.videoId || '');
@@ -4061,6 +4075,10 @@ function startYouTubeVideoJob(video) {
   // 24.12 (owner): video from the chosen -> "הנבחרים וידאו", from all the sites -> "כל האתרים וידאו".
   const folderKindOf = news ? 'news' : chosen ? 'chosen-video' : /^w[A-Za-z0-9]{10}$/.test(String(id||'')) ? 'web-video' : 'video';
   const jobKey = news ? id + '|news' : chosen ? id + '|chosen' : id;
+  // 27.12 (new system): extension 2 saves no video; extension 11 sends it to Yemot or to his Drive.
+  DEST.mark(id);
+  if (!DEST.copyAllowed(id, news ? 'news' : 'video')) { console.info('[VIDEO] not saved: in the new system extension 2 only plays', { videoId: id }); return { status: 'skipped', startedAt: Date.now(), error: null, remote: null }; }
+  const toDrive = DEST.toDrive(id), driveSaved = new Map();
   const existing = youtubeVideoJobs.get(jobKey);
   if (existing && existing.status === 'running') return existing;
   const state = { status: 'running', startedAt: Date.now(), error: null, remote: null, subtitles: video?.subtitles };
@@ -4072,7 +4090,8 @@ function startYouTubeVideoJob(video) {
     const pb = await import('./youtube-authorized-playback.js');
     {
       const opts = (await pb._pipeline.readCacheJson(VIDEO_OPTIONS).catch(() => null)) || {};
-      if (typeof video.subtitles === 'boolean') { opts[id] = { subtitles: video.subtitles, at: new Date().toISOString() }; await pb._pipeline.writeCacheJson(VIDEO_OPTIONS, opts).catch(() => {}); }
+      if (typeof video.subtitles === 'boolean') { opts[id] = { subtitles: video.subtitles, ...(DEST.destOf(id) ? { dest: DEST.destOf(id) } : {}), at: new Date().toISOString() }; await pb._pipeline.writeCacheJson(VIDEO_OPTIONS, opts).catch(() => {}); }
+      if (opts[id]?.dest && !DEST.destOf(id)) DEST.mark(id, opts[id].dest); // resumed after a restart
       else if (typeof opts[id]?.subtitles === 'boolean') video = { ...video, subtitles: opts[id].subtitles }; // resumed after a restart
     }
     const cover = await import('./youtube-cover-art.js');
@@ -4082,8 +4101,9 @@ function startYouTubeVideoJob(video) {
     const ffmpegPath = (await import('ffmpeg-static')).default;
     return downloadVideoToYemot(video, {
       store: { read: x => p.readCacheJson(x), write: (x, d) => p.writeCacheJson(x, d) },
-      upload: (f, r) => p.uploadToYemot(f, r, undefined, { convertAudio: false }),
-      getFile: r => p.getYemotFile(r), ffmpegPath,
+      // 27.12: extension 11 with "2" - the video goes to his private Drive instead of Yemot.
+      upload: toDrive ? async (f, r) => { const out = await DEST.saveFileToDrive(f, String(r).split('/').pop(), DEST.mimeOf(f)); driveSaved.set(r, out.bytes); return out; } : (f, r) => p.uploadToYemot(f, r, undefined, { convertAudio: false }),
+      getFile: r => driveSaved.has(r) ? { file: { exists: true, size: driveSaved.get(r) }, responseStatus: 'OK' } : p.getYemotFile(r), ffmpegPath,
       fetchThumbnail: cover.fetchThumbnail, normalizeCover: cover.normalizeCover, downloadMetadata: cover.downloadMetadata,
       fetchVideoFacts, titleFileName, log: console,
       nextFolder: async () => { const f = await import('./download-folders.js'); return f.nextFolder(folderKindOf, { readJson: x => p.readCacheJson(x), writeJson: (x, d) => p.writeCacheJson(x, d), countFiles: pth => f.yemotFileCount(pth, { apiBase: p.YEMOT_API_BASE, token: p.yemotApiKey() }) }); },
@@ -4357,7 +4377,7 @@ async function youtubeCallHandler(call) {
     .replace(/[.,!?;:״"'׳]/g,' ').replace(/\s+/g,' ').trim();
   const isYesConfirm=(text)=>/^(?:כן|כן כן|כן בבקשה|כן תשמיע|כן תפעיל|כן אני רוצה|בטח|בוודאי|אכן)(?:\s|$)/u.test(normalizeConfirm(text));
   // "כן לוידאו" / "כן וידאו" / "וידאו": save the video itself, not play it.
-  const isVideoConfirm=(text)=>/(?:^|\s)(?:ל|ב|ה)?(?:ה)?(?:וידאו|וידיאו|וידא|ווידאו|ווידיאו|סרטון מלא)(?:\s|$)/u.test(normalizeConfirm(text));
+  const isVideoConfirm=(text)=>!!(globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video&&/(?:^|\s)(?:ל|ב|ה)?(?:ה)?(?:וידאו|וידיאו|וידא|ווידאו|ווידיאו|סרטון מלא)(?:\s|$)/u.test(normalizeConfirm(text));
   const isNoConfirm=(text)=>/^(?:לא|לא תודה|לא רוצה|לא זה|אחר|אחרת)(?:\s|$)/u.test(normalizeConfirm(text));
 
   // Results in any language are read in Hebrew (owner, 07.11). Owner, 18.11:
@@ -4728,7 +4748,7 @@ async function youtubeCallHandler(call) {
         +(views?', '+views:', האתר לא מסר כמה צפיות יש')+'. ';
       // 19.11: a recording already saved is said so, and plays at once.
       const saved=await Promise.race([(typeof lookupCachedYouTubeAudio==='function'?lookupCachedYouTubeAudio(it.videoId):Promise.resolve(null)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2500))]);
-      const choice=await tap(about+(saved?.playbackPaths?.length?'הקובץ הזה כבר שמור במערכת, ויושמע מיד בלי הורדה נוספת. ':'')+'להשמעה ולשמירה בתיקיית אודיו הקש 1. '+(it.hasVideo?'להורדת הסרטון לתיקיית וידאו הקש 2. ':'')+'לחזרה לתוצאות הקש 3. לתפריט הראשי הקש כוכבית.',{sec_wait:15});
+      const choice=await tap(about+(saved?.playbackPaths?.length?'הקובץ הזה כבר שמור במערכת, ויושמע מיד בלי הורדה נוספת. ':'')+(globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).audio+(it.hasVideo&&(globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video?(globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video:'')+'לחזרה לתוצאות הקש 3. לתפריט הראשי הקש כוכבית.',{sec_wait:15});
       console.info('[WEB_SEARCH] choice',{videoId:it.videoId,web:it.web,choice});
       if(choice.includes('*')) return {exit:true};
       if(choice==='1') {
@@ -4935,6 +4955,21 @@ async function youtubeCallHandler(call) {
       return call.go_to_folder('/');
     }
   }
+  // 27.12 (owner, new system extension 11): download songs and videos - 1 to Yemot, 2 to his private Drive -
+  // then the same search as extension 2; what he picks and confirms is downloaded straight there.
+  const dl15Part=String(call?.values?.dl15 ?? call?.req?.query?.dl15 ?? '').trim();
+  let dl15Dest=null;
+  if(dl15Part==='menu') {
+    for(let tries=0;!dl15Dest;tries++) {
+      if(tries>=3) return call.go_to_folder('/');
+      const k=String(await call.read([{type:'text',data:'להורדת שירים וסרטונים לימות הקש 1. להורדה לדרייב הפרטי הקש 2. לתפריט הראשי הקש כוכבית.'}],'tap',
+        {max_digits:1,min_digits:1,sec_wait:10,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'dl15d'+tries,digits_allowed:['1','2','*']})||'None').trim();
+      if(k.includes('*')) return call.go_to_folder('/');
+      dl15Dest=k==='1'?'yemot':k==='2'?'drive':null;
+    }
+    DEST.enter(dl15Dest);
+    console.info('[DL15] destination',{dest:dl15Dest});
+  }
   const tvPart=String(call?.values?.tv ?? call?.req?.query?.tv ?? '').trim();
   if(tvPart) {
     try { return await ext5Call(tvPart); }
@@ -5122,7 +5157,7 @@ async function youtubeCallHandler(call) {
         const hint={
           fallback:'לאישור הקש 1. לביטול הקש 2.',
           subtitles:'להוספת כתובית בעברית הקש 1. בלי כתובית הקש 2.',
-          confirm:'להשמעה הקש 1. להורדת הסרטון עצמו לתיקיית וידאו הקש 2. לחזרה לתוצאות הקש 3.',
+          confirm:(globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).audio+((globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video||'')+'לחזרה לתוצאות הקש 3.',
           results:'לבחירה הקש את מספר התוצאה, מ 1 עד '+pageCount+'. לתוצאות נוספות הקש 0. לחיפוש חדש הקש 7.',
         }[keyState]+' לאמירה בקול הקש 8. לחזרה לתפריט הראשי הקש כוכבית.';
         // Spoken instructions ("אמור ...") are replaced by the key instructions.
@@ -5160,7 +5195,7 @@ async function youtubeCallHandler(call) {
         const map={
           fallback:{'1':'כן','2':'לא'},
           subtitles:{'1':'כן','2':'לא'},
-          confirm:{'1':'כן','2':'כן לוידאו'},
+          confirm:(globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video?{'1':'כן','2':'כן לוידאו'}:{'1':'כן'},
           results:{},
         }[keyState];
         let tapped=map[key]||null;
@@ -5201,7 +5236,7 @@ async function youtubeCallHandler(call) {
         }
         if(!searchMode) {
           const choice=String(await call.read(
-            [{type:'text',data:sanitizeForYemot((said?said+' ':'')+'לחיפוש ביוטיוב בדיבור הקש 1. לחיפוש ביוטיוב בהקלדה הקש 2. להיסטוריית החיפושים ביוטיוב הקש 3. לחיפוש בכל האתרים בדיבור הקש 4. לחיפוש בכל האתרים בהקלדה הקש 5. להיסטוריית החיפושים בכל האתרים הקש 6. להורדה לתיקיית הנבחרים: לחיפוש ביוטיוב בדיבור הקש 7, לחיפוש ביוטיוב בהקלדה הקש 8, ולהיסטוריית החיפושים של הנבחרים הקש 9. לחזרה לתפריט הראשי הקש כוכבית.')}],
+            [{type:'text',data:sanitizeForYemot((said?said+' ':'')+'לחיפוש ביוטיוב בדיבור הקש 1. לחיפוש ביוטיוב בהקלדה הקש 2. להיסטוריית החיפושים ביוטיוב הקש 3. לחיפוש בכל האתרים בדיבור הקש 4. לחיפוש בכל האתרים בהקלדה הקש 5. להיסטוריית החיפושים בכל האתרים הקש 6. '+(dl15Dest?'':'להורדה לתיקיית הנבחרים: לחיפוש ביוטיוב בדיבור הקש 7, לחיפוש ביוטיוב בהקלדה הקש 8, ולהיסטוריית החיפושים של הנבחרים הקש 9. ')+'לחזרה לתפריט הראשי הקש כוכבית.')}],
             'tap',
             {max_digits:1,min_digits:1,sec_wait:5,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'m'+(++tapNo),timeout:10*60*1000,
              digits_allowed:['1','2','3','4','5','6','7','8','9','*']}
@@ -5210,7 +5245,7 @@ async function youtubeCallHandler(call) {
           if(choice.includes('*')) return call.go_to_folder('/');
           // Owner, 9.12: 1-3 YouTube (speech, typing, history), 4-6 all sites
           // (speech, typing, history), 7-9 YouTube for the folder הנבחרים.
-          chosenMode=choice==='7'||choice==='8'||choice==='9';
+          chosenMode=choice==='7'||choice==='8'||choice==='9'||!!dl15Dest;
           if(choice==='4'||choice==='5'||choice==='6') {
             const w=await webFlow(choice==='4'?'voice':choice==='5'?'type':'history');
             if(w.exit) return call.go_to_folder('/');
@@ -6852,7 +6887,7 @@ app.get('/tv-check', rateLimit(4, 60 * 1000, 'tv-check'), async (req,res)=>{
   const TV=await import('./branch2-tv.js');
   res.json({ channels: await TV.checkAllChannels(await tvDeps()) });
 });
-app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json({...(globalThis.__yemotLock?.()||{}),hold:process.env.YEMOT_HOLD==='1'}));
+app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json({...(globalThis.__yemotLock?.()||{}),hold:process.env.YEMOT_HOLD==='1',layout:process.env.YEMOT_LAYOUT||null,layoutReady:true}));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
 // 7.12 (owner): what a restart would cut right now, for the updater (local only):
 // calls inside an API extension, and downloads at work (extension 11's news,
@@ -7201,6 +7236,11 @@ async function configureYemotStructure() {
   const configureBranch2Only = process.env.YEMOT_AUTO_CONFIGURE_BRANCH2_ONLY === 'true';
   if (configureBranch2Only) {
     await updateExtension('ivr2:/2',{type:'api',api_link:publicUrl + '/yemot-youtube'});
+    // 27.12 (new system): extension 11 = download to Yemot (1) or to his Drive (2) - code number 15 (yemot-layout.js).
+    if (YL.layoutOn()) {
+      try { await updateExtension('ivr2:/15',{type:'api',api_link:publicUrl + '/yemot-youtube',api_add_0:'dl15=menu',title:'הורדת שירים וסרטונים'}); console.log('[LAYOUT] download extension set'); }
+      catch (e) { console.warn('[LAYOUT] download extension not set', { message: String(e?.message || e).slice(0, 160) }); }
+    }
     // Extension 7: the downloaded songs, newest first, with the owner's keys.
     // A failure here must never affect extension 2.
     if (String(process.env.BRANCH2_EXT7 || 'on').toLowerCase() !== 'off') {
@@ -7237,6 +7277,15 @@ async function configureYemotStructure() {
         // Extension 10 (radio) needs the main menu to take two digits.
         await (await import('./tv-ext5.js')).setupMainMenu10({ getText, putText }, console);
       } catch (e) { console.warn('[EXT5 TV] not configured', { message: String(e?.message || e).slice(0, 200) }); }
+    }
+    // 27.12 (new system, YEMOT_LAYOUT): no live TV / radio, but the main menu still needs two digits (10, 11, 12).
+    else if (YL.layoutOn()) {
+      try {
+        const getText = async what => { const j = await (await fetch(base + '/GetTextFile?' + new URLSearchParams({ token, what }))).json().catch(() => null); return j?.responseStatus === 'OK' ? String(j.contents ?? '') : null; };
+        const putText = async (what, contents) => { const j = await (await fetch(base + '/UploadTextFile', { method: 'POST', body: new URLSearchParams({ token, what, contents }) })).json().catch(() => null); if (j?.responseStatus !== 'OK') throw new Error('Upload failed: ' + String(j?.message || j?.responseStatus || '').slice(0, 120)); };
+        const st = await (await import('./tv-ext5.js')).setupMainMenu10({ getText, putText }, console);
+        console.log('[LAYOUT] main menu two digits', st);
+      } catch (e) { console.warn('[LAYOUT] main menu two digits not set', { message: String(e?.message || e).slice(0, 200) }); }
     }
     // Extension 11: the news (owner, 25.11).
     if (String(process.env.NEWS11 || 'on').toLowerCase() !== 'off') {
