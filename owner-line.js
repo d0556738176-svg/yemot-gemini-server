@@ -113,15 +113,18 @@ export function menuText(exts) {
 // (Yemot converts it); the text opening M1000.tts is moved aside (kept as M1000_text.tts) so the
 // recording is what plays. A marker file holds the text: when the text here changes, it is made again.
 export const OPENING = 'שלום וברוכים הבאים לכינור דוד. לניתוב לכל מספר הקש 0. לעוזר האישי הקש 1. לחיפוש שירים וסרטונים הקש 2. לעוזרת האישית הקש 3. ליוצר השירים הקש 4. לשידורים חיים וחוזרים הקש 5. ללימוד הקש 6. לקבצים שהורדתי הקש 7. לחזרה למקום האחרון שהאזנתי הקש 8. לשידורי רדיו הקש 10. לעדכוני אונליין הקש 11. לבינה יוצרת ועושה הכל הקש 12. למייל הקש 13. להאזנה לשלוחה 11 ללא פרסומות הקש 14.';
+// 27.12 (owner, new system): the narration of the NEW main menu, same male voice.
+export const OPENING_V2 = 'שלום וברוכים הבאים לכינור דוד. לעוזר האישי הקש 1. לחיפוש שירים וסרטונים הקש 2. לעוזרת האישית הקש 3. ליוצר השירים הקש 4. לעדכונים אונליין, חדשות, שיעורי תורה ומוזיקה, הקש 5. למיילים הקש 6. להורדות שלי הקש 7. לחזרה למקום האחרון ששמעתי הקש 8. לניתוב לכל מספר הקש 10. להורדת שירים וסרטונים לימות או לדרייב הקש 11. לבינה המלאכותית שעושה הכל הקש 12.';
+const openingText = () => String(process.env.YEMOT_LAYOUT || '').trim() === 'v2' ? OPENING_V2 : OPENING;
 const VOICE_MARK = 'ivr2:/kinor-david-opening-voice.txt';
 async function setMenuVoice(st) {
   if (String(process.env.MENU_VOICE || 'on').toLowerCase() === 'off') { st.menuVoice = 'off'; return; }
-  if (String(await getText(VOICE_MARK) || '').trim() === OPENING) {
+  if (String(await getText(VOICE_MARK) || '').trim() === openingText()) {
     const files = await rootFiles() || [];
     if (files.some(n => /^M1000\.(?:wav|mp3)$/i.test(n))) { st.menuVoice = 'recorded opening in place'; return; }
   }
   const { synthesize } = await import('./edge-tts.js');
-  const mp3 = await synthesize(OPENING, { voice: process.env.MENU_VOICE_NAME || 'he-IL-AvriNeural', rate: '-3%', timeoutMs: 60000 });
+  const mp3 = await synthesize(openingText(), { voice: process.env.MENU_VOICE_NAME || 'he-IL-AvriNeural', rate: '-3%', timeoutMs: 60000 });
   const u = new URL(API + '/UploadFile');
   u.searchParams.set('token', token()); u.searchParams.set('path', 'ivr2:/M1000.wav');
   u.searchParams.set('convertAudio', '1'); u.searchParams.set('autoNumbering', 'false');
@@ -134,7 +137,7 @@ async function setMenuVoice(st) {
   // The text opening moves aside, so Yemot plays the recording.
   const tts = await getText('ivr2:/M1000.tts');
   if (tts !== null) { await putText('ivr2:/M1000_text.tts', tts); await api('FileAction', { action: 'delete', what: 'ivr2:/M1000.tts' }); }
-  await putText(VOICE_MARK, OPENING);
+  await putText(VOICE_MARK, openingText());
   st.menuVoice = 'recorded male-voice opening uploaded (' + Math.round(mp3.length / 1024) + ' KB)';
 }
 

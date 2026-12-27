@@ -9,7 +9,7 @@
 //     /0  dialing any number  -> /10
 //   Not in the new system (the owner: no live broadcasts, no radio): /5 live, /10 radio,
 //   /6 learning, /14 ext 11 without ads. Nothing is written for them (a write is refused here).
-//   The main menu's narration stays Yemot's default: no recorded or text opening is written.
+//   The main menu's narration: the male-voice recording of the new menu (owner-line.js OPENING_V2), no text menu.
 //   1, 2, 3, 4, 7, 8, 12 keep their numbers.
 
 export const LAYOUTS = {
@@ -94,7 +94,6 @@ export function mapRequest(input, init) {
   if (write) {
     for (const p of seen) {
       if (isHidden(p)) throw new Error('layout ' + process.env.YEMOT_LAYOUT + ': this extension is not in the new system (' + p + ')');
-      if (isMenuNarration(p)) throw new Error('layout ' + process.env.YEMOT_LAYOUT + ': the main menu narration stays the system default');
     }
   }
   return { input: U.href, init: body === init?.body ? init : { ...init, body } };
@@ -166,5 +165,5 @@ export function applyLayoutEnv() {
   const d = (k, v) => { process.env[k] = v; }; // forced: these extensions are not in the new system
   d('TV_RECORD', 'off'); d('BRANCH2_EXT5_TV', 'off'); d('BRANCH2_TV_WARM', 'off'); d('EXT14_NEWS', 'off');
   d('BRANCH5_ENABLED', 'false'); d('BRANCH5_LIVE_AUTO_CONFIGURE', 'false'); d('ENGLISH_LESSONS', 'off');
-  d('MENU_VOICE', 'off'); d('BRANCH14_AUTO_CONFIGURE', 'off'); d('MAIN_MENU_TEXT', 'off');
+  d('BRANCH14_AUTO_CONFIGURE', 'off'); d('MAIN_MENU_TEXT', 'off');
 }
