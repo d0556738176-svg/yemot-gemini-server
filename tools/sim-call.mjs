@@ -24,3 +24,16 @@ for (const c of calls) {
   }
   if (c.hangup !== false) { const u = new URL(c.url); for (const [k, v] of Object.entries({ ...base, ...vals, hangup: 'yes' })) u.searchParams.set(k, v); await fetch(u).catch(() => {}); }
 }
+// wait, then hear the free engine's answers (key 6)
+if (process.env.SIM_ANSWERS) {
+  await new Promise(r => setTimeout(r, 150000));
+  const c = { name: 'answers', url: process.env.SIM_ANSWERS, keys: ['6', '1'] };
+  const id = 'simA' + Date.now(); const vals = {}; let answer = '';
+  console.log('\n=== 12 free engine answers');
+  for (let step = 0; step <= c.keys.length; step++) {
+    const u = new URL(c.url); for (const [k, v] of Object.entries({ ApiCallId: id, ApiPhone: '0556738176', ApiExtension: '/12', ...vals })) u.searchParams.set(k, v);
+    answer = await (await fetch(u)).text();
+    console.log('  step ' + step + ': ' + decodeURIComponent(answer.replace(/\+/g, ' ')).replace(/\s+/g, ' ').slice(0, 1500));
+    const m = answer.match(/read=.*?=([A-Za-z0-9_]+),/); if (!m || step === c.keys.length) break; vals[m[1]] = c.keys[step];
+  }
+}

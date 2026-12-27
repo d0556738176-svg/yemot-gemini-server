@@ -12,4 +12,4 @@ jobs:
       - run: |
           M=https://main.176-97-205-33.sslip.io
           echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7]}')"
-          node tools/sim-call.mjs "$(cat tools/sim-calls.json)"
+          SIM_ANSWERS=$M/yemot-owner node tools/sim-call.mjs "$(cat tools/sim-calls.json)"
