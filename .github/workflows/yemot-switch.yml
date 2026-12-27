@@ -14,7 +14,7 @@ jobs:
           [ -n "$NUM" ] && [ -n "$PW" ] || { echo "the secrets YEMOT_NEW_NUMBER and YEMOT_NEW_PASSWORD are needed"; exit 1; }
           M=https://main.176-97-205-33.sslip.io
           # the server must already run the version with the switch and the hold
-          for i in $(seq 1 40); do v=$(curl -s -m 20 $M/deploy-status | jq -r '.main.running // ""'); h=$(curl -s -m 20 $M/yemot-lock | jq -r 'has("hold")' 2>/dev/null); [ "$h" = true ] && { echo "server ready (${v:0:7})"; break; }; echo "waiting for the server to update (now ${v:0:7})"; sleep 30; done
+          for i in $(seq 1 40); do v=$(curl -s -m 20 $M/deploy-status | jq -r '.main.running // ""'); h=$(curl -s -m 20 $M/yemot-lock | jq -r '.switchReady // false' 2>/dev/null); [ "$h" = true ] && { echo "server ready (${v:0:7})"; break; }; echo "waiting for the server to update (now ${v:0:7})"; sleep 30; done
           jwt=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r .value)
           a=$(jq -n --arg n "$NUM" --arg p "$PW" '{number:$n,password:$p}' | curl -s -m 60 -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data @- $M/owner12/yemot-switch)
           echo "answer of the server: $a"; { echo "### תשובת השרת"; echo "$a"; } >> "$GITHUB_STEP_SUMMARY"

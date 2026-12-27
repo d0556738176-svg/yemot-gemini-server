@@ -47,6 +47,7 @@ import { branch1Clarification, branch1FollowUpHistory, filterBranch1Results, cre
 // of this server to Yemot's API waits 10 minutes (it fails at once, without asking Yemot), then tries again.
 {
   const realFetch = globalThis.fetch;
+  globalThis.__realFetch = realFetch; // 27.12: the switch to a new system checks it with Yemot past the old system's lock
   let lockedUntil = 0, lockedSince = 0, lockLevel = 0;
   // 24.12 (owner: extensions 5 and 14 dead for hours): every try after 10 minutes - from this server AND from the
   // ext2 server, and after every restart - made Yemot start its lock again. Now each new 'locked' answer waits
@@ -6784,7 +6785,7 @@ app.get('/api/conversations', rateLimit(60, 60 * 1000, 'dashboard'), requireDash
   totalCallers:new Set(conversationLog.map(x=>x.phone)).size,
   serverTime:new Date().toISOString()
 }));
-app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json({...(globalThis.__yemotLock?.()||{}),hold:process.env.YEMOT_HOLD==='1'}));
+app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json({...(globalThis.__yemotLock?.()||{}),hold:process.env.YEMOT_HOLD==='1',switchReady:!!globalThis.__realFetch}));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
 // SMS to mail (18.12): state only - running, last check, how many mailed, last error. No message content.
 // Owner, 18.12: one-time page to connect the virtual number (053-3472997) to SMS-to-mail.
@@ -7311,7 +7312,8 @@ app.post('/owner12/yemot-switch',rateLimit(4,60*60*1000,'yemot-switch'),express.
     fs_.writeFileSync(f+'.new',lines.join('\n')+'\n',{mode:0o600}); fs_.renameSync(f+'.new',f);
     changed.push(app_);
   }
-  for(const n of fs_.readdirSync('/var/lib/yemot-data').filter(n=>/^yemot-session-.*\.json$/.test(n))) { try { fs_.unlinkSync('/var/lib/yemot-data/'+n); } catch {} }
+  // The old system's kept login and its lock wait are dropped - they belong to the old system.
+  for(const n of fs_.readdirSync('/var/lib/yemot-data').filter(n=>/^yemot-(?:session|lock)-.*\.json$/.test(n))) { try { fs_.unlinkSync('/var/lib/yemot-data/'+n); } catch {} }
   console.info('[YEMOT SWITCH] new system set',{servers:changed,number:number.slice(0,3)+'****'+number.slice(-2)});
   res.json({ok:true,servers:changed,system:number.slice(0,3)+'****'+number.slice(-2),note:'both servers restart now; Yemot settings are written into the new system within a few minutes'});
   setTimeout(async()=>{ const { spawn }=await import('node:child_process'); spawn('systemctl',['restart','yemot-ext2'],{stdio:'ignore',detached:true}).unref(); setTimeout(()=>spawn('systemctl',['restart','yemot-main'],{stdio:'ignore',detached:true}).unref(),15000); },1500);
