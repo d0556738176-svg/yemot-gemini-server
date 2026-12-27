@@ -164,6 +164,6 @@ export function applyLayoutEnv() {
   if (!layoutOn()) return;
   const d = (k, v) => { process.env[k] = v; }; // forced: these extensions are not in the new system
   d('TV_RECORD', 'off'); d('BRANCH2_EXT5_TV', 'off'); d('BRANCH2_TV_WARM', 'off'); d('EXT14_NEWS', 'off');
-  d('BRANCH5_ENABLED', 'false'); d('BRANCH5_LIVE_AUTO_CONFIGURE', 'false'); d('ENGLISH_LESSONS', 'off');
+  d('BRANCH5_ENABLED', 'false'); d('BRANCH5_LIVE_AUTO_CONFIGURE', 'false'); d('ENGLISH_LESSONS', 'off'); d('MENU_VOICE', 'off'); // the main menu narration is made by the ext2 server (msedge voice)
   d('BRANCH14_AUTO_CONFIGURE', 'off'); d('MAIN_MENU_TEXT', 'off');
 }

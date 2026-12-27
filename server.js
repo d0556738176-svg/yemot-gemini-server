@@ -6473,6 +6473,7 @@ const newsMenuStatus={ at:null, folders:[] };
 // hours). Upload converted (like extension 11's menus), and the version in
 // the hash forces the next start to remake the already-uploaded 16kHz files.
 // The mark is trusted only when Yemot really holds a non-empty M1000.wav.
+const MAIN_MENU_V2 = 'שלום וברוכים הבאים לכינור דוד. לעוזר האישי הקש 1. לחיפוש שירים וסרטונים הקש 2. לעוזרת האישית הקש 3. ליוצר השירים הקש 4. לעדכונים אונליין, חדשות, שיעורי תורה ומוזיקה, הקש 5. למיילים הקש 6. להורדות שלי הקש 7. לחזרה למקום האחרון ששמעתי הקש 8. לניתוב לכל מספר הקש 10. להורדת שירים וסרטונים לימות או לדרייב הקש 11. לבינה המלאכותית שעושה הכל הקש 12.';
 async function menuAudioFor(dir, text) {
   const crypto=await import('node:crypto'); const os=await import('node:os'); const path=await import('node:path');
   const fsp=(await import('node:fs')).promises; const { spawn }=await import('node:child_process');
@@ -7339,6 +7340,8 @@ async function configureYemotStructure() {
         const putText = async (what, contents) => { const j = await (await fetch(base + '/UploadTextFile', { method: 'POST', body: new URLSearchParams({ token, what, contents }) })).json().catch(() => null); if (j?.responseStatus !== 'OK') throw new Error('Upload failed: ' + String(j?.message || j?.responseStatus || '').slice(0, 120)); };
         const st = await (await import('./tv-ext5.js')).setupMainMenu10({ getText, putText }, console);
         console.log('[LAYOUT] main menu two digits', st);
+        // 27.12 (owner): the narration of the NEW main menu, male voice (Avri), as M1000.wav of the main menu.
+        void (async () => { for (let a = 0; a < 6; a++) { try { const r = await menuAudioFor('', MAIN_MENU_V2); console.log('[LAYOUT] main menu narration', r); return; } catch (e) { console.warn('[LAYOUT] main menu narration failed; again in 5 minutes', { message: String(e?.message || e).slice(0, 160) }); await new Promise(x => setTimeout(x, 5 * 60e3)); } } })();
       } catch (e) { console.warn('[LAYOUT] main menu two digits not set', { message: String(e?.message || e).slice(0, 200) }); }
     }
     // Extension 11: the news (owner, 25.11).
