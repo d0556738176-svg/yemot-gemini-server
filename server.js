@@ -6208,7 +6208,8 @@ function tvFreshStreamMaker(TV) {
     const ch=TV.TV_CHANNELS.find(c=>c.key===key); if(!ch) return null;
     const { resolveStreamInfo }=await import('./live-relay.js');
     const src=await TV.findChannelSource(ch, await tvDeps(), { fresh:true }).catch(()=>null);
-    const info=src?.page?await resolveStreamInfo(src.page,{ impersonate:!!src.impersonate, referer:src.referer||null }).catch(()=>null):null;
+    const R=await import('./yt-route.js'); const yt=/(?:youtube\.com|youtu\.be)/i.test(String(src?.page||'')); const w=yt?R.warpProxy():null; // YouTube only through WARP (owner, request 257)
+    const info=src?.page&&(!yt||w)?await resolveStreamInfo(src.page,{ impersonate:!!src.impersonate, referer:src.referer||null, ...(w?{proxy:w}:{}) }).catch(()=>null):null;
     if(!info?.url) return null;
     const s={ url:info.url, headers:{ 'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', ...(src.referer?{Referer:src.referer}:{}), ...(info.headers||{}) } };
     got.set(key,{at:Date.now(),s}); return s;
