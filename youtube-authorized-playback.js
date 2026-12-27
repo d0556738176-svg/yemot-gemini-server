@@ -303,6 +303,18 @@ async function partStyle(){
   if(r?.works){partStyleCache=r.works;doneVariant=r.works.done||doneVariant;}
   return partStyleCache;
 }
+// A part read into a plain in-memory Blob (one part, at most YEMOT_PART_BYTES): the file-backed
+// blob.slice() of some Node builds is refused by FormData ("parameter 2 is not of type 'Blob'"),
+// which made every big download fail to reach Yemot (27.12).
+async function chunkBlob(filePath,start,end){
+  const fh=await fs.open(filePath,'r');
+  try{
+    const buf=Buffer.allocUnsafe(end-start);
+    let off=0;
+    while(off<buf.length){const {bytesRead}=await fh.read(buf,off,buf.length-off,start+off);if(!bytesRead)break;off+=bytesRead;}
+    return new Blob([buf.subarray(0,off)]);
+  }finally{await fh.close();}
+}
 async function uploadToYemotInParts(filePath, remotePath, signal, {convertAudio,style=null,partBytes=YEMOT_PART_BYTES,log=null,doneConvert=undefined}={}) {
   const st=style||(await partStyle())?.part||'full';
   const blob=await openAsBlob(filePath);
@@ -319,7 +331,7 @@ async function uploadToYemotInParts(filePath, remotePath, signal, {convertAudio,
   remotePath='ivr2:/2/youtubejobs/upload_'+uuid.slice(0,8);
   console.info('[YouTube IVR] uploading to Yemot in parts', { remotePath, bytes: total, parts, style: st });
   for(let i=0;i<parts;i++){
-    const start=i*partBytes, chunk=blob.slice(start,Math.min(total,start+partBytes));
+    const start=i*partBytes, chunk=await chunkBlob(filePath,start,Math.min(total,start+partBytes));
     const form=new FormData();
     const qq={qquuid:uuid,qqpartindex:String(i),qqpartbyteoffset:String(start),qqchunksize:String(chunk.size),qqtotalparts:String(parts),
       qqtotalfilesize:String(total),qqfilename:name,uploader:'yemot-admin'};
