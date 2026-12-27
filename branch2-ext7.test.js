@@ -80,7 +80,7 @@ test('extension 8 returns to the last place; extension 7 saves that place', () =
 
 import { stripUnusedKeys } from './branch2-ext7.js';
 test('a key the layout no longer uses is removed from ext.ini', () => {
-  const out = stripUnusedKeys('type=playfile\ncontrol_play2=seconds_minus\ncontrol_play1=seconds_plus\ntitle=x', EXT8_SETTINGS);
+  const out = stripUnusedKeys('type=playfile\ncontrol_play*=seconds_minus\ncontrol_play1=seconds_plus\ntitle=x', EXT8_SETTINGS);
   assert.equal(out, 'type=playfile\ncontrol_play1=seconds_plus\ntitle=x');
 });
 

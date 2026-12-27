@@ -66,6 +66,8 @@ export const EXT8_SETTINGS = {
   type: 'last_play',
   ...PLAY_KEYS,
   title: 'חזרה למקום האחרון',
+  // 27.12 (request 256): 2 = delete the playing file from the whole system, like extension 7.
+  control_play2: 'send_api',
 };
 
 // Which video got which number; kept beside the extension 2 audio, not in /7,

@@ -173,6 +173,14 @@ async function handleMediaKeyInner(q, deps, log = console) {
     return say('הכנת הכתובית בעברית התחילה', 'כשהיא תהיה מוכנה היא תישמר בדרייב הפרטי שלך', 'אין צורך להמתין', 'ממשיכים בהשמעה') + '&' + back;
   }
   if (key === '9' && YL.layoutOn() && String(q.k9) === '3') return handleMediaKeyInner({ ...q, PressKey: '8', skip8: '8', k9: '' }, deps, log);
+  // 27.12 (request 256): 9 then 1 starts the Hebrew dubbing at once (no second question); the dubbed file lands in extension 7.
+  if (key === '9' && YL.layoutOn() && String(q.k9) === '1') {
+    if (item?.dub) return say('הקובץ הזה כבר מדובב לעברית') + '&' + back;
+    const st0 = item?.videoId ? await deps.dubStatus(item.videoId).catch(() => null) : null;
+    if (st0?.state === 'running') return say('הדיבוב לעברית של הקובץ הזה כבר בתהליך, והוא יופיע בשלוחה 7 בסיומו') + '&' + back;
+    if (st0?.state === 'done' && st0.file) return say('לקובץ הזה כבר יש דיבוב לעברית, בקובץ מספר ' + Number(st0.file) + ' בשלוחה 7') + '&' + back;
+    return handleMediaKeyInner({ ...q, k9: '', dub_ok: '1' }, deps, log);
+  }
   if (key === '9' && YL.layoutOn() && String(q.k9) !== '1') return say('בוטל. ממשיכים בהשמעה') + '&' + back;
   if (key === '9') {
     if (!item?.videoId) return say('לא מצאתי מאיזה סרטון הקובץ הזה, ולכן אי אפשר לדבב אותו') + '&' + back;
