@@ -82,6 +82,9 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
   globalThis.__yemotLock = () => ({ locked: Date.now() < lockedUntil, since: lockedSince ? new Date(lockedSince).toISOString() : null, until: lockedUntil ? new Date(lockedUntil).toISOString() : null });
   YL.applyLayoutEnv();
   globalThis.fetch = async function (input, init) {
+    // 27.12: a URL object (not a string) is the same call - before this it went past the hold, the lock,
+    // the kept login and the new system's numbers (extension 5 settings read from the wrong folder).
+    if (input instanceof URL) input = input.href;
     let url = String(typeof input === 'string' ? input : input?.url || '');
     if (!/call2all\.co\.il\/ym\/api\//i.test(url)) return realFetch(input, init);
     if (Date.now() < lockedUntil) throw new Error('Yemot account locked - waiting until ' + new Date(lockedUntil).toISOString() + ' before calling Yemot again');
