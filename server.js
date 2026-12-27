@@ -7405,7 +7405,7 @@ app.post('/owner12/yemot-layout',rateLimit(6,60*60*1000,'yemot-layout'),express.
     const f='/opt/yemot/'+app_+'.env';
     let txt=''; try { txt=fs_.readFileSync(f,'utf8'); } catch { continue; }
     const lines=txt.split('\n').filter(l=>l&&!/^(YEMOT_LAYOUT|YEMOT_HOLD)=/.test(l)&&!(dropOld&&/^(YEMOT_API_USERNAME|YEMOT_API_PASSWORD|YEMOT_TOKEN)_OLD=/.test(l)));
-    if(dropOld) { const oldNum=((txt.match(/^YEMOT_API_USERNAME_OLD="?(\d+)"?$/m)||[])[1]||''); const had=((txt.match(/^YEMOT_BLOCK_DIDS="?(.*?)"?$/m)||[])[1]||''); const all=[...new Set([...had.split(/[,\s]+/),oldNum,...String(req.body?.block||'').split(/[,\s]+/)].filter(x=>/^\d{7,12}$/.test(x)))];
+    { const oldNum=((txt.match(/^YEMOT_API_USERNAME_OLD="?(\d+)"?$/m)||[])[1]||''); const had=((txt.match(/^YEMOT_BLOCK_DIDS="?(.*?)"?$/m)||[])[1]||''); const all=[...new Set([...had.split(/[,\s]+/),oldNum,...String(req.body?.block||'').split(/[,\s]+/)].filter(x=>/^\d{7,12}$/.test(x)))];
       for(let k=lines.length-1;k>=0;k--) if(/^YEMOT_BLOCK_DIDS=/.test(lines[k])) lines.splice(k,1);
       if(all.length) lines.push('YEMOT_BLOCK_DIDS="'+all.join(',')+'"'); }
     if(layout!=='none') lines.push('YEMOT_LAYOUT="'+layout+'"');
