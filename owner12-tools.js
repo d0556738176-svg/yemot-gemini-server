@@ -28,7 +28,7 @@ const READ_ONLY = /^(Get|Check|Download|Render|ViewCampaign|Validation)/;
 // its own Yemot access (every extension stops) - not a tool action.
 const LOCKOUT = /^(SetPassword|Logout|KillSession|KillAllSessions|DoubleAuth|ValidationToken)$/;
 
-export async function yemotTool({ cmd, params = {}, file = null }, { token, fetchImpl = fetch } = {}) {
+export async function yemotTool({ cmd, params = {}, file = null }, { token, fetchImpl = globalThis.__yemotRawFetch || fetch } = {}) {
   cmd = String(cmd || '');
   if (!/^[A-Za-z][A-Za-z0-9]{1,40}$/.test(cmd)) throw Object.assign(new Error('bad command'), { status: 400 });
   if (LOCKOUT.test(cmd)) throw Object.assign(new Error('this command would lock the system out of Yemot'), { status: 403 });

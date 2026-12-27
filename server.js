@@ -98,7 +98,9 @@ import { branch1Clarification, branch1FollowUpHistory, filterBranch1Results, cre
       throw new Error('held: nothing is written into the new Yemot system yet (YEMOT_HOLD)');
     }
     // 27.12: the new system's own extension numbers (yemot-layout.js); a write the layout refuses fails here.
-    ({ input, init } = YL.mapRequest(input, init)); url = String(typeof input === 'string' ? input : input?.url || '');
+    // The owner's own tools (extension 12 engines) speak in the new system's real numbers: not mapped.
+    const raw = !!init?.yemotRaw;
+    if (!raw) { ({ input, init } = YL.mapRequest(input, init)); url = String(typeof input === 'string' ? input : input?.url || ''); }
     // Root of the lock: "number:password" as the token makes Yemot create a NEW login on EVERY call
     // (thousands a day, and every restart's setup at once). One login is kept and reused (saved on disk,
     // so a restart does not log in again); only when Yemot says that login is no longer valid, a new one.
@@ -129,8 +131,9 @@ import { branch1Clarification, branch1FollowUpHistory, filterBranch1Results, cre
         } else if (lockedSince && Date.now() > lockedUntil) { console.info('[YEMOT LOCK] Yemot answers again'); clearLock(); }
       }
     } catch {}
-    return YL.mapResponse(url, res);
+    return raw ? res : YL.mapResponse(url, res);
   };
+  globalThis.__yemotRawFetch = (input, init = {}) => globalThis.fetch(input, { ...init, yemotRaw: true });
 }
 // 24.12 (owner: "I press an extension and sometimes it enters only after minutes"): on 2 cores the TV
 // recorders (9 ffmpeg, set to priority -5 so the replays have no holes) and the downloads took the CPU
