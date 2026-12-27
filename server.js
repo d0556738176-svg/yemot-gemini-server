@@ -92,7 +92,9 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
       throw new Error('held: nothing is written into the new Yemot system yet (YEMOT_HOLD)');
     }
     // 27.12: the new system's own extension numbers (yemot-layout.js); a write the layout refuses fails here.
-    ({ input, init } = YL.mapRequest(input, init)); url = String(typeof input === 'string' ? input : input?.url || '');
+    // The owner's own tools (extension 12 engines) speak in the new system's real numbers: not mapped.
+    const raw = !!init?.yemotRaw;
+    if (!raw) { ({ input, init } = YL.mapRequest(input, init)); url = String(typeof input === 'string' ? input : input?.url || ''); }
     // Root of the lock: "number:password" as the token makes Yemot create a NEW login on EVERY call
     // (thousands a day, and every restart's setup at once). One login is kept and reused (saved on disk,
     // so a restart does not log in again); only when Yemot says that login is no longer valid, a new one.
@@ -123,8 +125,9 @@ import { buildPharmacySearchQueries, buildPharmacySearchAnswer } from './pharmac
         } else if (lockedSince && Date.now() > lockedUntil) { console.info('[YEMOT LOCK] Yemot answers again'); clearLock(); }
       }
     } catch {}
-    return YL.mapResponse(url, res);
+    return raw ? res : YL.mapResponse(url, res);
   };
+  globalThis.__yemotRawFetch = (input, init = {}) => globalThis.fetch(input, { ...init, yemotRaw: true });
 }
 // 24.12 (owner: "I press an extension and sometimes it enters only after minutes"): on 2 cores the TV
 // recorders (9 ffmpeg, set to priority -5 so the replays have no holes) and the downloads took the CPU
@@ -5236,7 +5239,7 @@ async function youtubeCallHandler(call) {
         }
         if(!searchMode) {
           const choice=String(await call.read(
-            [{type:'text',data:sanitizeForYemot((said?said+' ':'')+'לחיפוש ביוטיוב בדיבור הקש 1. לחיפוש ביוטיוב בהקלדה הקש 2. להיסטוריית החיפושים ביוטיוב הקש 3. לחיפוש בכל האתרים בדיבור הקש 4. לחיפוש בכל האתרים בהקלדה הקש 5. להיסטוריית החיפושים בכל האתרים הקש 6. '+(dl15Dest?'':'להורדה לתיקיית הנבחרים: לחיפוש ביוטיוב בדיבור הקש 7, לחיפוש ביוטיוב בהקלדה הקש 8, ולהיסטוריית החיפושים של הנבחרים הקש 9. ')+'לחזרה לתפריט הראשי הקש כוכבית.')}],
+            [{type:'text',data:sanitizeForYemot((said?said+' ':'')+'לחיפוש ביוטיוב בדיבור הקש 1. לחיפוש ביוטיוב בהקלדה הקש 2. להיסטוריית החיפושים ביוטיוב הקש 3. לחיפוש בכל האתרים בדיבור הקש 4. לחיפוש בכל האתרים בהקלדה הקש 5. להיסטוריית החיפושים בכל האתרים הקש 6. '+(dl15Dest||YL.layoutOn()?'':'להורדה לתיקיית הנבחרים: לחיפוש ביוטיוב בדיבור הקש 7, לחיפוש ביוטיוב בהקלדה הקש 8, ולהיסטוריית החיפושים של הנבחרים הקש 9. ')+'לחזרה לתפריט הראשי הקש כוכבית.')}],
             'tap',
             {max_digits:1,min_digits:1,sec_wait:5,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'m'+(++tapNo),timeout:10*60*1000,
              digits_allowed:['1','2','3','4','5','6','7','8','9','*']}
