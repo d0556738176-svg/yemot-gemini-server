@@ -1,3 +1,4 @@
+import * as YL from './yemot-layout.js';
 import { downloadPhoneRecording } from './yemot-recording.js';
 import { isConversationalReference, currentConversationText, resolveLookupContinuation, isYouTubeTechnicalDiscussion, mayUseYouTubeSearch, asksForFeedback } from './branch1-turn-context.js';
 import { isBranch1WebsiteRequest, answerBranch1Website } from './branch1-websites.js';
@@ -85,8 +86,9 @@ import { branch1Clarification, branch1FollowUpHistory, filterBranch1Results, cre
     return loggingIn;
   }
   globalThis.__yemotLock = () => ({ locked: Date.now() < lockedUntil, since: lockedSince ? new Date(lockedSince).toISOString() : null, until: lockedUntil ? new Date(lockedUntil).toISOString() : null });
+  YL.applyLayoutEnv();
   globalThis.fetch = async function (input, init) {
-    const url = String(typeof input === 'string' ? input : input?.url || '');
+    let url = String(typeof input === 'string' ? input : input?.url || '');
     if (!/call2all\.co\.il\/ym\/api\//i.test(url)) return realFetch(input, init);
     if (Date.now() < lockedUntil) throw new Error('Yemot account locked - waiting until ' + new Date(lockedUntil).toISOString() + ' before calling Yemot again');
     // 27.12 (owner: "just connect to the new system, I will tell you which extensions to put in it"):
@@ -95,6 +97,8 @@ import { branch1Clarification, branch1FollowUpHistory, filterBranch1Results, cre
       if (!globalThis.__holdNoted) { globalThis.__holdNoted = true; console.info('[YEMOT HOLD] nothing is written into Yemot until the owner says which extensions'); }
       throw new Error('held: nothing is written into the new Yemot system yet (YEMOT_HOLD)');
     }
+    // 27.12: the new system's own extension numbers (yemot-layout.js); a write the layout refuses fails here.
+    ({ input, init } = YL.mapRequest(input, init)); url = String(typeof input === 'string' ? input : input?.url || '');
     // Root of the lock: "number:password" as the token makes Yemot create a NEW login on EVERY call
     // (thousands a day, and every restart's setup at once). One login is kept and reused (saved on disk,
     // so a restart does not log in again); only when Yemot says that login is no longer valid, a new one.
@@ -125,7 +129,7 @@ import { branch1Clarification, branch1FollowUpHistory, filterBranch1Results, cre
         } else if (lockedSince && Date.now() > lockedUntil) { console.info('[YEMOT LOCK] Yemot answers again'); clearLock(); }
       }
     } catch {}
-    return res;
+    return YL.mapResponse(url, res);
   };
 }
 // 24.12 (owner: "I press an extension and sometimes it enters only after minutes"): on 2 cores the TV
@@ -143,6 +147,7 @@ try {
 } catch (e) { console.warn('[PRIORITY] not raised', String(e?.message || e).slice(0, 80)); }
 
 const app = express();
+app.use(YL.expressLayout); // 27.12: Yemot's folders <-> the code's numbers (YEMOT_LAYOUT)
 // Graceful deploys (owner, 11.11: a call got "אין מענה" when a deploy replaced
 // the server mid-answer). Count the requests in flight; on SIGTERM keep
 // answering them, then exit.
@@ -6785,7 +6790,7 @@ app.get('/api/conversations', rateLimit(60, 60 * 1000, 'dashboard'), requireDash
   totalCallers:new Set(conversationLog.map(x=>x.phone)).size,
   serverTime:new Date().toISOString()
 }));
-app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json({...(globalThis.__yemotLock?.()||{}),hold:process.env.YEMOT_HOLD==='1',switchReady:!!globalThis.__realFetch}));
+app.get('/yemot-lock',(req,res)=>res.set('cache-control','no-store').json({...(globalThis.__yemotLock?.()||{}),hold:process.env.YEMOT_HOLD==='1',layout:process.env.YEMOT_LAYOUT||null,switchReady:!!globalThis.__realFetch,layoutReady:true}));
 app.get('/health',(req,res)=>res.json({ok:true, service:'yemot-gemini-server'}));
 // SMS to mail (18.12): state only - running, last check, how many mailed, last error. No message content.
 // Owner, 18.12: one-time page to connect the virtual number (053-3472997) to SMS-to-mail.
@@ -7316,6 +7321,100 @@ app.post('/owner12/yemot-switch',rateLimit(4,60*60*1000,'yemot-switch'),express.
   for(const n of fs_.readdirSync('/var/lib/yemot-data').filter(n=>/^yemot-(?:session|lock)-.*\.json$/.test(n))) { try { fs_.unlinkSync('/var/lib/yemot-data/'+n); } catch {} }
   console.info('[YEMOT SWITCH] new system set',{servers:changed,number:number.slice(0,3)+'****'+number.slice(-2)});
   res.json({ok:true,servers:changed,system:number.slice(0,3)+'****'+number.slice(-2),note:'both servers restart now; Yemot settings are written into the new system within a few minutes'});
+  setTimeout(async()=>{ const { spawn }=await import('node:child_process'); spawn('systemctl',['restart','yemot-ext2'],{stdio:'ignore',detached:true}).unref(); setTimeout(()=>spawn('systemctl',['restart','yemot-main'],{stdio:'ignore',detached:true}).unref(),15000); },1500);
+});
+// 27.12 (owner): the new system's extension numbers (yemot-layout.js) and the end of the hold; the old
+// system's kept details can be dropped. Only the owner's own GitHub workflow (yemot-layout.yml) can call it.
+// 27.12: read-only check of the new system's extensions (settings lines only, no keys or passwords).
+app.get('/layout-check',rateLimit(10,60*1000,'layout-check'),async(req,res)=>{
+  res.set('cache-control','no-store');
+  const tk=String(process.env.YEMOT_API_USERNAME||'')+':'+String(process.env.YEMOT_API_PASSWORD||'');
+  const read=async what=>{ try { const j=await (await fetch('https://www.call2all.co.il/ym/api/GetTextFile?'+new URLSearchParams({token:tk,what}),{signal:AbortSignal.timeout(15000)})).json(); return j?.responseStatus==='OK'?String(j.contents??''):null; } catch(e) { return 'ERR '+String(e?.message||e).slice(0,80); } };
+  const pick=t=>t==null?null:String(t).replace(/\r/g,'').split('\n').filter(l=>/^(type|title|digits|timeout|text_extensions|white_list|hash_extension|go_to_folder|api_add_\d+)=/.test(l)||/^api_link=/.test(l)).map(l=>l.replace(/^(api_link=https?:\/\/[^/]+)(\/[^?]*).*/,'$1$2'));
+  const out={layout:process.env.YEMOT_LAYOUT||null,hold:process.env.YEMOT_HOLD==='1',exts:{}};
+  out.exts.main=pick(await read('ivr2:/ext.ini'));
+  // code numbers -> the new system's (yemot-layout.js)
+  for(const n of ['1','2','3','4','7','8','12','13','0','11','15']) out.exts['code '+n+' = system '+YL.toSys('/'+n)]=pick(await read('ivr2:/'+n+'/ext.ini'));
+  try { const j=await (await fetch('https://www.call2all.co.il/ym/api/GetIVR2Dir?'+new URLSearchParams({token:tk,path:'ivr2:/'}),{signal:AbortSignal.timeout(15000)})).json(); out.rootFiles=(j?.files||[]).map(f=>f?.name||f?.fileName).filter(Boolean).slice(0,40); out.rootDirs=(j?.dirs||[]).map(d=>d?.name||d?.fileName).filter(Boolean).slice(0,60); } catch {}
+  res.json(out);
+});
+// 27.12 (owner: "delete from the OLD system every trace of our extensions and server"): one login to
+// the old system (its details kept as *_OLD), the whole folder tree walked; every setting or file that
+// points at our servers is taken out. Through Yemot's API directly (the new system's layout not applied).
+const oldClean={status:'idle'};
+const OUR_HOSTS=/sslip\.io|onrender\.com|176\.97\.205|88\.214\.55|yemot-gemini|trycloudflare|workers\.dev/i;
+async function runOldClean() {
+  Object.assign(oldClean,{status:'running',startedAt:new Date().toISOString(),folders:0,settingsCleaned:0,filesDeleted:0,errors:0,cleaned:[],error:null});
+  const F=globalThis.__realFetch||fetch, B='https://www.call2all.co.il/ym/api/';
+  const fs_=await import('node:fs'); const txt=fs_.readFileSync('/opt/yemot/main.env','utf8');
+  const get=k=>(txt.match(new RegExp('^'+k+'="?(.*?)"?$','m'))||[])[1]||'';
+  const user=get('YEMOT_API_USERNAME_OLD'), pass=get('YEMOT_API_PASSWORD_OLD'), tok=get('YEMOT_TOKEN_OLD');
+  let token='';
+  if(user&&pass) {
+    const j=await (await F(B+'Login?'+new URLSearchParams({username:user,password:pass}),{signal:AbortSignal.timeout(20000)})).json().catch(()=>null);
+    if(j?.responseStatus!=='OK'||!j.token) throw new Error('the old system did not let us in: '+String(j?.message||j?.responseStatus||'no answer').slice(0,140));
+    token=j.token;
+  } else if(tok) token=tok; else throw new Error('the old system\'s details are no longer on the server');
+  const api=async(op,params,post=false)=>{ await new Promise(r=>setTimeout(r,120)); const u=B+op; const body=new URLSearchParams({token,...params});
+    const r=post?await F(u,{method:'POST',body,signal:AbortSignal.timeout(30000)}):await F(u+'?'+body,{signal:AbortSignal.timeout(30000)});
+    const j=await r.json().catch(()=>null); if(/account locked/i.test(JSON.stringify(j||{}))) throw new Error('the old system is locked by Yemot'); return j; };
+  const queue=['ivr2:/']; const seen=new Set();
+  while(queue.length&&oldClean.folders<4000) {
+    const dir=queue.shift(); if(seen.has(dir)) continue; seen.add(dir); oldClean.folders++;
+    const d=await api('GetIVR2Dir',{path:dir}).catch(e=>{ if(/locked/.test(e.message)) throw e; oldClean.errors++; return null; });
+    if(d?.responseStatus!=='OK') continue;
+    const base=dir.replace(/\/$/,'');
+    for(const x of d.dirs||d.folders||[]) { const n=x?.name??x?.fileName; if(n&&!/^\./.test(n)) queue.push(base+'/'+n); }
+    for(const f of d.files||[]) {
+      const n=String(f?.name??f?.fileName??''), size=Number(f?.size||0);
+      if(!/\.(ini|json|txt|tts)$/i.test(n)||size>300000) continue;
+      const what=base+'/'+n;
+      const t=await api('GetTextFile',{what}).catch(()=>null); const c=String(t?.contents??'');
+      if(!OUR_HOSTS.test(c)) continue;
+      if(/\.ini$/i.test(n)) {
+        const clean=c.replace(/\r/g,'').split('\n').filter(l=>l.trim()&&!/^api_/i.test(l)&&!OUR_HOSTS.test(l)).map(l=>/^type=api$/i.test(l.trim())?'type=menu':l).join('\n')+'\n';
+        const u=await api('UploadTextFile',{what,contents:clean},true).catch(()=>null);
+        if(u?.responseStatus==='OK') { oldClean.settingsCleaned++; oldClean.cleaned.push(what.replace(/^ivr2:/,'')); } else oldClean.errors++;
+      } else {
+        const u=await api('FileAction',{action:'delete',what}).catch(()=>null);
+        if(u?.responseStatus==='OK') { oldClean.filesDeleted++; oldClean.cleaned.push(what.replace(/^ivr2:/,'')+' (deleted)'); } else oldClean.errors++;
+      }
+    }
+  }
+  oldClean.cleaned=oldClean.cleaned.slice(0,300); oldClean.left=queue.length;
+}
+app.post('/owner12/old-clean',rateLimit(3,60*60*1000,'old-clean'),async(req,res)=>{
+  res.set('cache-control','no-store');
+  try { await ghOidcVerify(String(req.get('authorization')||'').replace(/^Bearer\s+/i,''),'old-clean.yml'); }
+  catch(e) { return res.status(403).json({error:'denied'}); }
+  if(oldClean.status==='running') return res.json({ok:true,already:true});
+  res.json({ok:true,started:true});
+  runOldClean().then(()=>{ oldClean.status='done'; console.info('[OLD CLEAN] done',{folders:oldClean.folders,settings:oldClean.settingsCleaned,files:oldClean.filesDeleted,errors:oldClean.errors}); })
+    .catch(e=>{ oldClean.status='failed'; oldClean.error=String(e?.message||e).slice(0,200); console.warn('[OLD CLEAN] failed',oldClean.error); })
+    .finally(()=>{ oldClean.endedAt=new Date().toISOString(); });
+});
+app.get('/old-clean-status',rateLimit(30,60*1000,'old-clean-st'),(req,res)=>res.set('cache-control','no-store').json({...oldClean,ready:true}));
+app.post('/owner12/yemot-layout',rateLimit(6,60*60*1000,'yemot-layout'),express.json({limit:'2kb'}),async(req,res)=>{
+  res.set('cache-control','no-store');
+  try { await ghOidcVerify(String(req.get('authorization')||'').replace(/^Bearer\s+/i,''),'yemot-layout.yml'); }
+  catch(e) { console.warn('[YEMOT LAYOUT] refused',String(e?.message||e).slice(0,40)); return res.status(403).json({error:'denied'}); }
+  const layout=String(req.body?.layout||''), hold=String(req.body?.hold||''), dropOld=req.body?.drop_old===true||req.body?.drop_old==='true';
+  if(!/^(v2|none)$/.test(layout)||!/^[01]$/.test(hold)) return res.status(400).json({error:'layout v2|none, hold 0|1'});
+  const fs_=await import('node:fs'); const changed=[];
+  for(const app_ of ['main','ext2']) {
+    const f='/opt/yemot/'+app_+'.env';
+    let txt=''; try { txt=fs_.readFileSync(f,'utf8'); } catch { continue; }
+    const lines=txt.split('\n').filter(l=>l&&!/^(YEMOT_LAYOUT|YEMOT_HOLD)=/.test(l)&&!(dropOld&&/^(YEMOT_API_USERNAME|YEMOT_API_PASSWORD|YEMOT_TOKEN)_OLD=/.test(l)));
+    if(dropOld) { const oldNum=((txt.match(/^YEMOT_API_USERNAME_OLD="?(\d+)"?$/m)||[])[1]||''); const had=((txt.match(/^YEMOT_BLOCK_DIDS="?(.*?)"?$/m)||[])[1]||''); const all=[...new Set([...had.split(/[,\s]+/),oldNum,...String(req.body?.block||'').split(/[,\s]+/)].filter(x=>/^\d{7,12}$/.test(x)))];
+      for(let k=lines.length-1;k>=0;k--) if(/^YEMOT_BLOCK_DIDS=/.test(lines[k])) lines.splice(k,1);
+      if(all.length) lines.push('YEMOT_BLOCK_DIDS="'+all.join(',')+'"'); }
+    if(layout!=='none') lines.push('YEMOT_LAYOUT="'+layout+'"');
+    lines.push('YEMOT_HOLD="'+hold+'"');
+    fs_.writeFileSync(f+'.new',lines.join('\n')+'\n',{mode:0o600}); fs_.renameSync(f+'.new',f);
+    changed.push({ app:app_, oldKept: lines.some(l=>/_OLD=/.test(l)) });
+  }
+  console.info('[YEMOT LAYOUT] set',{layout,hold,dropOld,changed});
+  res.json({ok:true,layout,hold,changed});
   setTimeout(async()=>{ const { spawn }=await import('node:child_process'); spawn('systemctl',['restart','yemot-ext2'],{stdio:'ignore',detached:true}).unref(); setTimeout(()=>spawn('systemctl',['restart','yemot-main'],{stdio:'ignore',detached:true}).unref(),15000); },1500);
 });
 app.post('/owner12/runner-token',rateLimit(10,60*1000,'owner12tok'),async(req,res)=>{

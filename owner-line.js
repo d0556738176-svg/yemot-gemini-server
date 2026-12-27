@@ -139,6 +139,7 @@ async function setMenuVoice(st) {
 }
 
 async function setMenuText(st) {
+  if (String(process.env.MAIN_MENU_TEXT || 'on').toLowerCase() === 'off') { st.menuText = 'off: the main menu narration stays the system default (27.12)'; return; }
   if (await getText(VOICE_MARK)) { st.menuText = 'not used: the opening is the recorded male voice (24.12)'; return; }
   try { if (JSON.parse(readFileSync(MENU_DONE, 'utf8'))?.done) { st.menuText = 'already written'; return; } } catch {}
   const j = await api('GetIVR2Dir', { path: 'ivr2:/' });
