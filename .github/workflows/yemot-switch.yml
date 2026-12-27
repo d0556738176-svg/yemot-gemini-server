@@ -1,0 +1,22 @@
+# 27.12 (owner): move both servers to a NEW Yemot system. He saves the secrets YEMOT_NEW_NUMBER and
+# YEMOT_NEW_PASSWORD and runs this. The server checks them with Yemot first and keeps the old ones as backup.
+# Nothing secret is printed (GitHub masks secrets).
+name: yemot-switch
+on: { workflow_dispatch: {} }
+permissions: { contents: read, id-token: write }
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - env: { NUM: "${{ secrets.YEMOT_NEW_NUMBER }}", PW: "${{ secrets.YEMOT_NEW_PASSWORD }}" }
+        run: |
+          [ -n "$NUM" ] && [ -n "$PW" ] || { echo "the secrets YEMOT_NEW_NUMBER and YEMOT_NEW_PASSWORD are needed"; exit 1; }
+          M=https://main.176-97-205-33.sslip.io
+          jwt=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yemot-owner12" | jq -r .value)
+          a=$(jq -n --arg n "$NUM" --arg p "$PW" '{number:$n,password:$p}' | curl -s -m 60 -X POST -H "Authorization: Bearer $jwt" -H 'content-type: application/json' --data @- $M/owner12/yemot-switch)
+          echo "answer of the server: $a"; { echo "### תשובת השרת"; echo "$a"; } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s' "$a" | grep -q '"ok":true' || exit 1
+          sleep 150
+          for i in $(seq 1 20); do h=$(curl -s -m 15 $M/health); e=$(curl -s -m 15 https://ext2.176-97-205-33.sslip.io/health); echo "main $h | ext2 $e"; printf '%s%s' "$h" "$e" | grep -c '"ok":true' | grep -q 2 && break; sleep 15; done
+          echo "lock main: $(curl -s -m 15 $M/yemot-lock)"; echo "lock ext2: $(curl -s -m 15 https://ext2.176-97-205-33.sslip.io/yemot-lock)"

@@ -7276,6 +7276,38 @@ async function ghOidcVerify(jwt,wf='owner12.yml'){
   if(!(pl.exp>now)||(pl.nbf&&pl.nbf>now+60)) throw new Error('time');
   return pl;
 }
+// 27.12 (owner: "our regular number stopped working - I opened a new Yemot system, connect to it"):
+// he saves the new system's number and password as GitHub secrets and runs yemot-switch.yml (only he
+// can start it). With GitHub's signed proof of that workflow on main, the server first checks the new
+// details with Yemot itself; only when Yemot accepts them, both servers get them (the old ones are kept
+// as *_OLD), the kept login is dropped, and both restart. Nothing secret is printed or answered back.
+app.post('/owner12/yemot-switch',rateLimit(4,60*60*1000,'yemot-switch'),express.json({limit:'4kb'}),async(req,res)=>{
+  res.set('cache-control','no-store');
+  try { await ghOidcVerify(String(req.get('authorization')||'').replace(/^Bearer\s+/i,''),'yemot-switch.yml'); }
+  catch(e) { console.warn('[YEMOT SWITCH] refused',String(e?.message||e).slice(0,40)); return res.status(403).json({error:'denied'}); }
+  const number=String(req.body?.number||'').replace(/\D/g,''), password=String(req.body?.password||'').trim();
+  if(!/^0\d{8,9}$/.test(number)||!password||password.length>100||/[\r\n"]/.test(password)) return res.status(400).json({error:'the number or the password does not look right (number: 9-10 digits starting with 0)'});
+  const F=globalThis.__realFetch||fetch;
+  let j=null;
+  try { j=await (await F('https://www.call2all.co.il/ym/api/Login?'+new URLSearchParams({username:number,password}),{signal:AbortSignal.timeout(20000)})).json(); } catch(e) { return res.status(502).json({error:'Yemot did not answer: '+String(e?.message||e).slice(0,80)}); }
+  if(j?.responseStatus!=='OK'||!j.token) return res.status(400).json({error:'Yemot did not accept the new number and password',yemot:String(j?.message||j?.responseStatus||'').slice(0,160)});
+  const fs_=await import('node:fs');
+  const changed=[];
+  for(const app_ of ['main','ext2']) {
+    const f='/opt/yemot/'+app_+'.env';
+    let txt=''; try { txt=fs_.readFileSync(f,'utf8'); } catch { continue; }
+    const get=k=>(txt.match(new RegExp('^'+k+'="?(.*?)"?$','m'))||[])[1];
+    const lines=txt.split('\n').filter(l=>l&&!/^(YEMOT_API_USERNAME|YEMOT_API_PASSWORD|YEMOT_TOKEN)(_OLD)?=/.test(l));
+    for(const k of ['YEMOT_API_USERNAME','YEMOT_API_PASSWORD','YEMOT_TOKEN']) { const v=get(k); if(v) lines.push(k+'_OLD="'+v.replace(/"/g,'')+'"'); }
+    lines.push('YEMOT_API_USERNAME="'+number+'"','YEMOT_API_PASSWORD="'+password+'"');
+    fs_.writeFileSync(f+'.new',lines.join('\n')+'\n',{mode:0o600}); fs_.renameSync(f+'.new',f);
+    changed.push(app_);
+  }
+  for(const n of fs_.readdirSync('/var/lib/yemot-data').filter(n=>/^yemot-session-.*\.json$/.test(n))) { try { fs_.unlinkSync('/var/lib/yemot-data/'+n); } catch {} }
+  console.info('[YEMOT SWITCH] new system set',{servers:changed,number:number.slice(0,3)+'****'+number.slice(-2)});
+  res.json({ok:true,servers:changed,system:number.slice(0,3)+'****'+number.slice(-2),note:'both servers restart now; Yemot settings are written into the new system within a few minutes'});
+  setTimeout(async()=>{ const { spawn }=await import('node:child_process'); spawn('systemctl',['restart','yemot-ext2'],{stdio:'ignore',detached:true}).unref(); setTimeout(()=>spawn('systemctl',['restart','yemot-main'],{stdio:'ignore',detached:true}).unref(),15000); },1500);
+});
 app.post('/owner12/runner-token',rateLimit(10,60*1000,'owner12tok'),async(req,res)=>{
   res.set('cache-control','no-store');
   try {
