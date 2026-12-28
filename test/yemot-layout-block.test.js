@@ -76,3 +76,8 @@ test('expressLayout refuses nothing when no block list is set', () => {
   const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD });
   assert.equal(r.nextCalled, true); assert.equal(r.res.code, null);
 });
+
+test('the old system hears the new number instead of an empty refusal (request 267)', async () => {
+  const { OLD_SYSTEM_MESSAGE } = await import('../yemot-layout.js');
+  assert.match(OLD_SYSTEM_MESSAGE, /^id_list_message=t-[^&]+&go_to_folder=hangup$/);
+});
