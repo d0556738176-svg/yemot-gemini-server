@@ -8,5 +8,4 @@ jobs:
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7]}')"
-          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T17:55")|{id,at,channel,text,answered}]')"
+          curl -s -m 60 $M/owner-report/7ed13f6b1a48fa10b1592c49 > log.txt; echo "LOGSIZE: $(wc -c < log.txt)"; grep -v "\[sim\|\[test" log.txt | tail -60 | cut -c1-260 | sed 's/^/LOG: /'
