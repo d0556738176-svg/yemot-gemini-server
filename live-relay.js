@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { ytdlpPath } from './youtube-direct.js';
+import ffmpegStaticPath from 'ffmpeg-static';
 import { tokenAgeMs, TOKEN_FRESH_MS } from './branch2-tv.js';
 
 export const SEG_SEC = 20;
@@ -43,7 +44,10 @@ export const LAG_MAX = 30; // 24.12: above a full batch (20) + the cushion, so n
 export const SWITCH_AT_MS = 32 * 60 * 1000;
 export const STALL_MS = 60 * 1000;
 const relays = new Map();
-export const SYSTEM_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'];
+// Server ffmpeg first, then the bundled ffmpeg-static binary, then PATH:
+// callers that only have this list (tv-replay-folder.js) must still find a
+// working ffmpeg on a machine with no system ffmpeg (pre-push test check).
+export const SYSTEM_FFMPEG = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', ffmpegStaticPath].filter(Boolean);
 // The last relays that stopped, for the status page. Kept in a file too, so
 // an app restart (an update) does not wipe what happened in the last calls.
 const HISTORY_FILE = path.join(os.tmpdir(), 'yemot-live-history.json');
