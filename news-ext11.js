@@ -253,7 +253,7 @@ export const file3 = n => String(n).padStart(3, '0');
 // Owner, 29.11: only 11/1 (main news, with the frozen other news) and 11/2 (the chosen channels)
 // work; every other topic is off: not polled, not downloaded, not on the menu, not set up.
 // Nothing is deleted - NEWS11_ACTIVE (comma list) switches topics back on.
-const ACTIVE_TOPICS = new Set(String(process.env.NEWS11_ACTIVE || '1,5,2,3,T3,4,6,H6').split(',').map(x => x.trim()).filter(Boolean));
+const ACTIVE_TOPICS = new Set(String(process.env.NEWS11_ACTIVE || '1,2,3,T3,4,6,H6').split(',').map(x => x.trim()).filter(Boolean));
 export const topicOff = t => !ACTIVE_TOPICS.has(String(t));
 export const topicDir = t => TOPICS[t]?.dir || NEWS_ROOT + '/' + t;
 export const archiveDir = (t, a) => topicDir(t) + '/' + a;
