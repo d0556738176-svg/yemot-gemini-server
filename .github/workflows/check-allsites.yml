@@ -10,6 +10,6 @@ jobs:
           M=https://main.176-97-205-33.sslip.io
           curl -s -m 30 $M/deploy-status > d.json
           echo "KEYS: $(jq -c 'keys' d.json)"
-          echo "YT: $(jq -c '.ytRoute // .yt // .youtube // .route' d.json | head -c 1500)"
+          echo "YT: $(jq -c ".youtubeRoute" d.json | head -c 1800)"; echo "PO: $(jq -c ".poToken,.poTokenLive" d.json | head -c 400)"
           echo "WARP: $(jq -c '.warp' d.json | head -c 600)"
           echo "HEALTH: $(jq -c '.ytHealth // .health' d.json | head -c 1200)"
