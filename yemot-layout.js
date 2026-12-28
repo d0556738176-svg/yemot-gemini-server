@@ -88,7 +88,7 @@ export function mapRequest(input, init) {
     body = typeof init.body === 'string' ? P.toString() : P;
   } else if (typeof FormData !== 'undefined' && body instanceof FormData) {
     const F = new FormData();
-    for (const [k, v] of body.entries()) { const nv = mapParam(k, v, 'sys'); if (PATH_KEYS.test(k) && typeof nv === 'string') seen.push(nv); F.append(k, nv, v?.name); }
+    for (const [k, v] of body.entries()) { const nv = mapParam(k, v, 'sys'); if (PATH_KEYS.test(k) && typeof nv === 'string') seen.push(nv); if (typeof nv === 'string') F.append(k, nv); else F.append(k, nv, v?.name); }
     body = F;
   }
   if (write) {
