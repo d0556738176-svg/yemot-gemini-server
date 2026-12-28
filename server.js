@@ -6801,7 +6801,8 @@ app.get('/owner-digest',async(req,res)=>{
   try {
     const D=await import('./owner-digest.js'); const TV=await import('./branch2-tv.js'); const RF=await import('./tv-replay-folder.js');
     const { recStatus, diskInfo }=await import('./tv-recorder.js'); const { fillHistory }=await import('./tv-fill.js');
-    const replays=D.replaySummary(TV.TV_CHANNELS, RF.doneHours(), RF.replayLog, recStatus, fillHistory);
+    const tvOff=(await import('./tv-freeze.js')).tvFrozen(); // old system's live replays are frozen on purpose: not a fault
+    const replays=tvOff?[]:D.replaySummary(TV.TV_CHANNELS, RF.doneHours(), RF.replayLog, recStatus, fillHistory);
     let news=null;
     try { const N=await import('./news-ext11.js'); const io=await newsIo(); const items={};
       for(const k of Object.keys(N.TOPICS)) { const ti=await N.readIndexForLookup(io,k).catch(()=>({})); items[k]=Object.values(ti.items||{}); }
