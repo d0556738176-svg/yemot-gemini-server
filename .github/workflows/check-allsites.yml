@@ -9,4 +9,6 @@ jobs:
       - run: |
           M=https://main.176-97-205-33.sslip.io
           echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7]}')"
-          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T15:50")|{id,at,channel,text,answered}]')"
+          curl -s -m 150 "$M/layout-check?raw=1" | jq -c '{e2:.exts["code 2 = system /2"],e11:.exts["code 15 = system /11"],main:.exts.main}' | sed 's/^/RAW: /'
+          curl -s -m 60 $M/owner-report/9b76489b32b2977f9cc6dc9c > log.txt; echo "LOGSIZE: $(wc -c < log.txt)"; tail -40 log.txt | cut -c1-300 | sed 's/^/LOG: /'
+          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T17:30")|{id,at,channel,text,answered}]')"
