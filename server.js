@@ -7356,7 +7356,7 @@ app.get('/layout-check',rateLimit(10,60*1000,'layout-check'),async(req,res)=>{
   const out={layout:process.env.YEMOT_LAYOUT||null,hold:process.env.YEMOT_HOLD==='1',exts:{}};
   out.exts.main=pick(await read('ivr2:/ext.ini'));
   // code numbers -> the new system's (yemot-layout.js)
-  for(const n of ['1','2','3','4','7','8','12','13','0','11','15']) out.exts['code '+n+' = system '+YL.toSys('/'+n)]=pick(await read('ivr2:/'+n+'/ext.ini'));
+  for(const n of ['1','2','3','4','7','8','12','13','0','11','15','11/1/1','11/2/1','11/3/1']) out.exts['code '+n+' = system '+YL.toSys('/'+n)]=pick(await read('ivr2:/'+n+'/ext.ini'));
   try { const j=await (await fetch('https://www.call2all.co.il/ym/api/GetIVR2Dir?'+new URLSearchParams({token:tk,path:'ivr2:/'}),{signal:AbortSignal.timeout(15000)})).json(); out.rootFiles=(j?.files||[]).map(f=>f?.name||f?.fileName).filter(Boolean).slice(0,40); out.rootDirs=(j?.dirs||[]).map(d=>d?.name||d?.fileName).filter(Boolean).slice(0,60); } catch {}
   res.json(out);
 });
