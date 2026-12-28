@@ -142,13 +142,16 @@ export function mapCallText(text) {
 // empty 403 (Yemot then says there is no answer from the server). ApiEnterID is the caller's
 // personal login id, never a system number. Both were wrongly treated as a system identity.
 const last9 = v => String(v || '').replace(/\D/g, '').slice(-9);
+// 28.12 (request 267): an empty 403 made Yemot say "no answer from the API server" to the owner who dialed the OLD number.
+// The old system still reaches nothing, but the caller now hears where to dial.
+export const OLD_SYSTEM_MESSAGE = 'id_list_message=t-המספר הזה עבר. יש להתקשר למספר 077 22 97 781&go_to_folder=hangup';
 export function fromBlockedSystem(q = {}) {
   const block = String(process.env.YEMOT_BLOCK_DIDS || '').split(/[,\s]+/).map(last9).filter(x => x.length === 9);
   if (!block.length) return false;
   return !!q.ApiDID && block.includes(last9(q.ApiDID));
 }
 export function expressLayout(req, res, next) {
-  try { const bq = { ...(req.query || {}) }; if (fromBlockedSystem(bq)) { if (!globalThis.__blockNoted || Date.now() - globalThis.__blockNoted > 3600e3) { globalThis.__blockNoted = Date.now(); console.warn('[OLD SYSTEM] a call from the old system was refused (ApiDID ends ' + last9(bq.ApiDID).slice(-4) + ')'); } return res.status(403).end(); } } catch {}
+  try { const bq = { ...(req.query || {}) }; if (fromBlockedSystem(bq)) { if (!globalThis.__blockNoted || Date.now() - globalThis.__blockNoted > 3600e3) { globalThis.__blockNoted = Date.now(); console.warn('[OLD SYSTEM] a call from the old system was refused (ApiDID ends ' + last9(bq.ApiDID).slice(-4) + ')'); } return res.status(200).type('text/plain').send(OLD_SYSTEM_MESSAGE); } } catch {}
   if (!layoutOn()) return next();
   try {
     // Express 5 builds req.query anew on every read: the mapped copy is put in its place.

@@ -46,3 +46,8 @@ test('no block list / no ApiDID -> not blocked', () => {
     assert.equal(fromBlockedSystem({}), false);
   } finally { delete process.env.YEMOT_BLOCK_DIDS; }
 });
+
+test('the old system hears the new number instead of an empty refusal (request 267)', async () => {
+  const { OLD_SYSTEM_MESSAGE } = await import('../yemot-layout.js');
+  assert.match(OLD_SYSTEM_MESSAGE, /^id_list_message=t-[^&]+&go_to_folder=hangup$/);
+});
