@@ -845,7 +845,8 @@ export async function saveAudioCopyNow(videoId,{ log=console, kind='audio' }={})
   if(!/^[A-Za-z0-9_-]{11}$/.test(id))throw new Error('invalid id');
   const owners=await readCacheJson(ownersFile(kind)).catch(()=>null)||{};
   const have=Object.entries(owners).filter(([,v])=>v===id).map(([k])=>k);
-  if(have.length)return {already:true,saved:have};
+  // 28.12: a song already in a Yemot folder is still sent to his Drive when extension 11 was asked for the Drive.
+  if(have.length&&!DEST.toDrive(id))return {already:true,saved:have};
   if(copyInFlight.has(id+kindKey(kind)))return {running:true};
   const policy=await downloadCopyPolicy();
   if(!policy)throw new Error('no copy policy');

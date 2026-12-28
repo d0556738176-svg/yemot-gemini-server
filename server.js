@@ -5458,6 +5458,7 @@ async function youtubeCallHandler(call) {
           pendingVideo=null;
           // Owner, 9.12: keys 7-9 - the same song also saved in the folder הנבחרים
           // (its own lasting queue, so a restart or a cut never loses it).
+          if(chosenMode) DEST.mark(selectedVideo.videoId); // 28.12: the destination (Yemot / Drive) goes with the song to its copy queue
           if(chosenMode) void import('./chosen-copies.js').then(m=>m.addChosenCopy(selectedVideo.videoId,selectedVideo.title)).catch(()=>{});
           try {
             return await playSelected(call,selectedVideo);

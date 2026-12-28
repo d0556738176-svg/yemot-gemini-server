@@ -5,6 +5,7 @@
 // delays a copy: each one is tried again (15 min, 30, 1 h ... up to 6 h apart,
 // 12 tries) until it is in the folder. A song already in the folder is not
 // saved twice.
+import * as DEST from './download-dest.js';
 const LIST = 'ivr2:/2/youtubejobs/chosen_pending.json';
 export const chosenStatus = { at: null, pending: 0, last: [] };
 let store = null, saveNow = null, running = false, timer = null;
@@ -19,7 +20,9 @@ export async function addChosenCopy(videoId, title = '') {
   const id = String(videoId || '').trim();
   if (!store || !/^[A-Za-z0-9_-]{11}$/.test(id)) return false;
   const l = await readList(); l.items ||= {};
-  if (!l.items[id]) l.items[id] = { title: String(title || '').slice(0, 120), at: new Date().toISOString(), tries: 0, nextAt: 0 };
+  // 28.12: the destination of extension 11 (Yemot / Drive) is kept with the song, through restarts too.
+  const dest = DEST.destOf(id);
+  if (!l.items[id] || (dest && l.items[id].dest !== dest)) l.items[id] = { title: String(title || '').slice(0, 120), at: new Date().toISOString(), tries: 0, nextAt: 0, ...(dest ? { dest } : {}) };
   await store.write(LIST, l);
   setTimeout(() => { void runDue(); }, 3000).unref?.();
   return true;
@@ -34,6 +37,7 @@ export async function runDue(now = Date.now()) {
     for (const [id, it] of Object.entries(l.items)) {
       if ((it.nextAt || 0) > Date.now()) continue;
       let r = null, err = null;
+      if (it.dest) DEST.mark(id, it.dest);
       try { r = await saveNow(id); } catch (e) { err = e; }
       const fresh = await readList(); fresh.items ||= {};
       if (!fresh.items[id]) continue;
