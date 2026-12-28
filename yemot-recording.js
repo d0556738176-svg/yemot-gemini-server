@@ -1,4 +1,11 @@
+import { toSys } from './yemot-layout.js';
 // Phone recording downloads use GET: the legacy library download route can return HTTP 500.
+// 28.12 (request 271): a recording's path arrives in CODE numbers (the layout
+// middleware maps the new system's mail folder 6 back to code 13), but this
+// raw DownloadFile call bypasses the layout-wrapped Yemot client - so the
+// code path must be mapped to the system's numbers (13 -> 6) or Yemot
+// answers 404 and every mail recording is lost (ext 1/3 were unaffected:
+// their numbers do not change).
 export function recordingPath(value) {
   const raw = String(value ?? '').trim().replace(/^(?:ivr2:)+/i, '');
   if (!raw || /[\x00-\x1f?#]/.test(raw) || raw.includes('://') || raw.split('/').includes('..'))
@@ -11,7 +18,7 @@ export async function downloadPhoneRecording(value, {
   timeoutMs = 5500,
   attempts = 2
 } = {}) {
-  const path = recordingPath(value);
+  const path = toSys(recordingPath(value));
   const user = String(env.YEMOT_API_USERNAME || '').trim();
   const password = String(env.YEMOT_API_PASSWORD || '').trim();
   if (!user || !password) throw new Error('Recording download credentials are missing');
