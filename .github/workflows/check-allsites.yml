@@ -7,11 +7,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
-          echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7]}')"
-          for i in 1 2 3 4 5 6; do
-            echo "EXT2 health: $(curl -s -o /dev/null -m 30 -w '%{http_code} %{time_total}s' $E/health)  yt: $(curl -s -o /tmp/a -m 30 -w '%{http_code} %{time_total}s' "$E/yemot-youtube?ApiCallId=t$i$RANDOM&ApiPhone=0556738176&ApiDID=0772297781&ApiExtension=/2") $(head -c 120 /tmp/a)"
-            echo "MAIN health: $(curl -s -o /dev/null -m 30 -w '%{http_code} %{time_total}s' $M/health)"
-            sleep 5
-          done
-          echo "LOAD: $(curl -s -m 20 $E/health | head -c 600)"
+          M=https://main.176-97-205-33.sslip.io
+          echo "CHECK: $(curl -s -m 150 $M/layout-check | jq -c '.exts')"
+          curl -s -m 60 $M/owner-report/ecd467c39ea6abe2e42d4b15 > log.txt; echo "LOGSIZE: $(wc -c < log.txt)"
+          grep -aE "yemot-youtube|yemot-media|OLD SYSTEM|dl15" log.txt | tail -40 | cut -c1-400 | sed 's/^/LOG: /'
+          grep -aiE "error|refused|timeout|uncaught" log.txt | tail -25 | cut -c1-300 | sed 's/^/ERR: /'
