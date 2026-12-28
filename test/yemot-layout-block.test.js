@@ -67,8 +67,15 @@ test('expressLayout lets a new-system call that dialed the old number through (n
 test('expressLayout refuses a true old-system call and tells it the new number', () => {
   process.env.YEMOT_BLOCK_DIDS = OLD; delete process.env.YEMOT_LAYOUT;
   try {
-    const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD, ApiPhone: OWNER });
+    const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD, ApiPhone: '0501234567' });
     assert.equal(r.nextCalled, false); assert.equal(r.res.code, 200); assert.equal(r.res.ended, true); assert.match(r.res.body, /077 22 97 781/);
+  } finally { delete process.env.YEMOT_BLOCK_DIDS; }
+});
+test('expressLayout never refuses a call made from the owner phone (request 268)', () => {
+  process.env.YEMOT_BLOCK_DIDS = OLD; delete process.env.YEMOT_LAYOUT;
+  try {
+    const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD, ApiPhone: OWNER });
+    assert.equal(r.nextCalled, true); assert.equal(r.res.ended, false);
   } finally { delete process.env.YEMOT_BLOCK_DIDS; }
 });
 test('expressLayout refuses nothing when no block list is set', () => {

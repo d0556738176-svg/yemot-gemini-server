@@ -151,7 +151,16 @@ export function fromBlockedSystem(q = {}) {
   return !!q.ApiDID && block.includes(last9(q.ApiDID));
 }
 export function expressLayout(req, res, next) {
-  try { const bq = { ...(req.query || {}) }; if (fromBlockedSystem(bq)) { if (!globalThis.__blockNoted || Date.now() - globalThis.__blockNoted > 3600e3) { globalThis.__blockNoted = Date.now(); console.warn('[OLD SYSTEM] a call from the old system was refused (ApiDID ends ' + last9(bq.ApiDID).slice(-4) + ')'); } return res.status(200).type('text/plain').send(OLD_SYSTEM_MESSAGE); } } catch {}
+  try {
+    const bq = { ...(req.query || {}) };
+    if (fromBlockedSystem(bq)) {
+      // 28.12 (request 268): the owner still could not get in. The line is open to his number only (white list),
+      // so his own call is never refused, whatever number it says it was dialed on; everyone else from the old system is.
+      const mine = last9(bq.ApiPhone) === '556738176' || last9(String(bq.ApiEnterID || '').split(',').pop()) === '556738176';
+      console.warn('[OLD SYSTEM] ' + (mine ? 'owner call let in' : 'call refused') + ' { did: ' + last9(bq.ApiDID).slice(-4) + ', real: ' + last9(bq.ApiRealDID).slice(-4) + ', ext: ' + String(bq.ApiExtension || '').slice(0, 20) + ', phone: ' + last9(bq.ApiPhone).slice(-4) + ' }');
+      if (!mine) return res.status(200).type('text/plain').send(OLD_SYSTEM_MESSAGE);
+    }
+  } catch {}
   if (!layoutOn()) return next();
   try {
     // Express 5 builds req.query anew on every read: the mapped copy is put in its place.
