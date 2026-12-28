@@ -7,6 +7,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io
+          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
           echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7]}')"
-          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-27T19:00")|{id,at,channel,text:.text[0:400],answered}]')"
+          for i in 1 2 3 4 5 6; do
+            echo "EXT2 health: $(curl -s -o /dev/null -m 30 -w '%{http_code} %{time_total}s' $E/health)  yt: $(curl -s -o /tmp/a -m 30 -w '%{http_code} %{time_total}s' "$E/yemot-youtube?ApiCallId=t$i$RANDOM&ApiPhone=0556738176&ApiDID=0772297781&ApiExtension=/2") $(head -c 120 /tmp/a)"
+            echo "MAIN health: $(curl -s -o /dev/null -m 30 -w '%{http_code} %{time_total}s' $M/health)"
+            sleep 5
+          done
+          echo "LOAD: $(curl -s -m 20 $E/health | head -c 600)"
