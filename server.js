@@ -153,6 +153,21 @@ try {
 } catch (e) { console.warn('[PRIORITY] not raised', String(e?.message || e).slice(0, 80)); }
 
 const app = express();
+// 28.12 (owner): in the new Yemot system the calls of extensions 2, 11 and the playback keys 8/9/2 never
+// reached the ext2 server's own address, while this address answered every call. The ext2 server now gives
+// Yemot links under main.<ip>/x2/..., and they are passed here, untouched, to the ext2 server on this machine.
+app.use('/x2', async (req, res) => {
+  const http_ = await import('node:http');
+  const t0 = Date.now();
+  const up = http_.request({ host: '127.0.0.1', port: Number(process.env.EXT2_LOCAL_PORT || 3001), method: req.method, path: req.url || '/',
+    headers: { ...req.headers, host: String(process.env.PUBLIC_BASE_URL || '').replace(/^https?:\/\//, '').replace(/^main\./, 'ext2.').replace(/\/.*$/, '') || req.headers.host, 'x-forwarded-for': req.ip || '' }, timeout: 15 * 60e3 }, r => {
+      res.status(r.statusCode || 502);
+      for (const [k, v] of Object.entries(r.headers)) if (!/^(connection|transfer-encoding|keep-alive)$/i.test(k)) res.setHeader(k, v);
+      r.pipe(res);
+    });
+  up.on('error', e => { console.warn('[X2] ext2 server did not answer', { path: String(req.path).slice(0, 40), ms: Date.now() - t0, message: String(e?.message || e).slice(0, 100) }); if (!res.headersSent) res.status(502).type('text/plain').send('id_list_message=t-השרת לא זמין כרגע, נסו שוב בעוד דקה&go_to_folder=/'); });
+  req.pipe(up);
+});
 app.use(YL.expressLayout); // 27.12: Yemot's folders <-> the code's numbers (YEMOT_LAYOUT)
 // Graceful deploys (owner, 11.11: a call got "אין מענה" when a deploy replaced
 // the server mid-answer). Count the requests in flight; on SIGTERM keep
