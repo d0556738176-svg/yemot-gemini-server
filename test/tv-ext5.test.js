@@ -89,6 +89,7 @@ test('extension 10: the radio list and one extension per station, in the owner o
 test('main menu takes two digits; every other line kept; old settings saved once', async () => {
   const { setupMainMenu10, withTwoDigits } = await import('../tv-ext5.js');
   assert.equal(withTwoDigits('type=menu\r\nhash_extension=yes\ndigits=1\n'), 'type=menu\nhash_extension=yes\ndigits=2\ntimeout=2\ntext_extensions=yes\n');
+  assert.equal(withTwoDigits('type=menu\napi_add_0=2=2\napi_add_1=11=11\ndigits=3\n'), 'type=menu\ndigits=2\ntimeout=2\ntext_extensions=yes\n', 'no api_add lines in the main menu (request 270)');
   const files = { 'ivr2:/ext.ini': 'type=menu\nhash_extension=yes\ntitle=ראשי\n', 'ivr2:/ExtensionNumbersAndAssociations.ini': '55=/9\n' };
   const io = { getText: async w => files[w] ?? null, putText: async (w, c) => { files[w] = c; } };
   const st = await setupMainMenu10(io, { info() {} });
@@ -96,6 +97,7 @@ test('main menu takes two digits; every other line kept; old settings saved once
   assert.equal(files['ivr2:/ext_before_10.ini'], 'type=menu\nhash_extension=yes\ntitle=ראשי\n');
   assert.match(files['ivr2:/ext.ini'], /^type=menu\nhash_extension=yes\ntitle=ראשי\ndigits=2\ntimeout=2\ntext_extensions=yes\n$/);
   assert.match(files['ivr2:/ExtensionNumbersAndAssociations.ini'], /^55=\/9\n00=0\n01=1\n/);
+  assert.match(files['ivr2:/ExtensionNumbersAndAssociations.ini'], /\n11=11\n12=12\n$/, 'plain 11 is associated (request 270)');
   files['ivr2:/ext.ini'] += 'x=1\n';
   await setupMainMenu10(io, { info() {} });
   assert.equal(files['ivr2:/ext_before_10.ini'], 'type=menu\nhash_extension=yes\ntitle=ראשי\n', 'backup kept from the first time');

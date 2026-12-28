@@ -50,9 +50,19 @@ export function ext5Layout(publicUrl) {
 export const TWO_DIGIT_LINES = ['digits=2', 'timeout=2', 'text_extensions=yes'];
 export const ASSOC = Array.from({ length: 10 }, (_, i) => '0' + i + '=' + i).join('\n') + '\n';
 export function withTwoDigits(ini) {
-  const keep = String(ini || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(l => l && !/^(digits|timeout|text_extensions)=/.test(l));
+  // api_add_* belongs in an API folder's own settings, never in the menu itself:
+  // the menu has no api_link, so an api_add line there makes Yemot call the
+  // menu folder as if it were an API and answer "no answer from the API server"
+  // (request 270, 28.12). Strip them so a stray write can never break the menu.
+  const keep = String(ini || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(l => l && !/^(digits|timeout|text_extensions)=/.test(l) && !/^api_add_\d+=/.test(l));
   return [...keep, ...TWO_DIGIT_LINES].join('\n') + '\n';
 }
+// Every extension the main menu offers, as a plain dialled number too: with
+// text_extensions=yes Yemot looks the dialled digits up in this file, so 2 and
+// 11 must be there themselves, not only as 02. Without the entry the caller
+// never reaches the folder (request 270: no call from the owner's phone ever
+// reached this server for extensions 2/11 in the new system).
+export const CORE_ASSOC = ['1=1', '2=2', '3=3', '4=4', '5=5', '6=6', '7=7', '8=8', '10=10', '11=11', '12=12'];
 export const mainMenuStatus = { at: null };
 export async function setupMainMenu10(io, log = console) {
   const st = { at: new Date().toISOString() };
@@ -62,7 +72,7 @@ export async function setupMainMenu10(io, log = console) {
     if (!/^\s*type=menu\s*$/m.test(before)) { st.skipped = 'main menu is not type=menu'; Object.assign(mainMenuStatus, st); return st; }
     const assocBefore = await io.getText('ivr2:/ExtensionNumbersAndAssociations.ini');
     const assocLines = String(assocBefore || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
-    const assocWant = [...assocLines.filter(l => !/^0\d=/.test(l)), ...ASSOC.trim().split('\n')].join('\n') + '\n';
+    const assocWant = [...assocLines.filter(l => !/^0\d=/.test(l) && !CORE_ASSOC.includes(l)), ...ASSOC.trim().split('\n'), ...CORE_ASSOC].join('\n') + '\n';
     if (norm(assocBefore) !== norm(assocWant)) await io.putText('ivr2:/ExtensionNumbersAndAssociations.ini', assocWant);
     const want = withTwoDigits(before);
     if (norm(before) !== norm(want)) {
