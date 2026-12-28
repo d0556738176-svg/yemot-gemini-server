@@ -68,3 +68,11 @@ export async function saveFileToDrive(file, name, mime = 'application/octet-stre
   return { id: done.id, bytes: total };
 }
 export const mimeOf = f => /\.mp3$/i.test(f) ? 'audio/mpeg' : /\.m4a$/i.test(f) ? 'audio/mp4' : /\.flac$/i.test(f) ? 'audio/flac' : /\.mp4$/i.test(f) ? 'video/mp4' : /\.wav$/i.test(f) ? 'audio/wav' : 'application/octet-stream';
+
+// 28.12: one song goes to his Drive once (the playback copy and the copy queue both ran -> two files).
+const SAVED_FILE = '/var/lib/yemot-data/drive-saved.json';
+let savedMap = null;
+function loadSaved() { if (savedMap) return savedMap; try { savedMap = JSON.parse(rfs(SAVED_FILE, 'utf8')) || {}; } catch { savedMap = {}; } return savedMap; }
+import { readFileSync as rfs, writeFileSync as wfs } from 'node:fs';
+export function noteDriveSaved(id) { const m = loadSaved(); m[String(id)] = Date.now(); try { wfs(SAVED_FILE, JSON.stringify(m)); } catch {} }
+export function driveSaved(id) { const t = loadSaved()[String(id)]; return !!t && Date.now() - t < 30 * 24 * 3600e3; }

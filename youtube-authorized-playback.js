@@ -847,6 +847,7 @@ export async function saveAudioCopyNow(videoId,{ log=console, kind='audio' }={})
   const have=Object.entries(owners).filter(([,v])=>v===id).map(([k])=>k);
   // 28.12: a song already in a Yemot folder is still sent to his Drive when extension 11 was asked for the Drive.
   if(have.length&&!DEST.toDrive(id))return {already:true,saved:have};
+  if(DEST.toDrive(id)&&DEST.driveSaved(id))return {already:true,saved:['Drive']};
   if(copyInFlight.has(id+kindKey(kind)))return {running:true};
   const policy=await downloadCopyPolicy();
   if(!policy)throw new Error('no copy policy');
@@ -947,7 +948,7 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
     let r=null,lastErr=null;
     for(const [i,w] of [0,15000,45000,120000,300000].entries()){
       if(w)await new Promise(res=>setTimeout(res,w));
-      try{r=DEST.toDrive(id)?await DEST.saveFileToDrive(x.file,remote.split('/').pop(),DEST.mimeOf(x.file)):await uploadDownloadVerified(x.file,remote,temp);break;}
+      try{if(DEST.toDrive(id)){ if(DEST.driveSaved(id)){r={bytes:0,already:true};break;} r=await DEST.saveFileToDrive(x.file,remote.split('/').pop(),DEST.mimeOf(x.file)); DEST.noteDriveSaved(id); } else r=await uploadDownloadVerified(x.file,remote,temp);break;}
       catch(e){lastErr=e;console.warn('[DOWNLOADS] upload did not go through; trying again',{videoId:id,remote,attempt:i+1,message:String(e?.message||e).slice(0,140)});}
     }
     if(!r)throw lastErr;
