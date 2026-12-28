@@ -6,7 +6,7 @@
 // into the new system (ApiDID=new, ApiRealDID=old) was refused with an empty 403.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fromBlockedSystem } from '../yemot-layout.js';
+import { fromBlockedSystem, expressLayout } from '../yemot-layout.js';
 
 const OLD = '0772296638';
 const NEW = '0772297781';
@@ -50,4 +50,41 @@ test('no block list / no ApiDID -> not blocked', () => {
 test('the old system hears the new number instead of an empty refusal (request 267)', async () => {
   const { OLD_SYSTEM_MESSAGE } = await import('../yemot-layout.js');
   assert.match(OLD_SYSTEM_MESSAGE, /^id_list_message=t-[^&]+&go_to_folder=hangup$/);
+});
+
+// Middleware level (28.12, requests 266-268; mirrored from the ext2 branch, where these tests
+// already existed): the empty refusal is what Yemot reads aloud as "no answer from the API
+// server", so test expressLayout itself, not only the helper. Simulated calls never carry a
+// blocked ApiDID, which is why they passed while the owner's real phone calls failed.
+function runLayout(query) {
+  let nextCalled = false;
+  const res = { code: null, ended: false, status(c) { this.code = c; return this; }, end() { this.ended = true; return this; }, type() { return this; }, send(b) { this.body = b; this.ended = true; return this; } };
+  expressLayout({ query }, res, () => { nextCalled = true; });
+  return { nextCalled, res };
+}
+test('expressLayout lets a new-system call that dialed the old number through (no empty refusal)', () => {
+  process.env.YEMOT_BLOCK_DIDS = OLD; delete process.env.YEMOT_LAYOUT;
+  try {
+    const r = runLayout({ ApiDID: NEW, ApiRealDID: OLD, ApiEnterID: 'phone,' + OWNER, ApiPhone: OWNER });
+    assert.equal(r.nextCalled, true); assert.equal(r.res.code, null); assert.equal(r.res.ended, false);
+  } finally { delete process.env.YEMOT_BLOCK_DIDS; }
+});
+test('expressLayout refuses a true old-system call and tells it the new number', () => {
+  process.env.YEMOT_BLOCK_DIDS = OLD; delete process.env.YEMOT_LAYOUT;
+  try {
+    const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD, ApiPhone: '0501234567' });
+    assert.equal(r.nextCalled, false); assert.equal(r.res.code, 200); assert.equal(r.res.ended, true); assert.match(r.res.body, /077 22 97 781/);
+  } finally { delete process.env.YEMOT_BLOCK_DIDS; }
+});
+test('expressLayout never refuses a call made from the owner phone (request 268)', () => {
+  process.env.YEMOT_BLOCK_DIDS = OLD; delete process.env.YEMOT_LAYOUT;
+  try {
+    const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD, ApiPhone: OWNER });
+    assert.equal(r.nextCalled, true); assert.equal(r.res.ended, false);
+  } finally { delete process.env.YEMOT_BLOCK_DIDS; }
+});
+test('expressLayout refuses nothing when no block list is set', () => {
+  delete process.env.YEMOT_BLOCK_DIDS; delete process.env.YEMOT_LAYOUT;
+  const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD });
+  assert.equal(r.nextCalled, true); assert.equal(r.res.code, null);
 });
