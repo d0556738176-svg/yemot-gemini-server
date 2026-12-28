@@ -131,6 +131,13 @@ export function mapCallText(text) {
     .replace(/(f-)(\/\d+)(?=\/)/g, (_, k, v) => k + toSys(v));
 }
 
+const REC_RE = /^(ivr2:)?\/?\d+(\/[^/?#]+)*\/[^/?#]+\.(wav|mp3|ogg|webm|m4a)$/i;
+export function recToCode(v) {
+  const L = layout(); if (!L) return v;
+  const m = String(v).match(/^(ivr2:)?(\/?)(\d+)(?=\/)/); if (!m) return v;
+  const to = rev(L.map)[m[3]];
+  return to === undefined ? v : (m[1] || '') + m[2] + to + String(v).slice(m[0].length);
+}
 // Express: Yemot's call comes in with the new system's folders; the code sees its own numbers.
 // 27.12 (owner: "the old system must not reach us"): a call that comes from the old Yemot system
 // (its number in YEMOT_BLOCK_DIDS, set when the old details are dropped) gets nothing at all.
@@ -176,6 +183,9 @@ export function expressLayout(req, res, next) {
       for (const k of Object.keys(src)) {
         const v = src[k]; if (typeof v !== 'string') continue;
         if (/^ivr2:/.test(v) || (/^Api(Extension|Folder|Dir)/i.test(k) && /^\/\d/.test(v))) src[k] = toCode(v);
+        // 28.12: a recording the caller made ("6/012.wav", "/11/rec/a.wav") is in the new system's folder -
+        // in the code's number, so the download goes back to the same place (extension 6 mail, 11 voice search).
+        else if (REC_RE.test(v)) src[k] = recToCode(v);
       }
     }
   } catch {}
