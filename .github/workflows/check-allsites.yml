@@ -4,12 +4,11 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io
-          echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7]}')"
-          echo "X2: $(curl -s -m 30 -w ' [%{http_code} %{time_total}s]' "$M/x2/yemot-youtube?ApiCallId=probeX2&ApiPhone=0556738176&ApiDID=0772297781&ApiExtension=/2" | head -c 160)"
-          echo "X2b: $(curl -s -m 30 -w ' [%{http_code}]' "$M/x2/yemot-youtube?ApiCallId=probeX3&ApiPhone=0556738176&ApiDID=0772297781&ApiExtension=/11&dl15=menu" | head -c 160)"
-          curl -s -m 150 "$M/layout-check?raw=1" | jq -c '{e2:.exts["code 2 = system /2"],e11:.exts["code 15 = system /11"],e7:.exts["code 7 = system /7"],e8:.exts["code 8 = system /8"]}' | sed 's/^/INI: /'
-          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T20:30")|{id,at,channel,text:.text[0:500],answered}]')"
+          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
+          curl -s -m 90 $E/news-status > s.json
+          echo "KEYS: $(jq -c 'keys' s.json)"; echo "T1: $(jq -c '.topics["1"]' s.json | head -c 1500)"
+          echo "RECENT: $(jq -c '.recent // .latest // .newest // .lastFiles' s.json | head -c 1500)"
+          echo "MENU: $(curl -s -m 60 $E/news-menu-status | head -c 1500)"
