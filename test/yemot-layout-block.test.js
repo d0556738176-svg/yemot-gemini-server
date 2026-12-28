@@ -53,7 +53,7 @@ test('no block list / no ApiDID -> not blocked', () => {
 // (ApiDID=old) must still be refused, and with no block list nothing is refused.
 function runLayout(query) {
   let nextCalled = false;
-  const res = { code: null, ended: false, status(c) { this.code = c; return this; }, end() { this.ended = true; return this; }, send(b) { return b; } };
+  const res = { code: null, ended: false, status(c) { this.code = c; return this; }, end() { this.ended = true; return this; }, type() { return this; }, send(b) { this.body = b; this.ended = true; return this; } };
   expressLayout({ query }, res, () => { nextCalled = true; });
   return { nextCalled, res };
 }
@@ -64,11 +64,11 @@ test('expressLayout lets a new-system call that dialed the old number through (n
     assert.equal(r.nextCalled, true); assert.equal(r.res.code, null); assert.equal(r.res.ended, false);
   } finally { delete process.env.YEMOT_BLOCK_DIDS; }
 });
-test('expressLayout still refuses a true old-system call with an empty 403', () => {
+test('expressLayout refuses a true old-system call and tells it the new number', () => {
   process.env.YEMOT_BLOCK_DIDS = OLD; delete process.env.YEMOT_LAYOUT;
   try {
     const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD, ApiPhone: OWNER });
-    assert.equal(r.nextCalled, false); assert.equal(r.res.code, 403); assert.equal(r.res.ended, true);
+    assert.equal(r.nextCalled, false); assert.equal(r.res.code, 200); assert.equal(r.res.ended, true); assert.match(r.res.body, /077 22 97 781/);
   } finally { delete process.env.YEMOT_BLOCK_DIDS; }
 });
 test('expressLayout refuses nothing when no block list is set', () => {
