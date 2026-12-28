@@ -134,14 +134,21 @@ export function mapCallText(text) {
 // Express: Yemot's call comes in with the new system's folders; the code sees its own numbers.
 // 27.12 (owner: "the old system must not reach us"): a call that comes from the old Yemot system
 // (its number in YEMOT_BLOCK_DIDS, set when the old details are dropped) gets nothing at all.
+//
+// 28.12 (request 261: on his phone extensions 2 and 11 said "no answer from the API server",
+// while simulated calls passed): only ApiDID identifies WHICH Yemot system the call comes from
+// (the system's main number). ApiRealDID is merely the number the caller dialed - the owner
+// dials his old known number into the NEW system, so matching it refused his real calls with an
+// empty 403 (Yemot then says there is no answer from the server). ApiEnterID is the caller's
+// personal login id, never a system number. Both were wrongly treated as a system identity.
 const last9 = v => String(v || '').replace(/\D/g, '').slice(-9);
 export function fromBlockedSystem(q = {}) {
   const block = String(process.env.YEMOT_BLOCK_DIDS || '').split(/[,\s]+/).map(last9).filter(x => x.length === 9);
   if (!block.length) return false;
-  return ['ApiDID', 'ApiRealDID', 'ApiEnterID'].some(k => q[k] && block.includes(last9(q[k])));
+  return !!q.ApiDID && block.includes(last9(q.ApiDID));
 }
 export function expressLayout(req, res, next) {
-  try { if (fromBlockedSystem({ ...(req.query || {}) })) { if (!globalThis.__blockNoted || Date.now() - globalThis.__blockNoted > 3600e3) { globalThis.__blockNoted = Date.now(); console.warn('[OLD SYSTEM] a call from the old system was refused'); } return res.status(403).end(); } } catch {}
+  try { const bq = { ...(req.query || {}) }; if (fromBlockedSystem(bq)) { if (!globalThis.__blockNoted || Date.now() - globalThis.__blockNoted > 3600e3) { globalThis.__blockNoted = Date.now(); console.warn('[OLD SYSTEM] a call from the old system was refused (ApiDID ends ' + last9(bq.ApiDID).slice(-4) + ')'); } return res.status(403).end(); } } catch {}
   if (!layoutOn()) return next();
   try {
     // Express 5 builds req.query anew on every read: the mapped copy is put in its place.
