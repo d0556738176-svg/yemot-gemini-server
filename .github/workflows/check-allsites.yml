@@ -11,6 +11,6 @@ jobs:
         with: { node-version: 22 }
       - run: |
           M=https://main.176-97-205-33.sslip.io
+          for i in $(seq 1 20); do d=$(curl -s -m 20 $M/deploy-status); a=$(echo "$d" | jq -r '.main.running[0:7]'); b=$(echo "$d" | jq -r '.ext2.running[0:7]'); [ "$a$b" = a8f603644d83fd ] && break; echo "waiting $a $b"; sleep 30; done; echo "deploy $a $b"
           node tools/sim-call.mjs "$(cat tools/sim-calls.json)"
-          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.answered!=true)|{id,at,channel,text:.text[0:200],status}]')"
-          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T21:40")|{id,at,channel,text:.text[0:400],answered}]')"
+          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T21:50")|{id,at,channel,text:.text[0:400],answered}]')"
