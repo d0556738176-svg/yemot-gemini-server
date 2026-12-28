@@ -151,6 +151,7 @@ export function fromBlockedSystem(q = {}) {
   return !!q.ApiDID && block.includes(last9(q.ApiDID));
 }
 export function expressLayout(req, res, next) {
+  let oldSystemOwner = false;
   try {
     const bq = { ...(req.query || {}) };
     if (fromBlockedSystem(bq)) {
@@ -159,8 +160,13 @@ export function expressLayout(req, res, next) {
       const mine = last9(bq.ApiPhone) === '556738176' || last9(String(bq.ApiEnterID || '').split(',').pop()) === '556738176';
       console.warn('[OLD SYSTEM] ' + (mine ? 'owner call let in' : 'call refused') + ' { did: ' + last9(bq.ApiDID).slice(-4) + ', real: ' + last9(bq.ApiRealDID).slice(-4) + ', ext: ' + String(bq.ApiExtension || '').slice(0, 20) + ', phone: ' + last9(bq.ApiPhone).slice(-4) + ' }');
       if (!mine) return res.status(200).type('text/plain').send(OLD_SYSTEM_MESSAGE);
+      oldSystemOwner = true;
     }
   } catch {}
+  // 28.12 (request 266): the old system still has the code's own folder numbers (its extension 11 is the
+  // news menu, not download). Mapping its calls with the new system's layout sent the owner to the wrong
+  // extensions and folders, so his real calls from the old number still failed. No layout mapping for it.
+  if (oldSystemOwner) return next();
   if (!layoutOn()) return next();
   try {
     // Express 5 builds req.query anew on every read: the mapped copy is put in its place.

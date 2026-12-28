@@ -88,3 +88,31 @@ test('expressLayout refuses nothing when no block list is set', () => {
   const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD });
   assert.equal(r.nextCalled, true); assert.equal(r.res.code, null);
 });
+
+test('owner call from the old system keeps its own folder numbers (request 266)', () => {
+  process.env.YEMOT_BLOCK_DIDS = OLD; process.env.YEMOT_LAYOUT = 'v2';
+  try {
+    const sent = [];
+    const res = { code: null, ended: false, status(c) { this.code = c; return this; }, end() { this.ended = true; return this; }, type() { return this; }, send(b) { sent.push(b); this.body = b; this.ended = true; return this; } };
+    let nextCalled = false;
+    const req = { query: { ApiDID: OLD, ApiRealDID: OLD, ApiPhone: OWNER, ApiExtension: '/11', ApiFolder: '/11' } };
+    expressLayout(req, res, () => { nextCalled = true; });
+    assert.equal(nextCalled, true);
+    assert.equal(req.query.ApiExtension, '/11');
+    assert.equal(req.query.ApiFolder, '/11');
+    assert.equal(typeof res.send, 'function'); // response text is not remapped for the old system
+    assert.equal(res.code, null);
+  } finally { delete process.env.YEMOT_BLOCK_DIDS; delete process.env.YEMOT_LAYOUT; }
+});
+test('new-system call still maps its folders with the layout (request 266)', () => {
+  process.env.YEMOT_BLOCK_DIDS = OLD; process.env.YEMOT_LAYOUT = 'v2';
+  try {
+    let nextCalled = false;
+    const res = { status() { return this; }, type() { return this; }, end() {}, send() { return this; } };
+    const req = { query: { ApiDID: NEW, ApiPhone: OWNER, ApiExtension: '/11', ApiFolder: '/11' } };
+    expressLayout(req, res, () => { nextCalled = true; });
+    assert.equal(nextCalled, true);
+    assert.equal(req.query.ApiExtension, '/15');
+    assert.equal(req.query.ApiFolder, '/15');
+  } finally { delete process.env.YEMOT_BLOCK_DIDS; delete process.env.YEMOT_LAYOUT; }
+});
