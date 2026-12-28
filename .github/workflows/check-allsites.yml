@@ -4,10 +4,12 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          for i in $(seq 1 20); do a=$(curl -s -m 20 $M/deploy-status | jq -r '.main.running[0:7]'); [ "$a" != 0ff56a0 ] && break; sleep 20; done; echo "deploy $a"
-          curl -s -m 200 "$M/layout-check" | jq -c '.exts|to_entries|map(select(.key|test("11/")))' | sed 's/^/NEWS: /'
-          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T20:52")|{id,at,channel,text:.text[0:500],answered}]')"
+          curl -s -m 30 $M/deploy-status > d.json
+          echo "KEYS: $(jq -c 'keys' d.json)"
+          echo "YT: $(jq -c '.ytRoute // .yt // .youtube // .route' d.json | head -c 1500)"
+          echo "WARP: $(jq -c '.warp' d.json | head -c 600)"
+          echo "HEALTH: $(jq -c '.ytHealth // .health' d.json | head -c 1200)"
