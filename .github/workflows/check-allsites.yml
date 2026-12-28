@@ -4,9 +4,8 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          for d in "/" "/7" "/שירי AI"; do echo "LS $d: $(curl -s -m 120 -G "$M/layout-check" --data-urlencode "ls=$d" | jq -c '.ls|{dirs,files:[.files[]?|{n,date}][-6:]}')"; done
-          echo "ANS: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.id==287)|{answer:(.answer//.reply//.result//null)}]' | head -c 1500)"
+          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T23:08")|{id,at,channel,text:.text[0:700],answered}]')"
