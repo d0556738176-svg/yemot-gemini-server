@@ -6,9 +6,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: |
-          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
-          curl -s -m 90 $E/news-status > s.json
-          echo "KEYS: $(jq -c 'keys' s.json)"; echo "T1: $(jq -c '.topics["1"]' s.json | head -c 1500)"
-          echo "RECENT: $(jq -c '.recent // .latest // .newest // .lastFiles' s.json | head -c 1500)"
-          echo "MENU: $(curl -s -m 60 $E/news-menu-status | head -c 1500)"
+          E=https://ext2.176-97-205-33.sslip.io
+          node tools/sim-call.mjs "$(cat tools/sim-calls.json)"
+          echo "INI: $(curl -s -m 60 $E/news-menu-status | jq -c '.ini|to_entries|map(select(.key|test("^/11/[0-9]+/[0-9]+$")))|.[0:3]')"
