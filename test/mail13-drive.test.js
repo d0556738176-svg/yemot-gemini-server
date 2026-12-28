@@ -76,7 +76,7 @@ test('10.12 a sound file plays at once in parts; 5 pauses and 5 goes on from the
   (await import('../gmail-client.js')).clearDriveCache();
   const ups = [];
   const h = createMailHandler({ ownerPhone: '1', getCallerNumber: () => '1', sanitize: s => s, speechItems: t => [{ type: 'text', data: t }], isHangup: () => false, ExitError: Exit,
-    geminiKeys: () => [], geminiModels: () => [], ffmpegPath: 'ffmpeg', trimMedia: async () => {},
+    geminiKeys: () => [], geminiModels: () => [], ffmpegPath, trimMedia: async () => {}, // the resolved ffmpeg path above, not a bare 'ffmpeg' (not always on PATH)
     uploadToYemot: async (file, remote) => { const { statSync } = await import('node:fs'); ups.push([remote, statSync(file).size]); } });
   const keys = ['8', '2', '1'];
   const said = [];
