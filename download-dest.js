@@ -10,8 +10,13 @@ import * as YL from './yemot-layout.js';
 const als = new AsyncLocalStorage();
 const byId = new Map(); // videoId -> { dest, at } (a download that runs after the caller hung up)
 
-export function enter(dest) { als.enterWith({ ...(als.getStore() || {}), dest }); }
-export function current() { return als.getStore()?.dest || null; }
+// 28.12: the call's choice is also kept for the line itself (the line is the owner's alone), because the
+// download of the picked file can run outside the call's own async chain - then the choice was lost and an
+// extension 11 download was treated like extension 2 ("no copy"). A plain extension 2 call clears it.
+let lineDest = null;
+export function enter(dest) { als.enterWith({ ...(als.getStore() || {}), dest }); lineDest = { dest, at: Date.now() }; }
+export function plainCall() { lineDest = null; }
+export function current() { return als.getStore()?.dest || (lineDest && Date.now() - lineDest.at < 45 * 60e3 ? lineDest.dest : null); }
 // Where a download from a playing file came from: 'lists' = extension 7 / 8 (his playlists), else the news.
 export function enterSource(source) { als.enterWith({ ...(als.getStore() || {}), source }); }
 export function source() { return als.getStore()?.source || null; }

@@ -4965,6 +4965,7 @@ async function youtubeCallHandler(call) {
   // then the same search as extension 2; what he picks and confirms is downloaded straight there.
   const dl15Part=String(call?.values?.dl15 ?? call?.req?.query?.dl15 ?? '').trim();
   let dl15Dest=null;
+  if(dl15Part!=='menu' && !String(call?.values?.ext14 ?? call?.req?.query?.ext14 ?? '').trim()) DEST.plainCall();
   if(dl15Part==='menu') {
     for(let tries=0;!dl15Dest;tries++) {
       if(tries>=3) return call.go_to_folder('/');
