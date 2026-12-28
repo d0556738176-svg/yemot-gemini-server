@@ -4,20 +4,6 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - run: |
-          M=https://main.176-97-205-33.sslip.io; E=https://ext2.176-97-205-33.sslip.io
-          echo "DNS ext2: $(getent hosts ext2.176-97-205-33.sslip.io) | main: $(getent hosts main.176-97-205-33.sslip.io)"
-          echo "T1: $(curl -s -o /dev/null -w '%{http_code} %{time_total}' "$E/yemot-youtube?ApiCallId=probeA1&ApiPhone=0556738176&ApiDID=0772297781&ApiExtension=/2")"
-          echo "T2 http: $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://ext2.176-97-205-33.sslip.io/yemot-youtube?ApiCallId=probeA2")"
-          echo "T3 ip: $(curl -sk -o /dev/null -w '%{http_code}' -H 'Host: ext2.176-97-205-33.sslip.io' "https://176.97.205.33/yemot-youtube?ApiCallId=probeA3")"
-          echo "CERT: $(echo | openssl s_client -servername ext2.176-97-205-33.sslip.io -connect 176.97.205.33:443 2>/dev/null | openssl x509 -noout -dates -issuer 2>/dev/null | tr '\n' ' ')"
-          echo "CERTM: $(echo | openssl s_client -servername main.176-97-205-33.sslip.io -connect 176.97.205.33:443 2>/dev/null | openssl x509 -noout -dates -issuer 2>/dev/null | tr '\n' ' ')"
-          echo "TLS12: $(curl -s -o /dev/null --tls-max 1.2 -w '%{http_code}' "$E/health") TLS10: $(curl -s -o /dev/null --tlsv1.0 --tls-max 1.1 -w '%{http_code}' "$E/health" 2>&1)"
-          git config user.email a@b; git config user.name c
-          git fetch -q origin verify/logs && git checkout -q -B lg FETCH_HEAD && printf '{"name":"d2eb434e29db9a395d51a333","hours":1,"units":["ext2"],"grep":"YEMOT IN|probeA"}' > logs/request.json && git commit -qam l && git push -qf origin HEAD:verify/logs
-          sleep 150
-          curl -s -m 60 $M/owner-report/d2eb434e29db9a395d51a333 | tail -20 | cut -c1-260 | sed 's/^/LOG: /'
+      - run: curl -s -m 60 https://main.176-97-205-33.sslip.io/owner-report/d2eb434e29db9a395d51a333 | tail -25 | cut -c1-300 | sed 's/^/LOG: /'
