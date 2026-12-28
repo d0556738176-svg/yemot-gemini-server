@@ -88,7 +88,7 @@ export function mapRequest(input, init) {
     body = typeof init.body === 'string' ? P.toString() : P;
   } else if (typeof FormData !== 'undefined' && body instanceof FormData) {
     const F = new FormData();
-    for (const [k, v] of body.entries()) { const nv = mapParam(k, v, 'sys'); if (PATH_KEYS.test(k) && typeof nv === 'string') seen.push(nv); F.append(k, nv, v?.name); }
+    for (const [k, v] of body.entries()) { const nv = mapParam(k, v, 'sys'); if (PATH_KEYS.test(k) && typeof nv === 'string') seen.push(nv); if (typeof nv === 'string') F.append(k, nv); else F.append(k, nv, v?.name); }
     body = F;
   }
   if (write) {
@@ -131,11 +131,18 @@ export function mapCallText(text) {
     .replace(/(f-)(\/\d+)(?=\/)/g, (_, k, v) => k + toSys(v));
 }
 
+const REC_RE = /^(ivr2:)?\/?\d+(\/[^/?#]+)*\/[^/?#]+\.(wav|mp3|ogg|webm|m4a)$/i;
+export function recToCode(v) {
+  const L = layout(); if (!L) return v;
+  const m = String(v).match(/^(ivr2:)?(\/?)(\d+)(?=\/)/); if (!m) return v;
+  const to = rev(L.map)[m[3]];
+  return to === undefined ? v : (m[1] || '') + m[2] + to + String(v).slice(m[0].length);
+}
 // Express: Yemot's call comes in with the new system's folders; the code sees its own numbers.
 // 27.12 (owner: "the old system must not reach us"): a call that comes from the old Yemot system
 // (its number in YEMOT_BLOCK_DIDS, set when the old details are dropped) gets nothing at all.
 //
-// 28.12 (request 261: on his phone extensions 2 and 11 said "no answer from the API server",
+// 28.12 (requests 260 and 261: on his phone extensions 2 and 11 said "no answer from the API server",
 // while simulated calls passed): only ApiDID identifies WHICH Yemot system the call comes from
 // (the system's main number). ApiRealDID is merely the number the caller dialed - the owner
 // dials his old known number into the NEW system, so matching it refused his real calls with an
@@ -176,6 +183,9 @@ export function expressLayout(req, res, next) {
       for (const k of Object.keys(src)) {
         const v = src[k]; if (typeof v !== 'string') continue;
         if (/^ivr2:/.test(v) || (/^Api(Extension|Folder|Dir)/i.test(k) && /^\/\d/.test(v))) src[k] = toCode(v);
+        // 28.12: a recording the caller made ("6/012.wav", "/11/rec/a.wav") is in the new system's folder -
+        // in the code's number, so the download goes back to the same place (extension 6 mail, 11 voice search).
+        else if (REC_RE.test(v)) src[k] = recToCode(v);
       }
     }
   } catch {}
