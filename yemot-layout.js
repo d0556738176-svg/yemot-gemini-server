@@ -157,8 +157,21 @@ export function fromBlockedSystem(q = {}) {
   if (!block.length) return false;
   return !!q.ApiDID && block.includes(last9(q.ApiDID));
 }
+const seenCalls = new Set();
 export function expressLayout(req, res, next) {
   let oldSystemOwner = false;
+  // 28.12 (requests 271/272): a real call that never reaches the server left no trace. One line per call and extension.
+  try {
+    const q0 = req.query || {};
+    if (q0.ApiCallId && /^\/yemot/.test(req.path || '')) {
+      const key = String(q0.ApiCallId) + '|' + String(q0.ApiExtension || '');
+      if (!seenCalls.has(key)) {
+        if (seenCalls.size > 500) seenCalls.clear();
+        seenCalls.add(key);
+        console.log('[CALL_IN] ' + (req.path || '') + ' { ext: ' + String(q0.ApiExtension || '').slice(0, 20) + ', did: ' + last9(q0.ApiDID).slice(-4) + ', phone: ' + last9(q0.ApiPhone).slice(-4) + ' }');
+      }
+    }
+  } catch {}
   try {
     const bq = { ...(req.query || {}) };
     if (fromBlockedSystem(bq)) {
