@@ -4,7 +4,7 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -12,5 +12,5 @@ jobs:
       - run: |
           M=https://main.176-97-205-33.sslip.io
           node tools/sim-call.mjs "$(cat tools/sim-calls.json)"
-          sleep 420
-          for d in "/11" "/11/יוטיוב" "/11/יוטיוב/יוטיוב א"; do echo "LS $d: $(curl -s -m 120 -G "$M/layout-check" --data-urlencode "ls=$d" | jq -c '.ls')"; done
+          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.answered!=true)|{id,at,channel,text:.text[0:200],status}]')"
+          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T21:40")|{id,at,channel,text:.text[0:400],answered}]')"
