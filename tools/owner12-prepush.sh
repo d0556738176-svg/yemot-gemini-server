@@ -11,7 +11,9 @@ while read -r lref lsha rref rsha; do
       [ "$lsha" = 0000000000000000000000000000000000000000 ] && { echo "deleting $rref is not allowed" >&2; fail=1; continue; }
       d=/tmp/owner12-prepush-$lsha; rm -rf "$d"
       git worktree add -f -q "$d" "$lsha" >/dev/null 2>&1 || { echo "cannot check $lsha" >&2; fail=1; continue; }
-      ( cd "$d" && [ -f package.json ] && npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1 || npm install --ignore-scripts --no-audit --no-fund >/dev/null 2>&1
+      # 28.12 (request 266): install scripts must run - with --ignore-scripts the ffmpeg-static
+      # binary is never downloaded and its tests fail with ENOENT on every push, valid or not.
+      ( cd "$d" && [ -f package.json ] && npm ci --no-audit --no-fund >/dev/null 2>&1 || npm install --no-audit --no-fund >/dev/null 2>&1
         timeout 900 node --test > /tmp/owner12-prepush.log 2>&1 ); rc=$?
       grep -E '^# (pass|fail)' /tmp/owner12-prepush.log >&2
       git worktree remove -f "$d" >/dev/null 2>&1
