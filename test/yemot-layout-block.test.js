@@ -6,7 +6,7 @@
 // into the new system (ApiDID=new, ApiRealDID=old) was refused with an empty 403.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fromBlockedSystem } from '../yemot-layout.js';
+import { fromBlockedSystem, expressLayout } from '../yemot-layout.js';
 
 const OLD = '0772296638';
 const NEW = '0772297781';
@@ -45,4 +45,34 @@ test('no block list / no ApiDID -> not blocked', () => {
     assert.equal(fromBlockedSystem({ ApiRealDID: OLD }), false);
     assert.equal(fromBlockedSystem({}), false);
   } finally { delete process.env.YEMOT_BLOCK_DIDS; }
+});
+
+// Middleware level (28.12, request 260 continuation): the empty 403 is what Yemot reads aloud as
+// "no answer from the API server", so test expressLayout itself, not only the helper: a real-phone
+// call (ApiDID=new system, ApiRealDID=old number dialed) must pass through, a true old-system call
+// (ApiDID=old) must still be refused, and with no block list nothing is refused.
+function runLayout(query) {
+  let nextCalled = false;
+  const res = { code: null, ended: false, status(c) { this.code = c; return this; }, end() { this.ended = true; return this; }, send(b) { return b; } };
+  expressLayout({ query }, res, () => { nextCalled = true; });
+  return { nextCalled, res };
+}
+test('expressLayout lets a new-system call that dialed the old number through (no empty 403)', () => {
+  process.env.YEMOT_BLOCK_DIDS = OLD; delete process.env.YEMOT_LAYOUT;
+  try {
+    const r = runLayout({ ApiDID: NEW, ApiRealDID: OLD, ApiEnterID: 'phone,' + OWNER, ApiPhone: OWNER });
+    assert.equal(r.nextCalled, true); assert.equal(r.res.code, null); assert.equal(r.res.ended, false);
+  } finally { delete process.env.YEMOT_BLOCK_DIDS; }
+});
+test('expressLayout still refuses a true old-system call with an empty 403', () => {
+  process.env.YEMOT_BLOCK_DIDS = OLD; delete process.env.YEMOT_LAYOUT;
+  try {
+    const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD, ApiPhone: OWNER });
+    assert.equal(r.nextCalled, false); assert.equal(r.res.code, 403); assert.equal(r.res.ended, true);
+  } finally { delete process.env.YEMOT_BLOCK_DIDS; }
+});
+test('expressLayout refuses nothing when no block list is set', () => {
+  delete process.env.YEMOT_BLOCK_DIDS; delete process.env.YEMOT_LAYOUT;
+  const r = runLayout({ ApiDID: OLD, ApiRealDID: OLD });
+  assert.equal(r.nextCalled, true); assert.equal(r.res.code, null);
 });
