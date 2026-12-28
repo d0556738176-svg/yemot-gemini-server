@@ -8,7 +8,5 @@ jobs:
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          echo "CHECK: $(curl -s -m 150 $M/layout-check | jq -c '.exts')"
-          curl -s -m 60 $M/owner-report/ecd467c39ea6abe2e42d4b15 > log.txt; echo "LOGSIZE: $(wc -c < log.txt)"
-          grep -aE "yemot-youtube|yemot-media|OLD SYSTEM|dl15" log.txt | tail -40 | cut -c1-400 | sed 's/^/LOG: /'
-          grep -aiE "error|refused|timeout|uncaught" log.txt | tail -25 | cut -c1-300 | sed 's/^/ERR: /'
+          echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7]}')"
+          echo "REQ: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T15:50")|{id,at,channel,text,answered}]')"
