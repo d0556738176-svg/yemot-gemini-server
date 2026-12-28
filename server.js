@@ -157,6 +157,15 @@ app.use((req, res, next) => {
   next();
 });
 app.use(YL.expressLayout); // 27.12: Yemot's folders <-> the code's numbers (YEMOT_LAYOUT)
+// 28.12 (owner: in the NEW system extensions 2, 11 and the keys 8/9/2 said "no answer from the API server"):
+// the new system's calls never reached this server's own address (ext2.<ip>.sslip.io) - not one in hours -
+// while the main server's address answered every call. So in the new system the links Yemot gets point at
+// the main server's address under /x2, and the main server passes them to this server unchanged.
+function yemotLinkBase() {
+  const b = String(process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
+  if (!YL.layoutOn() || String(process.env.EXT2_VIA_MAIN || 'on').toLowerCase() === 'off') return b;
+  return /^https:\/\/ext2\./.test(b) ? b.replace(/^https:\/\/ext2\./, 'https://main.') + '/x2' : b;
+}
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
@@ -6565,7 +6574,7 @@ async function newsIo() {
   const r=await replayIo();
   const norm=t=>String(t||'').replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean).join('\n');
   return {
-    publicUrl:(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,''),
+    publicUrl:yemotLinkBase(),
     readJson:x=>p.readCacheJson(x), writeJson:(x,d)=>p.writeCacheJson(x,d),
     // 28.11: the file names really in a Yemot folder (null when it is missing).
     list:async dir=>(await ext7DeleteIo()).list(dir),
@@ -6715,7 +6724,7 @@ app.post('/lobby-import', rateLimit(10, 60 * 1000, 'lobby-import'), express.json
     res.json({ ok: true, ...r });
     // The new folders get their Yemot settings now.
     const io = await newsIo();
-    for (const k of Object.keys(N.TOPICS)) if (N.TOPICS[k].lobby) await io.saveSettings(N.topicDir(k), N.playIni(io.publicUrl || (process.env.PUBLIC_BASE_URL || ''), N.topicDir(k), N.TOPICS[k].title)).catch(() => {});
+    for (const k of Object.keys(N.TOPICS)) if (N.TOPICS[k].lobby) await io.saveSettings(N.topicDir(k), N.playIni(io.publicUrl || yemotLinkBase(), N.topicDir(k), N.TOPICS[k].title)).catch(() => {});
   } catch (e) { if (!res.headersSent) res.status(400).json({ ok: false, error: String(e?.message || e).slice(0, 120) }); }
 });
 // 28.11: a short health report of extension 11 (the full /news-status is huge):
@@ -7285,7 +7294,7 @@ async function configureYemotStructure() {
     return data;
   }
 
-  const publicUrl=(process.env.PUBLIC_BASE_URL||'').replace(/\/$/,'');
+  const publicUrl=yemotLinkBase();
   if(!publicUrl) {
     console.log('PUBLIC_BASE_URL missing; skipping automatic IVR URL setup');
     return;
