@@ -7336,7 +7336,8 @@ app.get('/layout-check',rateLimit(10,60*1000,'layout-check'),async(req,res)=>{
   res.set('cache-control','no-store');
   const tk=String(process.env.YEMOT_API_USERNAME||'')+':'+String(process.env.YEMOT_API_PASSWORD||'');
   const read=async what=>{ try { const j=await (await fetch('https://www.call2all.co.il/ym/api/GetTextFile?'+new URLSearchParams({token:tk,what}),{signal:AbortSignal.timeout(15000)})).json(); return j?.responseStatus==='OK'?String(j.contents??''):null; } catch(e) { return 'ERR '+String(e?.message||e).slice(0,80); } };
-  const pick=t=>t==null?null:String(t).replace(/\r/g,'').split('\n').filter(l=>/^(type|title|digits|timeout|text_extensions|white_list|hash_extension|go_to_folder|api_add_\d+)=/.test(l)||/^api_link=/.test(l)).map(l=>l.replace(/^(api_link=https?:\/\/[^/]+)(\/[^?]*).*/,'$1$2'));
+  const raw=req.query.raw==='1';
+  const pick=t=>t==null?null:String(t).replace(/\r/g,'').split('\n').filter(l=>raw?l.trim():(/^(type|title|digits|timeout|text_extensions|white_list|hash_extension|go_to_folder|api_add_\d+)=/.test(l)||/^api_link=/.test(l))).map(l=>raw?l.replace(/(token|key|password|pass)=[^&\s]*/gi,'$1=***'):l.replace(/^(api_link=https?:\/\/[^/]+)(\/[^?]*).*/,'$1$2'));
   const out={layout:process.env.YEMOT_LAYOUT||null,hold:process.env.YEMOT_HOLD==='1',exts:{}};
   out.exts.main=pick(await read('ivr2:/ext.ini'));
   // code numbers -> the new system's (yemot-layout.js)
