@@ -4,12 +4,13 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          curl -s -m 30 $M/deploy-status > d.json
-          echo "KEYS: $(jq -c 'keys' d.json)"
-          echo "YT: $(jq -c ".youtubeRoute" d.json | head -c 1800)"; echo "PO: $(jq -c ".poToken,.poTokenLive" d.json | head -c 400)"
-          echo "WARP: $(jq -c '.warp' d.json | head -c 600)"
-          echo "HEALTH: $(jq -c '.ytHealth // .health' d.json | head -c 1200)"
+          node tools/sim-call.mjs "$(cat tools/sim-calls.json)"
+          sleep 420
+          for d in "/11" "/11/יוטיוב" "/11/יוטיוב/יוטיוב א"; do echo "LS $d: $(curl -s -m 120 -G "$M/layout-check" --data-urlencode "ls=$d" | jq -c '.ls')"; done
