@@ -7,5 +7,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io
-          curl -s -m 60 $M/owner-report/7ed13f6b1a48fa10b1592c49 > log.txt; echo "LOGSIZE: $(wc -c < log.txt)"; grep -v "\[sim\|\[test" log.txt | tail -60 | cut -c1-260 | sed 's/^/LOG: /'
+          M=https://main.176-97-205-33.sslip.io; E=https://ext2.176-97-205-33.sslip.io
+          echo "deploy: $(curl -s -m 20 $M/deploy-status | jq -c '{m:.main.running[0:7],e:.ext2.running[0:7],pend:.ext2}' | head -c 600)"
+          curl -s -m 60 $M/owner-report/2f97a1eea1f8e880fb3ae327 > log.txt; echo "LOGSIZE: $(wc -c < log.txt)"
+          grep -a "YEMOT IN" log.txt | grep -v "call: sim\|call: test\|call: t[0-9]" | tail -30 | cut -c1-260 | sed 's/^/IN: /'
+          grep -aE "yemot-update|SHUTDOWN|listening" log.txt | tail -15 | cut -c1-260 | sed 's/^/UPD: /'
+          grep -a "new call" log.txt | tail -12 | cut -c1-200 | sed 's/^/CALL: /'
