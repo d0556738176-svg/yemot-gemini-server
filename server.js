@@ -7358,6 +7358,8 @@ app.get('/layout-check',rateLimit(10,60*1000,'layout-check'),async(req,res)=>{
   // code numbers -> the new system's (yemot-layout.js)
   for(const n of ['1','2','3','4','7','8','12','13','0','11','15','11/1/1','11/2/1','11/3/1']) out.exts['code '+n+' = system '+YL.toSys('/'+n)]=pick(await read('ivr2:/'+n+'/ext.ini'));
   try { const j=await (await fetch('https://www.call2all.co.il/ym/api/GetIVR2Dir?'+new URLSearchParams({token:tk,path:'ivr2:/'}),{signal:AbortSignal.timeout(15000)})).json(); out.rootFiles=(j?.files||[]).map(f=>f?.name||f?.fileName).filter(Boolean).slice(0,40); out.rootDirs=(j?.dirs||[]).map(d=>d?.name||d?.fileName).filter(Boolean).slice(0,60); } catch {}
+  // 28.12: ?ls=<system path> lists a folder (names, sizes, dates) - to verify downloads land where they should.
+  if (req.query.ls) { try { const j=await (await fetch('https://www.call2all.co.il/ym/api/GetIVR2Dir?'+new URLSearchParams({token:tk,path:'ivr2:'+String(req.query.ls).slice(0,120)}),{signal:AbortSignal.timeout(20000),yemotRaw:true})).json(); out.ls={dirs:(j?.dirs||[]).map(d=>d?.name).slice(0,50),files:(j?.files||[]).map(f=>({n:f?.name,size:f?.size,date:f?.date||f?.mtime})).slice(-30)}; } catch(e) { out.ls='ERR '+String(e?.message||e).slice(0,80); } }
   res.json(out);
 });
 // 27.12 (owner: "delete from the OLD system every trace of our extensions and server"): one login to
