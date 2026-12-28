@@ -35,7 +35,7 @@ test('Hebrew, numbers and the words stay as they were', () => {
   assert.equal(yemotSpeakableText('שָׁלוֹם עֲלֵיכֶם').text, 'שלום עליכם');
   assert.equal(yemotSpeakableText('25° חם').text, '25 מעלות חם');
   assert.match(yemotSpeakableText('מהערוץ של Ran Levi 🎵').text, /^מהערוץ של Ran Levi$/);
-  assert.equal(yemotSpeakableText('לשיחה בדיבור הקש 1. להקלדה הקש 2.').text, 'לשיחה בדיבור הקש 1. להקלדה הקש 2.');
+  assert.equal(yemotSpeakableText('לשיחה בדיבור הקש 1, להקלדה הקש 2').text, 'לשיחה בדיבור הקש 1, להקלדה הקש 2');
 });
 
 test('files, numbers and other items pass untouched; a long text is split', () => {
@@ -60,6 +60,12 @@ test('the gate sits on yemot-router2\'s own Call: what Yemot receives is clean',
   } finally { srv.close(); }
   assert.match(sent, /id_list_message=t-שלום עולם, Ran Levi/);
   assert.ok(!/[🎵✔🔥¶=]/u.test(sent.replace(/^id_list_message=/, '')), sent);
+});
+
+test('28.12: no character the router throws on reaches Yemot (period, quotes, & |) - request 270', async () => {
+  const { text } = yemotSpeakableText('אירעה תקלה זמנית בחיפוש ביוטיוב. נא לנסות שוב "כן" & דני\'s | 3.5');
+  assert.doesNotMatch(text, /[.\-"'&|]/);
+  assert.match(text, /ביוטיוב, נא לנסות שוב/);
 });
 
 test('ext2 Yemot routes go through the gate', () => {

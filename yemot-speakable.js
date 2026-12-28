@@ -12,9 +12,12 @@
 // Whatever had to be removed is logged with its character codes, so a new
 // kind of character is found from the log, not from the owner's ear.
 
-const KEEP = /[\u05d0-\u05ea\u05f3\u05f4A-Za-z0-9\s,?!:;()%+/.\-"'&|]/u;
-// '.', '-', '"', "'", '&', '|' are kept here on purpose: yemot-router2 itself
-// removes them (removeInvalidChars) the way it always did.
+const KEEP = /[\u05d0-\u05ea\u05f3\u05f4A-Za-z0-9\s,?!:;()%+/]/u;
+// 28.12 (requests 270/271/272, "no answer from the API server" in extensions 2 and 11): yemot-router2 THROWS on
+// '.', '-', '"', "'", '&', '|' in an id_list_message (its removeInvalidChars default is false for it), and
+// Yemot then says there is no answer from the API server. A message with a period ("... ביוטיוב. נא לנסות")
+// killed the call. They are removed here for every read and id_list_message, so nothing reaches the router.
+// Ported from main (d4cacff8): this server handles extensions 2 and 11/15, so it needs the same gate.
 
 export function yemotSpeakableText(text) {
   const raw = String(text ?? '');
@@ -23,7 +26,8 @@ export function yemotSpeakableText(text) {
     .replace(/https?:\/\/\S+/giu, ' ').replace(/\bwww\.\S+/giu, ' ').replace(/\S+@\S+\.\S+/gu, ' ')
     .replace(/\s*¶\s*/gu, ', ')
     .replace(/[\u05be\u2010-\u2015\u2212]/gu, ' ')       // maqaf and dashes: a pause
-    .replace(/[“”«»„‟]/gu, '"').replace(/[‘’‚‛`´]/gu, "'")
+    .replace(/(\d)\.(\d)/gu, '$1 נקודה $2')
+    .replace(/[“”«»„‟"]/gu, ' ').replace(/[‘’‚‛`´']/gu, '').replace(/[.&|]/gu, ', ')
     .replace(/[•·…]/gu, ', ')
     .replace(/(\d)\s*°/gu, '$1 מעלות')
     .replace(/[\r\n\t]+/gu, ' ');
