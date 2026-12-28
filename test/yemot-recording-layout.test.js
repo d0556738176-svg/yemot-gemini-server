@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { downloadPhoneRecording } from '../yemot-recording.js';
+import { mapRequest } from '../yemot-layout.js';
 
 // Request 271: in the new system the mail folder is 6 (code 13). A recording
 // path arrives in code numbers, but the raw DownloadFile call must ask Yemot
@@ -10,8 +11,10 @@ const wav = () => {
   b.write('RIFF', 0, 'ascii'); b.write('WAVE', 8, 'ascii');
   return b;
 };
+// 28.12: what Yemot finally gets = after the Yemot layer (globalThis.fetch maps code -> system once).
 const fakeFetch = seen => async url => {
-  seen.push(new URL(url).searchParams.get('path'));
+  const { input } = mapRequest(String(url), {});
+  seen.push(new URL(input).searchParams.get('path'));
   return { ok: true, status: 200, arrayBuffer: async () => wav().buffer };
 };
 const env = { YEMOT_API_USERNAME: 'u', YEMOT_API_PASSWORD: 'p' };

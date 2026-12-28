@@ -6769,10 +6769,12 @@ async function mailTranslate(text,toLang) {
   throw new Error('no translation');
 }
 function mailToken() { const u=String(process.env.YEMOT_API_USERNAME||'').trim(), pw=String(process.env.YEMOT_API_PASSWORD||'').trim(); return String(process.env.YEMOT_TOKEN||'').trim()||(u&&pw?u+':'+pw:''); }
+// 28.12: the Yemot layer (yemot-layout.js) already turns code 13 into the new system's 6 on every call -
+// mapping here as well sent the files to 97 (refused: 'not in the new system'), so attachments never played.
 async function mailUpload(file,remote) {
   const { readFile }=await import('node:fs/promises');
   const url=new URL('https://www.call2all.co.il/ym/api/UploadFile');
-  url.searchParams.set('token',mailToken()); url.searchParams.set('path',YL.toSys(remote)); url.searchParams.set('convertAudio','1'); url.searchParams.set('autoNumbering','false');
+  url.searchParams.set('token',mailToken()); url.searchParams.set('path',remote); url.searchParams.set('convertAudio','1'); url.searchParams.set('autoNumbering','false');
   const form=new FormData(); form.append('file',new Blob([await readFile(file)],{type:'audio/wav'}),'a.wav');
   const r=await fetch(url,{method:'POST',body:form,signal:AbortSignal.timeout(10*60*1000)});
   const j=await r.json().catch(()=>null);
@@ -6781,13 +6783,13 @@ async function mailUpload(file,remote) {
 // Played attachments stay in /13/media only for a while: the 10 newest are kept.
 async function mailTrimMedia() {
   const api='https://www.call2all.co.il/ym/api/';
-  const j=await (await fetch(api+'GetIVR2Dir?'+new URLSearchParams({token:mailToken(),path:YL.toSys('ivr2:/13/media')}),{signal:AbortSignal.timeout(20000)})).json().catch(()=>null);
+  const j=await (await fetch(api+'GetIVR2Dir?'+new URLSearchParams({token:mailToken(),path:'ivr2:/13/media'}),{signal:AbortSignal.timeout(20000)})).json().catch(()=>null);
   // 10.12: a file is played in parts (m<id>_<n>.wav): the parts of the 3 newest files stay.
   const names=(j?.files||[]).map(f=>String(f?.name||'')).filter(n=>/^m[0-9a-z]+(_r?\d+)?\.wav$/.test(n));
   const ids=[...new Set(names.map(n=>n.split(/[_.]/)[0]))].sort((a,b)=>a.length-b.length||(a<b?-1:1));
   const keep=new Set(ids.slice(-3));
   for(const n of names.filter(n=>!keep.has(n.split(/[_.]/)[0])))
-    await fetch(api+'FileAction?'+new URLSearchParams({token:mailToken(),action:'delete',what:YL.toSys('ivr2:/13/media/'+n)}),{signal:AbortSignal.timeout(20000)}).catch(()=>{});
+    await fetch(api+'FileAction?'+new URLSearchParams({token:mailToken(),action:'delete',what:'ivr2:/13/media/'+n}),{signal:AbortSignal.timeout(20000)}).catch(()=>{});
 }
 router.get('/yemot-mail', speakable(async call => (await mailHandlerP)(call)));
 // Extension 14 (owner, 23.12): the files of ivr2:/14 played by our server through the API - no ads
