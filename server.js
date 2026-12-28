@@ -147,6 +147,15 @@ try {
 } catch (e) { console.warn('[PRIORITY] not raised', String(e?.message || e).slice(0, 80)); }
 
 const app = express();
+// 28.12 (owner: extensions 2 and 11 say "no answer from the API server"): every call Yemot makes to this
+// server is logged in one line - how it came, from which system, and what it got back and how fast.
+app.use((req, res, next) => {
+  if (!/^\/yemot-(youtube|media)/.test(req.path)) return next();
+  const t0 = Date.now(), q = req.query || {}, l4 = v => String(v || '').replace(/\D/g, '').slice(-4);
+  res.on('finish', () => console.info('[YEMOT IN] ' + req.method + ' ' + req.path + ' ' + res.statusCode + ' ' + (Date.now() - t0) + 'ms { did: ' + l4(q.ApiDID) + ', phone: ' + l4(q.ApiPhone) + ', ext: ' + String(q.ApiExtension || '').slice(0, 16) + ', call: ' + String(q.ApiCallId || '').slice(0, 6) + ', host: ' + String(req.get('host') || '').slice(0, 40) + ' }'));
+  res.on('close', () => { if (!res.writableFinished) console.warn('[YEMOT IN] closed before an answer ' + req.path + ' ' + (Date.now() - t0) + 'ms'); });
+  next();
+});
 app.use(YL.expressLayout); // 27.12: Yemot's folders <-> the code's numbers (YEMOT_LAYOUT)
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
