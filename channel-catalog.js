@@ -15,7 +15,7 @@ const MIN = 60e3, KEEP = 500;
 export const CHANNELS = {
   i24: { label: 'i24NEWS', hosts: ['i24news.tv', 'i24news.co.il'], yt: 'UCisowXt5wZkp2sR3rFh9lnQ', html: true, main: /המהדורה המרכזית/,
     link: /^https:\/\/www\.i24news\.co\.il\/videos\/watch\/[0-9a-f]{24}/, lists: [{ url: 'https://www.i24news.co.il/videos' }] },
-  ch16: { label: 'ערוץ 16', hosts: ['ch16.co.il'], main: /המהדורה המרכזית|מהדורה עם יעקב/, link: /^https:\/\/www\.ch16\.co\.il\/vod\/[0-9a-f]{24}/,
+  ch16: { label: 'ערוץ 16', hosts: ['ch16.co.il'], main: /המהדורה המרכזית|מהדורה עם יעקב|^מהדורה \d/, link: /^https:\/\/www\.ch16\.co\.il\/vod\/[0-9a-f]{24}/,
     lists: [{ url: 'https://www.ch16.co.il/', render: true }] },
   ch14: { label: 'ערוץ 14', hosts: ['now14.co.il', 'c14.co.il'], yt: 'UCKEImtWikw9usC1pl_9m1nQ', main: /מגי טביבי|המהדורה המרכזית/, timeshift: true, airTime: true, // the cards show the hour of the broadcast, not a length
    
@@ -156,7 +156,7 @@ export async function readList(key, list, { fetchImpl = fetch, render = renderLi
   if (!items.length && !c.files) items = ((await render(list.url, { linkRe: c.link.source, first }).catch(() => null)) || []).map(x => cardToItem(c.query ? x.href : x.href.replace(/[?#].*$/, ''), x.text)).filter(Boolean);
   const s = of(key);
   s.lists[list.url] = { at: Date.now(), n: items.length };
-  if (items.length) { s.items = merge(s.items, items); save(); }
+  if (items.length) { s.items = merge(s.items, items, 'url', c.keep); save(); }
   return items.length;
 }
 async function readYoutube(key, { uploads = null, fetchImpl = fetch } = {}) {
@@ -308,7 +308,7 @@ export async function channelSearch(q, host, { words = q, waitMs = 14000, deps =
   if (bare.length) { const W = deps.web || await import('./web-media.js');
     await Promise.race([Promise.all(bare.map(async x => { const p = await W.probeMediaStreams?.(x.media, { timeoutMs: 12000 }).catch(() => null), sec = Math.round(Number(p?.format?.duration) || 0); if (sec) { x.durationSec = sec; s.ok = Date.now(); s.fails = 0; } })), new Promise(r => setTimeout(r, 13000).unref?.())]); save(); }
   const hit = s.items.filter(x => !failed(x) && matches(words, x, c)).sort(newest);
-  const healthy = s.ok && (s.fails || 0) < 3 && !c.mixed;
+  const healthy = s.ok && ((s.fails || 0) < 3 || (c.audio && Date.now() - s.ok < 12 * 60 * MIN)) && !c.mixed; // a slow station is not a closed one
   const item = x => ({ url: x.media || x.url, page: x.url, channelPage: x.media ? null : x.url, title: x.show && !x.title.includes(x.show) ? x.title + ' - ' + x.show : x.title, site: c.hosts[0], siteLabel: c.label, uploadDate: x.uploadDate || null, durationSec: x.durationSec || null, hasVideo: !c.audio, hasAudio: true, live: false });
   const ready = hit.filter(x => x.media || x.good || healthy).map(item);
   const check = hit.filter(x => !(x.media || x.good || healthy)).slice(0, 12).map(x => ({ url: x.url, title: x.title, site: c.hosts[0], source: 'channel', uploadDate: x.uploadDate || null, channel: key }));
