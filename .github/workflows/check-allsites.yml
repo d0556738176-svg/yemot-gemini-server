@@ -4,13 +4,9 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - run: |
-          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
-          for i in $(seq 1 20); do b=$(curl -s -m 20 $M/deploy-status | jq -r '.ext2.running[0:7]'); [ "$b" = 0c22928 ] && break; echo "waiting $b"; sleep 30; done; echo "deploy $b"
-          for q in "מהדורת כאן חדשות בכאן 11" "המהדורה המרכזית במאקו"; do
-            r=$(curl -s -m 280 -G "$E/web-search-probe" --data-urlencode "q=$q" --data-urlencode "ms=200000")
-            echo "Q: $q => $(echo "$r" | jq -c '{onlySite,sec,candidates,checked,n:(.items|length),top:[.items[0:6][]?|{t:.title[0:60],d:(.uploadDate//null),len:.durationSec}],err:.error}' 2>/dev/null | head -c 1500) RAW: $(echo "$r" | head -c 200)"
-            sleep 70
-          done
+          E=https://ext2.176-97-205-33.sslip.io
+          r=$(curl -s -m 280 -G "$E/web-search-probe" --data-urlencode "q=מהדורת כאן חדשות בכאן 11" --data-urlencode "ms=200000")
+          echo "WHY: $(echo "$r" | jq -c '.why' | head -c 1500)"
