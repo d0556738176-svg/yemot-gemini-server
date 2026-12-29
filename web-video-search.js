@@ -18,18 +18,35 @@ const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } 
 // backups instead of waiting on it; then it is tried again (a new month or a
 // top-up brings it back with no manual step).
 const serperSpent = new Map();
+// 29.12 (live: every "search" answered 400 while "videos" answered 200 on the same key): a free Serper account
+// refuses site: / OR / quotes and more than 10 results. Once a key says so, it gets plain words and 10 results.
+const serperPlain = new Set();
+export const _resetSerper = () => { serperPlain.clear(); serperSpent.clear(); };
+export const plainQuery = q => String(q).replace(/\((?:\s*site:\S+\s*(?:OR)?)+\)/gi, ' ').replace(/\bsite:(\S+)/gi, '$1').replace(/["״]/g, '').replace(/\s+/g, ' ').trim();
+const isList = q => /site:\S+\s+OR\s/i.test(q); // a list of sites means nothing without site:
 const serperCodes = {}; // answer codes since the start (numbers only, for /web-search-status)
 export const serperState = () => ({ keys: serperSpent.size, spentNow: [...serperSpent.values()].filter(t => t > Date.now()).length, codes: { ...serperCodes } });
 async function serper(path, body, env, fetchImpl, timeoutMs) {
   const keys = Object.keys(env).filter(k => /^SERPER_API_KEY(_\w+)?$/.test(k)).sort().map(k => String(env[k] || '').trim()).filter(Boolean);
   for (const key of keys) {
     if ((serperSpent.get(key) || 0) > Date.now()) continue;
+    if (path === 'search' && serperPlain.has(key) && isList(body.q)) continue;
     try {
-      const r = await fetchImpl('https://google.serper.dev/' + path, {
-        method: 'POST', signal: AbortSignal.timeout(timeoutMs),
-        headers: { 'X-API-KEY': key, 'content-type': 'application/json' }, body: JSON.stringify(body)
-      });
-      serperCodes[r.status] = (serperCodes[r.status] || 0) + 1;
+      const ask = async b => {
+        const r = await fetchImpl('https://google.serper.dev/' + path, {
+          method: 'POST', signal: AbortSignal.timeout(timeoutMs),
+          headers: { 'X-API-KEY': key, 'content-type': 'application/json' }, body: JSON.stringify(b)
+        });
+        serperCodes[r.status] = (serperCodes[r.status] || 0) + 1;
+        return r;
+      };
+      const plain = { ...body, q: plainQuery(body.q), num: Math.min(10, body.num || 10) };
+      let r = await ask(path === 'search' && serperPlain.has(key) ? plain : body);
+      if (r.status === 400 && path === 'search' && !serperPlain.has(key)) {
+        const t = await r.text().catch(() => '');
+        if (/not allowed|free account|pattern/i.test(t)) { serperPlain.add(key); if (isList(body.q)) continue; r = await ask(plain); }
+        else { if (/credit|quota|limit|balance/i.test(t)) serperSpent.set(key, Date.now() + 30 * 60000); continue; }
+      }
       // 429 = too many at once (a short pause); 401/403 = refused or used up.
       if (r.status === 429) { serperSpent.set(key, Date.now() + 60000); continue; }
       if (r.status === 401 || r.status === 403) { serperSpent.set(key, Date.now() + 30 * 60000); continue; } // next key
@@ -178,6 +195,7 @@ const NAMED_SITES = [
   [/(?:^|\s)[בומ]?(?:ערוץ 12|חדשות 12|קשת 12|רשת 12)(?=\s|$)/i, 'mako.co.il'],
   [/(?:^|\s)[בומ]?(?:ערוץ 13|חדשות 13|רשת 13)(?=\s|$)/i, '13tv.co.il'],
   [/(?:^|\s)[בומ]?(?:ערוץ 14|עכשיו 14|חדשות 14)(?=\s|$)/i, 'now14.co.il'],
+  [/(?:^|\s)[בומ]?(?:ערוץ 16|חדשות 16)(?=\s|$)/i, 'ch16.co.il'], [/(?:^|\s)[בומ]?(?:קול פליי)(?=\s|$)/i, 'kol-play.co.il'], [/(?:^|\s)[בומ]?(?:רדיו קול חי|קול חי)(?=\s|$)/i, '93fm.co.il'],
   [/(?:^|\s)[בומ]?(?:אי 24 ניוז|אי 24|24 ניוז|i24news|i24)(?=\s|$)/i, 'i24news.tv'],
   [/(?:^|\s)[בומ]?(?:גלי צה"ל|גלי צהל|גלצ)(?=\s|$)/i, 'glz.co.il'],
   [/(?:^|\s)[בומ]?(?:רדיו גלי ישראל|גלי ישראל)(?=\s|$)/i, 'gly.co.il'],
@@ -185,7 +203,12 @@ const NAMED_SITES = [
   [/(?:^|\s)[בומ]?(?:רדיו קול ברמה|קול ברמה)(?=\s|$)/i, 'kol-barama.co.il'],
   [/(?:^|\s)[בומ]?(?:ראמבל|rumble)(?=\s|$)/i, 'rumble.com'], [/(?:^|\s)[בומ]?(?:הדרייב|דרייב|גוגל דרייב)(?=\s|$)/i, 'drive.google.com'],
 ];
+// 29.12: one channel, several addresses.
+const SAME_SITE = [['now14.co.il', 'c14.co.il'], ['i24news.tv', 'i24news.co.il'], ['93fm.co.il', 'emess.co.il'], ['kolhalashon.com', 'kol-halashon.com']];
+const siteHosts = d => SAME_SITE.find(g => g.includes(d)) || [d];
+const onSite = (url, d) => { const h = hostOf(url); return siteHosts(d).some(x => h === x || h.endsWith('.' + x)); };
 export function namedSite(query) {
+  if (/קול חי מיוזיק/.test(query)) return null;
   for (const [re, d] of NAMED_SITES) if (re.test(query)) {
     // 29.12: the site said with ב / מ ("...בכאן 11") is the one taken out; the program's own words stay
     // ("מהדורת כאן חדשות בכאן 11" -> "מהדורת כאן חדשות").
@@ -196,15 +219,16 @@ export function namedSite(query) {
   return null;
 }
 
-export async function searchWebVideos(query, { env = process.env, fetchImpl = fetch, timeoutMs = 9000, max = 30, page = 1 } = {}) {
+export async function searchWebVideos(query, { env = process.env, fetchImpl = fetch, timeoutMs = 9000, max = 30, page = 1, siteName = '', budgetMs = 22000 } = {}) {
+  const began = Date.now(), left = () => budgetMs - (Date.now() - began); // the ext 2 server waits 26 s
   const q0 = String(query || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!q0) return { items: [] };
   const named = namedSite(q0);
   if (named) {
     // 23.12 (owner: "a search I say like 'דוד גדסי בפרוג' searches ONLY the
     // Prog site, and so in every site"): the named site alone - no other site.
-    const r = await searchWebVideos(named.words + ' site:' + named.site, { env, fetchImpl, timeoutMs, max, page });
-    const site = (r.items || []).filter(x => hostOf(x.url).endsWith(named.site));
+    const r = await searchWebVideos(named.words + ' site:' + named.site, { env, fetchImpl, timeoutMs, max: 200, page, siteName: (query.match(NAMED_SITES.find(([, d]) => d === named.site)?.[0]) || [''])[0].trim().replace(/^[בומ](?=\S{3,})/, '') });
+    const site = (r.items || []).filter(x => onSite(x.url, named.site));
     return { items: site.slice(0, max), engines: { ...r.engines, onlySite: named.site, siteItems: site.length } };
   }
   const q = q0;
@@ -234,11 +258,14 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
     /\bsite:/.test(q) || page > 1 ? Promise.resolve([]) : Promise.all(TARGET_SITES.map(d => langsearch(q + ' site:' + d, env, fetchImpl, timeoutMs).then(x => x || []).catch(() => []))).then(lists => lists.flat()),
   ]);
   // Our own engine, every page (free, no limit): words, videos, and every site list.
-  const [sxWeb, sxVid, ...sxSites] = /\bsite:/.test(q) ? [await searx(q, { page }, env, fetchImpl, timeoutMs)] : await Promise.all([
+  // 29.12: Bing ignores site: in Hebrew, so for one site the words are also asked with the site's name and
+  // its address, and only that site's links are kept (searchWebVideos' own filter).
+  const one = (q.match(/\bsite:(\S+)/i) || [])[1];
+  const [sxWeb, sxVid, ...sxSites] = one ? await Promise.all([searx(q, { page }, env, fetchImpl, timeoutMs), searx(qv + ' ' + siteName, { page, cat: 'videos' }, env, fetchImpl, timeoutMs), searx(qv + ' ' + siteName, { page }, env, fetchImpl, timeoutMs), searx(qv + ' ' + one, { page }, env, fetchImpl, timeoutMs)]) : await Promise.all([
     searx(q, { page }, env, fetchImpl, timeoutMs), searx(qv, { page, cat: 'videos' }, env, fetchImpl, timeoutMs),
     ...MORE_SITES.map(g => searx(q + ' (' + siteGroup(g) + ')', { page }, env, fetchImpl, timeoutMs)),
   ]);
-  const tv = (vids?.videos?.length || web?.organic?.length || webVideo?.organic?.length) ? null : await tavily(q + ' video', env, fetchImpl, timeoutMs);
+  const tv = (vids?.videos?.length || web?.organic?.length || webVideo?.organic?.length || left() < 4000) ? null : await tavily(q + ' video', env, fetchImpl, Math.min(timeoutMs, left()));
   // 23.12: the many named sites, a few grouped Google searches (see MORE_SITES).
   // 23.12 18:32 (owner: "the first search brings 9 full results from all the sites we set, and 0 brings
   // more from the sites"): the grouped searches run on every search; 0 asks their next page.
@@ -280,10 +307,12 @@ export async function searchWebVideos(query, { env = process.env, fetchImpl = fe
   // Serper gave nothing (credits used up or down): the backup engines.
   let backups = null;
   if (!(vids?.videos?.length || web?.organic?.length || webVideo?.organic?.length || webLesson?.organic?.length || grouped.length)) {
-    const [ls, ls2, jn, fc] = await Promise.all([
+    // 29.12: never past the time the ext 2 server waits - what our own engine found must not be lost with it.
+    const inTime = p => Promise.race([p, new Promise(res => { const t = setTimeout(() => res(null), Math.max(0, left())); p.finally(() => clearTimeout(t)); })]);
+    const [ls, ls2, jn, fc] = left() < 2000 ? [] : await Promise.all([
       langsearch(q, env, fetchImpl, timeoutMs), langsearch(q + ' וידאו', env, fetchImpl, timeoutMs),
       jina(q, env, fetchImpl, timeoutMs), firecrawl(q, env, fetchImpl, timeoutMs),
-    ]);
+    ].map(inTime));
     backups = { langsearch: !!(ls?.length || ls2?.length), jina: !!jn?.length, firecrawl: !!fc?.length, social: socialHits.length, targeted: targetedHits.length };
     for (const x of [...(ls || []), ...(ls2 || []), ...(jn || []), ...(fc || [])]) add(x, 'backup', MEDIA_HINT.test(x.url + ' ' + x.title) ? 2 : 1);
   }
