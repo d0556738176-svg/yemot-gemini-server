@@ -156,12 +156,25 @@ function parseJsonObject(value) {
   throw new Error('Song LLM did not return valid JSON');
 }
 
+// 29.12 (owner: "I said three minutes and it came out too short"): the length chosen in the menu is read
+// from the WHOLE request before it is cut to 700 characters (it is written at its end, so a long dictated
+// text cut it off and the song fell back to 60 seconds), and it wins over the length the text model picks.
+const HEB_MINUTES = { 'דקה': 1, 'דקה אחת': 1, 'שתי דקות': 2, 'שלוש דקות': 3, 'ארבע דקות': 4, 'דקה וחצי': 1.5, 'שתיים וחצי דקות': 2.5, 'שלוש וחצי דקות': 3.5 };
+export function explicitDuration(text) {
+  const t = String(text || '');
+  const m = t.match(/duration_seconds\s*=\s*(\d{2,3})/i) || t.match(/\((\d{2,3})\s*שניות\)/);
+  if (m) return Number(m[1]);
+  const min = t.match(/(\d+(?:\.\d+)?)\s*דקות/); if (min) return Math.round(Number(min[1]) * 60);
+  for (const [w, n] of Object.entries(HEB_MINUTES).sort((a, b) => b[0].length - a[0].length)) if (t.includes('אורך השיר: ' + w) || t.includes('אורך השיר כפי שביקש: ' + w)) return Math.round(n * 60);
+  return null;
+}
 export function normalizeSongRequest(request = {}) {
+  const asked = Number(request.duration_seconds) || explicitDuration(request.prompt);
   const prompt = String(request.prompt || '').replace(/\s+/g, ' ').trim().slice(0, 700);
-  const requestedDuration = Number(request.duration_seconds || DEFAULT_DURATION_SECONDS);
+  const requestedDuration = Number(asked || DEFAULT_DURATION_SECONDS);
   const durationSeconds = Math.max(30, Math.min(MAX_DURATION_SECONDS,
     Number.isFinite(requestedDuration) ? Math.round(requestedDuration) : DEFAULT_DURATION_SECONDS));
-  return { prompt, durationSeconds };
+  return { prompt, durationSeconds, explicit: !!asked };
 }
 
 export async function generateSongSpec(request, generateText) {
@@ -206,7 +219,7 @@ export async function generateSongSpec(request, generateText) {
     needsClarification: false,
     title, language: String(spec.language || 'he').slice(0, 12),
     genre, mood, tempo: String(spec.tempo || 'mid-tempo').slice(0, 60),
-    durationSeconds: normalizeSongRequest({ prompt: normalized.prompt, duration_seconds: spec.duration_seconds || normalized.durationSeconds }).durationSeconds,
+    durationSeconds: normalized.explicit ? normalized.durationSeconds : normalizeSongRequest({ prompt: normalized.prompt, duration_seconds: spec.duration_seconds || normalized.durationSeconds }).durationSeconds,
     lyrics, musicPrompt
   };
 }
@@ -688,7 +701,9 @@ export async function saveSongDownloadCopy(audio, spec, uuid, tempDir, { upload 
 // there is (the engine's lossless FLAC master, untouched) and every detail in
 // the file itself, the full lyrics included. Over 2,900 files it continues in
 // "שירי AI_2" and so on (Yemot's per-folder limit), counted in Yemot itself.
-export const AI_SONGS_BASE = 'ivr2:/שירי AI';
+// 29.12 (owner): in the new system the folder is inside extension 11 with the other download folders
+// (code number 15 = the system's 11, yemot-layout.js).
+export const AI_SONGS_BASE = String(process.env.YEMOT_LAYOUT || '').trim() === 'v2' ? 'ivr2:/15/שירי AI' : 'ivr2:/שירי AI';
 export function aiSongTags(spec, meta = {}) {
   const now = meta.now || new Date();
   const local = now.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' });
