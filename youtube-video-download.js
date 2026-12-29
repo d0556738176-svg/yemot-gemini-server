@@ -37,22 +37,24 @@ export function videoQualityFor(durationSec, { subtitles = false } = {}) {
   // video (0.15 CPU on the free plan): a smaller picture is several times
   // faster, so long videos finish in reasonable time (owner, 07.11).
   if (subtitles) {
-    if (!Number.isFinite(m) || m <= 0) return '480p';
-    if (m <= 15) return '720p';
-    if (m <= 60) return '480p';
-    return '360p';
+    if (!Number.isFinite(m) || m <= 0) return '720p';
+    // 29.12 (owner: the best picture for watching): the Empire server draws them in full HD up to 20 minutes.
+    if (m <= 20) return '1080p';
+    if (m <= 90) return '720p';
+    return '480p';
   }
-  if (!Number.isFinite(m) || m <= 0) return '720p';
-  if (m <= 20) return '1080p';
-  if (m <= 90) return '720p';
-  return '480p';
+  if (!Number.isFinite(m) || m <= 0) return '1080p';
+  if (m <= 90) return '1080p';
+  return '720p';
 }
 // Estimated cost in USD of each engine for this video (from the price lists).
 export function engineCosts(durationSec) {
   const minutes = Math.max(1, Math.ceil((Number(durationSec) || 0) / 60));
   return { [JOHNVC]: minutes * 0.000011 + 0.00002, [MEMO23]: 0.05 };
 }
-export function videoReceiptPath(videoId, folderKind = null) {
+export function videoReceiptPath(videoId, folderKind = null, dest = null) {
+  // 29.12: a video saved to his Drive has its own receipt, so it is still saved to Yemot when he asks for that (and back).
+  if (dest === 'drive') return videoReceiptPath(videoId, folderKind).replace(/\.json$/, '_drive.json');
   // 6.12: extension 11's copy (ivr2:/חדשים) has its own receipt.
   return 'ivr2:/2/youtubejobs/' + Buffer.from(videoId).toString('hex') + (folderKind === 'news' ? '/video_news.json' : folderKind === 'chosen' ? '/video_chosen.json' : '/video.json');
 }
@@ -155,12 +157,33 @@ function mediaSeconds(file) {
   });
 }
 
+// Is what the receipt says really still in Yemot? (a deleted file is downloaded again, never "already saved")
+// When Yemot cannot be asked the receipt is trusted.
+export async function receiptFilesExist(done, getFile) {
+  const { movedRemote } = await import('./download-folders.js');
+  const files = done?.files?.length ? done.files.map(f => f.remote) : [done?.remote];
+  for (const remote of files.filter(Boolean)) {
+    let there = false;
+    for (const r of [remote, movedRemote(remote)].filter(Boolean)) {
+      let m; try { m = await getFile(r); } catch { return true; }
+      if (m == null) return true;
+      if (m.file?.exists === true) { there = true; break; }
+    }
+    if (!there) return false;
+  }
+  return true;
+}
+
 export async function downloadVideoToYemot(video, deps, env = process.env) {
   const { store, upload, getFile, ffmpegPath, log = console } = deps;
   const videoId = String(video?.videoId || '');
   if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw err('invalid_video', 'Invalid video id');
-  const receiptPath = videoReceiptPath(videoId, video.folderKind);
-  const done = await store.read(receiptPath).catch(() => null);
+  const receiptPath = videoReceiptPath(videoId, video.folderKind, deps.dest);
+  let done = await store.read(receiptPath).catch(() => null);
+  if (done?.state === 'done' && deps.dest !== 'drive' && !(await receiptFilesExist(done, getFile))) {
+    log.info?.('[VIDEO] saved before but no longer in Yemot; downloading again', { videoId });
+    done = null;
+  }
   // video.subtitles: true = Hebrew lines in the picture, false = none (the
   // caller's answer); undefined (old jobs) = as before (subtitles on).
   const wantSubs = video.subtitles !== false;
@@ -170,7 +193,8 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
     // Owner, 15.11: downloading the same video again only after a key press.
     if (!video.redoConsent) throw err('redo_needs_consent', 'saved before without subtitles; making it again needs the caller\'s consent');
     // Saved before without subtitles and now asked with them: made again.
-    for (const f of done.files || []) await deps.deleteFile?.(f.remote).catch?.(() => {});
+    // (a Drive receipt never touches the copy in Yemot, which has the same name)
+    if (deps.dest !== 'drive') for (const f of done.files || []) await deps.deleteFile?.(f.remote).catch?.(() => {});
     log.info?.('[VIDEO] saved earlier without subtitles; making it again with Hebrew subtitles', { videoId, removed: (done.files || []).length });
   }
   const { webItem } = await import('./web-items.js');
@@ -338,7 +362,9 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
       }
       for (const [k, f] of segs.entries()) {
         const tags = { ...meta, title: meta.title + ' (חלק ' + (k + 1) + ' מתוך ' + segs.length + ')', track: (k + 1) + '/' + segs.length };
-        out.push({ file: await dress(path.join(temp, f), path.join(temp, 'r' + round + 'part' + (k + 1) + '.mp4'), tags), suffix: '', part: k + 1 });
+        const file = await dress(path.join(temp, f), path.join(temp, 'r' + round + 'part' + (k + 1) + '.mp4'), tags);
+        if (file !== path.join(temp, f)) await fs.rm(path.join(temp, f), { force: true }); // a long full-HD video never fills the disk twice
+        out.push({ file, suffix: '', part: k + 1 });
       }
       log.info?.('[VIDEO] video larger than one upload; cut into parts', { videoId, bytes: fullBytes, limit, parts: out.length });
       return out;

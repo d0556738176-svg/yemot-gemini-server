@@ -13,6 +13,12 @@ export const INDEX = 'ivr2:/2/youtubeaudio/ext7_index.json';
 export const OWNERS = 'ivr2:/2/youtubeaudio/download_owners.json';
 export const FOLDER_BASES = { audio: 'ivr2:/אודיו', video: 'ivr2:/וידאו', ai: 'ivr2:/שירי AI' };
 const MAX_FOLDERS = 30;
+// 27-29.12 (new system): the download folders are inside extension 11.
+const V2 = 'ivr2:/15/';
+const v2On = () => String(process.env.YEMOT_LAYOUT || '').trim() === 'v2';
+export const basesFor = ai => v2On()
+  ? ['אודיו יוטיוב', 'וידאו יוטיוב', 'אודיו אתרים', 'וידאו אתרים', 'רשימות השמעה/רשימות השמעה א', 'רשימות השמעה/רשימות השמעה ו', ...(ai ? ['שירי AI'] : [])].map(x => V2 + x)
+  : [FOLDER_BASES.audio, FOLDER_BASES.video, ...(ai ? [FOLDER_BASES.ai] : [])];
 
 const stem = n => String(n).replace(/\.[^.]+$/, '');
 export const cacheDirOf = key => 'ivr2:/2/youtubeaudio/' + Buffer.from(String(key), 'utf8').toString('hex');
@@ -21,8 +27,9 @@ export const cacheDirOf = key => 'ivr2:/2/youtubeaudio/' + Buffer.from(String(ke
 async function folders(base, io) {
   const out = [];
   for (let n = 1; n <= MAX_FOLDERS; n++) {
-    const dir = n === 1 ? base : base + '_' + n;
-    const names = await io.list(dir).catch(() => null);
+    let dir = n === 1 ? base : base + '_' + n;
+    let names = await io.list(dir).catch(() => null);
+    if (n > 1 && !names?.length) { const d2 = base + ' ' + n, l2 = await io.list(d2).catch(() => null); if (l2) { dir = d2; names = l2; } }
     if (names === null) { if (n > 2) break; continue; }
     out.push({ dir, names });
   }
@@ -69,7 +76,7 @@ export async function deleteFromAll(dir, file, io, log = console) {
   }
   const matches = n => belongs(n, [...names]) || aiTags.some(t => stem(n).endsWith(t));
   if (names.size || aiTags.length) {
-    for (const base of [FOLDER_BASES.audio, FOLDER_BASES.video, ...(aiTags.length ? [FOLDER_BASES.ai] : [])]) {
+    for (const base of basesFor(aiTags.length > 0)) {
       for (const f of await folders(base, io)) {
         for (const n of f.names) if (matches(n)) {
           await io.del(f.dir + '/' + n).then(() => report.removed.push(f.dir.slice(5) + '/' + n)).catch(e => log.warn?.('[EXT7 DELETE] a copy was not deleted', { what: f.dir + '/' + n, message: String(e?.message || e).slice(0, 100) }));

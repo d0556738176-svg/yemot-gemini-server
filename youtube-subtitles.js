@@ -393,14 +393,15 @@ export async function burnSubtitles(videoFile, srtText, tempDir, { ffmpegPath, l
   const style = "FontName=DejaVu Sans,FontSize=22,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,MarginV=28,WrapStyle=2";
   const vf = (height ? "scale=-2:'min(" + height + ",ih)'," : '') + "subtitles='" + esc(srt) + "'" + (fonts ? ":fontsdir='" + esc(fonts) + "'" : '') + ":force_style='" + style + "'";
   const t0 = Date.now();
+  const rate = height && height <= 480 ? 1300 : height && height <= 720 ? 2800 : 5000;
   const ok = await new Promise(resolve => {
     // Measured 06.11 on this server (0.15 CPU, 512 MB): 1080p veryfast ran over an
     // hour for 10 minutes of video and memory reached 500 MB. ultrafast, one
     // thread and a smaller picture (see height) keep it fast and safe.
     const p = spawn(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-i', videoFile, '-map', '0:v:0', '-map', '0:a:0?', '-vf', vf,
-      // ultrafast makes big files (the 10-minute Tesla video needed 7 parts):
-      // a bitrate ceiling keeps them small (720p 1.8 Mb/s, 480p 0.9 Mb/s).
-      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-maxrate', (height && height <= 480 ? '900k' : '1800k'), '-bufsize', (height && height <= 480 ? '1800k' : '3600k'),
+      // 29.12 (owner: the best picture for watching; the server is now the 2-core VPS): a clean picture
+      // with a ceiling by size, so the number of parts in Yemot stays reasonable.
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', rate + 'k', '-bufsize', rate * 2 + 'k',
       '-pix_fmt', 'yuv420p', '-threads', '1', '-x264-params', 'rc-lookahead=10:ref=1',
       '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: ['ignore', 'ignore', 'pipe'] });
     let e = '', lastLog = Date.now();

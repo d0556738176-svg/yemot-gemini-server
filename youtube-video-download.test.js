@@ -4,9 +4,9 @@ import { videoQualityFor, engineCosts } from './youtube-video-download.js';
 
 test('quality by length keeps files a manageable size', () => {
   assert.equal(videoQualityFor(5 * 60), '1080p');
-  assert.equal(videoQualityFor(45 * 60), '720p');
-  assert.equal(videoQualityFor(3 * 3600), '480p');
-  assert.equal(videoQualityFor(null), '720p');
+  assert.equal(videoQualityFor(45 * 60), '1080p');
+  assert.equal(videoQualityFor(3 * 3600), '720p');
+  assert.equal(videoQualityFor(null), '1080p');
 });
 test('the per-minute engine is cheaper than the flat one at every length', () => {
   for (const sec of [60, 3600, 12 * 3600]) {
@@ -31,8 +31,8 @@ test('a start error on one key moves to the next key', async () => {
 
 test('with Hebrew subtitles the video is fetched at a size the server can redraw quickly', async () => {
   const { videoQualityFor } = await import('./youtube-video-download.js');
-  assert.equal(videoQualityFor(10 * 60, { subtitles: true }), '720p');
-  assert.equal(videoQualityFor(45 * 60, { subtitles: true }), '480p');
-  assert.equal(videoQualityFor(3 * 3600, { subtitles: true }), '360p');
+  assert.equal(videoQualityFor(10 * 60, { subtitles: true }), '1080p');
+  assert.equal(videoQualityFor(45 * 60, { subtitles: true }), '720p');
+  assert.equal(videoQualityFor(3 * 3600, { subtitles: true }), '480p');
   assert.equal(videoQualityFor(10 * 60), '1080p'); // without subtitles: unchanged
 });

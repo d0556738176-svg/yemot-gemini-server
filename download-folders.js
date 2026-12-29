@@ -30,8 +30,16 @@ const BASES = { audio: AUDIO_BASE, video: VIDEO_BASE, news: NEWS_BASE, chosen: C
 const V2 = 'ivr2:/15/';
 // 27.12 evening (owner): a folder for every source, with א / ו inside: יוטיוב, אתרים, חדשים (online updates),
 // רשימות השמעה (downloads from what plays in extensions 7 and 8).
-const Y = V2 + 'יוטיוב/', W = V2 + 'אתרים/', N = V2 + 'חדשים/', L = V2 + 'רשימות השמעה/';
-const BASES_V2 = { audio: Y + 'יוטיוב א', video: Y + 'יוטיוב ו', chosen: Y + 'יוטיוב א', 'chosen-video': Y + 'יוטיוב ו', web: W + 'אתרים א', 'web-video': W + 'אתרים ו', news: N + 'חדשים א', 'news-video': N + 'חדשים ו', lists: L + 'רשימות השמעה א', 'lists-video': L + 'רשימות השמעה ו' };
+// 29.12 (owner): four folders straight inside extension 11, sound and video apart, YouTube and the sites apart.
+const N = V2 + 'חדשים/', L = V2 + 'רשימות השמעה/';
+export const EXT11_FOLDERS = { audio: V2 + 'אודיו יוטיוב', video: V2 + 'וידאו יוטיוב', web: V2 + 'אודיו אתרים', 'web-video': V2 + 'וידאו אתרים' };
+// Where the same files were 27-29.12 (ext11-folders.js moves them).
+export const EXT11_OLD = { audio: V2 + 'יוטיוב/יוטיוב א', video: V2 + 'יוטיוב/יוטיוב ו', web: V2 + 'אתרים/אתרים א', 'web-video': V2 + 'אתרים/אתרים ו' };
+export function movedRemote(remote) {
+  for (const k of Object.keys(EXT11_OLD)) if (String(remote).startsWith(EXT11_OLD[k])) return EXT11_FOLDERS[k] + String(remote).slice(EXT11_OLD[k].length);
+  return null;
+}
+const BASES_V2 = { ...EXT11_FOLDERS, chosen: EXT11_FOLDERS.audio, 'chosen-video': EXT11_FOLDERS.video, news: N + 'חדשים א', 'news-video': N + 'חדשים ו', lists: L + 'רשימות השמעה א', 'lists-video': L + 'רשימות השמעה ו' };
 const v2On = () => String(process.env.YEMOT_LAYOUT || '').trim() === 'v2';
 export const baseOf = kind => v2On() ? (BASES_V2[kind] || BASES_V2.audio) : (BASES[kind] || (kind === 'news-video' ? NEWS_BASE : AUDIO_BASE));
 

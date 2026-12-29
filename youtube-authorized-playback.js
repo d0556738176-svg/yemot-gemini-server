@@ -750,8 +750,25 @@ const DOWNLOAD_OWNERS='ivr2:/2/youtubeaudio/download_owners.json';
 // Owner, 6.12: what extension 11 saves goes to its own folder (ivr2:/חדשים), with its own list.
 const NEWS_OWNERS='ivr2:/2/youtubeaudio/news_download_owners.json';
 const CHOSEN_OWNERS='ivr2:/2/youtubeaudio/chosen_download_owners.json';
-const ownersFile=kind=>kind==='news'?NEWS_OWNERS:kind==='chosen'?CHOSEN_OWNERS:DOWNLOAD_OWNERS;
-const kindKey=kind=>kind==='news'||kind==='chosen'||kind==='web'?'|'+kind:'';
+// 29.12 (new system): the chosen folder IS "אודיו יוטיוב", so both ways of saving share one list (a song was saved twice).
+const v2Layout=()=>String(process.env.YEMOT_LAYOUT||'').trim()==='v2';
+const ownersFile=kind=>kind==='news'?NEWS_OWNERS:kind==='chosen'&&!v2Layout()?CHOSEN_OWNERS:DOWNLOAD_OWNERS;
+const kindKey=kind=>kind==='news'||(kind==='chosen'&&!v2Layout())||kind==='web'?'|'+kind:'';
+// Is a listed copy really still in its folder? A copy he deleted is saved again when he asks. Yemot not answering = yes.
+export async function copyStillThere(names,kind,{list=null}={}){
+  if(!v2Layout()||!names.length)return names.length>0;
+  const folders=await import('./download-folders.js'); const { belongs }=await import('./ext7-delete.js');
+  const read=list||(async dir=>{const u=new URL(YEMOT_API_BASE+'/GetIVR2Dir');u.searchParams.set('token',yemotApiKey());u.searchParams.set('path',dir);const j=await(await fetch(u,{signal:AbortSignal.timeout(20000)})).json();return j?.responseStatus==='OK'?(j.files||[]).map(f=>String(f?.name||f?.fileName||'')):/not ?found|exist|לא קיים/i.test(String(j?.message||''))?[]:null;});
+  const base=folders.baseOf(kind);
+  for(let n=1;n<=30;n++){
+    let files;try{files=await read(folders.folderName(base,n));}catch{return true;}
+    if(!files)return true;
+    if(files.some(f=>belongs(f,names)))return true;
+    if(!files.length)return false;
+  }
+  return false;
+}
+const copyKind=(id,kind)=>kind==='audio'&&/^w[A-Za-z0-9]{10}$/.test(String(id||''))?'web':kind;
 export const DOWNLOAD_TEST_RESULT='ivr2:/2/selftest/download_copy_result_v3.json';
 let downloadPolicyCache=null;
 async function downloadCopyPolicy(){
@@ -801,6 +818,13 @@ async function saveDownloadCopy(id,source,title,temp,policy,durationSec=null,tit
   if(kind==='news'&&DEST.sourceOf(id)==='lists')kind='lists'; // 27.12: from extension 7 / 8 -> רשימות השמעה
   if(!DEST.copyAllowed(id,kind==='lists'?'news':kind)){ console.info('[DOWNLOADS] no copy: in the new system extension 2 only plays',{videoId:id}); return {saved:[],skipped:true}; }
   const key=id+(titleSuffix?'-he':'')+kindKey(kind);
+  if(v2Layout()&&!titleSuffix&&!DEST.toDrive(id)){
+    if(copyInFlight.has(key))return {saved:[],running:true};
+    copyInFlight.add(key); // taken before asking Yemot, so two savers never pass together
+    const own=await readCacheJson(ownersFile(kind)).catch(()=>null)||{};
+    const mine=Object.entries(own).filter(([,v])=>v===id).map(([k])=>k);
+    if(mine.length&&await copyStillThere(mine,kind)){ copyInFlight.delete(key); return {saved:[],already:true}; }
+  }
   copyInFlight.add(key);
   const ev=(await import('./download-events.js')).downloadEvent;
   try{ const r=await saveDownloadCopyInner(id,source,title,temp,policy,durationSec,titleSuffix,kind); void ev('audio-copy',id,{ok:true,saved:(r?.saved||[]).map(x=>x.remote).join(' | ')}); return r; }
@@ -818,12 +842,15 @@ export async function ensureDownloadCopy(videoId,{ waitMs=120000 }={}){
   if(!/^[A-Za-z0-9_-]{11}$/.test(id)||backfillTried.has(id))return;
   backfillTried.add(id);
   if(!DEST.copyAllowed(id,'audio'))return;
+  DEST.mark(id);
   await new Promise(r=>setTimeout(r,waitMs)); // a fresh download registers its own copy first
-  if(copyInFlight.has(id))return;
+  if(copyInFlight.has(id)||copyInFlight.has(id+kindKey(copyKind(id,'audio'))))return;
   const policy=await downloadCopyPolicy();
   if(!policy)return;
   const owners=await readCacheJson(DOWNLOAD_OWNERS).catch(()=>null)||{};
-  if(Object.values(owners).includes(id))return;
+  const mine=Object.entries(owners).filter(([,v])=>v===id).map(([k])=>k);
+  if(mine.length&&!DEST.toDrive(id)&&await copyStillThere(mine,copyKind(id,'audio')))return;
+  if(DEST.toDrive(id)&&DEST.driveSaved(id))return;
   const temp=await fs.mkdtemp(path.join(os.tmpdir(),'copy-backfill-'));
   try{
     const { directDownload, directEnabled } = await import('./youtube-direct.js');
@@ -846,7 +873,7 @@ export async function saveAudioCopyNow(videoId,{ log=console, kind='audio' }={})
   const owners=await readCacheJson(ownersFile(kind)).catch(()=>null)||{};
   const have=Object.entries(owners).filter(([,v])=>v===id).map(([k])=>k);
   // 28.12: a song already in a Yemot folder is still sent to his Drive when extension 11 was asked for the Drive.
-  if(have.length&&!DEST.toDrive(id))return {already:true,saved:have};
+  if(have.length&&!DEST.toDrive(id)&&await copyStillThere(have,kind))return {already:true,saved:have};
   if(DEST.toDrive(id)&&DEST.driveSaved(id))return {already:true,saved:['Drive']};
   if(copyInFlight.has(id+kindKey(kind)))return {running:true};
   const policy=await downloadCopyPolicy();
