@@ -6,6 +6,7 @@ import { groqChat } from './groq-chat.js';
 // merged, so a wrong rewrite can never hide what the caller actually said.
 // Never throws: without the model it is the plain search.
 import { searchYouTubeVideos, youtubeKeysFrom, wantsNewestQuery, moreChannelUploads } from './youtube-ivr.js';
+import { correctNames } from './youtube-suggest.js';
 import { webYouTubeHints, videosByIds } from './youtube-web-hints.js';
 
 // Languages the caller can ask for by saying "ב<שפה>" (owner, 13.11 + 18.11):
@@ -61,6 +62,7 @@ export function titleInLanguage(title, lang) {
 // of X" the channel's name as YouTube shows it. Plain text from the model
 // counts as the Hebrew search.
 export async function planSearch(spoken, env = process.env, fetchImpl = fetch, hints = null, want = {}) {
+  const spelledText = want.spelled ? '\n\nבדיקה ביוטיוב עצמו: השם הנכון הוא "' + want.spelled + '". השתמש בו בדיוק, ואל תחליף אותו בשם של אדם אחר.' : '';
   const text = String(spoken || '').trim();
   if (!text) return null;
   const lang = want.lang && want.lang.code !== 'he' ? want.lang : null;
@@ -77,8 +79,8 @@ export async function planSearch(spoken, env = process.env, fetchImpl = fetch, h
     ? '\nchannel: המתקשר ביקש את הסרטונים החדשים ביותר של ערוץ, תוכנית או אדם: כתוב את שם הערוץ ביוטיוב כפי שהוא באמת נקרא שם (למשל "ערוץ 14" הוא הערוץ "עכשיו 14"), בלי המילים "חדש", "ערוץ" כשאינה חלק מהשם, "פרק".'
     : '';
   const raw = await groqChat([
-    { role: 'system', content: 'אתה עוזר חיפוש ביוטיוב לקו טלפון. תקבל תמלול של בקשה קולית (ייתכנו שגיאות שמיעה בשמות של זמרים, רבנים, ערוצים, שירים וסרטונים: אותיות שהתחלפו, מילה אחת שנשמעה כשתיים או להפך). הבן מה המתקשר באמת מחפש והחזר JSON בלבד בשורה אחת: {"he":"...","en":"...","topics":["...","..."]' + (want.newest ? ',"channel":"..."' : '') + '}.\nhe: מחרוזת החיפוש הטובה ביותר בעברית: תקן שמות שנשמעו לא נכון לכתיב הנכון והמוכר, הסר מילות פנייה ("תחפש לי", "אני רוצה לשמוע", "תשמיע") ומילים שרק מכוונות את החיפוש ("באנגלית", "ביידיש", "בנושא"), השאר שם השיר והאמן או הנושא, ואם ביקשו "חדש" או "האחרון" השאר "חדש".' + langLine + topicLine + channelLine + '\nבלי הסברים ובלי טקסט מחוץ ל-JSON.' },
-    { role: 'user', content: text + hintText }], { env, fetchImpl, maxTokens: 220, timeoutMs: Number(env.SMART_SEARCH_TIMEOUT_MS || 4500) });
+    { role: 'system', content: 'אתה עוזר חיפוש ביוטיוב לקו טלפון. תקבל תמלול של בקשה קולית (ייתכנו שגיאות שמיעה בשמות של זמרים, רבנים, ערוצים, שירים וסרטונים: אותיות שהתחלפו, מילה אחת שנשמעה כשתיים או להפך). אל תחליף שם שאינך מכיר בשם דומה של אדם אחר: אם אינך בטוח, השאר את השם כפי שנאמר. הבן מה המתקשר באמת מחפש והחזר JSON בלבד בשורה אחת: {"he":"...","en":"...","topics":["...","..."]' + (want.newest ? ',"channel":"..."' : '') + '}.\nhe: מחרוזת החיפוש הטובה ביותר בעברית: תקן שמות שנשמעו לא נכון לכתיב הנכון והמוכר, הסר מילות פנייה ("תחפש לי", "אני רוצה לשמוע", "תשמיע") ומילים שרק מכוונות את החיפוש ("באנגלית", "ביידיש", "בנושא"), השאר שם השיר והאמן או הנושא, ואם ביקשו "חדש" או "האחרון" השאר "חדש".' + langLine + topicLine + channelLine + '\nבלי הסברים ובלי טקסט מחוץ ל-JSON.' },
+    { role: 'user', content: text + hintText + spelledText }], { env, fetchImpl, maxTokens: 220, timeoutMs: Number(env.SMART_SEARCH_TIMEOUT_MS || 4500) });
   const clean = q => { const o = withoutSteering(String(q || '').replace(/^["'״]+|["'״]+$/g, '').replace(/\s*\b(?:YouTube|youtube)\b\s*|\s*יוטיוב\s*/g, ' ')).replace(/\s+/g, ' ').trim(); return o && o.length <= 120 ? o : null; };
   const body = String(raw || '').trim();
   let j = null;
@@ -121,12 +123,19 @@ export async function smartYouTubeSearch(spoken, opts = {}, env = process.env, s
   const t0 = Date.now(), within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(undefined), Math.max(0, ms)))]);
   const budget = Number(env.SMART_SEARCH_BUDGET_MS || 4000), until = ms => ms - (Date.now() - t0);
   const hintsP = hintsFn(own, { env, fetchImpl: opts.fetchImpl || fetch }).catch(() => null);
+  // 29.12: is the name one that YouTube itself knows? (youtube-suggest.js)
+  const spellP = foreign || topic || deps.webHints && !deps.correctNames ? Promise.resolve(null) : (deps.correctNames || correctNames)(own, { budgetMs: Number(env.NAME_CHECK_MS || 1500) }).catch(() => null);
   const hints = (await within(hintsP, until(Number(env.SMART_HINTS_WAIT_MS || 1500)))) || null;
-  const plan = (await within(planSearch(said, env, opts.fetchImpl, hints, { lang, topic, newest }).catch(() => null), until(budget))) || null;
+  const spelled = (await within(spellP, until(Number(env.NAME_CHECK_MS || 1500) + 200))) || null;
+  const plan = (await within(planSearch(said, env, opts.fetchImpl, hints, { lang, topic, newest, spelled: spelled?.name }).catch(() => null), until(budget))) || null;
   const late = (p, fallback) => within(p, until(budget + 1500)).then(v => v === undefined ? fallback : v);
-  const rewritten = plan?.he || null;
+  // The name YouTube knows leads. What the model wrote stays only when it kept that name.
+  const keeps = q => !spelled || String(q || '').includes(spelled.name);
+  if (spelled && plan && !keeps(plan.he)) { plan.he = null; plan.en = null; plan.channel = null; }
+  if (spelled && plan) plan.topics = [];
+  const rewritten = plan?.he || spelled?.query || null;
   const apiKey = opts.apiKey || youtubeKeysFrom(env)[0];
-  const meta = (list, extra = {}) => tag(list, { rewritten, plan: plan ? { ...plan, english, lang: lang?.code || null, topic, newest } : { newest, topic, lang: lang?.code || null }, web: hints ? { provider: hints.provider, videos: 0, corrected: hints.corrected } : null, ...extra });
+  const meta = (list, extra = {}) => tag(list, { rewritten, plan: plan ? { ...plan, english, lang: lang?.code || null, topic, newest } : { newest, topic, lang: lang?.code || null }, web: hints ? { provider: hints.provider, videos: 0, corrected: hints.corrected } : null, searchedAs: spelled?.query || null, ...extra });
 
   if (newest) {
     // The channel as YouTube names it (from the model) is tried first, then
@@ -136,7 +145,7 @@ export async function smartYouTubeSearch(spoken, opts = {}, env = process.env, s
     const extra = [...new Set([chNewest, heNewest].filter(q => q && q !== own))];
     const [ownRes, ...extraLists] = await Promise.all([ownSearch, ...extra.map(q => late(search(q, { ...opts, newest: true }).catch(() => []), []))]);
     const named = [...extra.map((q, i) => ({ q, l: extraLists[i] })), { q: own, l: ownRes.l || [] }];
-    const order = [chNewest, own, heNewest].filter(Boolean);
+    const order = (spelled ? [chNewest, heNewest, own] : [chNewest, own, heNewest]).filter(Boolean);
     const byQ = q => named.find(x => x.q === q)?.l || [];
     // A real channel found: its uploads alone, newest first, with paging.
     for (const q of order) {
@@ -163,6 +172,8 @@ export async function smartYouTubeSearch(spoken, opts = {}, env = process.env, s
     ...extra.map(q => late(search(q, (q === fx || (foreign && (plan?.topics || []).includes(q))) ? fxOpts : opts).catch(() => []), [])),
   ]);
   if (ownRes.e && !webList.length && !extraLists.some(l => l.length)) throw ownRes.e;
+  // The misheard words themselves are left out when the right name brought results.
+  if (spelled && (extraLists[extra.indexOf(rewritten)] || []).length >= 5) ownRes.l = [];
   const listOf = q => (q === own ? ownRes.l || [] : extraLists[extra.indexOf(q)] || []);
   // Order of the merge: a language asked -> its search leads; a topic asked
   // (or a request by style) -> the focused searches keep its conditions and
@@ -179,11 +190,21 @@ export async function smartYouTubeSearch(spoken, opts = {}, env = process.env, s
   for (let i = 0; i < max; i++) for (const l of all) { const v = l[i]; if (v && !seen.has(v.videoId)) { seen.add(v.videoId); merged.push(v); } }
   // Titles that sound like the request move up (live 12.11). Not for a topic
   // search (the subject is not a title) nor for another language.
-  if (!plan?.topics?.length && !topic && !foreign) rankBySound(merged, [own, rewritten, hints?.corrected].filter(Boolean));
+  if (!plan?.topics?.length && !topic && !foreign) rankBySound(merged, (spelled ? [spelled.name] : [own, rewritten, hints?.corrected]).filter(Boolean));
   // Another language asked: titles in its letters first (stable).
+  // A request in Hebrew never gets titles in letters he did not ask for (live 29.12: Telugu and Hindi came first).
+  if (!lang && /[א-ת]/.test(own)) { const ok = merged.filter(v => !otherScript(v.title)); if (ok.length !== merged.length) merged.splice(0, merged.length, ...ok); }
   const final = lang ? [...merged.filter(v => titleInLanguage(v.title, lang)), ...merged.filter(v => !titleInLanguage(v.title, lang))] : merged;
   const pages = queries.map(q => ({ query: q, token: listOf(q)?.nextPageToken || null, ...(foreign && (q === fx || q === own || (plan?.topics || []).includes(q)) ? { relevanceLanguage: foreign.code } : {}) }));
-  return tag(final, { pages, rewritten, plan: plan ? { ...plan, english, lang: lang?.code || null, topic } : (lang || topic ? { lang: lang?.code || null, topic } : null), web: hints ? { provider: hints.provider, videos: webList.length, corrected: hints.corrected } : null, lang: lang?.code || null });
+  return tag(final, { pages, rewritten, plan: plan ? { ...plan, english, lang: lang?.code || null, topic } : (lang || topic ? { lang: lang?.code || null, topic } : null), web: hints ? { provider: hints.provider, videos: webList.length, corrected: hints.corrected } : null, lang: lang?.code || null, searchedAs: spelled?.query || null });
+}
+
+// A title with letters of a far script and no Hebrew or English word in it.
+export function otherScript(title) {
+  const t = String(title || '');
+  if (/[א-ת]/.test(t)) return false;
+  const far = (t.match(/[\u0370-\u03FF\u0530-\u058F\u0600-\u06FF\u0750-\u077F\u0900-\u0DFF\u0E00-\u0EFF\u1000-\u109F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/g) || []).length;
+  return far > 0 && far >= (t.match(/[A-Za-z]/g) || []).length / 3;
 }
 
 // How much a title sounds like what was said: speech recognition splits or
@@ -206,7 +227,7 @@ export function soundScore(query, title) {
 }
 // Stable: titles clearly closer to the request move up; the rest keep order.
 export function rankBySound(list, queries) {
-  const scored = list.map((v, i) => ({ v, i, s: Math.max(0, ...queries.map(q => soundScore(q, v.title))) }));
+  const scored = list.map((v, i) => ({ v, i, s: Math.max(0, ...queries.map(q => Math.max(soundScore(q, v.title), soundScore(q, v.channelTitle) * 0.95))) }));
   const best = Math.max(0, ...scored.map(x => x.s));
   if (best < 0.5) return list; // nothing sounds like the request: keep YouTube's order
   scored.sort((a, b) => (Math.round(b.s * 5) - Math.round(a.s * 5)) || a.i - b.i);

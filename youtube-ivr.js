@@ -259,8 +259,18 @@ async function newestFromMatchingChannel(q, { key, regionCode, fetchImpl, timeou
   }).sort((a, b) => b.score - a.score || a.index - b.index);
   // Only a channel whose name really matches the request; otherwise the
   // date-sorted search is more accurate than an unrelated channel.
-  if (!(ranked[0].score > 0)) return [];
-  const channelId = ranked[0].channel.id.channelId;
+  // 29.12: one shared word ("דוד") is not a match, and a channel whose list YouTube does not give (404) gives way to the next one.
+  const need = words.length <= 2 ? words.length : Math.ceil(words.length * 0.6);
+  let lastError = null;
+  for (const r of ranked.filter(x => x.score >= need).slice(0, 3)) {
+    try { const l = await uploadsOfChannel(r, words, q, { key, fetchImpl, timeoutMs, wantsFull }); if (l.length) return l; }
+    catch (e) { if ([403, 429].includes(e?.httpStatus)) throw e; lastError = e; }
+  }
+  if (lastError) throw lastError;
+  return [];
+}
+async function uploadsOfChannel(best, words, q, { key, fetchImpl, timeoutMs, wantsFull }) {
+  const channelId = best.channel.id.channelId;
   const channelDetailsUrl = new URL('https://www.googleapis.com/youtube/v3/channels');
   channelDetailsUrl.searchParams.set('part', 'contentDetails,snippet');
   channelDetailsUrl.searchParams.set('id', channelId);
@@ -269,7 +279,7 @@ async function newestFromMatchingChannel(q, { key, regionCode, fetchImpl, timeou
   const uploadsPlaylistId = channelDetails.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
   if (!uploadsPlaylistId) return [];
   const page = await channelUploadsPage(uploadsPlaylistId, null, { key, fetchImpl, timeoutMs, channelTitle: channelDetails.items?.[0]?.snippet?.title });
-  const ordered = orderChannelUploads(page, q, ranked[0].score === words.length, wantsFull);
+  const ordered = orderChannelUploads(page, q, best.score === words.length, wantsFull);
   // 18.11: the whole channel, newest first, page after page ("0" = 20 more).
   Object.defineProperty(ordered, 'uploads', { value: { playlistId: uploadsPlaylistId, token: page.nextPageToken || null, channelTitle: channelDetails.items?.[0]?.snippet?.title || '' }, enumerable: false });
   return ordered;

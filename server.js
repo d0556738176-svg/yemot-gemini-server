@@ -4101,8 +4101,8 @@ globalThis.__videoSaved = async function (v) {
 };
 globalThis.__destText = function (web) {
   const d = DEST.current();
-  if (d === 'drive') return { audio: 'להשמעה ולשמירה בדרייב הפרטי הקש 1. ', video: 'להורדת הסרטון לדרייב הפרטי הקש 2. ', where: ' לדרייב הפרטי' };
-  if (d === 'yemot') return { audio: 'להשמעה ולשמירה בימות בתיקיית ' + (web ? 'אודיו אתרים' : 'אודיו יוטיוב') + ' הקש 1. ', video: 'להורדת הסרטון לימות לתיקיית ' + (web ? 'וידאו אתרים' : 'וידאו יוטיוב') + ' הקש 2. ', where: ' לתיקיית ' + (web ? 'וידאו אתרים' : 'וידאו יוטיוב') };
+  // 29.12: short on purpose (a long reading failed on the phone); 3 = with Hebrew subtitles, in one key.
+  if (d === 'drive' || d === 'yemot') return { audio: 'להשמעה ולשמירת השמע הקש 1. ', video: 'להורדת הווידאו הקש 2. ', subs: 'להורדת הווידאו עם כתובית בעברית הקש 3. ', back: 'לחזרה לתוצאות הקש 0.', where: d === 'drive' ? ' לדרייב הפרטי' : ' לתיקיית ' + (web ? 'וידאו אתרים' : 'וידאו יוטיוב') };
   if (YL.layoutOn()) return { audio: 'להשמעה הקש 1. ', video: '', where: '' };
   return { audio: 'להשמעה ולשמירה בתיקיית אודיו הקש 1. ', video: 'להורדת הסרטון לתיקיית וידאו הקש 2. ', where: ' לתיקיית וידאו' };
 }
@@ -4309,6 +4309,12 @@ function startYouTubePlaybackJob(video, opts = {}) {
 // The last keys callers pressed in extension 2 (no phone numbers): what Yemot
 // really sent and how long it took, to check the keypad behaviour live.
 const branch2Keys = [];
+// 29.12: each sentence is an item of its own (sanitizeForYemot takes the periods out, so a whole question went
+// to the phone as one long run of words).
+function spokenItems(text) {
+  const items=String(text||'').split(/(?<=[.?!])\s+/).map(x=>sanitizeForYemot(x)).filter(Boolean).map(data=>({type:'text',data}));
+  return items.length?items:[{type:'text',data:'רגע'}];
+}
 function branch2KeyLog(state, raw, waitedSec, messageSec) {
   branch2Keys.push({ at: new Date().toISOString(), state, raw: String(raw).slice(0, 40), waitedSec: Math.round(waitedSec * 10) / 10, messageSec: Math.round(messageSec) });
   if (branch2Keys.length > 200) branch2Keys.shift();
@@ -4662,7 +4668,7 @@ async function youtubeCallHandler(call) {
     const W=await import('./branch2-web-flow.js');
     const { searchWebMedia } = await import('./web-media.js');
     const { addToHistory } = await import('./branch2-search-history.js');
-    const tap=async (text,opts={})=>String(await call.read([{type:'text',data:sanitizeForYemot(text)}],'tap',
+    const tap=async (text,opts={})=>String(await call.read(spokenItems(text),'tap',
       {max_digits:1,min_digits:1,sec_wait:10,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'w'+(++tapNo),timeout:10*60*1000,...opts})||'None').trim();
     let q=null;
     if(mode&&typeof mode==='object'&&mode.q) q=mode.q;
@@ -4800,7 +4806,8 @@ async function youtubeCallHandler(call) {
         +(views?', '+views:', האתר לא מסר כמה צפיות יש')+'. ';
       // 19.11: a recording already saved is said so, and plays at once.
       const saved=await Promise.race([(typeof lookupCachedYouTubeAudio==='function'?lookupCachedYouTubeAudio(it.videoId):Promise.resolve(null)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2500))]);
-      const choice=await tap(about+(saved?.playbackPaths?.length?'הקובץ הזה כבר שמור במערכת, ויושמע מיד בלי הורדה נוספת. ':'')+(globalThis.__destText?.('web')??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).audio+(it.hasVideo&&(globalThis.__destText?.('web')??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video?(globalThis.__destText?.('web')??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video:'')+'לחזרה לתוצאות הקש 3. לתפריט הראשי הקש כוכבית.',{sec_wait:15});
+      const choice=await tap(about+(saved?.playbackPaths?.length?'הקובץ הזה כבר שמור במערכת, ויושמע מיד בלי הורדה נוספת. ':'')+(globalThis.__destText?.('web')??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).audio+(it.hasVideo&&(globalThis.__destText?.('web')??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video?(globalThis.__destText?.('web')??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video+(globalThis.__destText?.('web')?.subs||''):'')+(globalThis.__destText?.('web')?.back||'לחזרה לתוצאות הקש 3.')+' לתפריט הראשי הקש כוכבית.',{sec_wait:15});
+      const direct=!!globalThis.__destText?.('web')?.subs; // 29.12: extension 11 - 2 the video, 3 with Hebrew subtitles, 0 back
       console.info('[WEB_SEARCH] choice',{videoId:it.videoId,web:it.web,choice});
       if(choice.includes('*')) return {exit:true};
       if(choice==='1') {
@@ -4816,8 +4823,8 @@ async function youtubeCallHandler(call) {
           continue;
         }
       }
-      if(choice==='2'&&it.hasVideo) {
-        const sub=await tap('להוספת כתובית בעברית לסרטון הקש 1. בלי כתובית הקש 2.',{sec_wait:15});
+      if((choice==='2'||(direct&&choice==='3'))&&it.hasVideo) {
+        const sub=direct?(choice==='3'?'1':'2'):await tap('להוספת כתובית בעברית לסרטון הקש 1. בלי כתובית הקש 2.',{sec_wait:15});
         if(sub.includes('*')) return {exit:true};
         const v={videoId:it.videoId,title:it.title,durationSeconds:it.durationSeconds,subtitles:sub==='1',...(it.web?{redoConsent:true}:{})}; // a site video is always a free download
         const before=await globalThis.__videoSaved?.(v); if(before) { note=before+' '; continue; }
@@ -4828,7 +4835,7 @@ async function youtubeCallHandler(call) {
         continue;
       }
       note='';
-      withList=choice==='3';
+      withList=choice===(direct?'0':'3');
     }
   }
 
@@ -4836,7 +4843,7 @@ async function youtubeCallHandler(call) {
   // replays by hour in 5/9. Yemot tells which part with api_add_0=tv=<part>.
   async function ext5Call(part) {
     const TV=await import('./branch2-tv.js');
-    const tap=async(text,opts={})=>String(await call.read([{type:'text',data:sanitizeForYemot(text)}],'tap',
+    const tap=async(text,opts={})=>String(await call.read(spokenItems(text),'tap',
       {max_digits:1,min_digits:1,sec_wait:7,allow_empty:true,empty_val:'None',typing_playback_mode:'No',val_name:'t5'+(++tapNo),timeout:10*60*1000,...opts})||'None').trim();
     const list=TV.TV_CHANNELS.map(c=>'ל'+c.title+' הקישו '+c.key).join(', ');
     // Keys (owner, 19.11): 0 = back to the previous menu, # = main menu.
@@ -5042,7 +5049,9 @@ async function youtubeCallHandler(call) {
   function warmPendingVideo() {
     if (!pendingVideo?.videoId) return;
     for (const [k, s] of youtubePlaybackJobs) if (k !== pendingVideo.videoId && s.status === 'running') return;
-    startYouTubePlaybackJob(pendingVideo, { speculative: true });
+    // 29.12: in extension 11 the file is saved only after he chose (a result he only looked at was saved too).
+    if (DEST.current()) DEST.runWith('none', () => startYouTubePlaybackJob(pendingVideo, { speculative: true }));
+    else startYouTubePlaybackJob(pendingVideo, { speculative: true });
   }
 
   async function playSelected(call, video, playOpts={}) {
@@ -5158,7 +5167,7 @@ async function youtubeCallHandler(call) {
         // short groups, one read per group. One hard title or a long page can
         // no longer fail the whole list, and the caller can pick a result
         // while the list is being read.
-        const resultPieces=[...String(listText).split('\n').map(x=>sanitizeForYemot(x)).filter(Boolean),sanitizeForYemot(resultsHint())];
+        const resultPieces=[...String(listText).split('\n'),resultsHint()].flatMap(x=>String(x).split(/(?<=[.?!])\s+/)).filter(x=>!/אמור/.test(x)).map(x=>sanitizeForYemot(x)).filter(Boolean);
         const groups=chunkTtsPieces(resultPieces,{maxChars:600,maxItems:8});
         const askedAt=Date.now();
         const maxDigits=Math.max(3,String(Math.max(1,resultOffset)).length);
@@ -5211,24 +5220,21 @@ async function youtubeCallHandler(call) {
         const hint={
           fallback:'לאישור הקש 1. לביטול הקש 2.',
           subtitles:'להוספת כתובית בעברית הקש 1. בלי כתובית הקש 2.',
-          confirm:(globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).audio+((globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video||'')+'לחזרה לתוצאות הקש 3.',
+          confirm:(globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).audio+((globalThis.__destText?.()??{audio:'להשמעה ולשמירה בתיקיית אודיו הקש 1. ',video:'להורדת הסרטון לתיקיית וידאו הקש 2. ',where:' לתיקיית וידאו'}).video||'')+(globalThis.__destText?.().subs?globalThis.__destText().subs+globalThis.__destText().back:'לחזרה לתוצאות הקש 3.'),
           results:'לבחירה הקש את מספר התוצאה, מ 1 עד '+pageCount+'. לתוצאות נוספות הקש 0. לחיפוש חדש הקש 7.',
-        }[keyState]+' לאמירה בקול הקש 8. לחזרה לתפריט הראשי הקש כוכבית.';
+        }[keyState]+(keyState==='confirm'&&DEST.current()?' לתפריט הראשי הקש כוכבית.':' לאמירה בקול הקש 8. לחזרה לתפריט הראשי הקש כוכבית.');
         // Spoken instructions ("אמור ...") are replaced by the key instructions.
         const said=String(prompt).split(/(?<=[.?!])\s+/).filter(x=>!/אמור|אמרו|הקש סולמית/.test(x)).join(' ');
         const spoken=sanitizeForYemot((said?said+' ':'')+hint);
         const askedAt=Date.now();
         let key=String(await call.read(
-          [{type:'text',data:spoken}],
+          spokenItems((said?said+' ':'')+hint),
           'tap',
-          {max_digits:1,min_digits:1,sec_wait:60,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'k'+(++tapNo),timeout:10*60*1000,
+          {max_digits:1,min_digits:1,sec_wait:12,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'k'+(++tapNo),timeout:10*60*1000,
            digits_allowed:['0','1','2','3','4','5','6','7','8','9','*','#']}
         )||'None').trim();
-        // # = more results. Yemot treats # as "end of input" and may send it as
-        // an empty answer; with a 60 s wait, silence arrives only after the
-        // whole message + 60 s, so an earlier empty answer is a # press.
+        // 29.12: no key within 12 seconds = the question again (up to 4 times), never a minute of silence.
         const waited=(Date.now()-askedAt)/1000, messageSec=spoken.length/13;
-        if(key==='None'&&waited<messageSec+45) key='#';
         console.info('[YouTube IVR] key read',{state:keyState,key,waitedSec:Math.round(waited),messageSec:Math.round(messageSec)}); branch2KeyLog(keyState,key,waited,messageSec);
         if(key.includes('*')) return call.go_to_folder('/');
         // 0 = more results (owner, 07.11); # works the same as a backup.
@@ -5245,7 +5251,14 @@ async function youtubeCallHandler(call) {
         emptyTaps=0;
         if(!keyTranscript) {
         if(key==='8') { voiceOnce=true; nextPrompt=prompt===basePrompt?null:prompt; continue; }
-        if(keyState==='confirm'&&key==='3') { pendingVideo=null; resultOffset=pageStart; nextPrompt=await formatResultsPage(); continue; }
+        // 29.12 (owner): extension 11 - 2 = the video, 3 = the video with Hebrew subtitles, 0 = back to the results.
+        const direct=keyState==='confirm'&&!!DEST.current();
+        if(direct&&(key==='2'||key==='3')) {
+          console.info('[YouTube IVR] key',{state:keyState,key,as:key==='3'?'video + subtitles':'video'});
+          pendingSubtitleVideo=pendingVideo; pendingVideo=null; keyTranscript=key==='3'?'כן':'לא';
+        } else
+        if(keyState==='confirm'&&(direct?key==='0':key==='3')) { pendingVideo=null; resultOffset=pageStart; nextPrompt=await formatResultsPage(); continue; }
+        if(!keyTranscript) {
         const map={
           fallback:{'1':'כן','2':'לא'},
           subtitles:{'1':'כן','2':'לא'},
@@ -5261,6 +5274,7 @@ async function youtubeCallHandler(call) {
         if(!tapped) { nextPrompt='ההקשה '+key+' אינה אחת האפשרויות.'; continue; }
         console.info('[YouTube IVR] key',{state:keyState,key,as:tapped});
         keyTranscript=tapped;
+        }
         }
       }
       // Owner, 08.11: the search itself by speech (1) or by typing on the
@@ -5290,7 +5304,7 @@ async function youtubeCallHandler(call) {
         }
         if(!searchMode) {
           const choice=String(await call.read(
-            [{type:'text',data:sanitizeForYemot((said?said+' ':'')+'לחיפוש ביוטיוב בדיבור הקש 1. לחיפוש ביוטיוב בהקלדה הקש 2. להיסטוריית החיפושים ביוטיוב הקש 3. לחיפוש בכל האתרים בדיבור הקש 4. לחיפוש בכל האתרים בהקלדה הקש 5. להיסטוריית החיפושים בכל האתרים הקש 6. '+(dl15Dest||YL.layoutOn()?'':'להורדה לתיקיית הנבחרים: לחיפוש ביוטיוב בדיבור הקש 7, לחיפוש ביוטיוב בהקלדה הקש 8, ולהיסטוריית החיפושים של הנבחרים הקש 9. ')+'לחזרה לתפריט הראשי הקש כוכבית.')}],
+            spokenItems((said?said+' ':'')+'לחיפוש ביוטיוב בדיבור הקש 1. לחיפוש ביוטיוב בהקלדה הקש 2. להיסטוריית החיפושים ביוטיוב הקש 3. לחיפוש בכל האתרים בדיבור הקש 4. לחיפוש בכל האתרים בהקלדה הקש 5. להיסטוריית החיפושים בכל האתרים הקש 6. '+(dl15Dest||YL.layoutOn()?'':'להורדה לתיקיית הנבחרים: לחיפוש ביוטיוב בדיבור הקש 7, לחיפוש ביוטיוב בהקלדה הקש 8, ולהיסטוריית החיפושים של הנבחרים הקש 9. ')+'לחזרה לתפריט הראשי הקש כוכבית.'),
             'tap',
             {max_digits:1,min_digits:1,sec_wait:5,typing_playback_mode:'No',allow_empty:true,empty_val:'None',val_name:'m'+(++tapNo),timeout:10*60*1000,
              digits_allowed:['1','2','3','4','5','6','7','8','9','*']}
@@ -5489,8 +5503,8 @@ async function youtubeCallHandler(call) {
           pendingVideo=null;
           // Owner, 9.12: keys 7-9 - the same song also saved in the folder הנבחרים
           // (its own lasting queue, so a restart or a cut never loses it).
-          if(chosenMode) DEST.mark(selectedVideo.videoId); // 28.12: the destination (Yemot / Drive) goes with the song to its copy queue
-          if(chosenMode) void import('./chosen-copies.js').then(m=>m.addChosenCopy(selectedVideo.videoId,selectedVideo.title)).catch(()=>{});
+          if(chosenMode) DEST.mark(selectedVideo.videoId,dl15Dest||undefined); // 28.12: the destination (Yemot / Drive) goes with the song to its copy queue
+          if(chosenMode) void import('./chosen-copies.js').then(m=>m.addChosenCopy(selectedVideo.videoId,selectedVideo.title,{dest:dl15Dest})).catch(()=>{});
           try {
             return await playSelected(call,selectedVideo);
           } catch(playbackError) {
@@ -5569,7 +5583,7 @@ async function youtubeCallHandler(call) {
           regionCode:process.env.YOUTUBE_REGION_CODE||'IL',
           timeoutMs:REQUEST_TIMEOUT_MS
         });
-        console.info('[YouTube IVR] smart search',JSON.stringify({spoken:String(currentQuery).slice(0,80),rewritten:found.rewritten||null,plan:found.plan||null,web:found.web||null,results:found.length,first:found.slice(0,3).map(v=>String(v.title||'').slice(0,60))}));
+        console.info('[YouTube IVR] smart search',JSON.stringify({spoken:String(currentQuery).slice(0,80),searchedAs:found.searchedAs||null,rewritten:found.rewritten||null,plan:found.plan||null,web:found.web||null,results:found.length,first:found.slice(0,3).map(v=>String(v.title||'').slice(0,60))}));
       } catch(searchError) {
         if(searchError instanceof ExitError||isCallerHangupError(searchError)) throw searchError;
         const status=Number(searchError?.status)||0;
@@ -5581,9 +5595,9 @@ async function youtubeCallHandler(call) {
       }
       results=found;
       resultOffset=0;
-      void import('./branch2-search-history.js').then(h=>h.addToHistory(callerPhone,currentQuery,branch2Store,{results:found.length,kind:chosenMode?'chosen':''})).catch(()=>{});
+      void import('./branch2-search-history.js').then(h=>h.addToHistory(callerPhone,found.searchedAs||currentQuery,branch2Store,{results:found.length,kind:chosenMode?'chosen':''})).catch(()=>{});
       nextPrompt=results.length
-        ? await formatResultsPage()
+        ? (found.searchedAs?'תוצאות עבור '+sanitizeForYemot(found.searchedAs)+'\n':'')+await formatResultsPage()
         : 'לא מצאתי תוצאות מתאימות ביוטיוב. נסה שם, נושא או ערוץ אחר.';
     }
   } catch(error) {

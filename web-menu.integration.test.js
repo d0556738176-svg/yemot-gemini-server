@@ -15,7 +15,7 @@ const body = source.slice(start, end)
   .replace("await import('./web-media.js')", 'deps.media')
   .replace("await import('./branch2-search-history.js')", 'deps.history');
 const run = new Function('deps', `
- const {call,callerPhone,branch2Store,sanitizeForYemot,playSelected,startYouTubeVideoJob,videoStartGate,liveListen,youtubeLengths}=deps;
+ const spokenItems=t=>[{type:'text',data:t}]; const {call,callerPhone,branch2Store,sanitizeForYemot,playSelected,startYouTubeVideoJob,videoStartGate,liveListen,youtubeLengths}=deps;
  let tapNo=0;
  const console={info(){},warn(){}};
  class ExitError extends Error{}

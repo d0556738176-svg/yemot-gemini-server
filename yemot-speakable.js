@@ -42,8 +42,19 @@ export function yemotSpeakableText(text) {
   return { text: out, removed: [...removed] };
 }
 
-function splitLong(text, size = 400) {
+// 29.12 (owner: "שגיאה" after choosing a result in extension 11): three real calls got no key back from one item of
+// over 300 letters, while the same step with up to 270 always worked. Items are now short, cut at a pause.
+function splitLong(text, size = 180) {
   if (text.length <= size) return [text];
+  const parts = []; let cur = '';
+  if (text.includes(', ')) {
+    for (const p of text.split(/(?<=,) /)) { if (cur && cur.length + p.length + 1 > size) { parts.push(cur); cur = ''; } cur += (cur ? ' ' : '') + p; }
+    if (cur) parts.push(cur);
+    return parts.flatMap(p => p.length > size ? splitWords(p, size) : [p]).map(p => p.replace(/,$/, '')).filter(Boolean);
+  }
+  return splitWords(text, size);
+}
+function splitWords(text, size) {
   const parts = []; let cur = '';
   for (const w of text.split(' ')) {
     if (cur && cur.length + w.length + 1 > size) { parts.push(cur); cur = ''; }

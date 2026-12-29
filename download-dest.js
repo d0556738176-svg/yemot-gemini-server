@@ -30,6 +30,8 @@ export function mark(id, given) {
   const k = byId.get(String(id));
   // What was asked for this very file goes before the line's last choice.
   const dest = given || als.getStore()?.dest || (k && Date.now() - k.at < 24 * 3600e3 ? k.dest : current());
+  // 'none' = prepared ahead for listening only: nothing is saved until he chooses; it never replaces a real choice.
+  if (dest === 'none' && k && k.dest !== 'none' && Date.now() - k.at < 24 * 3600e3) return;
   if (id && dest) byId.set(String(id), { dest, at: Date.now() });
 }
 export function destOf(id) {
@@ -42,7 +44,8 @@ export function destOf(id) {
 export function copyAllowed(id, kind) {
   if (!YL.layoutOn()) return true;
   if (kind === 'news') return true;
-  return !!destOf(id);
+  const d = destOf(id);
+  return !!d && d !== 'none';
 }
 export const toDrive = id => destOf(id) === 'drive';
 
