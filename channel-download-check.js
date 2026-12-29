@@ -22,7 +22,7 @@ export async function checkOne(key, { search = channelSearch, download = null, s
   try {
     const D = download ? null : await import('./youtube-direct.js');
     const ffmpegPath = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(b => existsSync(b)) || 'ffmpeg';
-    const r = await (download || D.directDownload)(id, out, { mode: 'audio', maxBytes: 900e6, ffmpegPath, signal: AbortSignal.timeout(12 * 60000) });
+    const r = await (download || D.directDownload)(id, out, { mode: 'audio', maxBytes: 4096 * 1024 * 1024, ffmpegPath, signal: AbortSignal.timeout(12 * 60000) });
     const sec = Math.round((await (seconds || D.fileSeconds)(out)) || 0);
     return { ok: sec >= 60, title, listedSec: item?.durationSec || null, fileSec: sec || null, mb: Math.round((r?.bytes || 0) / 1e5) / 10, by: r?.client || null, took: done() };
   } catch (e) { return { ok: false, title, why: String(e?.message || e).replace(/https?:\/\/\S+/g, '(address)').slice(0, 200), took: done() }; }

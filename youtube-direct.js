@@ -17,7 +17,7 @@ import { refreshMakoItem as refreshMako } from './mako-public-media.js';
 import { refreshChannelItem } from './channel-catalog.js';
 // 29.12: a programme of a channel's site is resolved again right before its download, like Mako's.
 const refreshMakoItem = async (item, opts) => item?.channelPage ? refreshChannelItem(item, opts) : refreshMako(item, opts);
-import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
+import { downloadStreamMedia, streamDownloaderPath, smallPicture } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
 import { youtubeRoutes, noteResult, noteStall, BOT_RE, isBlock, restingError, background, userDownloadStarted, backgroundPace, isBg, ytGate, cachedInfo, rememberInfo, forgetInfo } from './yt-route.js';
@@ -88,7 +88,7 @@ export function directChunk(env = process.env) {
 export const BG_AUDIO_FORMAT = 'bestaudio[abr<=80][abr>=40]/worstaudio[abr>=40]/bestaudio/best[height<=360]/best';
 export const SOFT_RE = /Requested format is not available/i;
 export const GONE_RE = /Video unavailable|Private video|This video has been removed|This video is no longer available|account associated with this video has been terminated/i;
-export function argsFor(videoId, output, { chunk = null, mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1, infoFile = null } = {}) {
+export function argsFor(videoId, output, { chunk = null, mode = 'audio', height, client = '', ffmpegPath, target = null, impersonate = false, referer = null, httpHeaders = null, cookie = null, proxy = null, parallel = 1, infoFile = null, small = false } = {}) {
   // 7.12 (owner): through WARP one connection gave ~1.5 Mbit/s; YouTube's file
   // is fetched as DASH pieces (formats=dashy), `parallel` of them at once.
   const par = !target && Number(parallel) > 1 ? Math.min(16, Math.floor(Number(parallel))) : 0;
@@ -99,7 +99,7 @@ export function argsFor(videoId, output, { chunk = null, mode = 'audio', height,
     // only become 8/16 kHz phone files, so they take YouTube's small sound
     // file (opus ~50-70 kbit/s or m4a 48k) - 2-3 times fewer bytes, the same
     // phone sound, and no extra requests. The owner's downloads keep the best.
-    '-f', target && mode !== 'video' ? 'bestaudio/best/best*' : (mode === 'audio' && isBg() ? BG_AUDIO_FORMAT : formatFor(mode, height)), '-o', output,
+    '-f', target && mode !== 'video' ? (small ? 'bestaudio/worst[height>=140]/worst/best*' : 'bestaudio/best/best*') : (mode === 'audio' && isBg() ? BG_AUDIO_FORMAT : formatFor(mode, height)), '-o', output,
     '--print', 'after_move:TITLE:%(title)s', '--print', 'after_move:FMT:%(format_id)s|%(height)s|%(abr)s', '--no-simulate', '--progress'];
   if (mode === 'video') a.push('--merge-output-format', 'mp4');
   if (ffmpegPath) a.push('--ffmpeg-location', ffmpegPath);
@@ -478,7 +478,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       await fs.rm(output, { force: true });
       if (!web) await backgroundPace();
       let fmt = null;
-      const title = await (web ? (f => f()) : (f => ytGate(f, { signal })))(() => runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy, parallel, chunk: (!web && route.via === 'direct' && !isBg()) ? directChunk() : null }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } }));
+      const title = await (web ? (f => f()) : (f => ytGate(f, { signal })))(() => runOnce(bin, argsFor(videoId, output, { mode, height, client, ffmpegPath, target: targets[attempt], small: smallPicture(web, mode), impersonate: !!web?.impersonate, referer: web?.referer || null, httpHeaders: web?.httpHeaders, cookie: web?.cookie || null, proxy, parallel, chunk: (!web && route.via === 'direct' && !isBg()) ? directChunk() : null }), { signal, stallMs, onProgress, onFormat: f => { fmt = f; } }));
       const { size } = await fs.stat(output);
       if (!size) throw Object.assign(new Error('empty file'), { code: 'direct_failed' });
       if (size > maxBytes) { await fs.rm(output, { force: true }); throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' }); }

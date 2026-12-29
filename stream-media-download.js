@@ -25,10 +25,13 @@ function heightPattern(max) {
   return '('+terms.join('|')+')';
 }
 
-export function streamVideoSelection(mode, height) {
+// 29.12 (measured): an 80-minute edition of a TV channel came down as over 900 MB of picture only to take its sound for
+// the phone. A long recording heard on the phone takes the stream's smallest picture; its sound is taken whole.
+export const smallPicture = (web, mode) => mode !== 'video' && (!!web?.channelPage || Number(web?.durationSec) > 1200);
+export function streamVideoSelection(mode, height, small = false) {
   // Audio: keep the best source, including muxed HLS when no separate audio
   // track exists. Video: match the caller's existing resolution ceiling.
-  if(mode!=='video')return 'for=best';
+  if(mode!=='video')return small?'for=worst':'for=best';
   const ceiling=Math.max(1,Math.min(8640,Math.floor(Number(height)||720)));
   // A direct media playlist can omit resolution entirely; keep that source
   // eligible, as the regular downloader's final best-format fallback does.
@@ -37,7 +40,7 @@ export function streamVideoSelection(mode, height) {
 
 export function streamDownloadArgs(web, dir, ffmpegPath, {mode='audio',height}={}) {
   return [web.url, '--save-dir', dir, '--tmp-dir', path.join(dir, 'parts'), '--save-name', 'media',
-    '--select-video', streamVideoSelection(mode,height), '--select-audio', 'for=best', '--drop-subtitle', 'all',
+    '--select-video', streamVideoSelection(mode,height,smallPicture(web,mode)), '--select-audio', 'for=best', '--drop-subtitle', 'all',
     '--thread-count', '2', '--download-retry-count', '2', '--http-request-timeout', '15',
     '--check-segments-count', 'true',
     // 29.12: a finished programme cut from a channel's stream has no end mark: take what is listed, do not wait for more.

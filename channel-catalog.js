@@ -108,7 +108,7 @@ let state = null, saveTimer = null;
 const load = () => { if (!state) { try { state = JSON.parse(readFileSync(FILE, 'utf8')); } catch { state = {}; } migrate(state); } return state; };
 // Marks made by an earlier reader are not carried on: pages it could not open are tried again, and channel 14's hours of
 // broadcast ("19:50") that were kept as lengths go.
-const VERSION = 3;
+const VERSION = 4;
 function migrate(st) {
   if (st._v === VERSION) return;
   for (const [k, s] of Object.entries(st)) if (CHANNELS[k]?.files && s?.items) { s.items = []; s.shows = []; s.lists = {}; } // articles that were listed as recordings
@@ -235,6 +235,28 @@ export function matches(q, item, c = {}) {
   return ws.length <= 2 ? n === ws.length : n >= Math.ceil(ws.length * 0.6);
 }
 
+// A recording as one mp3 file, known from its beginning: its size and the rate written in its first sound frame. (Radio 103's
+// server does not let a file be read from its end, so measuring it the usual way read a whole programme and ran out of time.)
+const KBPS = { 3: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], 2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160] };
+export function mp3Rate(buf) {
+  let i = buf.length > 10 && buf.toString('latin1', 0, 3) === 'ID3' ? 10 + ((buf[6] & 127) << 21 | (buf[7] & 127) << 14 | (buf[8] & 127) << 7 | (buf[9] & 127)) : 0;
+  if (i >= buf.length - 4) i = 0;
+  for (; i < buf.length - 4; i++) if (buf[i] === 0xff && (buf[i + 1] & 0xe6) === 0xe2) { // layer 3
+    const v = (buf[i + 1] >> 3) & 3, rate = KBPS[v === 3 ? 3 : 2][buf[i + 2] >> 4], hz = [44100, 48000, 32000][(buf[i + 2] >> 2) & 3]; if (v === 1 || !rate || !hz) continue;
+    const real = v === 3 ? hz : v === 2 ? hz / 2 : hz / 4, len = Math.floor((v === 3 ? 144 : 72) * rate * 1000 / real) + ((buf[i + 2] >> 1) & 1);
+    if (i + len + 1 >= buf.length || (buf[i + len] === 0xff && (buf[i + len + 1] & 0xe6) === 0xe2)) return rate * 1000;
+  }
+  return null;
+}
+export async function mp3Seconds(url, { headers = {}, timeoutMs = 12000, fetchImpl = fetch } = {}) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    const r = await fetchImpl(url, { headers: { 'user-agent': UA, ...headers }, redirect: 'follow', signal: ac.signal }); if (!r.ok || !r.body?.getReader) return null;
+    const size = Number(r.headers.get('content-length')) || 0, rd = r.body.getReader(), parts = []; let n = 0;
+    while (n < 200000) { const { done, value } = await rd.read(); if (done) break; parts.push(Buffer.from(value)); n += value.length; }
+    const rate = mp3Rate(Buffer.concat(parts)); return rate && size > n ? Math.round(size * 8 / rate) : null;
+  } catch { return null; } finally { clearTimeout(t); ac.abort(); }
+}
 const resolved = new Map(); // page -> {at, url, headers, duration}
 // The recording a channel's programme page plays. The site's own player is started like a visitor does;
 // its live channel (which such pages also load) is never taken for the programme.
@@ -253,6 +275,8 @@ export async function resolveChannelPage(page, { timeoutMs = 40000, deps = {} } 
     const cut = c.timeshift && /(?:^|[?&])(?:start|begin|from|startTime|start_time)=[^&]+/i.test(url) && /(?:^|[?&])(?:end|stop|to|endTime|stopTime|end_time)=[^&]+/i.test(url);
     const tries = /\/livedash\//.test(url) ? [url.replace('/livedash/', '/livehls/').replace(/(\.livx)(?:\/[^?]*)?(\?|$)/, '$1/playlist.m3u8$2')] : [url]; // the same public stream as a playlist
     if (/\.(?:mp4|m4v|mp3|m4a)(?:\?|$)/i.test(url)) { // the recording as one file
+      const quick = /\.mp3(?:\?|$)/i.test(url) ? await (deps.mp3 || mp3Seconds)(url, { headers, timeoutMs: Math.max(1500, Math.min(12000, until - Date.now())) }) : null;
+      if (quick >= 60) { if (seen.length < 8) seen.push({ at: url.replace(/^https?:\/\/([^/]+).*?([^/?]*)(?:\?.*)?$/, '$1 $2'), params: names, sec: quick, live: false, ok: true }); return { duration: quick, url, live: false }; }
       const p = await W.probeMediaStreams?.(url, { headers, timeoutMs: Math.max(1500, Math.min(25000, until - Date.now())) }), sec = Math.round(Number(p?.format?.duration) || 0);
       const ok = sec >= 60 && !!p?.streams?.some(x => x.codec_type === 'audio');
       if (seen.length < 8) seen.push({ at: url.replace(/^https?:\/\/([^/]+).*?([^/?]*)(?:\?.*)?$/, '$1 $2'), params: names, sec: sec || null, live: false, ok });
@@ -306,7 +330,7 @@ export async function channelSearch(q, host, { words = q, waitMs = 14000, deps =
   // Files of a programme page have no length written: the newest that fit are measured now.
   const bare = c.files ? s.items.filter(x => x.media && !x.durationSec && !failed(x) && matches(words, x, c)).sort(newest).slice(0, 9) : [];
   if (bare.length) { const W = deps.web || await import('./web-media.js');
-    await Promise.race([Promise.all(bare.map(async x => { const p = await W.probeMediaStreams?.(x.media, { timeoutMs: 12000 }).catch(() => null), sec = Math.round(Number(p?.format?.duration) || 0); if (sec) { x.durationSec = sec; s.ok = Date.now(); s.fails = 0; } })), new Promise(r => setTimeout(r, 13000).unref?.())]); save(); }
+    await Promise.race([Promise.all(bare.map(async x => { const sec = await (deps.mp3 || mp3Seconds)(x.media) || Math.round(Number((await W.probeMediaStreams?.(x.media, { timeoutMs: 12000 }).catch(() => null))?.format?.duration) || 0); if (sec) { x.durationSec = sec; s.ok = Date.now(); s.fails = 0; } })), new Promise(r => setTimeout(r, 13000).unref?.())]); save(); }
   const hit = s.items.filter(x => !failed(x) && matches(words, x, c)).sort(newest);
   const healthy = s.ok && ((s.fails || 0) < 3 || (c.audio && Date.now() - s.ok < 12 * 60 * MIN)) && !c.mixed; // a slow station is not a closed one
   const item = x => ({ url: x.media || x.url, page: x.url, channelPage: x.media ? null : x.url, title: x.show && !x.title.includes(x.show) ? x.title + ' - ' + x.show : x.title, site: c.hosts[0], siteLabel: c.label, uploadDate: x.uploadDate || null, durationSec: x.durationSec || null, hasVideo: !c.audio, hasAudio: true, live: false });

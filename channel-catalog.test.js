@@ -75,7 +75,7 @@ test('stations: a programme page read by its name, articles are checked, a demo 
   const c = await channelSearch('המהדורה המרכזית', 'kol-barama.co.il', { deps: { fetchImpl: async u => { assert.equal(u, 'https://kol-barama.co.il/show/main/'); return { ok: true, text: async () => html }; } } });
   assert.equal(c.ready.length, 0); assert.equal(c.check[0].url, 'https://kol-barama.co.il/item/abc/');
   const web = { hlsQuickInfo: async () => null, scanPage: async () => ({ mediaUrls: ['https://www.soundhelix.com/examples/a.mp3', 'https://f.example/b.mp3'] }), probeMediaStreams: async () => ({ format: { duration: 900 }, streams: [{ codec_type: 'audio' }] }) };
-  const r = await resolveChannelPage('https://103fm.maariv.co.il/programs/media.aspx?ZrqvnVq=KIEEMJ&c41t4nzVQ=EF', { deps: { web } });
+  const r = await resolveChannelPage('https://103fm.maariv.co.il/programs/media.aspx?ZrqvnVq=KIEEMJ&c41t4nzVQ=EF', { deps: { web, mp3: async () => null } });
   assert.equal(r.url, 'https://f.example/b.mp3'); assert.equal(r.duration, 900);
   const k = cardsInHtml('<a href="/programs/media.aspx?ZrqvnVq=KIEEMJ&amp;c41t4nzVQ=EF"><p>חמש בערב</p><p>התוכנית המלאה 29.12.26</p></a>', 'https://103fm.maariv.co.il/', CHANNELS.fm103.link, CHANNELS.fm103);
   assert.equal(k[0].url, 'https://103fm.maariv.co.il/programs/media.aspx?ZrqvnVq=KIEEMJ&c41t4nzVQ=EF'); assert.equal(k[0].uploadDate, dateIn('29.12.26'));
@@ -100,6 +100,14 @@ test('29.12 Kol Chai: a programme page of open files, measured when asked for', 
   const f = filesInHtml(page, 'https://www.emess.co.il/audio/program/421');
   assert.deepEqual(f.map(x => [x.url.slice(-5), x.uploadDate]), [['a.mp3', '20261229'], ['b.mp3', '20261228']]); assert.match(f[0].title, /^מהדורת הבוקר/);
   const s = kept('kolchai'); s.items = []; s.shows = [{ url: 'https://www.emess.co.il/audio/program/421', title: 'מהדורת הבוקר' }]; _reset({ kolchai: s });
-  const c = await channelSearch('מהדורת הבוקר', '93fm.co.il', { deps: { fetchImpl: async u => ({ ok: true, text: async () => u.endsWith('/421') ? page : '' }), web: { probeMediaStreams: async () => ({ format: { duration: 3600 }, streams: [] }) } } });
+  const c = await channelSearch('מהדורת הבוקר', '93fm.co.il', { deps: { fetchImpl: async u => ({ ok: true, text: async () => u.endsWith('/421') ? page : '' }), mp3: async () => null, web: { probeMediaStreams: async () => ({ format: { duration: 3600 }, streams: [] }) } } });
   assert.equal(c.ready.length, 2); assert.equal(c.ready[0].durationSec, 3600); assert.equal(c.ready[0].url, 'https://www.emess.co.il/wp-content/uploads/2026/12/a.mp3');
+});
+test('29.12: an mp3 is measured from its beginning; a long recording for the phone takes the smallest picture', async () => {
+  const { mp3Seconds, mp3Rate } = await import('./channel-catalog.js'), { streamDownloadArgs } = await import('./stream-media-download.js');
+  const frame = Buffer.alloc(417); frame.set([0xff, 0xfb, 0x90, 0x00]); const head = Buffer.from([73, 68, 51, 3, 0, 0, 0, 0, 0, 20, ...Array(20).fill(0)]);
+  const buf = Buffer.concat([head, ...Array(600).fill(frame)]); assert.equal(mp3Rate(buf), 128000);
+  const sec = await mp3Seconds('https://x/a.mp3', { fetchImpl: async () => new Response(buf, { headers: { 'content-length': String(16000 * 3600) } }) }); assert.equal(sec, 3600);
+  const v = w => { const a = streamDownloadArgs({ url: 'https://x/a.m3u8', ...w }, '/tmp/d', 'ffmpeg', {}); return a[a.indexOf('--select-video') + 1]; };
+  assert.equal(v({ channelPage: 'https://13tv.co.il/a' }), 'for=worst'); assert.equal(v({ durationSec: 300 }), 'for=best');
 });
