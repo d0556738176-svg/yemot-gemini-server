@@ -14,9 +14,20 @@ const SITES = {
   'ranlevi.com': 'עושים היסטוריה', 'osimhistoria.com': 'עושים היסטוריה', 'doronfishler.com': 'דורון פישלר', 'historia.co.il': 'היסטוריה גדולה בקטנה',
   'player.fm': 'פלייר אף אם', 'podbean.com': 'פודבין', 'omny.fm': 'אומני', 'buzzsprout.com': 'באזספראוט', 'spreaker.com': 'ספריקר', 'castbox.fm': 'קאסטבוקס',
   'podcasts.apple.com': 'הפודקאסטים של אפל', 'drive.google.com': 'גוגל דרייב', '103fm.maariv.co.il': 'רדיו 103',
+  'now14.co.il': 'ערוץ 14', 'glz.co.il': 'גלי צה"ל', 'gly.co.il': 'גלי ישראל', 'kol-barama.co.il': 'קול ברמה',
 };
 // Other names a caller may say for a site (23.12: "בעושים היסטוריה", "ברן לוי").
-const ALIASES = [['דרייב', 'drive.google.com'], ['קולהלשון', 'kolhalashon.com']];
+const ALIASES = [['דרייב', 'drive.google.com'], ['קולהלשון', 'kolhalashon.com'],
+  // 29.12 (owner): the TV channels and radio stations by the names he says.
+  ['כאן 11', 'kan.org.il'], ['כאן חדשות', 'kan.org.il'], ['תאגיד השידור', 'kan.org.il'], ['רשת ב', 'kan.org.il'], ['כאן ב', 'kan.org.il'], ['כאן רשת ב', 'kan.org.il'],
+  ['ערוץ 12', 'mako.co.il'], ['חדשות 12', 'mako.co.il'], ['קשת 12', 'mako.co.il'], ['רשת 12', 'mako.co.il'],
+  ['ערוץ 13', '13tv.co.il'], ['חדשות 13', '13tv.co.il'], ['רשת 13', '13tv.co.il'],
+  ['ערוץ 14', 'now14.co.il'], ['עכשיו 14', 'now14.co.il'], ['חדשות 14', 'now14.co.il'],
+  ['i24', 'i24news.tv'], ['אי 24', 'i24news.tv'], ['24 ניוז', 'i24news.tv'], ['אי 24 ניוז', 'i24news.tv'],
+  ['גלי צהל', 'glz.co.il'], ['גלי צה"ל', 'glz.co.il'], ['גלצ', 'glz.co.il'],
+  ['גלי ישראל', 'gly.co.il'], ['רדיו גלי ישראל', 'gly.co.il'],
+  ['רדיו 103', '103fm.maariv.co.il'], ['103 אף אם', '103fm.maariv.co.il'], ['103fm', '103fm.maariv.co.il'],
+  ['קול ברמה', 'kol-barama.co.il'], ['רדיו קול ברמה', 'kol-barama.co.il']];
 // 23.12 (owner: "in Doron Fishler, will it find what he has on Facebook too?"): a PERSON's name is
 // words to search everywhere (his site, his podcasts, his Facebook...), never "only one site".
 // When the words name a person AND a site ("דורון פישלר בפייסבוק"), the site decides.
@@ -72,6 +83,7 @@ export function mergeResults(found) {
     web: true,
     live: !!x.live,
     siteLabel: x.siteLabel || null,
+    uploadDate: x.uploadDate || null,
   }));
 
   // Owner (206): the search in all the sites gives results from the sites
@@ -89,6 +101,16 @@ export function mergeResults(found) {
   return out;
 }
 
+// 29.12 (owner): a search that names a site gives its results from the newest to the oldest.
+// The date is the file's own (upload_date) or the date in its title ("| 24.12.26", "24/12/2026").
+export function dateKey(x) {
+  const u = String(x?.uploadDate || ''); if (/^\d{8}$/.test(u)) return Number(u);
+  const m = String(x?.title || '').match(/(?:^|[^\d])(\d{1,2})[./](\d{1,2})[./](\d{2}|\d{4})(?!\d)/);
+  if (!m) return 0;
+  const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), mo = Number(m[2]), d = Number(m[1]);
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? y * 10000 + mo * 100 + d : 0;
+}
+export function newestFirst(list) { return list.map((x, i) => ({ x, i, k: dateKey(x) })).sort((a, b) => (b.k - a.k) || (a.i - b.i)).map(o => o.x); }
 // "1, <title>, מאתר הידברות, אורך 12 דקות, שמע בלבד."
 export function resultsPageText(items, start, size, { spoken = x => x } = {}) {
   return items.slice(start, start + size).map((x, i) =>

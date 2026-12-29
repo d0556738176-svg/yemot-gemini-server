@@ -4703,12 +4703,13 @@ async function youtubeCallHandler(call) {
     };
     let found=await searchRound();
     if(found.exit) return {exit:true};
-    let results=W.mergeResults(found);
+    const order=list=>onlySite?W.newestFirst(list):list; // 29.12: a named site - newest to oldest
+    let results=order(W.mergeResults(found));
     // Nothing playable yet: go on by itself to more links and sites (up to 4 rounds) before saying so.
     while(!results.length&&!exhausted&&rounds<4) {
       found=await searchRound();
       if(found.exit) return {exit:true};
-      results=W.mergeResults(found);
+      results=order(W.mergeResults(found));
     }
     await youtubeLengths(results).catch(()=>{});
     void addToHistory(callerPhone,q,branch2Store,{results:results.length,kind:'web'});
@@ -4718,7 +4719,7 @@ async function youtubeCallHandler(call) {
       const f=await searchRound();
       if(f.exit) return {exit:true};
       const have=new Set(results.map(x=>x.videoId));
-      const add=W.mergeResults(f).filter(x=>!have.has(x.videoId));
+      const add=order(W.mergeResults(f).filter(x=>!have.has(x.videoId)));
       await youtubeLengths(add).catch(()=>{});
       results.push(...add);
       return {added:add.length};
