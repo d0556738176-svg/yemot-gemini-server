@@ -173,10 +173,26 @@ const NAMED_SITES = [
   [/(?:^|\s)[בומ]?(?:היסטוריה גדולה בקטנה|היסטוריה גדולה, בקטנה)(?=\s|$)/i, 'historia.co.il'],
   [/(?:^|\s)[בומ]?(?:כיכר השבת)(?=\s|$)/i, 'kikar.co.il'], [/(?:^|\s)[בומ]?(?:בחדרי חרדים)(?=\s|$)/i, 'bhol.co.il'],
   [/(?:^|\s)[בומ]?(?:יו תורה|yutorah)(?=\s|$)/i, 'yutorah.org'], [/(?:^|\s)[בומ]?(?:ארכיון האינטרנט)(?=\s|$)/i, 'archive.org'],
+  // 29.12 (owner): the TV channels and radio stations by name -> their own sites only.
+  [/(?:^|\s)[בומ]?(?:כאן 11|כאן חדשות|תאגיד השידור|כאן רשת ב|רשת ב|כאן ב)(?=\s|$)/i, 'kan.org.il'],
+  [/(?:^|\s)[בומ]?(?:ערוץ 12|חדשות 12|קשת 12|רשת 12)(?=\s|$)/i, 'mako.co.il'],
+  [/(?:^|\s)[בומ]?(?:ערוץ 13|חדשות 13|רשת 13)(?=\s|$)/i, '13tv.co.il'],
+  [/(?:^|\s)[בומ]?(?:ערוץ 14|עכשיו 14|חדשות 14)(?=\s|$)/i, 'now14.co.il'],
+  [/(?:^|\s)[בומ]?(?:אי 24 ניוז|אי 24|24 ניוז|i24news|i24)(?=\s|$)/i, 'i24news.tv'],
+  [/(?:^|\s)[בומ]?(?:גלי צה"ל|גלי צהל|גלצ)(?=\s|$)/i, 'glz.co.il'],
+  [/(?:^|\s)[בומ]?(?:רדיו גלי ישראל|גלי ישראל)(?=\s|$)/i, 'gly.co.il'],
+  [/(?:^|\s)[בומ]?(?:רדיו 103|103 אף אם|103fm)(?=\s|$)/i, '103fm.maariv.co.il'],
+  [/(?:^|\s)[בומ]?(?:רדיו קול ברמה|קול ברמה)(?=\s|$)/i, 'kol-barama.co.il'],
   [/(?:^|\s)[בומ]?(?:ראמבל|rumble)(?=\s|$)/i, 'rumble.com'], [/(?:^|\s)[בומ]?(?:הדרייב|דרייב|גוגל דרייב)(?=\s|$)/i, 'drive.google.com'],
 ];
 export function namedSite(query) {
-  for (const [re, d] of NAMED_SITES) if (re.test(query)) { const rest = query.replace(re, ' ').replace(/\s+/g, ' ').trim(); if (rest) return { site: d, words: rest }; }
+  for (const [re, d] of NAMED_SITES) if (re.test(query)) {
+    // 29.12: the site said with ב / מ ("...בכאן 11") is the one taken out; the program's own words stay
+    // ("מהדורת כאן חדשות בכאן 11" -> "מהדורת כאן חדשות").
+    const pref = new RegExp(re.source.replace('(?:^|\\s)[בומ]?', '(?:^|\\s)[בומ]').replace('(?:^|\\s)ב?', '(?:^|\\s)ב'), 'i');
+    const rest = (pref.test(query) ? query.replace(pref, ' ') : query.replace(re, ' ')).replace(/\s+/g, ' ').trim();
+    if (rest) return { site: d, words: rest };
+  }
   return null;
 }
 
