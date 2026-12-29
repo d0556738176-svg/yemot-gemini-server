@@ -77,7 +77,7 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
         // A file from the run's own disk, piece by piece (tools/owner12-upload.mjs): any size.
         const out = b.upload === 'start'
           ? await T.extrasCall(cfg, { op: 'drive_start', name: String(b.name || 'file'), mime: String(b.mime || 'application/octet-stream'), folder: b.folder ? String(b.folder) : '' })
-          : await T.extrasCall(cfg, { op: 'drive_chunk', session: String(b.session || ''), mime: String(b.mime || 'application/octet-stream'), start: Number(b.start), total: b.total == null ? null : Number(b.total), share: !!b.share, data: String(b.data || '') });
+          : await T.extrasCall(cfg, { op: 'drive_chunk', session: String(b.session || ''), mime: String(b.mime || 'application/octet-stream'), start: Number(b.start), total: b.total == null ? null : Number(b.total), share: false /* 29.12 (owner): his Drive is his alone */, data: String(b.data || '') });
         return res.json(out);
       }
       if (name === 'drive') {
@@ -86,13 +86,13 @@ export function installOwner12Tools(app, { express, rateLimit, verify, yemotToke
           const head = await fetch(T.checkPublicUrl(b.file.url), { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(30e3) }).catch(() => null);
           const len = Number(head?.headers?.get('content-length') || 0);
           if (b.large || !len || len > 20e6) {
-            const out = await T.driveUploadStream(cfg, { url: b.file.url, name: String(b.name || b.file.name || ''), mime: b.file.mime, folder: b.folder ? String(b.folder) : '', share: !!b.share });
+            const out = await T.driveUploadStream(cfg, { url: b.file.url, name: String(b.name || b.file.name || ''), mime: b.file.mime, folder: b.folder ? String(b.folder) : '', share: false /* 29.12 (owner): his Drive is his alone */ });
             console.info('[OWNER12] tool drive streamed', { run: pl.run_id, bytes: out.bytes });
             return res.json(out);
           }
         }
         const [f] = await T.loadFiles([b.file || {}]); if (!f) return res.status(400).json({ error: 'no file' });
-        const out = await T.extrasCall(cfg, { op: 'drive', name: String(b.name || f.name), mime: f.mime, data: f.data, folder: b.folder ? String(b.folder) : '', share: !!b.share });
+        const out = await T.extrasCall(cfg, { op: 'drive', name: String(b.name || f.name), mime: f.mime, data: f.data, folder: b.folder ? String(b.folder) : '', share: false /* 29.12 (owner): his Drive is his alone */ });
         console.info('[OWNER12] tool drive saved', { run: pl.run_id, folder: !!b.folder });
         return res.json(out);
       }

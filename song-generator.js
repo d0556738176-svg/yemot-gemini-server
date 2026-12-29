@@ -703,6 +703,7 @@ export async function saveSongDownloadCopy(audio, spec, uuid, tempDir, { upload 
 // "שירי AI_2" and so on (Yemot's per-folder limit), counted in Yemot itself.
 // 29.12 (owner): in the new system the folder is inside extension 11 with the other download folders
 // (code number 15 = the system's 11, yemot-layout.js).
+const V2_FOLDERS = String(process.env.YEMOT_LAYOUT || '').trim() === 'v2';
 export const AI_SONGS_BASE = String(process.env.YEMOT_LAYOUT || '').trim() === 'v2' ? 'ivr2:/15/שירי AI' : 'ivr2:/שירי AI';
 export function aiSongTags(spec, meta = {}) {
   const now = meta.now || new Date();
@@ -747,9 +748,9 @@ export async function saveSongToAiFolder(audio, spec, uuid, tempDir, { upload = 
   const count = countFiles || (async p => (await import('./download-folders.js')).yemotFileCount(p, { apiBase: YEMOT_API_BASE, token: yemotKey() }));
   let folder = AI_SONGS_BASE;
   for (let n = 1; n < 50; n++) {
-    folder = n === 1 ? AI_SONGS_BASE : AI_SONGS_BASE + '_' + n;
+    folder = n === 1 ? AI_SONGS_BASE : V2_FOLDERS ? AI_SONGS_BASE + ' ' + (n - 1) : AI_SONGS_BASE + '_' + n; // new system: "שירי AI 1", "שירי AI 2"...
     const real = await count(folder).catch(() => null);
-    if (!Number.isFinite(real) || real < 2900) break;
+    if (!Number.isFinite(real) || real < (V2_FOLDERS ? 2500 : 2900)) break;
   }
   const clean = tags.title.replace(/[\\/:*?"<>|\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'שיר';
   const remote = folder + '/' + clean + ' - ' + uuid.slice(0, 6) + '.' + ext;
@@ -835,7 +836,8 @@ async function deliverSong(spec, generated, job, record, uuid) {
     // the file exactly as made (no re-encoding) with all its details. Never
     // fails the song.
     let downloadCopy = null;
-    try { downloadCopy = await saveSongDownloadCopy(generated.audio, spec, uuid, tempDir); }
+    // 29.12 (owner, new system): no אודיו folder in the main menu - the song is in "שירי AI" inside extension 11.
+    if (String(process.env.YEMOT_LAYOUT || '').trim() !== 'v2') try { downloadCopy = await saveSongDownloadCopy(generated.audio, spec, uuid, tempDir); }
     catch (error) { log('DOWNLOAD_COPY_FAILED', { id: uuid, message: String(error?.message || error).slice(0, 160) }); }
     // 15.11 (owner): and to the "שירי AI" folder, best quality, all details.
     let aiFolder = null;
