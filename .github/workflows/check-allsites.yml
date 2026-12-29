@@ -8,4 +8,4 @@ jobs:
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T23:08")|{id,at,channel,text:.text[0:700],answered}]')"
+          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T23:25")|{id,at,channel,text:.text[0:700],answered}]')"
