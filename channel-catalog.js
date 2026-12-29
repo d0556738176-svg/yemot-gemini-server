@@ -108,10 +108,10 @@ let state = null, saveTimer = null;
 const load = () => { if (!state) { try { state = JSON.parse(readFileSync(FILE, 'utf8')); } catch { state = {}; } migrate(state); } return state; };
 // Marks made by an earlier reader are not carried on: pages it could not open are tried again, and channel 14's hours of
 // broadcast ("19:50") that were kept as lengths go.
-const VERSION = 4;
+const VERSION = 5;
 function migrate(st) {
   if (st._v === VERSION) return;
-  for (const [k, s] of Object.entries(st)) if (CHANNELS[k]?.files && s?.items) { s.items = []; s.shows = []; s.lists = {}; } // articles that were listed as recordings
+  for (const [k, s] of Object.entries(st)) if (CHANNELS[k]?.files && s?.items && !(st._v >= 3)) { s.items = []; s.shows = []; s.lists = {}; } // articles that were listed as recordings
   for (const [k, s] of Object.entries(st)) for (const x of s?.items || []) { delete x.bad; delete x.badAt; if (CHANNELS[k]?.airTime) { delete x.durationSec; delete x.good; } }
   Object.defineProperty(st, '_v', { value: VERSION, enumerable: true, writable: true });
 }
@@ -151,9 +151,9 @@ export async function readList(key, list, { fetchImpl = fetch, render = renderLi
     else if (sh.length) st.shows = sh.slice(0, 400);
   }
   if (c.files && list.show !== undefined) items = filesInHtml(html, list.url);
-  if (c.airTime) for (const x of items) x.durationSec = null;
   if (list.show) for (const x of items) x.show = list.show;
   if (!items.length && !c.files) items = ((await render(list.url, { linkRe: c.link.source, first }).catch(() => null)) || []).map(x => cardToItem(c.query ? x.href : x.href.replace(/[?#].*$/, ''), x.text)).filter(Boolean);
+  if (c.airTime) for (const x of items) x.durationSec = null;
   const s = of(key);
   s.lists[list.url] = { at: Date.now(), n: items.length };
   if (items.length) { s.items = merge(s.items, items, 'url', c.keep); save(); }

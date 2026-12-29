@@ -111,3 +111,9 @@ test('29.12: an mp3 is measured from its beginning; a long recording for the pho
   const v = w => { const a = streamDownloadArgs({ url: 'https://x/a.m3u8', ...w }, '/tmp/d', 'ffmpeg', {}); return a[a.indexOf('--select-video') + 1]; };
   assert.equal(v({ channelPage: 'https://13tv.co.il/a' }), 'for=worst'); assert.equal(v({ durationSec: 300 }), 'for=best');
 });
+test('29.12: channel 14 pages read in the browser engine keep no hour of broadcast as a length', async () => {
+  const { readList } = await import('./channel-catalog.js'); _reset({});
+  await readList('ch14', { url: 'https://tv.c14.co.il/catch_up', render: true }, { render: async () => [{ href: 'https://tv.c14.co.il/live,14251/ch14,935227/2026-12-29/hdw,1', text: '19:50\nהחדשות עם מגי טביבי' }] });
+  const c = await channelSearch('המהדורה המרכזית', 'now14.co.il', { waitMs: 50, deps: { fetchImpl: async () => { throw new Error('x'); }, render: async () => [], uploads: async () => ({}) } });
+  assert.equal([...c.ready, ...c.check].length, 1); assert.ok(![...c.ready, ...c.check][0].durationSec);
+});
