@@ -63,10 +63,17 @@ export function welcomeText(requests) {
     .map(([c, n]) => count(n, 'תשובה חדשה אחת', 'תשובות חדשות') + ' מ' + CHANNELS[c].name);
   return parts.length ? 'שלום דוד. יש לך ' + parts.join(', ו') + '. ' : 'שלום דוד. אין תשובות חדשות. ';
 }
+// 29.12 (owner): the updates written to him from the Claude chat itself (chat.json) are heard with Claude's
+// answers (key 3). Since the three chats were built (15.12) nothing played them. heardIds = the ones he heard.
+export function chatNotes(items, heardIds = [], since = '2026-12-27T00:00:00Z') {
+  return (items || []).filter(x => x?.id && x?.text && t(x.at) >= t(since))
+    .map(x => ({ id: String(x.id), at: x.at, answerAt: x.at, text: 'עדכון מהצ׳אט', answer: String(x.text), status: 'done', channel: 'claude', note: true, heardKey: heardIds.map(String).includes(String(x.id)) ? 'v2:3' : '' }));
+}
 function when(at) {
   try { return new Date(at).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
 }
 export function answerText(r, i, n) {
+  if (r.note) return (i + 1) + ' מתוך ' + n + '. עדכון מהצ׳אט' + (r.at ? ', מ ' + when(r.at) : '') + '. ' + r.answer;
   const head = 'בקשה ' + (i + 1) + ' מתוך ' + n + ', מספר ' + r.id + (r.at ? ', מ ' + when(r.at) : '') + '. ביקשת: ' + String(r.said || r.text || '').slice(0, 260) + '. ';
   if (!r.answer) return head + 'עדיין בטיפול, התשובה תגיע לכאן.';
   const st = r.status === 'in_progress' ? 'עדיין בטיפול. עד עכשיו: ' : r.status === 'needs_confirmation' ? 'מחכה לאישור שלך: ' : 'התשובה: ';
@@ -207,7 +214,7 @@ export async function owner12Flow(call, d) {
       if (k === '2') continue;
       if (k === '4' && r.answer) {
         const how = await key('להגיב בדיבור הקש 1. בהקלדה הקש 2.', ['1', '2', '*'], 8);
-        const prefix = 'תגובה לבקשה מספר ' + r.id + ' (ביקשתי: "' + String(r.said || r.text || '').slice(0, 300) + '"; התשובה הייתה: "' + String(r.answer).slice(0, 600) + '"). התגובה שלי: ';
+        const prefix = r.note ? 'תגובה לעדכון מהצ׳אט ("' + String(r.answer).slice(0, 600) + '"). התגובה שלי: ' : 'תגובה לבקשה מספר ' + r.id + ' (ביקשתי: "' + String(r.said || r.text || '').slice(0, 300) + '"; התשובה הייתה: "' + String(r.answer).slice(0, 600) + '"). התגובה שלי: ';
         if (how === '2') await type(channel, prefix); else if (how !== '*') await speak(channel, prefix);
         return;
       }
