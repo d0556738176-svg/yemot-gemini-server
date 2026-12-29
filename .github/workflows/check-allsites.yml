@@ -4,6 +4,8 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - run: curl -s -m 60 https://main.176-97-205-33.sslip.io/owner-report/4e8c766e7bccc31668aefb98 | grep -aE "SONG|ACE|MUSIC|duration|song" | tail -40 | cut -c1-420 | sed 's/^/LOG: /'
+      - run: |
+          M=https://main.176-97-205-33.sslip.io
+          for d in "/" "/שירי AI" "/7"; do echo "LS $d: $(curl -s -m 120 -G "$M/layout-check" --data-urlencode "ls=$d" | jq -c '.ls|{dirs,files:[.files[]?|{n,size,date}]|sort_by(.date)|.[-4:]}')"; done
