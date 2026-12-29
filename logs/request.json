@@ -1,1 +1,1 @@
-{"name":"1d5de1371bb8fb120350d2e4","hours":2,"units":["main","ext2"],"grep":"\\[TITLES\\]|\\[EXT11\\]|\\[LAYOUT\\]|SUBS2DRIVE","width":1200,"max":60}
+{"name":"614efae6350546a3036d80c0","hours":1,"units":["ext2"],"grep":"\\[VIDEO\\]|\\[DIRECT\\].*(video|downloaded)|\\[DRIVE\\]|\\[DOWNLOADS\\]","width":1100,"max":40}
