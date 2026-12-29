@@ -4,12 +4,6 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
-      - run: |
-          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
-          for i in $(seq 1 20); do d=$(curl -s -m 20 $M/deploy-status); a=$(echo "$d" | jq -r '.main.running[0:7]'); b=$(echo "$d" | jq -r '.ext2.running[0:7]'); [ "$b" = 15cbacb ] && break; echo "waiting $a $b"; sleep 30; done; echo "deploy $a $b"
-          for q in "המהדורה המרכזית במאקו" "מהדורת כאן חדשות בכאן 11" "המהדורה המרכזית ברשת 13" "פגוש את העיתונות במאקו" "המהדורה בערוץ 14" "תוכנית בגלי צהל"; do
-            r=$(curl -s -m 280 -G "$E/web-search-probe" --data-urlencode "q=$q" --data-urlencode "ms=200000")
-            echo "Q: $q => $(echo "$r" | jq -c '{onlySite,sec,candidates,checked,n:(.items|length),top:[.items[0:6][]?|{t:.title[0:70],d:(.uploadDate//null),s:.site}]}' 2>/dev/null | head -c 1500)"
-          done
+      - run: curl -s -m 60 https://main.176-97-205-33.sslip.io/owner-report/4e8c766e7bccc31668aefb98 | grep -aE "SONG|ACE|MUSIC|duration|song" | tail -40 | cut -c1-420 | sed 's/^/LOG: /'
