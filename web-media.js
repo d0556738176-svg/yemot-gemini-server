@@ -183,6 +183,32 @@ export async function makoEpisodes(q, list = [], { fetchImpl = fetch, timeoutMs 
   } catch { return []; }
 }
 
+// 29.12 (owner: "the main edition of every channel, newest to oldest, by the site's name"): Kan's program
+// pages list their episodes ("program-grid-card" links with an aria-label "<name> | 28.12.2026"). The
+// program is the one a Kan link of the engines points at (/p-11544/...), or a known name below.
+const KAN_PROGRAMS = [[/מהדורת כאן חדשות|המהדורה המרכזית|מהדורה מרכזית|מהדורת החדשות/, 'kan-actual/p-11544']];
+export async function kanEpisodes(q, list = [], { fetchImpl = fetch, timeoutMs = 8000 } = {}) {
+  try {
+    const progs = new Set();
+    for (const [re, path] of KAN_PROGRAMS) if (re.test(String(q))) progs.add(path);
+    for (const c of list) { const m = String(c.url || '').match(/^https:\/\/(?:www\.)?kan\.org\.il\/content\/kan\/([\w-]+\/p-\d+)\//i); if (m) progs.add(m[1]); }
+    const out = [];
+    for (const path of [...progs].slice(0, 3)) {
+      const r = await fetchImpl('https://www.kan.org.il/content/kan/' + path + '/', { headers: { 'user-agent': UA, accept: 'text/html' }, signal: AbortSignal.timeout(timeoutMs) }).catch(() => null);
+      if (!r?.ok) continue;
+      const html = await r.text(), seen = new Set();
+      for (const m of html.matchAll(/href="(\/content\/kan\/[\w-]+\/p-\d+\/\d+\/?)"[^>]*aria-label="([^"]+)"/g)) {
+        const url = 'https://www.kan.org.il' + m[1]; if (seen.has(url)) continue; seen.add(url);
+        const title = m[2].replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim();
+        const d = title.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
+        const y = d ? (d[3].length === 2 ? '20' + d[3] : d[3]) : null;
+        out.push({ url, title, snippet: title, site: 'kan.org.il', source: 'kan', uploadDate: d ? y + d[2].padStart(2, '0') + d[1].padStart(2, '0') : null });
+      }
+    }
+    return out.sort((a, b) => String(b.uploadDate || '').localeCompare(String(a.uploadDate || ''))).slice(0, 20);
+  } catch { return []; }
+}
+
 // Request 206 (live log: the Mako link was resolved at once, then the download
 // tool spent the other 20 s probing the playlist on a server with load 11 and the
 // link was dropped as "timeout"). A plain HLS playlist is read with two quick
@@ -727,6 +753,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   // Request 203: drop pages with no playable post, then check one link of
   // every host first so a flood of one site cannot eat the whole minute.
   const mako = (candidates && !expand) || (onlySite && onlySite !== 'mako.co.il') ? [] : (await makoEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url));
+  if (!(candidates && !expand) && (!onlySite || onlySite === 'kan.org.il')) mako.push(...(await kanEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url)));
   const have = new Set(list.map(c => c.url));
   list = relevanceOrder(interleaveHosts([...mako.filter(c => !have.has(c.url)), ...list.filter(c => !isJunkCandidate(c.url, q))]), q);
   const hosts = {}; for (const c of list) { const h = c.source === 'podcast' ? 'podcast' : hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; }
