@@ -6614,6 +6614,7 @@ async function newsIo() {
     // Settings are written only when they differ; a folder Yemot does not
     // have yet is created by writing its settings (as for 5/9).
     saveSettings:async(dir,want)=>{
+      want=YL.noTitle(want); // 29.12: compared as it is really kept
       const path='ivr2:'+dir;
       if(norm(await r.getText(path+'/ext.ini').catch(()=>null))===norm(want)) return;
       for(let a=1;a<=3;a++){
