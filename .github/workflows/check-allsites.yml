@@ -4,8 +4,12 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 30
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io
-          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-28T23:25")|{id,at,channel,text:.text[0:700],answered}]')"
+          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
+          for i in $(seq 1 20); do d=$(curl -s -m 20 $M/deploy-status); a=$(echo "$d" | jq -r '.main.running[0:7]'); b=$(echo "$d" | jq -r '.ext2.running[0:7]'); [ "$b" = 15cbacb ] && break; echo "waiting $a $b"; sleep 30; done; echo "deploy $a $b"
+          for q in "המהדורה המרכזית במאקו" "מהדורת כאן חדשות בכאן 11" "המהדורה המרכזית ברשת 13" "פגוש את העיתונות במאקו" "המהדורה בערוץ 14" "תוכנית בגלי צהל"; do
+            r=$(curl -s -m 280 -G "$E/web-search-probe" --data-urlencode "q=$q" --data-urlencode "ms=200000")
+            echo "Q: $q => $(echo "$r" | jq -c '{onlySite,sec,candidates,checked,n:(.items|length),top:[.items[0:6][]?|{t:.title[0:70],d:(.uploadDate//null),s:.site}]}' 2>/dev/null | head -c 1500)"
+          done
