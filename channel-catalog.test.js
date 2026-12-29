@@ -121,3 +121,8 @@ test('29.12: a photo credit is not a programme name', () => {
   const k = cardsInHtml('<a href="/programs/media.aspx?ZrqvnVq=KIEEMJ&amp;c41t4nzVQ=EF"><p>צילומים: 103fm</p><p>חמש בערב</p><p>התוכנית המלאה 29.12.26</p></a>', 'https://103fm.maariv.co.il/', CHANNELS.fm103.link, CHANNELS.fm103);
   assert.match(k[0].title, /^חמש בערב/);
 });
+test('29.12: "רדיו 103" is a station, not a request for its live broadcast', async () => {
+  const { searchWebMedia } = await import('./web-media.js'); let asked = 0;
+  const channels = async () => { asked++; return { ready: Array.from({ length: 9 }, (_, i) => ({ url: 'https://f.example/' + i + '.mp3', page: 'https://103fm.maariv.co.il/p' + i, title: 'חמש בערב, התוכנית המלאה', site: '103fm.maariv.co.il', hasAudio: true })), official: [], check: [] }; };
+  const r = await searchWebMedia('חמש בערב ברדיו 103', { onlySite: '103fm.maariv.co.il', channels }); assert.equal(asked, 1); assert.equal(r.items.length, 9);
+});

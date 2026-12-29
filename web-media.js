@@ -824,7 +824,7 @@ export function sharesWord(q, text, onlySite = null) {
   return words.some(w => t.includes(w));
 }
 
-export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, maxBudgetMs = 360000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null, page = 1, skip = null, onlySite = null, channels = null } = {}) {
+export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, maxBudgetMs = 360000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, onlySite = null, live = LIVE_WORDS.test(onlySite ? withoutSiteName(q, onlySite) : String(q)) /* "רדיו" in a station's name (רדיו 103) does not ask for its live broadcast */, shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null, page = 1, skip = null, channels = null } = {}) {
   let started = Date.now();
   const liveNow = live && !candidates && page <= 1 ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
   // 23.12: links already checked in this call (an earlier press of 0) are not checked again.
