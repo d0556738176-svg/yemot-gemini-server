@@ -28,23 +28,29 @@ const BASES = { audio: AUDIO_BASE, video: VIDEO_BASE, news: NEWS_BASE, chosen: C
 // in short folder names: news (online updates) "חדשים א" / "חדשים ו", YouTube "יוטיוב א" / "יוטיוב ו",
 // the other sites "אתרים א" / "אתרים ו" (א = audio, ו = video).
 const V2 = 'ivr2:/15/';
-// 27.12 evening (owner): a folder for every source, with א / ו inside: יוטיוב, אתרים, חדשים (online updates),
-// רשימות השמעה (downloads from what plays in extensions 7 and 8).
-// 29.12 (owner): four folders straight inside extension 11, sound and video apart, YouTube and the sites apart.
-const N = V2 + 'חדשים/', L = V2 + 'רשימות השמעה/';
-export const EXT11_FOLDERS = { audio: V2 + 'אודיו יוטיוב', video: V2 + 'וידאו יוטיוב', web: V2 + 'אודיו אתרים', 'web-video': V2 + 'וידאו אתרים' };
+// 29.12 (owner): every folder straight inside extension 11, sound and video apart:
+//   extension 11: YouTube / the other sites;  key 8 on a playing file: חדשים;  key 9 on a playing file: קבצים שונים.
+export const EXT11_FOLDERS = {
+  audio: V2 + 'אודיו יוטיוב', video: V2 + 'וידאו יוטיוב', web: V2 + 'אודיו אתרים', 'web-video': V2 + 'וידאו אתרים',
+  news: V2 + 'חדשים אודיו', 'news-video': V2 + 'חדשים וידאו', files: V2 + 'קבצים שונים אודיו', 'files-video': V2 + 'קבצים שונים וידאו',
+};
+export const EXT11_AI = V2 + 'שירי AI';
 // Where the same files were 27-29.12 (ext11-folders.js moves them).
-export const EXT11_OLD = { audio: V2 + 'יוטיוב/יוטיוב א', video: V2 + 'יוטיוב/יוטיוב ו', web: V2 + 'אתרים/אתרים א', 'web-video': V2 + 'אתרים/אתרים ו' };
+export const EXT11_OLD = {
+  audio: V2 + 'יוטיוב/יוטיוב א', video: V2 + 'יוטיוב/יוטיוב ו', web: V2 + 'אתרים/אתרים א', 'web-video': V2 + 'אתרים/אתרים ו',
+  news: V2 + 'חדשים/חדשים א', 'news-video': V2 + 'חדשים/חדשים ו', files: V2 + 'רשימות השמעה/רשימות השמעה א', 'files-video': V2 + 'רשימות השמעה/רשימות השמעה ו',
+};
 export function movedRemote(remote) {
   for (const k of Object.keys(EXT11_OLD)) if (String(remote).startsWith(EXT11_OLD[k])) return EXT11_FOLDERS[k] + String(remote).slice(EXT11_OLD[k].length);
   return null;
 }
-const BASES_V2 = { ...EXT11_FOLDERS, chosen: EXT11_FOLDERS.audio, 'chosen-video': EXT11_FOLDERS.video, news: N + 'חדשים א', 'news-video': N + 'חדשים ו', lists: L + 'רשימות השמעה א', 'lists-video': L + 'רשימות השמעה ו' };
+const BASES_V2 = { ...EXT11_FOLDERS, chosen: EXT11_FOLDERS.audio, 'chosen-video': EXT11_FOLDERS.video };
 const v2On = () => String(process.env.YEMOT_LAYOUT || '').trim() === 'v2';
 export const baseOf = kind => v2On() ? (BASES_V2[kind] || BASES_V2.audio) : (BASES[kind] || (kind === 'news-video' ? NEWS_BASE : AUDIO_BASE));
 
 // The folders made before 24.12 were "אודיו_2", "אודיו_3": they are kept as they are; new ones are "אודיו 2".
-export function folderName(base, n) { return n <= 1 ? base : base + (OLD_STYLE.has(base) && n <= OLD_STYLE.get(base) ? '_' : ' ') + n; }
+// 29.12 (owner): in the new system the next folder is "חדשים אודיו 1", then "חדשים אודיו 2"...
+export function folderName(base, n) { return n <= 1 ? base : v2On() ? base + ' ' + (n - 1) : base + (OLD_STYLE.has(base) && n <= OLD_STYLE.get(base) ? '_' : ' ') + n; }
 const OLD_STYLE = new Map(); // base -> the highest "_N" folder that already exists (set by markOldStyle)
 export function markOldStyle(base, n) { if (n > (OLD_STYLE.get(base) || 0)) OLD_STYLE.set(base, n); }
 
@@ -60,7 +66,7 @@ export async function nextFolder(kind, { readJson, writeJson, countFiles } = {})
     for (let guard = 0; guard < 50; guard++) {
       let real = await countFiles(folderName(base, cur.n)).catch(() => null);
       // A folder from before 24.12 ("אודיו_2") is the same folder - it keeps its name.
-      if (cur.n > 1 && real === 0 && !OLD_STYLE.has(base)) { const old = await countFiles(base + '_' + cur.n).catch(() => null); if (old > 0) { markOldStyle(base, cur.n); cur = { ...cur, oldStyle: cur.n }; idx[kind] = cur; real = old; } }
+      if (!v2On() && cur.n > 1 && real === 0 && !OLD_STYLE.has(base)) { const old = await countFiles(base + '_' + cur.n).catch(() => null); if (old > 0) { markOldStyle(base, cur.n); cur = { ...cur, oldStyle: cur.n }; idx[kind] = cur; real = old; } }
       if (!Number.isFinite(real)) break;
       if (real < FOLDER_LIMIT) { if (real !== cur.count || cur.oldStyle !== idx[kind]?.oldStyle) { cur = { ...cur, n: cur.n, count: real }; await writeJson?.(INDEX, { ...idx, [kind]: cur }).catch(() => {}); } break; }
       cur = { ...cur, n: cur.n + 1, count: 0 };
@@ -80,9 +86,24 @@ export async function countSaved(kind, { readJson, writeJson }) {
 }
 // Files in one Yemot folder (a folder that does not exist yet has 0).
 export async function yemotFileCount(path, { apiBase, token, fetchImpl = fetch }) {
-  const u = new URL(apiBase + '/GetIVR2Dir'); u.searchParams.set('token', token); u.searchParams.set('path', path);
-  const j = await (await fetchImpl(u, { signal: AbortSignal.timeout(15000) })).json();
-  if (j?.responseStatus === 'OK') return (j.files || []).length + (j.ini || []).length;
+  const page = async extra => {
+    const u = new URL(apiBase + '/GetIVR2Dir'); u.searchParams.set('token', token); u.searchParams.set('path', path);
+    for (const [k, v] of Object.entries(extra)) u.searchParams.set(k, v);
+    return (await fetchImpl(u, { signal: AbortSignal.timeout(15000) })).json();
+  };
+  const j = await page({});
+  if (j?.responseStatus === 'OK') {
+    const names = new Set((j.files || []).map(f => String(f?.name || f?.fileName || '')));
+    let count = (j.files || []).length;
+    // A listing that stops at a round thousand may be only the first part: the rest is asked for.
+    for (let from = count; count > 0 && count % 1000 === 0 && from < 20000; from += 1000) {
+      const more = await page({ filesFrom: String(from), filesLimit: '1000' }).catch(() => null);
+      const fresh = (more?.responseStatus === 'OK' ? more.files || [] : []).map(f => String(f?.name || f?.fileName || '')).filter(n => !names.has(n));
+      if (!fresh.length) break;
+      for (const n of fresh) names.add(n); count += fresh.length;
+    }
+    return count + (j.ini || []).length;
+  }
   if (/not ?found|exist|לא קיים/i.test(String(j?.message || ''))) return 0;
   return null;
 }

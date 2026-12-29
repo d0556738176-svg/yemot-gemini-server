@@ -38,11 +38,14 @@ export const sayThenPlay = (...parts) => 'read=' + parts.filter(Boolean).map(t =
 // deps: lookup(dir, file) -> { videoId, title, dub } | null;
 //       details(videoId, title) -> [sentences]; dubStatus(videoId) -> {state, file}
 //       startDub(videoId, title); language(title) -> { name, code } | null
+// 29.12 (owner): key 8 -> חדשים אודיו / חדשים וידאו, key 9 -> קבצים שונים אודיו / קבצים שונים וידאו (all inside extension 11).
+const folderWord = kind => !YL.layoutOn() ? 'חדשים' : (DEST.source() === 'files' ? 'קבצים שונים ' : 'חדשים ') + kind;
+const fA = () => folderWord('אודיו'), fV = () => folderWord('וידאו');
 function startVideoSay(v, deps, log) {
   const st = deps.startVideo(v);
   log.info?.('[VIDEO88] requested from a playing file', { videoId: v.videoId, subtitles: v.subtitles, status: st?.status || null });
-  if (st?.status === 'ready') return sayThenPlay('הסרטון הזה כבר שמור בתיקיית חדשים', 'ממשיכים בהשמעה');
-  return sayThenPlay('הורדת הסרטון התחילה' + (v.subtitles ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית חדשים באיכות הטובה ביותר, גם אם הוא ארוך', 'אין צורך להמתין', 'ממשיכים בהשמעה');
+  if (st?.status === 'ready') return sayThenPlay('הסרטון הזה כבר שמור בתיקיית ' + fV() + '', 'ממשיכים בהשמעה');
+  return sayThenPlay('הורדת הסרטון התחילה' + (v.subtitles ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית ' + fV() + ' באיכות הטובה ביותר, גם אם הוא ארוך', 'אין צורך להמתין', 'ממשיכים בהשמעה');
 }
 
 async function handleMediaKeyInner(q, deps, log = console) {
@@ -83,17 +86,17 @@ async function handleMediaKeyInner(q, deps, log = console) {
   if (q.vid_sub !== undefined && q.vid_sub !== '' && q.vid_ok === undefined) {
     if (String(q.vid_sub) === '3' && (videoOk || siteOk) && deps.startAudioCopy) {
       const st = await deps.startAudioCopy(item).catch(e => { log.warn?.('[AUDIO88] audio copy not started', { what, message: String(e?.message || e).slice(0, 120) }); return null; });
-      if (!st) return sayThenPlay('לא הצלחתי להתחיל את ההורדה לתיקיית חדשים. ממשיכים בהשמעה');
+      if (!st) return sayThenPlay('לא הצלחתי להתחיל את ההורדה לתיקיית ' + fA() + '. ממשיכים בהשמעה');
       log.info?.('[AUDIO88] audio copy requested', { what, videoId: item.videoId || null, page: item.page || null, status: st.status || null });
-      if (st.status === 'ready') return sayThenPlay('הקובץ הזה כבר שמור בתיקיית חדשים', 'ממשיכים בהשמעה');
-      return sayThenPlay('ההורדה לתיקיית חדשים התחילה', 'הקובץ יישמר באיכות השמע הטובה ביותר, עם התמונה וכל הפרטים, כמו בשלוחה 2', 'אין צורך להמתין', 'ממשיכים בהשמעה');
+      if (st.status === 'ready') return sayThenPlay('הקובץ הזה כבר שמור בתיקיית ' + fA() + '', 'ממשיכים בהשמעה');
+      return sayThenPlay('ההורדה לתיקיית ' + fA() + ' התחילה', 'הקובץ יישמר באיכות השמע הטובה ביותר, עם התמונה וכל הפרטים, כמו בשלוחה 2', 'אין צורך להמתין', 'ממשיכים בהשמעה');
     }
     if (['1', '2'].includes(String(q.vid_sub)) && siteOk) {
       const st = await deps.startSiteVideo({ ...item, subtitles: String(q.vid_sub) === '1' }).catch(e => { log.warn?.('[VIDEO88] site video not started', { what, message: String(e?.message || e).slice(0, 120) }); return null; });
       if (!st) return sayThenPlay('לא הצלחתי להתחיל את הורדת הסרטון מהאתר. ממשיכים בהשמעה');
       log.info?.('[VIDEO88] site video requested', { what, page: item.page || null, subtitles: String(q.vid_sub) === '1', status: st.status || null });
-      if (st.status === 'ready') return sayThenPlay('הסרטון הזה כבר שמור בתיקיית חדשים', 'ממשיכים בהשמעה');
-      return sayThenPlay('הורדת הסרטון מהאתר התחילה' + (String(q.vid_sub) === '1' ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית חדשים באיכות הטובה ביותר שהאתר נותן, עם כל הפרטים והתמונה', 'אין צורך להמתין', 'ממשיכים בהשמעה');
+      if (st.status === 'ready') return sayThenPlay('הסרטון הזה כבר שמור בתיקיית ' + fV() + '', 'ממשיכים בהשמעה');
+      return sayThenPlay('הורדת הסרטון מהאתר התחילה' + (String(q.vid_sub) === '1' ? ', עם כתובית בעברית' : ', בלי כתובית'), 'הוא יישמר בתיקיית ' + fV() + ' באיכות הטובה ביותר שהאתר נותן, עם כל הפרטים והתמונה', 'אין צורך להמתין', 'ממשיכים בהשמעה');
     }
     if (!['1', '2'].includes(String(q.vid_sub)) || !videoOk) return sayThenPlay('בוטל. ממשיכים בהשמעה');
     const v = { videoId: item.videoId, title: item.title, channelTitle: item.channel || '', subtitles: String(q.vid_sub) === '1' };
@@ -112,7 +115,7 @@ async function handleMediaKeyInner(q, deps, log = console) {
       const audio = !!deps.startAudioCopy;
       // 27.12 (owner, new system): the same three, also to his private Drive (4, 5, 6).
       const drive = YL.layoutOn();
-      const question = ['להורדת הקובץ כסרטון לתיקיית חדשים', 'עם כתובית בעברית הקש 1', 'בלי כתובית הקש 2', audio ? 'להורדה כקובץ שמע לתיקיית חדשים הקש 3' : '',
+      const question = ['להורדת הקובץ כסרטון לתיקיית ' + fV() + '', 'עם כתובית בעברית הקש 1', 'בלי כתובית הקש 2', audio ? 'להורדה כקובץ שמע לתיקיית ' + fA() + ' הקש 3' : '',
         ...(drive ? ['להורדה לדרייב הפרטי', 'כסרטון עם כתובית הקש 4', 'כסרטון בלי כתובית הקש 5', audio ? 'כקובץ שמע הקש 6' : ''] : [])].filter(Boolean).map(t => 't-' + clean(t)).join('.');
       // one key, 1 / 2 (/ 3), 10 seconds; no answer = cancel (0).
       return 'read=' + question + '=vid_sub,no,1,1,10,No,yes,no,,' + (audio ? '1.2.3' : '1.2') + (drive ? (audio ? '.4.5.6' : '.4.5') : '') + ',1,Ok,0,';
@@ -151,11 +154,11 @@ async function handleMediaKeyInner(q, deps, log = console) {
     // 28.11: a file saved before its details were kept says so (and how to remove it).
     if (!item?.videoId && item?.url && deps.canVideo?.(p.dir) && deps.startSiteVideo) {
       const lines = deps.siteDetails ? await Promise.resolve().then(() => deps.siteDetails(item)).catch(() => null) : null;
-      return skippable([...(lines?.length ? lines : ['שם הקובץ: ' + item.title, item.channel ? 'מהאתר של ' + item.channel : '']), deps.startAudioCopy ? 'להורדת הקובץ כסרטון או כקובץ שמע הקש 8' : 'להורדת הקובץ כסרטון לתיקיית חדשים הקש 8']);
+      return skippable([...(lines?.length ? lines : ['שם הקובץ: ' + item.title, item.channel ? 'מהאתר של ' + item.channel : '']), deps.startAudioCopy ? 'להורדת הקובץ כסרטון או כקובץ שמע הקש 8' : 'להורדת הקובץ כסרטון לתיקיית ' + fV() + ' הקש 8']);
     }
     if (!item?.videoId) return say(...(item?.title ? ['זה ' + item.title + (item.channel ? ', מהערוץ ' + item.channel : '') + (item.text ? '. זה עדכון כתוב שהוקרא בקול, ואין מאחוריו סרטון' : '')] : p && deps.canDelete?.(p.dir) ? ['הקובץ הזה נשמר לפני שהמערכת התחילה לשמור את הפרטים של הקבצים, ולכן אין לי פרטים עליו', 'למחיקת הקובץ הקש 2'] : ['אין לי פרטים על הקובץ הזה'])) + '&' + back;
     const lines = await deps.details(item.videoId, item.title, item.dub, { channel: item.channel || '' }).catch(() => null);
-    const more = deps.canVideo?.(p.dir) ? [deps.startAudioCopy ? 'להורדת הקובץ כסרטון או כקובץ שמע הקש 8' : 'להורדת הקובץ כסרטון לתיקיית חדשים הקש 8'] : [];
+    const more = deps.canVideo?.(p.dir) ? [deps.startAudioCopy ? 'להורדת הקובץ כסרטון או כקובץ שמע הקש 8' : 'להורדת הקובץ כסרטון לתיקיית ' + fV() + ' הקש 8'] : [];
     return skippable([...(lines?.length ? lines : ['אין לי פרטים נוספים על הקובץ הזה']), ...more]);
   }
 
@@ -163,13 +166,15 @@ async function handleMediaKeyInner(q, deps, log = console) {
   // 3 download (video / audio, with or without subtitles, to Yemot or to his Drive - the 8-8 question).
   if (key === '9' && YL.layoutOn() && (q.k9 === undefined || q.k9 === '')) {
     if (!item?.videoId && !(item?.url && deps.startSiteVideo)) return say('לקובץ הזה אין סרטון מקור, ולכן אין לו אפשרויות תרגום והורדה') + '&' + back;
-    const question = ['לתרגום הקובץ לדיבוב בעברית הקש 1', item?.videoId && deps.subtitlesToDrive ? 'לשליחת כתובית בעברית לדרייב הפרטי הקש 2' : '', p && deps.canVideo?.(p.dir) ? 'להורדת הקובץ כסרטון או כקובץ שמע, לימות או לדרייב, הקש 3' : '', 'לביטול הקש 0'].filter(Boolean).map(t => 't-' + clean(t)).join('.');
+    const question = ['לתרגום הקובץ לדיבוב בעברית הקש 1', (item?.videoId || item?.url) && deps.subtitlesToDrive ? 'לשליחת כתובית בעברית לדרייב הפרטי הקש 2' : '', p && deps.canVideo?.(p.dir) ? 'להורדת הקובץ כסרטון או כקובץ שמע, לימות או לדרייב, הקש 3' : '', 'לביטול הקש 0'].filter(Boolean).map(t => 't-' + clean(t)).join('.');
     return 'read=' + question + '=k9,no,1,1,10,No,yes,no,,0.1.2.3,1,Ok,0,';
   }
   if (key === '9' && YL.layoutOn() && String(q.k9) === '2') {
-    if (!item?.videoId || !deps.subtitlesToDrive) return say('אי אפשר להכין כתובית לקובץ הזה') + '&' + back;
+    if (!(item?.videoId || item?.url) || !deps.subtitlesToDrive) return say('אי אפשר להכין כתובית לקובץ הזה') + '&' + back;
     const st = await Promise.resolve(deps.subtitlesToDrive(item)).catch(() => null);
     if (!st) return say('לא הצלחתי להתחיל את הכנת הכתובית. ממשיכים בהשמעה') + '&' + back;
+    if (st.status === 'ready') return say('הכתובית בעברית של הקובץ הזה כבר שמורה בדרייב הפרטי שלך', 'ממשיכים בהשמעה') + '&' + back;
+    if (st.again) return say('הכנת הכתובית של הקובץ הזה כבר בתהליך, והיא תישמר בדרייב הפרטי שלך', 'ממשיכים בהשמעה') + '&' + back;
     return say('הכנת הכתובית בעברית התחילה', 'כשהיא תהיה מוכנה היא תישמר בדרייב הפרטי שלך', 'אין צורך להמתין', 'ממשיכים בהשמעה') + '&' + back;
   }
   if (key === '9' && YL.layoutOn() && String(q.k9) === '3') return handleMediaKeyInner({ ...q, PressKey: '8', skip8: '8', k9: '' }, deps, log);
@@ -199,11 +204,16 @@ async function handleMediaKeyInner(q, deps, log = console) {
 
 // 27.12: 4/5/6 after 8 and 8 = 1/2/3 to his private Drive instead of the folder חדשים.
 export async function handleMediaKey(q = {}, deps = {}, log = console) {
-  // A download from a file of extension 7 / 8 goes to the folder רשימות השמעה (download-folders.js).
-  try { const d = parseWhat(String(q?.what || '')).dir; if (d && !/^\/11(\/|$)/.test(d)) DEST.enterSource('lists'); } catch {}
+  // 29.12: a question asked through key 9 has its own name (vid9), so its answer is never taken for key 8's.
+  const nine = YL.layoutOn() && (q?.vid9 !== undefined || (String(q?.PressKey || '').split('-').pop() === '9' && String(q?.k9 ?? '') === '3'));
+  DEST.enterSource(nine ? 'files' : 'news');
+  if (nine && q.vid9 !== undefined) q = { ...q, vid_sub: q.vid9 };
   const vs = String(q?.vid_sub ?? '');
-  if (!['4', '5', '6'].includes(vs)) return handleMediaKeyInner(q, deps, log);
-  DEST.enter('drive');
-  const out = await handleMediaKeyInner({ ...q, vid_sub: { '4': '1', '5': '2', '6': '3' }[vs] }, deps, log);
-  return typeof out === 'string' ? out.replace(/לתיקיית חדשים/g, 'לדרייב הפרטי').replace(/בתיקיית חדשים/g, 'בדרייב הפרטי') : out;
+  // The destination is always said outright: an earlier "to Drive" call never decides for this file.
+  if (YL.layoutOn() && vs) DEST.enterOnly(['4', '5', '6'].includes(vs) ? 'drive' : 'yemot');
+  const drive = ['4', '5', '6'].includes(vs);
+  const out = await handleMediaKeyInner(drive ? { ...q, vid_sub: { '4': '1', '5': '2', '6': '3' }[vs] } : q, deps, log);
+  if (typeof out !== 'string') return out;
+  const named = nine ? out.replace(/=vid_sub,/g, '=vid9,') : out;
+  return drive ? named.replace(/([לב])תיקיית (?:חדשים|קבצים שונים)(?: אודיו| וידאו)?/g, '$1דרייב הפרטי') : named;
 }

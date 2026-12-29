@@ -11,13 +11,14 @@
 // A Hebrew-dubbed copy is a separate file: deleting one keeps the other.
 export const INDEX = 'ivr2:/2/youtubeaudio/ext7_index.json';
 export const OWNERS = 'ivr2:/2/youtubeaudio/download_owners.json';
+const FILES_OWNERS = 'ivr2:/2/youtubeaudio/files_download_owners.json'; // 29.12: saved with key 9
 export const FOLDER_BASES = { audio: 'ivr2:/אודיו', video: 'ivr2:/וידאו', ai: 'ivr2:/שירי AI' };
 const MAX_FOLDERS = 30;
 // 27-29.12 (new system): the download folders are inside extension 11.
 const V2 = 'ivr2:/15/';
 const v2On = () => String(process.env.YEMOT_LAYOUT || '').trim() === 'v2';
 export const basesFor = ai => v2On()
-  ? ['אודיו יוטיוב', 'וידאו יוטיוב', 'אודיו אתרים', 'וידאו אתרים', 'רשימות השמעה/רשימות השמעה א', 'רשימות השמעה/רשימות השמעה ו', ...(ai ? ['שירי AI'] : [])].map(x => V2 + x)
+  ? ['אודיו יוטיוב', 'וידאו יוטיוב', 'אודיו אתרים', 'וידאו אתרים', 'קבצים שונים אודיו', 'קבצים שונים וידאו', ...(ai ? ['שירי AI'] : [])].map(x => V2 + x)
   : [FOLDER_BASES.audio, FOLDER_BASES.video, ...(ai ? [FOLDER_BASES.ai] : [])];
 
 const stem = n => String(n).replace(/\.[^.]+$/, '');
@@ -29,7 +30,7 @@ async function folders(base, io) {
   for (let n = 1; n <= MAX_FOLDERS; n++) {
     let dir = n === 1 ? base : base + '_' + n;
     let names = await io.list(dir).catch(() => null);
-    if (n > 1 && !names?.length) { const d2 = base + ' ' + n, l2 = await io.list(d2).catch(() => null); if (l2) { dir = d2; names = l2; } }
+    if (n > 1 && !names?.length) { const d2 = base + ' ' + (v2On() ? n - 1 : n), l2 = await io.list(d2).catch(() => null); if (l2) { dir = d2; names = l2; } }
     if (names === null) { if (n > 2) break; continue; }
     out.push({ dir, names });
   }
@@ -66,7 +67,7 @@ export async function deleteFromAll(dir, file, io, log = console) {
     report.keys = keys;
   }
   // 3. Every other copy, by what the file was.
-  const owners = (await io.readJson(OWNERS).catch(() => null)) || {};
+  const owners = { ...(v2On() ? await io.readJson(FILES_OWNERS).catch(() => null) : null), ...(await io.readJson(OWNERS).catch(() => null)) };
   const names = new Set(), aiTags = [];
   for (const k of keys) {
     for (const [name, owner] of Object.entries(owners)) if (owner === k) names.add(name);
@@ -87,6 +88,8 @@ export async function deleteFromAll(dir, file, io, log = console) {
       const o2 = (await io.readJson(OWNERS).catch(() => null)) || owners;
       for (const n of names) delete o2[n];
       await io.writeJson(OWNERS, o2).catch(() => {});
+      const f2 = v2On() ? await io.readJson(FILES_OWNERS).catch(() => null) : null;
+      if (f2) { for (const n of names) delete f2[n]; await io.writeJson(FILES_OWNERS, f2).catch(() => {}); }
     }
   }
   // 4. The AI extensions forget it now (their list is otherwise kept 5 min).

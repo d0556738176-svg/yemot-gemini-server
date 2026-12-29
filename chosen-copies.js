@@ -16,13 +16,14 @@ export function useChosenCopies(deps) {
   setTimeout(() => { void runDue(); }, 60 * 1000).unref?.();
 }
 async function readList() { return (await store.read(LIST).catch(() => null)) || { items: {} }; }
-export async function addChosenCopy(videoId, title = '') {
+// 29.12: kind 'news' / 'files' = a sound asked with key 8 / 9 on a playing file whose first try failed.
+export async function addChosenCopy(videoId, title = '', { kind = '', dest: askedDest = null, waitMs = 0 } = {}) {
   const id = String(videoId || '').trim();
   if (!store || !/^[A-Za-z0-9_-]{11}$/.test(id)) return false;
   const l = await readList(); l.items ||= {};
   // 28.12: the destination of extension 11 (Yemot / Drive) is kept with the song, through restarts too.
-  const dest = DEST.destOf(id);
-  if (!l.items[id] || (dest && l.items[id].dest !== dest)) l.items[id] = { title: String(title || '').slice(0, 120), at: new Date().toISOString(), tries: 0, nextAt: 0, ...(dest ? { dest } : {}) };
+  const dest = askedDest || DEST.destOf(id), key = kind ? id + '|' + kind + (dest === 'drive' ? '|drive' : '') : id;
+  if (!l.items[key] || (dest && l.items[key].dest !== dest)) l.items[key] = { ...(kind ? { kind } : {}), title: String(title || '').slice(0, 120), at: new Date().toISOString(), tries: 0, nextAt: waitMs ? Date.now() + waitMs : 0, ...(dest ? { dest } : {}) };
   await store.write(LIST, l);
   setTimeout(() => { void runDue(); }, 3000).unref?.();
   return true;
@@ -37,8 +38,9 @@ export async function runDue(now = Date.now()) {
     for (const [id, it] of Object.entries(l.items)) {
       if ((it.nextAt || 0) > Date.now()) continue;
       let r = null, err = null;
-      if (it.dest) DEST.mark(id, it.dest);
-      try { r = await saveNow(id); } catch (e) { err = e; }
+      const vid = id.split('|')[0];
+      if (it.dest) DEST.mark(vid, it.dest);
+      try { r = await DEST.runWith(it.dest || null, () => saveNow(vid, it.kind || 'chosen')); } catch (e) { err = e; }
       const fresh = await readList(); fresh.items ||= {};
       if (!fresh.items[id]) continue;
       if (r && (r.already || r.saved || r.running)) {

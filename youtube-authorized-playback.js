@@ -752,8 +752,9 @@ const NEWS_OWNERS='ivr2:/2/youtubeaudio/news_download_owners.json';
 const CHOSEN_OWNERS='ivr2:/2/youtubeaudio/chosen_download_owners.json';
 // 29.12 (new system): the chosen folder IS "אודיו יוטיוב", so both ways of saving share one list (a song was saved twice).
 const v2Layout=()=>String(process.env.YEMOT_LAYOUT||'').trim()==='v2';
-const ownersFile=kind=>kind==='news'?NEWS_OWNERS:kind==='chosen'&&!v2Layout()?CHOSEN_OWNERS:DOWNLOAD_OWNERS;
-const kindKey=kind=>kind==='news'||(kind==='chosen'&&!v2Layout())||kind==='web'?'|'+kind:'';
+const FILES_OWNERS='ivr2:/2/youtubeaudio/files_download_owners.json'; // 29.12: key 9 on a playing file
+const ownersFile=kind=>kind==='news'?NEWS_OWNERS:kind==='files'?FILES_OWNERS:kind==='chosen'&&!v2Layout()?CHOSEN_OWNERS:DOWNLOAD_OWNERS;
+const kindKey=kind=>kind==='news'||kind==='files'||(kind==='chosen'&&!v2Layout())||kind==='web'?'|'+kind:'';
 // Is a listed copy really still in its folder? A copy he deleted is saved again when he asks. Yemot not answering = yes.
 export async function copyStillThere(names,kind,{list=null}={}){
   if(!v2Layout()||!names.length)return names.length>0;
@@ -815,8 +816,7 @@ async function saveDownloadCopy(id,source,title,temp,policy,durationSec=null,tit
   if(kind==='audio'&&/^w[A-Za-z0-9]{10}$/.test(String(id||'')))kind='web';
   // 27.12 (new system): extension 2 plays only (no copy); extension 11 saves to Yemot or to his Drive.
   DEST.mark(id);
-  if(kind==='news'&&DEST.sourceOf(id)==='lists')kind='lists'; // 27.12: from extension 7 / 8 -> רשימות השמעה
-  if(!DEST.copyAllowed(id,kind==='lists'?'news':kind)){ console.info('[DOWNLOADS] no copy: in the new system extension 2 only plays',{videoId:id}); return {saved:[],skipped:true}; }
+  if(!DEST.copyAllowed(id,kind==='files'?'news':kind)){ console.info('[DOWNLOADS] no copy: in the new system extension 2 only plays',{videoId:id}); return {saved:[],skipped:true}; }
   const key=id+(titleSuffix?'-he':'')+kindKey(kind);
   if(v2Layout()&&!titleSuffix&&!DEST.toDrive(id)){
     if(copyInFlight.has(key))return {saved:[],running:true};
@@ -889,7 +889,7 @@ export async function saveAudioCopyNow(videoId,{ log=console, kind='audio' }={})
       if(await webItem(id))throw e; // another website: no other way
       // 6.12: extension 11's own folder gets only a full-quality file; the backup engine fills אודיו.
       // 9.12: the הנבחרים folder too (a later free try is made by its own queue).
-      if(kind==='news'||kind==='chosen')throw e;
+      if(kind==='news'||kind==='files'||kind==='chosen')throw e;
       await downloadAuthorizedAudioToYemot(id,{consentToFallback:true});
       // A song extension 2 had already: its copy is made from a fresh free download.
       const again=await readCacheJson(DOWNLOAD_OWNERS).catch(()=>null)||{};

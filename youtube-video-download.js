@@ -56,7 +56,7 @@ export function videoReceiptPath(videoId, folderKind = null, dest = null) {
   // 29.12: a video saved to his Drive has its own receipt, so it is still saved to Yemot when he asks for that (and back).
   if (dest === 'drive') return videoReceiptPath(videoId, folderKind).replace(/\.json$/, '_drive.json');
   // 6.12: extension 11's copy (ivr2:/חדשים) has its own receipt.
-  return 'ivr2:/2/youtubejobs/' + Buffer.from(videoId).toString('hex') + (folderKind === 'news' ? '/video_news.json' : folderKind === 'chosen' ? '/video_chosen.json' : '/video.json');
+  return 'ivr2:/2/youtubejobs/' + Buffer.from(videoId).toString('hex') + (folderKind === 'news' ? '/video_news.json' : folderKind === 'files' ? '/video_files.json' : folderKind === 'chosen' ? '/video_chosen.json' : '/video.json');
 }
 
 function err(code, message) { return Object.assign(new Error(message), { code }); }
@@ -288,7 +288,7 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
     // Only the sound track is kept (copied as is; re-encoded losslessly if the
     // container refuses), so the disk never holds the whole video twice.
     // 6.12: a video asked from extension 11 (ivr2:/חדשים) leaves אודיו and extension 2 alone.
-    if (deps.phoneAudioFromFile && video.folderKind !== 'news') {
+    if (deps.phoneAudioFromFile && video.folderKind !== 'news' && video.folderKind !== 'files') {
       const base = path.join(os.tmpdir(), 'video-audio-' + videoId + '-' + Date.now());
       let copy = base + '.m4a';
       try {

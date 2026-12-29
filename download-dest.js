@@ -15,15 +15,23 @@ const byId = new Map(); // videoId -> { dest, at } (a download that runs after t
 // extension 11 download was treated like extension 2 ("no copy"). A plain extension 2 call clears it.
 let lineDest = null;
 export function enter(dest) { als.enterWith({ ...(als.getStore() || {}), dest }); lineDest = { dest, at: Date.now() }; }
+// 29.12: for this request only (a key on a playing file, one item of a queue) - never kept for the line.
+export function enterOnly(dest) { als.enterWith({ ...(als.getStore() || {}), dest }); }
+export function runWith(dest, fn) { return als.run({ ...(als.getStore() || {}), dest }, fn); }
 export function plainCall() { lineDest = null; }
 export function current() { return als.getStore()?.dest || (lineDest && Date.now() - lineDest.at < 45 * 60e3 ? lineDest.dest : null); }
-// Where a download from a playing file came from: 'lists' = extension 7 / 8 (his playlists), else the news.
+// Which key of a playing file asked: 'files' = key 9 (folders קבצים שונים), else key 8 (folders חדשים).
 export function enterSource(source) { als.enterWith({ ...(als.getStore() || {}), source }); }
 export function source() { return als.getStore()?.source || null; }
 const srcById = new Map();
 export function markSource(id, src = source()) { if (id && src) srcById.set(String(id), src); }
 export function sourceOf(id) { return srcById.get(String(id || '').replace(/\|.*$/, '')) || source(); }
-export function mark(id, dest = current()) { if (id && dest) byId.set(String(id), { dest, at: Date.now() }); }
+export function mark(id, given) {
+  const k = byId.get(String(id));
+  // What was asked for this very file goes before the line's last choice.
+  const dest = given || als.getStore()?.dest || (k && Date.now() - k.at < 24 * 3600e3 ? k.dest : current());
+  if (id && dest) byId.set(String(id), { dest, at: Date.now() });
+}
 export function destOf(id) {
   const k = String(id || '').replace(/\|.*$/, '').replace(/-he$/, '');
   const m = byId.get(k);

@@ -4114,17 +4114,19 @@ function startYouTubeVideoJob(video) {
   // Owner, 6.12: a video asked from extension 11 goes to ivr2:/חדשים - its own
   // job (key "id|news"), receipt and pending entry, apart from extension 2's.
   if (id.endsWith('|news')) { id = id.slice(0, -5); video = { ...video, videoId: id, folderKind: 'news' }; }
+  if (id.endsWith('|files')) { id = id.slice(0, -6); video = { ...video, videoId: id, folderKind: 'files' }; } // 29.12: key 9
   // Owner, 9.12: extension 2 keys 7-9 -> the top-level folder הנבחרים (key "id|chosen").
   if (id.endsWith('|chosen')) { id = id.slice(0, -7); video = { ...video, videoId: id, folderKind: 'chosen' }; }
-  const news = video?.folderKind === 'news';
+  const files = video?.folderKind === 'files';
+  const news = video?.folderKind === 'news' || files;
   const chosen = video?.folderKind === 'chosen';
   // 24.12 (owner): video from the chosen -> "הנבחרים וידאו", from all the sites -> "כל האתרים וידאו".
-  const folderKindOf = news ? (YL.layoutOn() ? (DEST.sourceOf(id) === 'lists' ? 'lists-video' : 'news-video') : 'news') : chosen ? 'chosen-video' : /^w[A-Za-z0-9]{10}$/.test(String(id||'')) ? 'web-video' : 'video';
+  const folderKindOf = news ? (YL.layoutOn() ? (files ? 'files-video' : 'news-video') : 'news') : chosen ? 'chosen-video' : /^w[A-Za-z0-9]{10}$/.test(String(id||'')) ? 'web-video' : 'video';
   // 27.12 (new system): extension 2 saves no video; extension 11 sends it to Yemot or to his Drive.
   DEST.mark(id);
   if (!DEST.copyAllowed(id, news ? 'news' : 'video')) { console.info('[VIDEO] not saved: in the new system extension 2 only plays', { videoId: id }); return { status: 'skipped', startedAt: Date.now(), error: null, remote: null }; }
   const toDrive = DEST.toDrive(id), driveSaved = new Map();
-  const jobKey = id + (news ? '|news' : chosen ? '|chosen' : '') + (toDrive ? '|drive' : '');
+  const jobKey = id + (files ? '|files' : news ? '|news' : chosen ? '|chosen' : '') + (toDrive ? '|drive' : '');
   const existing = youtubeVideoJobs.get(jobKey);
   if (existing && existing.status === 'running') return existing;
   const state = { status: 'running', startedAt: Date.now(), error: null, remote: null, subtitles: video?.subtitles };
@@ -4329,7 +4331,7 @@ async function batchQueue() {
   branch2BatchQueue = createBatchQueue({
     store: branch2Store,
     concurrency: Math.max(1, Math.min(3, Number(process.env.BRANCH2_BATCH_CONCURRENCY || 1))),
-    start: async item => {
+    start: item => DEST.runWith(item.dest || null, async () => {
       await (await import('./resource-guard.js')).waitForRoom({ label: 'batch ' + item.videoId });
       const v = { videoId: item.videoId, title: item.title, channelTitle: item.channelTitle, durationSeconds: item.durationSeconds ?? null, subtitles: item.subtitles };
       if (item.dest) DEST.mark(item.videoId, item.dest); // 29.12: Yemot / Drive, as asked in the call
@@ -4343,7 +4345,7 @@ async function batchQueue() {
       const cached = await Promise.race([lookupCachedYouTubeAudio(v.videoId).catch(() => null), new Promise(r => setTimeout(() => r(null), 8000))]);
       if (cached?.playbackPaths?.length) { void ensureDownloadCopy(v.videoId).catch(() => {}); return { status: 'ready' }; }
       return startYouTubePlaybackJob(v); // no consent: free direct download only
-    },
+    }),
   });
   return branch2BatchQueue;
 }
@@ -6056,52 +6058,90 @@ async function siteWebId(item) {
 }
 async function startSiteVideoJob(item) {
   const id = await siteWebId(item);
-  return startYouTubeVideoJob({ videoId: id, title: item.title, channelTitle: item.channel || '', subtitles: !!item.subtitles, redoConsent: true, folderKind: 'news' });
+  return startYouTubeVideoJob({ videoId: id, title: item.title, channelTitle: item.channel || '', subtitles: !!item.subtitles, redoConsent: true, folderKind: item.folderKind || 'news' });
 }
 // 27.12 (owner): key 9 then 2 in any played file - the Hebrew subtitles (translated if the video is in
 // another language) as an .srt file in his private Drive.
+// 29.12: tried again by itself (after 2 and 10 minutes), goes on after a restart, works for files of the
+// channels' own sites too, and what happened is kept in the download events.
 const subsJobs = new Map();
-async function startSubtitlesToDrive(item) {
-  const id = String(item?.videoId || '');
-  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error('no YouTube video');
-  if (subsJobs.get(id)?.status === 'running') return subsJobs.get(id);
+const SUBS_PENDING = 'ivr2:/2/youtubejobs/subs_pending.json';
+let subsPendingChain = Promise.resolve();
+function subsPending(fn) {
+  subsPendingChain = subsPendingChain.then(async () => { const l = (await branch2Store.read(SUBS_PENDING).catch(() => null)) || {}; fn(l); await branch2Store.write(SUBS_PENDING, l); }).catch(() => {});
+  return subsPendingChain;
+}
+async function makeSubtitlesToDrive(id, title) {
+  const os_ = await import('node:os'), path_ = await import('node:path'), fsp = await import('node:fs/promises');
+  const temp = await fsp.mkdtemp(path_.join(os_.tmpdir(), 'subs-'));
+  try {
+    const ffmpegPath = (await import('ffmpeg-static')).default;
+    const src = path_.join(temp, 'source');
+    const { directDownload } = await import('./youtube-direct.js');
+    try { await directDownload(id, src, { mode: 'audio', ffmpegPath, maxBytes: 2048 * 1024 * 1024, withCaptions: false }); }
+    catch (e) {
+      if (/^w[A-Za-z0-9]{10}$/.test(id) || !paidAuto()) throw e; // a site has no other way; YouTube goes on in the backup engine
+      const { _pipeline: p } = await import('./youtube-authorized-playback.js');
+      await p.downloadApifySource(id, src, undefined, () => {}, true, { skipDirect: true });
+    }
+    const r = await (await import('./youtube-subtitles.js')).hebrewSubtitlesFor(src, temp, { ffmpegPath, force: true, log: console });
+    if (r?.skipped === 'no_speech') throw Object.assign(new Error('no speech in the file'), { final: true });
+    if (!r?.srt) throw new Error('no subtitles made (' + String(r?.skipped || 'the speech services did not answer') + ')');
+    const { titleFileName } = await import('./youtube-audio-cache.js');
+    const name = (titleFileName(title || id) || id) + ' - כתובית בעברית.srt';
+    const srtFile = path_.join(temp, 'he.srt'); await fsp.writeFile(srtFile, '\ufeff' + r.srt);
+    await DEST.saveFileToDrive(srtFile, name, 'application/x-subrip');
+    return { cues: r.cues, mode: r.mode, name };
+  } finally { await fsp.rm(temp, { recursive: true, force: true }).catch(() => {}); }
+}
+async function startSubtitlesToDrive(item, { waits = [0, 2 * 60e3, 10 * 60e3] } = {}) {
+  const id = String(item?.videoId || '') || await siteWebId(item);
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error('no source video');
+  const have = subsJobs.get(id);
+  if (have?.status === 'running') return { status: 'running', again: true };
+  if (have?.status === 'ready' && Date.now() - have.doneAt < 24 * 3600e3) return { status: 'ready' };
   const st = { status: 'running', startedAt: Date.now() }; subsJobs.set(id, st);
+  const event = async f => (await import('./download-events.js')).downloadEvent('subs-drive', id, f);
   (async () => {
-    const os_ = await import('node:os'), path_ = await import('node:path'), fsp = await import('node:fs/promises');
-    const temp = await fsp.mkdtemp(path_.join(os_.tmpdir(), 'subs-'));
-    try {
-      const ffmpegPath = (await import('ffmpeg-static')).default;
-      const { directDownload } = await import('./youtube-direct.js');
-      const src = path_.join(temp, 'source');
-      await directDownload(id, src, { mode: 'audio', ffmpegPath, maxBytes: 2048 * 1024 * 1024 });
-      const files = (await fsp.readdir(temp)).filter(n => n.startsWith('source')); const file = path_.join(temp, files[0] || 'source');
-      const r = await (await import('./youtube-subtitles.js')).hebrewSubtitlesFor(file, temp, { ffmpegPath, force: true, log: console });
-      if (!r?.srt) throw new Error('no subtitles made (' + String(r?.skipped || 'failed') + ')');
-      const { titleFileName } = await import('./youtube-audio-cache.js');
-      const name = (titleFileName ? titleFileName(item.title || id) : (item.title || id)) + ' - כתובית בעברית.srt';
-      const srtFile = path_.join(temp, 'he.srt'); await fsp.writeFile(srtFile, '\ufeff' + r.srt);
-      await DEST.saveFileToDrive(srtFile, name, 'application/x-subrip');
-      st.status = 'ready'; console.info('[SUBS2DRIVE] Hebrew subtitles in his Drive', { videoId: id, cues: r.cues, mode: r.mode });
-    } catch (e) { st.status = 'failed'; console.warn('[SUBS2DRIVE] failed', { videoId: id, message: String(e?.message || e).slice(0, 200) }); }
-    finally { await fsp.rm(temp, { recursive: true, force: true }).catch(() => {}); }
-  })();
+    await subsPending(l => { l[id] = { title: item.title || '', at: new Date().toISOString() }; });
+    let last = null;
+    for (const w of waits) {
+      if (w) await new Promise(x => setTimeout(x, w));
+      try {
+        const r = await makeSubtitlesToDrive(id, item.title);
+        st.status = 'ready'; st.doneAt = Date.now(); console.info('[SUBS2DRIVE] Hebrew subtitles in his Drive', { videoId: id, cues: r.cues, mode: r.mode }); void event({ ok: true, saved: 'Drive: ' + r.name, cues: r.cues, mode: r.mode });
+        last = null; break;
+      } catch (e) { last = e; console.warn('[SUBS2DRIVE] failed', { videoId: id, message: String(e?.message || e).slice(0, 200) }); if (e?.final) break; }
+    }
+    if (last) { st.status = 'failed'; void event({ ok: false, message: String(last?.message || last) }); }
+    await subsPending(l => { delete l[id]; });
+  })().catch(e => { st.status = 'failed'; console.warn('[SUBS2DRIVE] stopped', { message: String(e?.message || e).slice(0, 160) }); });
   return st;
+}
+async function resumeSubtitlesToDrive() {
+  const l = (await branch2Store.read(SUBS_PENDING).catch(() => null)) || {};
+  for (const [id, it] of Object.entries(l)) if (Date.now() - Date.parse(it?.at || 0) < 2 * 86400e3) await startSubtitlesToDrive({ videoId: id, title: it.title }).catch(() => {});
 }
 // Owner, 3.12: key 8, 8 and 3 - the sound to the אודיו folder (YouTube or a site).
 const audioCopyJobs = new Map();
-async function startAudioCopyJob(item) {
+// 29.12: key 8 -> 'news' (חדשים), key 9 -> 'files' (קבצים שונים).
+const playKind = () => YL.layoutOn() && DEST.source() === 'files' ? 'files' : 'news';
+async function startAudioCopyJob(item, kind = 'news') {
   const id = item.videoId || await siteWebId(item);
-  const have = audioCopyJobs.get(id);
+  const dest = DEST.current(); DEST.mark(id, dest);
+  const jobKey = id + '|' + kind + '|' + (dest || '');
+  const have = audioCopyJobs.get(jobKey);
   if (have?.status === 'running') return have;
   const st = { status: 'running', startedAt: Date.now() };
-  audioCopyJobs.set(id, st);
+  audioCopyJobs.set(jobKey, st);
   const { saveAudioCopyNow } = await import('./youtube-authorized-playback.js');
-  const first = saveAudioCopyNow(id, { log: console, kind: 'news' }); // 6.12: extension 11 -> ivr2:/חדשים
+  const first = saveAudioCopyNow(id, { log: console, kind }); // 6.12: extension 11 -> ivr2:/חדשים
   // An answer within a few seconds tells "already saved"; otherwise it runs on.
   const quick = await Promise.race([first.then(r => r, () => null), new Promise(r => setTimeout(() => r(undefined), 3000))]);
   if (quick?.already) { st.status = 'ready'; return st; }
   first.then(r => { st.status = 'ready'; console.info('[AUDIO88] saved in the audio folder', { id, saved: (r?.saved || []).map(x => x.remote || x).join(' | ').slice(0, 200), via2: !!r?.viaExtension2 }); })
-    .catch(e => { st.status = 'failed'; console.warn('[AUDIO88] audio copy failed', { id, message: String(e?.message || e).slice(0, 200) }); });
+    .catch(e => { st.status = 'failed'; console.warn('[AUDIO88] audio copy failed; it is tried again by itself', { id, message: String(e?.message || e).slice(0, 200) });
+      void import('./chosen-copies.js').then(m => m.addChosenCopy(id, item.title || '', { kind, dest, waitMs: 3 * 60e3 })).catch(() => {}); });
   return st;
 }
 
@@ -6140,13 +6180,13 @@ app.get('/yemot-media', async (req, res) => {
       // 27.12 (owner, new system): every played file - extension 7 too - can be downloaded (key 9, then 3).
       canVideo: dir => !!N.topicOfDir(String(dir).replace(/\/$/, '')) || (YL.layoutOn() && String(dir).replace(/\/$/, '') === '/7'),
       subtitlesToDrive: item => startSubtitlesToDrive(item),
-      videoGate: v => videoStartGate({ ...v, folderKind: 'news' }),
-      startVideo: v => startYouTubeVideoJob({ ...v, folderKind: 'news' }),
+      videoGate: v => { DEST.mark(v.videoId); return videoStartGate({ ...v, folderKind: playKind() }); },
+      startVideo: v => startYouTubeVideoJob({ ...v, folderKind: playKind() }),
       language: async (vid, title) => (await import('./youtube-video-facts.js')).videoLanguage(await fetchVideoFacts(vid, process.env).catch(() => null), title),
       // Owner, 3.12: files from a channel's own site - details, and the video saved like extension 2.
       siteDetails: async item => siteFileDetails(item),
-      startSiteVideo: item => startSiteVideoJob(item),
-      startAudioCopy: item => startAudioCopyJob(item),
+      startSiteVideo: item => startSiteVideoJob({ ...item, folderKind: playKind() }),
+      startAudioCopy: item => startAudioCopyJob(item, playKind()),
     });
     console.info('[MEDIA KEYS]', { key: req.query?.PressKey, what: req.query?.what, answer: req.query?.dub_ok ?? req.query?.del_ok, reply: out.slice(0, 140) });
     // 28.11: the last key presses (which file, what was answered) for /news-status.
@@ -7589,7 +7629,7 @@ app.listen(port,async()=>{
   })();
   void batchQueue().then(q => q.resume()).catch(e => console.warn('[BATCH] could not resume', { message: String(e?.message || e).slice(0, 120) }));
   // Owner, 9.12: copies waiting for the folder הנבחרים go on after a restart.
-  void import('./chosen-copies.js').then(m => m.useChosenCopies({ store: branch2Store, saveNow: async id => (await import('./youtube-authorized-playback.js')).saveAudioCopyNow(id, { log: console, kind: 'chosen' }) })).catch(e => console.warn('[CHOSEN] not started', { message: String(e?.message || e).slice(0, 120) }));
+  void import('./chosen-copies.js').then(m => m.useChosenCopies({ store: branch2Store, saveNow: async (id, kind = 'chosen') => (await import('./youtube-authorized-playback.js')).saveAudioCopyNow(id, { log: console, kind }) })).catch(e => console.warn('[CHOSEN] not started', { message: String(e?.message || e).slice(0, 120) }));
   await loadConversationLog();
   try { await configureYemotStructure(); }
   catch (e) { logDetailedError('Yemot automatic setup', e); }
@@ -7680,6 +7720,8 @@ app.listen(port,async()=>{
   if(STARTUP_TESTS&&process.env.APIFY_TOKEN) void import('./branch2-maintenance.js')
     .then(async m=>{await m.runMaintenance();await m.runMaintenanceV2();await m.runMultipartConvertTest();await m.runUploadCapTest();await m.runRenameLatin();})
     .catch(e=>logDetailedError('Branch 2 maintenance',e));
+  // 29.12: Hebrew subtitles for his Drive that were being made before a restart.
+  setTimeout(() => { void resumeSubtitlesToDrive().catch(() => {}); }, 45 * 1000).unref?.();
   // Video downloads that were running before a restart continue (same run).
   if(process.env.APIFY_TOKEN) void (async()=>{
     const { _pipeline } = await import('./youtube-authorized-playback.js');
@@ -7688,7 +7730,7 @@ app.listen(port,async()=>{
     const opts=(await _pipeline.readCacheJson(VIDEO_OPTIONS).catch(()=>null))||{};
     for(const videoId of (Array.isArray(list)?list:[])) {
       const id=String(videoId).split('|')[0];
-      if(YL.layoutOn()&&!String(videoId).endsWith('|news')&&!String(videoId).endsWith('|drive')) DEST.mark(id,opts[id]?.dest||'yemot');
+      if(YL.layoutOn()&&!/\|(?:news|files|drive)$/.test(String(videoId))) DEST.mark(id,opts[id]?.dest||'yemot');
       startYouTubeVideoJob({videoId,title:''});
     }
     // Dubbing jobs that were running before a restart continue too.
