@@ -80,3 +80,17 @@ test('stations: a programme page read by its name, articles are checked, a demo 
   const k = cardsInHtml('<a href="/programs/media.aspx?ZrqvnVq=KIEEMJ&amp;c41t4nzVQ=EF"><p>חמש בערב</p><p>התוכנית המלאה 29.12.26</p></a>', 'https://103fm.maariv.co.il/', CHANNELS.fm103.link, CHANNELS.fm103);
   assert.equal(k[0].url, 'https://103fm.maariv.co.il/programs/media.aspx?ZrqvnVq=KIEEMJ&c41t4nzVQ=EF'); assert.equal(k[0].uploadDate, dateIn('29.12.26'));
 });
+test('29.12: "ב-i24" is the channel; channel 14 hours are no length; pages an older reader failed on are tried again', async () => {
+  const { namedSiteOf } = await import('./branch2-web-flow.js'), { withoutSiteName } = await import('./web-media.js');
+  assert.equal(namedSiteOf('המהדורה המרכזית ב-i24'), 'i24news.tv'); assert.equal(namedSiteOf('המהדורה המרכזית בi24'), 'i24news.tv');
+  assert.equal(withoutSiteName('המהדורה המרכזית ב-i24', 'i24news.tv'), 'המהדורה המרכזית');
+  const s = kept('ch13'); s.items = [{ url: 'https://13tv.co.il/allshows/series/278/season/1/1/', title: 'המהדורה המרכזית 28.12.26', uploadDate: '20261228', bad: 5, badAt: Date.now() - 7 * 3600e3 }]; s.ok = Date.now();
+  _reset({ ch13: s }); const c = await channelSearch('המהדורה המרכזית', '13tv.co.il', { deps: { fetchImpl: async () => { throw new Error('x'); } } });
+  assert.equal(c.ready.length, 1);
+});
+test('29.12: a few opened recordings do not hide the station\'s other ones', async () => {
+  const { searchWebMedia } = await import('./web-media.js');
+  const channels = async () => ({ ready: [{ url: 'https://f.example/a.mp3', page: 'https://kol-barama.co.il/item/a/', title: 'המהדורה א', site: 'kol-barama.co.il', durationSec: 700, hasAudio: true }], official: [], check: [{ url: 'https://kol-barama.co.il/item/b/', title: 'המהדורה ב', site: 'kol-barama.co.il', source: 'channel' }] });
+  const seen = []; const r = await searchWebMedia('המהדורה בקול ברמה', { onlySite: 'kol-barama.co.il', channels, budgetMs: 10000, maxBudgetMs: 10000, inspect: async c => { seen.push(c.url); return { id: 'b', url: 'https://f.example/b.mp3', title: 'המהדורה ב', site: 'kol-barama.co.il', durationSec: 600, hasAudio: true }; } });
+  assert.equal(seen.length, 1); assert.equal(r.items.length, 2);
+});

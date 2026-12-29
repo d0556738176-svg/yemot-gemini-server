@@ -58,7 +58,7 @@ export async function webCandidates(q, { env = process.env, fetchImpl = fetch, t
   // 23.12: the podcast directory too; and "page" brings the next results
   // of the engines when the caller presses 0 for more.
   const first = page <= 1;
-  const words = onlySite ? String(q).replace(new RegExp('(?:^|\\s)[בומ]?(?:' + (onlySiteWords(onlySite) || '\\u0000') + ')(?=\\s|$)', 'gi'), ' ').replace(/\s+/g, ' ').trim() || q : q;
+  const words = onlySite ? String(q).replace(new RegExp('(?:^|\\s)[בומ]?[-־]?(?:' + (onlySiteWords(onlySite) || '\\u0000') + ')(?=\\s|$)', 'gi'), ' ').replace(/\s+/g, ' ').trim() || q : q;
   const [fromEngines, fromSites, fromKids, fromPods, fromNews] = await Promise.all([
     enginesCandidates(q, { env, fetchImpl, timeoutMs, page }),
     native && first ? native(words).catch(() => []) : [],
@@ -78,7 +78,7 @@ Object.assign(SITE_WORDS, { 'kan.org.il': 'כאן 11|כאן חדשות|כאן ר
   'glz.co.il': 'גלי צה"ל|גלי צהל|גלצ', 'gly.co.il': 'רדיו גלי ישראל|גלי ישראל', '103fm.maariv.co.il': 'רדיו 103|103 אף אם|103fm', 'kol-barama.co.il': 'רדיו קול ברמה|קול ברמה', '93fm.co.il': 'רדיו קול חי|קול חי', 'kol-play.co.il': 'קול פליי' });
 SITE_WORDS['mako.co.il'] = 'מאקו|ערוץ 12|חדשות 12|קשת 12|רשת 12';
 const onlySiteWords = host => SITE_WORDS[host] || null;
-export const withoutSiteName = (q, host) => String(q).replace(new RegExp('(?:^|\\s)[בומ]?(?:' + (onlySiteWords(host) || '\\u0000') + ')(?=\\s|$)', 'gi'), ' ').replace(/\s+/g, ' ').trim();
+export const withoutSiteName = (q, host) => String(q).replace(new RegExp('(?:^|\\s)[בומ]?[-־]?(?:' + (onlySiteWords(host) || '\\u0000') + ')(?=\\s|$)', 'gi'), ' ').replace(/\s+/g, ' ').trim();
 
 const normForMatch = t => String(t || '').toLowerCase().replace(/["'״׳`]/g, '');
 
@@ -254,7 +254,7 @@ export function linksFromPage(html, pageUrl, host, q) {
   return [...out.values()];
 }
 // The words that name the site itself are not search words ("... ברדיו 103" -> the program words only).
-const SITE_NAME_RE = /(?:^|\s)[בומ]?(?:כאן 11|כאן חדשות|רשת ב|כאן ב|ערוץ 12|חדשות 12|קשת 12|רשת 12|מאקו|ערוץ 13|חדשות 13|רשת 13|ערוץ 14|עכשיו 14|חדשות 14|אי 24 ניוז|אי 24|24 ניוז|i24news|i24|גלי צה"ל|גלי צהל|גלצ|רדיו גלי ישראל|גלי ישראל|רדיו 103|103 אף אם|103fm|רדיו קול ברמה|קול ברמה)(?=\s|$)/gi;
+const SITE_NAME_RE = /(?:^|\s)[בומ]?[-־]?(?:כאן 11|כאן חדשות|רשת ב|כאן ב|ערוץ 12|חדשות 12|קשת 12|רשת 12|מאקו|ערוץ 13|חדשות 13|רשת 13|ערוץ 14|עכשיו 14|חדשות 14|אי 24 ניוז|אי 24|24 ניוז|i24news|i24|גלי צה"ל|גלי צהל|גלצ|רדיו גלי ישראל|גלי ישראל|רדיו 103|103 אף אם|103fm|רדיו קול ברמה|קול ברמה)(?=\s|$)/gi;
 export async function sitePageCandidates(q0, host, { fetchImpl = fetch, timeoutMs = 12000 } = {}) {
   const pages = SITE_PAGES[host]; if (!pages) return [];
   const q = String(q0).replace(SITE_NAME_RE, ' ').replace(/\s+/g, ' ').trim() || q0;
@@ -833,14 +833,16 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   const chan = onlySite && page <= 1 && !(candidates && !expand) && !live ? await (channels || channelSearch)(q, onlySite, { words: withoutSiteName(q, onlySite) }).catch(() => null) : null;
   const known = [...(chan?.ready || []).map(x => ({ ...x, id: registerWebItem(x) })), ...(chan?.officialFirst ? chan.official : [])].filter(x => x.id && !skipSet.has(x.page || x.id)).slice(0, 45);
   // Page 1 comes from the channel's list alone; pressing 0 at its end goes on to the search engines (page 2 -> their page 1).
-  if (known.length) { try { console.info('[WEB_MEDIA] from the channel list', { q: String(q).slice(0, 60), onlySite, n: known.length }); } catch {} return { note: chan?.note || '', items: known, youtube: [], unavailable: [], checked: 0, candidates: known.length, rest: [], checkedUrls: known.map(x => x.page || x.id), hosts: { [onlySite]: known.length }, seconds: Math.round((Date.now() - started) / 1000) }; }
-  let list = (candidates || await webCandidates(q, { env, page: onlySite && channelOf(onlySite) && page > 1 ? page - 1 : page, onlySite })).map(c => ({ ...c, url: unwrapRedirect(c.url) })).filter(c => !skipSet.has(c.url)).slice(0, 200);
-  if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
+  // Fewer than a page of them: the station's other recordings that were not opened yet are checked now and join them.
+  const more = known.length && known.length < 9 && !chan?.officialFirst ? chan?.check || [] : [];
+  if (known.length && !more.length) { try { console.info('[WEB_MEDIA] from the channel list', { q: String(q).slice(0, 60), onlySite, n: known.length }); } catch {} return { note: chan?.note || '', items: known, youtube: [], unavailable: [], checked: 0, candidates: known.length, rest: [], checkedUrls: known.map(x => x.page || x.id), hosts: { [onlySite]: known.length }, seconds: Math.round((Date.now() - started) / 1000) }; }
+  let list = (more.length ? more : candidates || await webCandidates(q, { env, page: onlySite && channelOf(onlySite) && page > 1 ? page - 1 : page, onlySite })).map(c => ({ ...c, url: unwrapRedirect(c.url) })).filter(c => !skipSet.has(c.url)).slice(0, 200);
+  if (!more.length && (!candidates || expand)) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
   // Request 203: drop pages with no playable post, then check one link of
   // every host first so a flood of one site cannot eat the whole minute.
-  const mako = (candidates && !expand) || (onlySite && onlySite !== 'mako.co.il') ? [] : (await makoEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url));
-  if (!(candidates && !expand) && (!onlySite || onlySite === 'kan.org.il')) mako.push(...(await kanEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url)));
-  if (!(candidates && !expand) && onlySite && SITE_PAGES[onlySite]) mako.push(...(await sitePageCandidates(q, onlySite).catch(() => [])).filter(c => !skipSet.has(c.url)));
+  const mako = more.length || (candidates && !expand) || (onlySite && onlySite !== 'mako.co.il') ? [] : (await makoEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url));
+  if (!more.length && !(candidates && !expand) && (!onlySite || onlySite === 'kan.org.il')) mako.push(...(await kanEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url)));
+  if (!more.length && !(candidates && !expand) && onlySite && SITE_PAGES[onlySite]) mako.push(...(await sitePageCandidates(q, onlySite).catch(() => [])).filter(c => !skipSet.has(c.url)));
   const have = new Set(list.map(c => c.url));
   list = relevanceOrder(interleaveHosts([...mako.filter(c => !have.has(c.url)), ...list.filter(c => !isJunkCandidate(c.url, q))]), q);
   // 29.12: with a site named, the newest links are opened first (the first 9 found are really the newest).

@@ -148,7 +148,7 @@ export function noResultsText(found, q) {
 export function namedSiteOf(q) {
   // 23.12: whole names of several words too ("עושים היסטוריה", "קול הלשון"),
   // with or without ב / מ / ו before them.
-  const text = ' ' + String(q || '').replace(/\s+/g, ' ').trim() + ' ';
+  const text = ' ' + String(q || '').replace(/(^|\s)([בומלה]{1,2})[-־](?=\S)/g, '$1$2').replace(/I24/g, 'i24').replace(/\s+/g, ' ').trim() + ' '; // "ב-i24" too
   if (/קול חי מיוזיק/.test(text)) return null; // another station, with no recordings site of its own
   const has = name => [' ', ' ב', ' מ', ' ו', ' וב', ' ומ'].some(p => text.includes(p + name + ' '));
   const pairs = [...ALIASES, ...Object.entries(SITES).map(([host, name]) => [name, host])];
