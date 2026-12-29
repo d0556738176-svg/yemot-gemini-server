@@ -4,12 +4,8 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 6
     steps:
       - run: |
-          E=https://ext2.176-97-205-33.sslip.io
-          for q in "המהדורה המרכזית ברשת 13" "המהדורה המרכזית בערוץ 14" "מהדורת החדשות באי 24 ניוז" "פגוש את העיתונות במאקו" "תוכנית בוקר בגלי צהל" "תוכנית ברדיו 103" "שידור בקול ברמה" "תוכנית בגלי ישראל"; do
-            r=$(curl -s -m 280 -G "$E/web-search-probe" --data-urlencode "q=$q" --data-urlencode "ms=150000")
-            echo "Q: $q => $(echo "$r" | jq -c '{onlySite,sec,candidates,checked,n:(.items|length),top:[.items[0:4][]?|{t:.title[0:60],len:.durationSec}]}' 2>/dev/null | head -c 900) $(echo "$r" | head -c 80)"
-            sleep 65
-          done
+          M=https://main.176-97-205-33.sslip.io
+          echo "ST: $(curl -s -m 60 $M/web-search-status | head -c 3000)"
