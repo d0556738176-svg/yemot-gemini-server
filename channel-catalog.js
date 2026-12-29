@@ -57,7 +57,7 @@ export function cardToItem(url, raw, heading = '') {
   const all = lines.join(' ');
   const uploadDate = dateIn(all, url), durationSec = secondsIn(all);
   const own = l => l.replace(/(?:^|\s)(?:\d{1,2}:)?\d{1,2}:\d{2}(?=\s|$)/g, ' ').replace(/^(?:הפעלת וידאו:|עטיפה)\s*/, '').replace(/\s+/g, ' ').trim();
-  const named = lines.map(own).filter(l => /[\u05D0-\u05EA]/.test(l) && !/^\d{1,2} \S{3,8}$/.test(l));
+  const named = lines.map(own).filter(l => /[\u05D0-\u05EA]/.test(l) && !/^\d{1,2} \S{3,8}$/.test(l) && !/^(?:צילומים|צילום|קרדיט)\s*:/.test(l));
   let title = own(decode(heading)) || named.find(l => /פרק \d+/.test(l)) || named[0] || '';
   const half = title.slice(0, Math.floor(title.length / 2)).trim(); if (half.length > 3 && title === half + ' ' + half) title = half;
   if (title.length < 3) return null;
@@ -108,11 +108,12 @@ let state = null, saveTimer = null;
 const load = () => { if (!state) { try { state = JSON.parse(readFileSync(FILE, 'utf8')); } catch { state = {}; } migrate(state); } return state; };
 // Marks made by an earlier reader are not carried on: pages it could not open are tried again, and channel 14's hours of
 // broadcast ("19:50") that were kept as lengths go.
-const VERSION = 5;
+const VERSION = 6;
 function migrate(st) {
   if (st._v === VERSION) return;
   for (const [k, s] of Object.entries(st)) if (CHANNELS[k]?.files && s?.items && !(st._v >= 3)) { s.items = []; s.shows = []; s.lists = {}; } // articles that were listed as recordings
   for (const [k, s] of Object.entries(st)) for (const x of s?.items || []) { delete x.bad; delete x.badAt; if (CHANNELS[k]?.airTime) { delete x.durationSec; delete x.good; } }
+  if (st.fm103) st.fm103.epAt = 0; // its programmes' names are read again
   Object.defineProperty(st, '_v', { value: VERSION, enumerable: true, writable: true });
 }
 const failed = x => (x.bad || 0) >= 2 && Date.now() - (x.badAt || 0) < 6 * 60 * MIN; // a page that did not open is tried again after 6 hours
@@ -203,7 +204,7 @@ async function readEpisodes(key, { fetchImpl = fetch, sleep = ms => new Promise(
   for (const [code, name] of s.progs || []) {
     const base = 'https://103fm.maariv.co.il/programs/complete_episodes.aspx?c41t4nzVQ=' + code;
     const items = cardsInHtml(await text(base, { fetchImpl }).catch(() => ''), base, c.link, c).filter(x => x.uploadDate)
-      .map(x => !/ה?תו?כנית המלאה/.test(x.title + ' ' + (x.sub || '')) ? { ...x, title: x.title.includes(name) ? x.title : name + ' - ' + x.title, full: false, sub: '' } : ({ ...x, title: name + ', התוכנית המלאה ' + x.uploadDate.slice(6) + '.' + x.uploadDate.slice(4, 6) + '.' + x.uploadDate.slice(2, 4), sub: x.title, full: true }));
+      .map(x => !/ה?תו?כנית המלאה/.test(x.title + ' ' + (x.sub || '')) ? { ...x, title: x.title.includes(name) ? x.title : name + ' - ' + x.title, full: false, sub: '' } : ({ ...x, title: ((s.progs || []).some(p => x.title.startsWith(p[1])) ? (s.progs.find(p => x.title.startsWith(p[1]))[1]) : name) + ', התוכנית המלאה ' + x.uploadDate.slice(6) + '.' + x.uploadDate.slice(4, 6) + '.' + x.uploadDate.slice(2, 4), sub: name + ' ' + x.title, full: true }));
     if (items.length) { s.items = merge(s.items, items, 'url', c.keep); n += items.length; }
     await sleep(1200);
   }

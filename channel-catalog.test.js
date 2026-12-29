@@ -117,3 +117,7 @@ test('29.12: channel 14 pages read in the browser engine keep no hour of broadca
   const c = await channelSearch('המהדורה המרכזית', 'now14.co.il', { waitMs: 50, deps: { fetchImpl: async () => { throw new Error('x'); }, render: async () => [], uploads: async () => ({}) } });
   assert.equal([...c.ready, ...c.check].length, 1); assert.ok(![...c.ready, ...c.check][0].durationSec);
 });
+test('29.12: a photo credit is not a programme name', () => {
+  const k = cardsInHtml('<a href="/programs/media.aspx?ZrqvnVq=KIEEMJ&amp;c41t4nzVQ=EF"><p>צילומים: 103fm</p><p>חמש בערב</p><p>התוכנית המלאה 29.12.26</p></a>', 'https://103fm.maariv.co.il/', CHANNELS.fm103.link, CHANNELS.fm103);
+  assert.match(k[0].title, /^חמש בערב/);
+});
