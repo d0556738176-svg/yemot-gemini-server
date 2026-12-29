@@ -71,3 +71,12 @@ test('request 206: Mako season page gives the episodes with number and date; the
   assert.equal(r[0].uploadDate, '20261111');
   assert.equal(r.length, 2);
 });
+
+test('request 298: the central edition of channel 12 is found through Mako\'s news page', async () => {
+  const urls = [];
+  const fetchImpl = async u => { urls.push(u); if (/channel2-news\?/.test(u)) return { ok: true, json: async () => ({ root: { menu: [{ title: 'חדשות 12 - המהדורה המרכזית', pageUrl: '/mako-vod-channel2-news/n12-main-edition' }] } }) };
+    return { ok: true, json: async () => ({ root: { channelName: 'המהדורה המרכזית', menu: [{ title: 'מהדורה', pageUrl: '/mako-vod-channel2-news/n12-main-edition/VOD-abc1.htm', extraInfo: '@27.12.26' }] } }) }; };
+  const r = await makoEpisodes('המהדורה המרכזית ערוץ 12', [], { fetchImpl });
+  assert.equal(r[0].url, 'https://www.mako.co.il/mako-vod-channel2-news/n12-main-edition/VOD-abc1.htm');
+  assert.equal(r[0].uploadDate, '20261227');
+});

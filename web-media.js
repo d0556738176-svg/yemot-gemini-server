@@ -172,6 +172,23 @@ export async function makoEpisodes(q, list = [], { fetchImpl = fetch, timeoutMs 
     const progs = new Map();
     for (const [name, v] of Object.entries(MAKO_PROGRAMS)) if (String(q).includes(name)) progs.set(v[1], v);
     for (const c of list) { const m = String(c.url || '').match(/^https:\/\/(?:www\.)?mako\.co\.il\/(mako-vod-[\w-]+)\/([a-z][a-z0-9_]*?)(?:-s\d+)?(?:\/|\?|$)/i); if (m) progs.set(m[2], [m[1], m[2]]); }
+    // 29.12 (owner 298): the central edition of channel 12 - Mako's own news page names the programme, read live.
+    if (/המהדורה המרכזית|מהדורה מרכזית|מהדורת החדשות|חדשות 12|ערוץ 12/.test(String(q)) && !progs.size) {
+      for (const page of ['mako-vod-channel2-news', 'news-channel12']) {
+        try {
+          const r = await fetchImpl('https://www.mako.co.il/' + page + '?platform=mobileApp', { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
+          if (!r.ok) continue;
+          const j = await r.json(), found = [];
+          const w = o => { if (!o || typeof o !== 'object') return; const pu = typeof o.pageUrl === 'string' ? o.pageUrl : (typeof o.url === 'string' ? o.url.replace(/^https:\/\/www\.mako\.co\.il/, '') : '');
+            const m = pu.match(/^\/(mako-vod-[\w-]+)\/([a-z][\w-]*?)(?:-s\d+)?(?:\/|\?|$)/i);
+            if (m && /מהדורה|חדשות/.test(String(o.title || o.channelName || ''))) found.push([m[1], m[2]]);
+            for (const k in o) w(o[k]); };
+          w(j?.root || j);
+          for (const [a, b] of found) progs.set(b, [a, b]);
+          if (progs.size) break;
+        } catch { /* next page */ }
+      }
+    }
     const season = String(q).match(/עונה\s*(\d+)/)?.[1], epNo = String(q).match(/פרק\s*(\d+)/)?.[1];
     const out = [];
     for (const [ch, slug] of [...progs.values()].slice(0, 2)) {
