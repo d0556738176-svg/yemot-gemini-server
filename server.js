@@ -6961,7 +6961,7 @@ app.get('/web-inspect', rateLimit(4, 60 * 1000, 'web-inspect'), async (req,res)=
 // or video that really plays. 2 a minute.
 // 29.12: read-only - can this server open a channel's program page (status, size, episodes found)?
 app.get('/site-page-probe',async(req,res)=>{
-  const u=String(req.query.url||''); if(!/^https:\/\/(www\.)?(kan\.org\.il|mako\.co\.il|13tv\.co\.il|now14\.co\.il|c14\.co\.il|i24news\.tv|glz\.co\.il|gly\.co\.il|103fm\.maariv\.co\.il|kol-barama\.co\.il)\//.test(u)) return res.status(400).json({error:'site'});
+  const u=String(req.query.url||''); if(!/^https:\/\/(www\.)?(kan\.org\.il|mako\.co\.il|13tv\.co\.il|now14\.co\.il|c14\.co\.il|i24news\.tv|emess\.co\.il|glz\.co\.il|gly\.co\.il|103fm\.maariv\.co\.il|kol-barama\.co\.il)\//.test(u)) return res.status(400).json({error:'site'});
   const t=Date.now();
   try { const r=await fetch(u,{headers:{'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36',accept:'text/html'},signal:AbortSignal.timeout(15000)}); const h=await r.text();
     res.json({status:r.status,ms:Date.now()-t,len:h.length,aria:(h.match(/aria-label="[^"]*\d{1,2}\.\d{1,2}\.\d{2,4}[^"]*"/g)||[]).length,head:h.slice(0,200)}); }

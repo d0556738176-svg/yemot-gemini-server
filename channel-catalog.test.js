@@ -94,3 +94,12 @@ test('29.12: a few opened recordings do not hide the station\'s other ones', asy
   const seen = []; const r = await searchWebMedia('המהדורה בקול ברמה', { onlySite: 'kol-barama.co.il', channels, budgetMs: 10000, maxBudgetMs: 10000, inspect: async c => { seen.push(c.url); return { id: 'b', url: 'https://f.example/b.mp3', title: 'המהדורה ב', site: 'kol-barama.co.il', durationSec: 600, hasAudio: true }; } });
   assert.equal(seen.length, 1); assert.equal(r.items.length, 2);
 });
+test('29.12 Kol Chai: a programme page of open files, measured when asked for', async () => {
+  const { filesInHtml } = await import('./channel-catalog.js');
+  const page = '<div>הפרק האחרון</div><div>מהדורת הבוקר – י"ט טבת תשפ"ז – 29.12.26</div><div>בצלאל קאהן</div><a class="d" href="/wp-content/uploads/2026/12/a.mp3"><i></i></a><button></button><div>מהדורת הבוקר – 28.12.26</div><div>בצלאל קאהן ודוד חכם</div><a href="/wp-content/uploads/2026/12/b.mp3"></a>';
+  const f = filesInHtml(page, 'https://www.emess.co.il/audio/program/421');
+  assert.deepEqual(f.map(x => [x.url.slice(-5), x.uploadDate]), [['a.mp3', '20261229'], ['b.mp3', '20261228']]); assert.match(f[0].title, /^מהדורת הבוקר/);
+  const s = kept('kolchai'); s.items = []; s.shows = [{ url: 'https://www.emess.co.il/audio/program/421', title: 'מהדורת הבוקר' }]; _reset({ kolchai: s });
+  const c = await channelSearch('מהדורת הבוקר', '93fm.co.il', { deps: { fetchImpl: async u => ({ ok: true, text: async () => u.endsWith('/421') ? page : '' }), web: { probeMediaStreams: async () => ({ format: { duration: 3600 }, streams: [] }) } } });
+  assert.equal(c.ready.length, 2); assert.equal(c.ready[0].durationSec, 3600); assert.equal(c.ready[0].url, 'https://www.emess.co.il/wp-content/uploads/2026/12/a.mp3');
+});

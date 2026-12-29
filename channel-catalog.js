@@ -28,8 +28,9 @@ export const CHANNELS = {
   // mixed: written articles too - only pages whose recording was really opened are offered without a check.
   kolbarama: { label: 'קול ברמה', hosts: ['kol-barama.co.il'], audio: true, scan: true, mixed: true, link: /^https:\/\/kol-barama\.co\.il\/item\/[^/]+\/?$/i,
     shows: /^https:\/\/kol-barama\.co\.il\/show\/[^/]+\/?$/i, lists: [{ url: 'https://kol-barama.co.il/' }] },
-  kolchai: { label: 'קול חי', hosts: ['93fm.co.il', 'emess.co.il'], audio: true, scan: true, mixed: true, link: /^https:\/\/www\.emess\.co\.il\/(?:radio|audio|podcast|video)\/\d+\/?$/i,
-    lists: [{ url: 'https://www.emess.co.il/audio/' }, { url: 'https://www.emess.co.il/video/' }, { url: 'https://www.emess.co.il/section/1311' }] },
+  // Kol Chai: every programme's page has its recordings as open files (audio/program/<id>).
+  kolchai: { label: 'קול חי', hosts: ['93fm.co.il', 'emess.co.il'], audio: true, scan: true, mixed: true, files: true, keep: 1500, link: /^https:\/\/www\.emess\.co\.il\/radio\/\d+\/?$/i,
+    shows: /^https:\/\/www\.emess\.co\.il\/audio\/program\/\d+\/?$/i, lists: [{ url: 'https://www.emess.co.il/audio/program' }, { url: 'https://www.emess.co.il/audio/', recent: true }] },
   gly: { label: 'גלי ישראל', hosts: ['gly.co.il'], audio: true, scan: true, mixed: true, query: true, play: 'main button', link: /^https:\/\/www\.gly\.co\.il\/item\?id=\d+$/i,
     shows: /^https:\/\/www\.gly\.co\.il\/program\?id=\d+$/i, lists: [{ url: 'https://www.gly.co.il/' }] },
   kolplay: { label: 'קול פליי', hosts: ['kol-play.co.il'], audio: true, lists: [], cards: 'https://www.kol-play.co.il/' },
@@ -79,6 +80,18 @@ export function cardsInHtml(html, base, linkRe, { query = false } = {}) {
   }
   return [...out.values()];
 }
+// A page whose recordings are links to files: each file with the words written before it.
+export function filesInHtml(html, base) {
+  const src = String(html || '').replace(/<(?:svg|style|script|head)\b[\s\S]*?<\/(?:svg|style|script|head)>/gi, ' '), out = new Map(); let from = 0;
+  for (const m of src.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+\.(?:mp3|m4a)(?:\?[^"']*)?)["'][^>]*>/gi)) {
+    const lines = decode(src.slice(Math.max(from, m.index - 6000), m.index).replace(/^[^<]*>/, '').replace(/<\/?(?:div|p|span|h\d|time|li|br|img|a|button)\b[^>]*>/gi, '\u0001')).split('\u0001').map(l => l.replace(/\s+/g, ' ').trim()).filter(l => /[\u05D0-\u05EA]/.test(l)).slice(-4);
+    from = m.index + m[0].length;
+    const name = [...lines].reverse().find(l => dateIn(l)) || lines[Math.max(0, lines.length - 2)]; if (!name) continue;
+    let url; try { url = new URL(m[1].replace(/&amp;/g, '&'), base).href; } catch { continue; }
+    if (!out.has(url)) out.set(url, { url, media: url, title: name.slice(0, 160), uploadDate: dateIn(name), sub: lines.filter(l => l !== name && l !== 'הפרק האחרון').slice(-1)[0] || '' });
+  }
+  return [...out.values()];
+}
 export function audioRss(xml, label = '') {
   const pick = (t, n) => decode((t.match(new RegExp('<' + n + '\\b[^>]*>([\\s\\S]*?)</' + n + '>', 'i')) || [])[1]?.replace(/<!\[CDATA\[|\]\]>/g, '')).replace(/\s+/g, ' ').trim();
   const show = pick(String(xml).split(/<item\b/i)[0], 'title');
@@ -95,9 +108,10 @@ let state = null, saveTimer = null;
 const load = () => { if (!state) { try { state = JSON.parse(readFileSync(FILE, 'utf8')); } catch { state = {}; } migrate(state); } return state; };
 // Marks made by an earlier reader are not carried on: pages it could not open are tried again, and channel 14's hours of
 // broadcast ("19:50") that were kept as lengths go.
-const VERSION = 2;
+const VERSION = 3;
 function migrate(st) {
   if (st._v === VERSION) return;
+  for (const [k, s] of Object.entries(st)) if (CHANNELS[k]?.files && s?.items) { s.items = []; s.shows = []; s.lists = {}; } // articles that were listed as recordings
   for (const [k, s] of Object.entries(st)) for (const x of s?.items || []) { delete x.bad; delete x.badAt; if (CHANNELS[k]?.airTime) { delete x.durationSec; delete x.good; } }
   Object.defineProperty(st, '_v', { value: VERSION, enumerable: true, writable: true });
 }
@@ -131,10 +145,15 @@ export async function readList(key, list, { fetchImpl = fetch, render = renderLi
   const c = CHANNELS[key]; let items = [];
   let html = '';
   if (!list.render) items = cardsInHtml(html = await text(list.url, { fetchImpl }).catch(() => ''), list.url, c.link, c);
-  if (c.shows && !list.show) { const sh = cardsInHtml(html, list.url, c.shows, c); if (sh.length) of(key).shows = sh.slice(0, 150).map(x => ({ url: x.url, title: x.title + (x.sub ? ' ' + x.sub : '') })); }
+  if (c.shows && !list.show) {
+    const sh = cardsInHtml(html, list.url, c.shows, c).map(x => ({ url: x.url, title: (x.title + (x.sub ? ' ' + x.sub : '')).replace(/^(.{3,}?) \1$/, '$1') })), st = of(key);
+    if (list.recent) st.recent = [...new Set(sh.map(x => x.url))].slice(0, 25); // the programmes that went up last
+    else if (sh.length) st.shows = sh.slice(0, 400);
+  }
+  if (c.files && list.show !== undefined) items = filesInHtml(html, list.url);
   if (c.airTime) for (const x of items) x.durationSec = null;
   if (list.show) for (const x of items) x.show = list.show;
-  if (!items.length) items = ((await render(list.url, { linkRe: c.link.source, first }).catch(() => null)) || []).map(x => cardToItem(c.query ? x.href : x.href.replace(/[?#].*$/, ''), x.text)).filter(Boolean);
+  if (!items.length && !c.files) items = ((await render(list.url, { linkRe: c.link.source, first }).catch(() => null)) || []).map(x => cardToItem(c.query ? x.href : x.href.replace(/[?#].*$/, ''), x.text)).filter(Boolean);
   const s = of(key);
   s.lists[list.url] = { at: Date.now(), n: items.length };
   if (items.length) { s.items = merge(s.items, items); save(); }
@@ -284,6 +303,10 @@ export async function channelSearch(q, host, { words = q, waitMs = 14000, deps =
   const jobs = [...due.slice(0, 2).map(l => readList(key, l, { ...deps, first: true })), ...(c.yt && Date.now() - (s.ytAt || 0) > 20 * MIN ? [readYoutube(key, deps)] : [])];
   if (c.cards && Date.now() - (s.cardsAt || 0) > 20 * MIN) jobs.push(readCards(key, { ...deps, first: true }));
   if (jobs.length) await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, waitMs).unref?.())]);
+  // Files of a programme page have no length written: the newest that fit are measured now.
+  const bare = c.files ? s.items.filter(x => x.media && !x.durationSec && !failed(x) && matches(words, x, c)).sort(newest).slice(0, 9) : [];
+  if (bare.length) { const W = deps.web || await import('./web-media.js');
+    await Promise.race([Promise.all(bare.map(async x => { const p = await W.probeMediaStreams?.(x.media, { timeoutMs: 12000 }).catch(() => null), sec = Math.round(Number(p?.format?.duration) || 0); if (sec) { x.durationSec = sec; s.ok = Date.now(); s.fails = 0; } })), new Promise(r => setTimeout(r, 13000).unref?.())]); save(); }
   const hit = s.items.filter(x => !failed(x) && matches(words, x, c)).sort(newest);
   const healthy = s.ok && (s.fails || 0) < 3 && !c.mixed;
   const item = x => ({ url: x.media || x.url, page: x.url, channelPage: x.media ? null : x.url, title: x.show && !x.title.includes(x.show) ? x.title + ' - ' + x.show : x.title, site: c.hosts[0], siteLabel: c.label, uploadDate: x.uploadDate || null, durationSec: x.durationSec || null, hasVideo: !c.audio, hasAudio: true, live: false });
@@ -311,6 +334,7 @@ export async function catalogRound({ log = console, room = null, deps = {} } = {
       for (const l of c.lists) if (Date.now() - (s.lists[l.url]?.at || 0) > (l.render ? 45 : 14) * MIN) { await wait(); n.push(await readList(key, l, deps)); }
       if (c.yt && Date.now() - (s.ytAt || 0) > 14 * MIN) n.push(await readYoutube(key, deps));
       if (c.rss && Date.now() - (s.rssAt || 0) > 55 * MIN) n.push(await readRss(key, deps));
+      if (c.files) for (const u of (s.recent || []).slice(0, 15)) if (Date.now() - (s.lists[u]?.at || 0) > 60 * MIN) { n.push(await readList(key, { url: u, show: (s.shows || []).find(x => x.url === u)?.title || '' }, deps)); await new Promise(r => setTimeout(r, 1000).unref?.()); }
       if (c.programs && Date.now() - (s.epAt || 0) > 40 * MIN) n.push(await readEpisodes(key, deps));
       if (c.cards && Date.now() - (s.cardsAt || 0) > 40 * MIN) { await wait(); n.push(await readCards(key, deps)); }
       const wantOpen = x => !x.media && !x.good && !failed(x) && (!c.main || c.main.test(x.title)) && (!c.programs || x.full);
