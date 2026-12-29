@@ -7993,6 +7993,15 @@ app.post('/internal/web-hints', rateLimit(60, 60 * 1000, 'web-hints'), async (re
 // (owner, 18.11). Same shared secret as the web hints.
 // Which search engines answered the last whole-web searches (no queries,
 // no keys): read-only, for checking from outside (19.11).
+// 29.12: read-only - what our own engine (SearXNG on this server) answers, host by host.
+app.get('/searx-probe',rateLimit(20,60*1000,'searx-probe'),async(req,res)=>{
+  const q=String(req.query.q||'').slice(0,200); if(!q) return res.status(400).json({error:'q'});
+  const u=new URL('http://127.0.0.1:8888/search'); u.searchParams.set('q',q); u.searchParams.set('format','json'); u.searchParams.set('pageno',String(Number(req.query.page)||1));
+  u.searchParams.set('categories',String(req.query.cat||'general')); if(req.query.engines) u.searchParams.set('engines',String(req.query.engines)); if(req.query.lang) u.searchParams.set('language',String(req.query.lang));
+  try { const t=Date.now(); const j=await (await fetch(u.href,{signal:AbortSignal.timeout(20000)})).json();
+    res.json({ms:Date.now()-t,n:(j.results||[]).length,unresponsive:j.unresponsive_engines||[],items:(j.results||[]).slice(0,15).map(x=>({u:String(x.url).slice(0,110),t:String(x.title||'').slice(0,60),e:x.engine,d:x.publishedDate||null}))}); }
+  catch(e){ res.json({error:String(e?.message||e).slice(0,120)}); }
+});
 app.get('/web-search-status', rateLimit(30, 60 * 1000, 'web-search-status'), async (req,res)=>{
   const { searchStatus } = await import('./web-video-search.js');
   res.json({ searches: searchStatus.slice(-20) });
