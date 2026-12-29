@@ -129,9 +129,9 @@ async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx, { play = null, acc
       const left = () => timeoutMs - (Date.now() - started);
       await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: Math.max(5000, left() - 3000) }).catch(() => {});
       // 29.12: accept - the caller says which stream is the programme itself (a channel's page also loads its live channel).
-      const verdict = new Map();
+      const verdict = new Map(); let clicked = 0;
       const wantMore = async () => {
-        const list = rankMedia([...found.values()]).filter(m => m.score >= 85);
+        const list = rankMedia([...found.values()]).filter(m => m.score >= (accept ? 50 : 85));
         if (!accept) return !list.length;
         for (const m of list) { if (!verdict.has(m.url)) verdict.set(m.url, await accept(m).catch(() => false)); if (verdict.get(m.url)) return false; }
         return true;
@@ -140,7 +140,13 @@ async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx, { play = null, acc
       // every frame, then click the usual play buttons.
       for (let round = 0; round < (play ? 14 : 6) && left() > 1500 && await wantMore(); round++) {
         // 29.12: a player that starts only from its own button ("צפייה", "נגן").
-        if (play && round < 4) { const b1 = page.getByRole('button', { name: play }).first(); if (await b1.isVisible().catch(() => false)) await b1.click({ timeout: 2500 }).catch(() => {}); }
+        // The page may show the button long before its scripts are ready, so it is pressed again while it still says "play".
+        if (play) {
+          const b1 = typeof play === 'string' ? page.locator(play).first() : page.getByRole('button', { name: play }).first(); // by its place or its name
+          if ((typeof play !== 'string' || clicked < 2) && await b1.isVisible().catch(() => false)) { if (await b1.click({ timeout: 3000 }).then(() => true, () => false)) clicked++; }
+          await page.waitForTimeout(Math.min(3000, Math.max(0, left() - 1000)));
+          if (round < 5) continue; // starting every <video> of the page would start the channel's live player instead
+        }
         for (const f of page.frames()) {
           await Promise.race([f.evaluate(() => { for (const m of document.querySelectorAll('video,audio')) { try { m.muted = true; const p = m.play(); p?.catch?.(() => {}); } catch {} } }).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
           if (left() < 1500) break;
@@ -167,7 +173,7 @@ async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx, { play = null, acc
         const c = cookies.filter(k => host === k.domain.replace(/^\./, '') || host.endsWith(k.domain.startsWith('.') ? k.domain : '.' + k.domain)).map(k => k.name + '=' + k.value).join('; ');
         return { url: m.url, type: m.type, length: m.length, headers: m.headers, cookie: c || null };
       });
-      browserEvents.push({ at: new Date().toISOString(), page: (() => { try { const u = new URL(pageUrl); return u.hostname + u.pathname.slice(0, 60); } catch { return ''; } })(), requests: found.size, media: media.map(m => m.url.replace(/\?.*/, '').slice(-70)), ms: Date.now() - started });
+      browserEvents.push({ at: new Date().toISOString(), page: (() => { try { const u = new URL(pageUrl); return u.hostname + u.pathname.slice(0, 60); } catch { return ''; } })(), requests: found.size, ...(play ? { clicked } : {}), media: media.map(m => m.url.replace(/\?.*/, '').slice(-70)), ms: Date.now() - started });
       if (browserEvents.length > 60) browserEvents.shift();
       log.info?.('[BROWSER] page opened', { host: (() => { try { return new URL(pageUrl).hostname; } catch { return ''; } })(), media: media.length, first: media[0]?.url.replace(/\?.*/, '').slice(0, 120) || null, ms: Date.now() - started });
       return { media, title: String(info.title || '').replace(/\s+/g, ' ').trim().slice(0, 200) || null, image: info.image || null, durationSec: info.durationSec || null };
@@ -207,6 +213,41 @@ export function renderLinks(pageUrl, { linkRe, timeoutMs = 22000, first = false,
       log.info?.('[BROWSER] list page read', { host: new URL(pageUrl).hostname, links: last.length, ms: Date.now() - started });
       return last;
     } catch (e) { log.warn?.('[BROWSER] list page failed', { message: String(e?.message || e).slice(0, 120) }); return null; }
+    finally { clearTimeout(guard); await ctx.close().catch(() => {}); }
+  }, first);
+}
+
+// 29.12: a page of cards that each have a play button and no address (Kol Play): each new card is played once and the
+// recording it asks for is returned with the card's text.
+export function playCards(pageUrl, { cardRe, known = [], max = 8, timeoutMs = 70000, first = false, env = process.env, log = console } = {}) {
+  if (!/^https:\/\//i.test(String(pageUrl || '')) || !browserAvailable(env)) return Promise.resolve(null);
+  return slot(async () => {
+    const started = Date.now(), left = () => timeoutMs - (Date.now() - started), out = [];
+    const ctx = await (await getBrowser(env)).newContext({ userAgent: UA, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', viewport: { width: 1280, height: 900 }, ignoreHTTPSErrors: true });
+    const guard = setTimeout(() => ctx.close().catch(() => {}), timeoutMs + 4000);
+    try {
+      await ctx.route('**/*', r => ['image', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue());
+      const page = await ctx.newPage(), asked = [];
+      ctx.on('request', r => { const u = r.url(); if (MEDIA_EXT.test(u) && !SEGMENT.test(u) && !ADS.test(u)) asked.push(u); });
+      await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
+      const mark = () => page.evaluate(src => { const re = new RegExp(src, 'm'); let n = 0; const list = [];
+        for (const b of document.querySelectorAll('button')) { if (!/^(?:נגן|השהה|עצור)$/.test((b.getAttribute('aria-label') || b.title || b.innerText || '').trim())) continue;
+          let el = b, t = ''; for (let i = 0; i < 5 && el.parentElement; i++) { el = el.parentElement; t = (el.innerText || '').trim(); if (t.length > 160) { t = ''; break; } if (re.test(t)) break; }
+          if (t && re.test(t)) { b.setAttribute('data-card', String(n)); list.push({ n: n++, text: t }); } }
+        return list; }, cardRe).catch(() => []);
+      let cards = [];
+      while (!cards.length && left() > 40000) { await page.waitForTimeout(1500); cards = await mark(); }
+      const fresh = cards.filter(c => !known.some(k => c.text.replace(/\s+/g, ' ').includes(k))).slice(0, max);
+      for (const c of fresh) {
+        if (left() < 8000) break;
+        const had = asked.length;
+        await page.locator('[data-card="' + c.n + '"]').first().evaluate(b => b.click()).catch(() => {});
+        for (let i = 0; i < 16 && asked.length === had; i++) await page.waitForTimeout(500);
+        const url = asked.slice(had).find(u => !out.some(o => o.url === u)); if (url) out.push({ text: c.text, url });
+      }
+      log.info?.('[BROWSER] cards played', { host: new URL(pageUrl).hostname, cards: cards.length, fresh: fresh.length, opened: out.length, ms: Date.now() - started });
+      return out;
+    } catch (e) { log.warn?.('[BROWSER] cards failed', { message: String(e?.message || e).slice(0, 120) }); return out; }
     finally { clearTimeout(guard); await ctx.close().catch(() => {}); }
   }, first);
 }

@@ -69,3 +69,14 @@ test('Kan has no full edition on YouTube: the edition reports are offered and th
   assert.deepEqual(r.items.map(x => x.id), ['aaaaaaaaaa1']); assert.match(r.note, /המהדורות המלאות/);
 });
 test('an advert with a future date is not the newest programme', () => { assert.equal(dateIn('זמן ריפוי,27.03.99'), null); });
+test('stations: a programme page read by its name, articles are checked, a demo song never plays, 103 full programmes', async () => {
+  const s = kept('kolbarama'); s.shows = [{ url: 'https://kol-barama.co.il/show/main/', title: 'המהדורה המרכזית יעקב גרודקה' }]; _reset({ kolbarama: s });
+  const html = '<a href="https://kol-barama.co.il/item/abc/"><span>המהדורה המרכזית</span><h2>ריאיון חדש 28.12.26</h2></a>';
+  const c = await channelSearch('המהדורה המרכזית', 'kol-barama.co.il', { deps: { fetchImpl: async u => { assert.equal(u, 'https://kol-barama.co.il/show/main/'); return { ok: true, text: async () => html }; } } });
+  assert.equal(c.ready.length, 0); assert.equal(c.check[0].url, 'https://kol-barama.co.il/item/abc/');
+  const web = { hlsQuickInfo: async () => null, scanPage: async () => ({ mediaUrls: ['https://www.soundhelix.com/examples/a.mp3', 'https://f.example/b.mp3'] }), probeMediaStreams: async () => ({ format: { duration: 900 }, streams: [{ codec_type: 'audio' }] }) };
+  const r = await resolveChannelPage('https://103fm.maariv.co.il/programs/media.aspx?ZrqvnVq=KIEEMJ&c41t4nzVQ=EF', { deps: { web } });
+  assert.equal(r.url, 'https://f.example/b.mp3'); assert.equal(r.duration, 900);
+  const k = cardsInHtml('<a href="/programs/media.aspx?ZrqvnVq=KIEEMJ&amp;c41t4nzVQ=EF"><p>חמש בערב</p><p>התוכנית המלאה 29.12.26</p></a>', 'https://103fm.maariv.co.il/', CHANNELS.fm103.link, CHANNELS.fm103);
+  assert.equal(k[0].url, 'https://103fm.maariv.co.il/programs/media.aspx?ZrqvnVq=KIEEMJ&c41t4nzVQ=EF'); assert.equal(k[0].uploadDate, dateIn('29.12.26'));
+});
