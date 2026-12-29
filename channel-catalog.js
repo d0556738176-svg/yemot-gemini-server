@@ -8,7 +8,7 @@ import { sniffPage, renderLinks, browserAvailable } from './browser-media.js';
 
 const FILE = process.env.CHANNEL_CATALOG_FILE || '/var/lib/yemot-data/channel-catalog.json';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
-const MIN = 60e3, KEEP = 400;
+const MIN = 60e3, KEEP = 500;
 
 // lists: pages that link to single programmes. render: the links exist only after the page's scripts ran.
 // main: the names the channel itself gives its main evening edition. yt: its official YouTube channel.
@@ -16,15 +16,15 @@ export const CHANNELS = {
   i24: { label: 'i24NEWS', hosts: ['i24news.tv', 'i24news.co.il'], yt: 'UCisowXt5wZkp2sR3rFh9lnQ', html: true, main: /המהדורה המרכזית/,
     link: /^https:\/\/www\.i24news\.co\.il\/videos\/watch\/[0-9a-f]{24}/, lists: [{ url: 'https://www.i24news.co.il/videos' }] },
   ch16: { label: 'ערוץ 16', hosts: ['ch16.co.il'], main: /המהדורה המרכזית|מהדורה עם יעקב/, link: /^https:\/\/www\.ch16\.co\.il\/vod\/[0-9a-f]{24}/,
-    lists: [{ url: 'https://www.ch16.co.il/', render: true }, { url: 'https://www.ch16.co.il/page/6aeb2fe27d5c7140c13efb6c', render: true }] },
+    lists: [{ url: 'https://www.ch16.co.il/', render: true }] },
   ch14: { label: 'ערוץ 14', hosts: ['now14.co.il', 'c14.co.il'], yt: 'UCKEImtWikw9usC1pl_9m1nQ', main: /מגי טביבי|המהדורה המרכזית/, timeshift: true,
     link: /^https:\/\/tv\.c14\.co\.il\/live,\d+\/ch14,\d+\/\d{4}-\d\d-\d\d\//,
     lists: [{ url: 'https://tv.c14.co.il/series,14683/hdw-m-mgy-tbyby-odcinki,988905', render: true }, { url: 'https://tv.c14.co.il/series,14683/hptrywtym-bhg-ynwn-mgl-odcinki,985753', render: true, names: /פטריוטים|ינון מגל/ },
       { url: 'https://tv.c14.co.il/series,14683/dw-hlylh-odcinki,988825', render: true, names: /לילה/ }, { url: 'https://tv.c14.co.il/catch_up', render: true }] },
-  ch13: { label: 'רשת 13', hosts: ['13tv.co.il'], yt: 'UCvQmPpU20hw1Trss_CVwaew', main: /המהדורה המרכזית|מהדורת השבת/,
+  ch13: { label: 'רשת 13', hosts: ['13tv.co.il'], yt: 'UCvQmPpU20hw1Trss_CVwaew', timeshift: true, main: /המהדורה המרכזית|מהדורת השבת/,
     link: /^https:\/\/13tv\.co\.il\/allshows\/series\/\d+\/season\/\d+\/\d+\/?$/, lists: [{ url: 'https://13tv.co.il/' }, { url: 'https://13tv.co.il/allshows/series/278/season/1/' }, { url: 'https://13tv.co.il/vod/news/the-main-edition/' }] },
-  kan: { label: 'כאן חדשות', hosts: ['kan.org.il'], yt: 'UC_HwfTAcjBESKZRJq6BTCpg', ytMain: true, main: /מהדורת (?:כאן )?חדשות|מהדורת החדשות|המהדורה המרכזית|מהדורת כאן/, lists: [] },
-  fm103: { label: 'רדיו 103', hosts: ['103fm.maariv.co.il'], audio: true, lists: [], rss: { from: 1, to: 120, url: id => 'https://103fm.maariv.co.il/rss/mediarss.aspx?programId=' + id } },
+  kan: { label: 'כאן חדשות', hosts: ['kan.org.il'], yt: 'UC_HwfTAcjBESKZRJq6BTCpg', ytMain: true, note: 'המהדורות המלאות של כאן 11 נמצאות רק באתר שלהם, והאתר לא פתוח למערכת. אלו הכתבות האחרונות מהערוץ הרשמי שלהם ביוטיוב, מהחדשה לישנה. ', main: /מהדורת (?:כאן )?חדשות|מהדורת החדשות|המהדורה המרכזית|מהדורת כאן/, lists: [] },
+  fm103: { label: 'רדיו 103', hosts: ['103fm.maariv.co.il'], audio: true, lists: [], keep: 2500, rss: { from: 1, to: 120, url: id => 'https://103fm.maariv.co.il/rss/mediarss.aspx?programId=' + id } },
 };
 const bare = h => String(h || '').toLowerCase().replace(/^(?:www|m)\./, '');
 export function channelOf(host) { const h = bare(host); return Object.entries(CHANNELS).find(([, c]) => c.hosts.some(x => h === x || h.endsWith('.' + x)))?.[0] || null; }
@@ -36,7 +36,9 @@ export function dateIn(text, url = '') {
   const u = String(url).match(/\/(20\d\d)-(\d\d)-(\d\d)(?:\/|$)/); if (u) return u[1] + u[2] + u[3];
   const m = String(text || '').match(/(?:^|[^\d])(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?!\d)/); if (!m) return null;
   const d = +m[1], mo = +m[2], y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
-  return d >= 1 && d <= 31 && mo >= 1 && mo <= 12 ? String(y * 10000 + mo * 100 + d) : null;
+  if (!(d >= 1 && d <= 31 && mo >= 1 && mo <= 12)) return null;
+  // A date still to come (an advert's "27.03.27") is not the day the programme went up.
+  return Date.UTC(y, mo - 1, d) > Date.now() + 36 * 3600e3 ? null : String(y * 10000 + mo * 100 + d);
 }
 export function secondsIn(text) { const m = String(text || '').match(/(?:^|\s)(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?=\s|$)/); return m ? (+(m[1] || 0)) * 3600 + +m[2] * 60 + +m[3] : null; }
 // One card's text -> its title, date and length ("1:32:08 המהדורה המרכזית 28-12-26").
@@ -90,10 +92,10 @@ function save() {
   saveTimer.unref?.();
 }
 const newest = (a, b) => String(b.uploadDate || '').localeCompare(String(a.uploadDate || '')) || (b.seen || 0) - (a.seen || 0);
-function merge(old, add, id = 'url') {
+function merge(old, add, id = 'url', keep = KEEP) {
   const m = new Map(old.map(x => [x[id], x]));
   for (const x of add) m.set(x[id], { seen: Date.now(), ...m.get(x[id]), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)) });
-  return [...m.values()].sort(newest).slice(0, KEEP);
+  return [...m.values()].sort(newest).slice(0, keep);
 }
 async function text(url, { fetchImpl = fetch, timeoutMs = 15000, maxBytes = 6e6 } = {}) {
   const r = await fetchImpl(url, { headers: { 'user-agent': UA, 'accept-language': 'he-IL,he;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
@@ -123,7 +125,7 @@ async function readYoutube(key, { uploads = null, fetchImpl = fetch } = {}) {
     const xml = await text('https://www.youtube.com/feeds/videos.xml?channel_id=' + c.yt, { fetchImpl }).catch(() => '');
     got = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(m => ({ videoId: (m[1].match(/<yt:videoId>([\w-]{11})</) || [])[1], title: decode((m[1].match(/<title>([\s\S]*?)<\/title>/) || [])[1]), publishedAt: (m[1].match(/<published>([^<]+)</) || [])[1] })).filter(x => x.videoId);
   }
-  if (got.length) { s.yt = merge(s.yt, got.map(v => ({ videoId: v.videoId, title: v.title, uploadDate: String(v.publishedAt || '').slice(0, 10).replace(/-/g, '') || null })), 'videoId'); save(); }
+  if (got.length) { s.yt = merge(s.yt, got.map(v => ({ videoId: v.videoId, title: v.title, ...(c.ytMain && /מהדורת כאן חדשות|כאן חדשות/.test(v.description || '') ? { edition: true } : {}), uploadDate: String(v.publishedAt || '').slice(0, 10).replace(/-/g, '') || null })), 'videoId'); save(); }
   s.ytAt = Date.now();
   return got.length;
 }
@@ -132,7 +134,7 @@ async function readRss(key, { fetchImpl = fetch, sleep = ms => new Promise(r => 
   const ids = all ? Array.from({ length: c.rss.to - c.rss.from + 1 }, (_, i) => c.rss.from + i) : s.rssIds, live = [];
   for (const id of ids) {
     const items = audioRss(await text(c.rss.url(id), { fetchImpl, maxBytes: 60000 }).catch(() => ''), c.label);
-    if (items.length && (Date.now() - Date.parse((items[0].uploadDate || '').replace(/(....)(..)(..)/, '$1-$2-$3'))) < 60 * 24 * 60 * MIN) { live.push(id); s.items = merge(s.items, items); }
+    if (items.length && (Date.now() - Date.parse((items[0].uploadDate || '').replace(/(....)(..)(..)/, '$1-$2-$3'))) < 60 * 24 * 60 * MIN) { live.push(id); s.items = merge(s.items, items, 'url', c.keep); }
     await sleep(1500);
   }
   if (all) { s.rssAll = Date.now(); s.rssIds = live; }
@@ -162,23 +164,34 @@ export async function resolveChannelPage(page, { timeoutMs = 40000, deps = {} } 
   const key = channelOf(host), c = CHANNELS[key]; if (!c || c.rss || !c.link?.test(page)) return null;
   const hit = resolved.get(page); if (hit && Date.now() - hit.at < 45 * MIN) return hit;
   const W = deps.web || await import('./web-media.js'), until = Date.now() + timeoutMs;
+  const seen = []; // what the page played and why it was not taken (for /channel-status; no values of the address)
   const check = async (url, headers) => {
-    const i = await W.hlsQuickInfo(url, { headers, timeoutMs: Math.max(1500, Math.min(9000, until - Date.now())) });
-    return i && i.duration >= (c.timeshift && i.live ? 600 : 60) && (!i.live || c.timeshift) ? i : null;
+    const names = (() => { try { return [...new URL(url).searchParams.keys()].join(','); } catch { return ''; } })();
+    // A finished programme cut out of the channel's stream by its hours (13, 14): the address carries the hours,
+    // and the playlist may have no end mark. Without hours in the address, no end mark means the live channel.
+    const cut = c.timeshift && /(?:^|[?&])(?:start|begin|from|startTime|start_time)=[^&]+/i.test(url) && /(?:^|[?&])(?:end|stop|to|endTime|stopTime|end_time)=[^&]+/i.test(url);
+    const tries = /\/livedash\//.test(url) ? [url.replace('/livedash/', '/livehls/').replace(/(\.livx)(?:\/[^?]*)?(\?|$)/, '$1/playlist.m3u8$2')] : [url]; // the same public stream as a playlist
+    for (const u of tries) {
+      const i = await W.hlsQuickInfo(u, { headers, timeoutMs: Math.max(1500, Math.min(9000, until - Date.now())) });
+      const ok = !!i && i.duration >= (i.live ? 600 : 60) && (!i.live || cut);
+      if (seen.length < 8) seen.push({ at: u.replace(/^https?:\/\/([^/]+).*?([^/?]*)(?:\?.*)?$/, '$1 $2'), params: names, sec: i?.duration || null, live: !!i?.live, ok });
+      if (ok) return { ...i, url: u, asVod: !!i.live };
+    }
+    return null;
   };
   let out = null;
   if (c.html) {
     const m = W.mediaInHtml(await text(page, { fetchImpl: deps.fetchImpl || fetch }).catch(() => ''), page);
-    for (const url of m?.mediaUrls || []) { const headers = { 'User-Agent': UA, Referer: page }, i = await check(url, headers); if (i) { out = { url, headers, duration: i.duration, title: m.title, image: m.image }; break; } }
+    for (const url of m?.mediaUrls || []) { const headers = { 'User-Agent': UA, Referer: page }, i = await check(url, headers); if (i) { out = { url: i.url, headers, duration: i.duration, asVod: i.asVod, title: m.title, image: m.image }; break; } }
   }
   if (!out && (deps.sniff || browserAvailable())) {
     const infos = new Map();
     const s = await (deps.sniff || sniffPage)(page, { timeoutMs: Math.max(8000, until - Date.now()), first: true, play: /^(?:צפייה|נגן)/, accept: async m => { const i = await check(m.url, m.headers); if (i) infos.set(m.url, i); return !!i; } }).catch(() => null);
     for (const m of s?.media || []) if (!infos.has(m.url)) { const i = await check(m.url, m.headers); if (i) infos.set(m.url, i); }
     const best = (s?.media || []).filter(m => infos.has(m.url)).sort((a, b) => infos.get(b.url).duration - infos.get(a.url).duration)[0];
-    if (best) out = { url: best.url, headers: best.headers, duration: infos.get(best.url).duration, title: s.title, image: s.image };
+    if (best) out = { url: infos.get(best.url).url, asVod: infos.get(best.url).asVod, headers: best.headers, duration: infos.get(best.url).duration, title: s.title, image: s.image };
   }
-  const st = of(key), row = st.items.find(x => x.url === page.replace(/[?#].*$/, ''));
+  const st = of(key); st.last = { page: page.slice(-60), at: new Date().toISOString(), found: !!out, seen }; const row = st.items.find(x => x.url === page.replace(/[?#].*$/, ''));
   if (out) { out.at = Date.now(); resolved.set(page, out); if (resolved.size > 300) resolved.delete(resolved.keys().next().value); st.ok = Date.now(); st.fails = 0; if (row) { row.durationSec = out.duration; row.good = Date.now(); delete row.bad; } }
   else { st.fail = Date.now(); st.fails = (st.fails || 0) + 1; if (row) row.bad = (row.bad || 0) + 1; }
   save();
@@ -189,7 +202,7 @@ export async function refreshChannelItem(item, opts = {}) {
   if (!item?.channelPage) return item;
   const r = await resolveChannelPage(item.channelPage, { timeoutMs: Math.max(40000, opts.timeoutMs || 0), ...(opts.deps ? { deps: opts.deps } : {}) });
   if (!r) throw Object.assign(new Error('the channel page gave no recording'), { code: 'web_access_unavailable' });
-  return { ...item, url: r.url, httpHeaders: r.headers || {}, referer: r.headers?.Referer || item.channelPage, durationSec: item.durationSec || r.duration };
+  return { ...item, url: r.url, httpHeaders: r.headers || {}, asVod: !!r.asVod, referer: r.headers?.Referer || item.channelPage, durationSec: item.durationSec || r.duration };
 }
 
 // A search that names a channel: its kept list, newest first. ready = known to play (offered at once);
@@ -205,13 +218,16 @@ export async function channelSearch(q, host, { words = q, waitMs = 14000, deps =
   const item = x => ({ url: x.media || x.url, page: x.url, channelPage: x.media ? null : x.url, title: x.show ? x.title + ' - ' + x.show : x.title, site: c.hosts[0], siteLabel: c.label, uploadDate: x.uploadDate || null, durationSec: x.durationSec || null, hasVideo: !c.audio, hasAudio: true, live: false });
   const ready = hit.filter(x => x.media || x.good || healthy).map(item);
   const check = hit.filter(x => !(x.media || x.good || healthy)).slice(0, 12).map(x => ({ url: x.url, title: x.title, site: c.hosts[0], source: 'channel', uploadDate: x.uploadDate || null, channel: key }));
-  const official = c.yt ? s.yt.filter(x => matches(words, x, c)).sort(newest).map(x => ({ id: x.videoId, title: x.title, site: 'youtube.com', siteLabel: 'הערוץ הרשמי של ' + c.label + ' ביוטיוב', uploadDate: x.uploadDate, durationSec: null, hasVideo: true, hasAudio: true, live: false, official: true })) : [];
-  return { key, ready, check, official, officialFirst: !!c.ytMain };
+  // Kan: no full edition on its YouTube - the newest reports of the edition instead, and the caller is told so.
+  let up = c.yt ? s.yt.filter(x => matches(words, x, c)) : [], note = '';
+  if (c.ytMain && !up.some(x => c.main.test(x.title)) && /מהדור/.test(words)) { const ed = s.yt.filter(x => x.edition); up = ed.length ? ed : s.yt; note = up.length ? c.note : ''; }
+  const official = c.yt ? up.sort(newest).map(x => ({ id: x.videoId, title: x.title, site: 'youtube.com', siteLabel: 'הערוץ הרשמי של ' + c.label + ' ביוטיוב', uploadDate: x.uploadDate, durationSec: null, hasVideo: true, hasAudio: true, live: false, official: true })) : [];
+  return { key, note, ready, check, official, officialFirst: !!c.ytMain };
 }
 
 export function catalogStatus() {
   return Object.fromEntries(Object.entries(CHANNELS).map(([k, c]) => { const s = of(k); return [k, { label: c.label, items: s.items.length, youtube: s.yt.length, newest: s.items[0] ? { title: s.items[0].title, date: s.items[0].uploadDate } : null,
-    newestMain: (c.main && (s.items.find(x => c.main.test(x.title)) || s.yt.find(x => c.main.test(x.title)))?.title) || null, playedOk: s.ok ? new Date(s.ok).toISOString() : null, failsInARow: s.fails || 0,
+    newestMain: (c.main && (s.items.find(x => c.main.test(x.title)) || s.yt.find(x => c.main.test(x.title)))?.title) || null, playedOk: s.ok ? new Date(s.ok).toISOString() : null, failsInARow: s.fails || 0, lastPlayer: s.last || null, editionReports: s.yt.filter(x => x.edition).length || undefined, rssPrograms: s.rssIds?.length,
     lists: Object.fromEntries(Object.entries(s.lists).map(([u, l]) => [u, { n: l.n, at: new Date(l.at).toISOString() }])) }]; }));
 }
 // The quiet background round: one channel after another, only when the server has room. After the lists are read,

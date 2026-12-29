@@ -4749,7 +4749,7 @@ async function youtubeCallHandler(call) {
       results.push(...add);
       return {added:add.length};
     };
-    let start=0, note=W.namedSiteNote(results,q,found.unavailable)+'נמצאו '+results.length+' תוצאות'+(onlySite?' מאתר '+W.siteName(onlySite):' מהאתרים השונים')+'. ', withList=true, empty=0;
+    let start=0, note=(found.note||'')+W.namedSiteNote(results,q,found.unavailable)+'נמצאו '+results.length+' תוצאות'+(onlySite?' מאתר '+W.siteName(onlySite):' מהאתרים השונים')+'. ', withList=true, empty=0;
     while(true) {
       const more=start+W.WEB_PAGE_SIZE<results.length;
       const list=withList?W.resultsPageText(results,start,W.WEB_PAGE_SIZE,{spoken:sanitizeForYemot})+' ':'';

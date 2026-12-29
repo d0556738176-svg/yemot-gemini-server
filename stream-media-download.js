@@ -40,6 +40,8 @@ export function streamDownloadArgs(web, dir, ffmpegPath, {mode='audio',height}={
     '--select-video', streamVideoSelection(mode,height), '--select-audio', 'for=best', '--drop-subtitle', 'all',
     '--thread-count', '2', '--download-retry-count', '2', '--http-request-timeout', '15',
     '--check-segments-count', 'true',
+    // 29.12: a finished programme cut from a channel's stream has no end mark: take what is listed, do not wait for more.
+    ...(web.asVod ? ['--live-perform-as-vod', 'true'] : []),
     // Separate audio and video tracks (common on TV sites) become one file;
     // without this the job failed with two files and fell back to yt-dlp.
     '-M', 'format=mkv',

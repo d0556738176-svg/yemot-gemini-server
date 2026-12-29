@@ -33,8 +33,9 @@ test('the live channel a programme page also loads is never taken for the progra
 });
 test('Channel 14: a finished hour cut from the channel (no end mark) is accepted by its length', async () => {
   _reset(); const page = 'https://tv.c14.co.il/live,14251/ch14,935227/2026-12-28/x,1';
-  const r = await resolveChannelPage(page, { deps: { web: { hlsQuickInfo: async u => u.includes('part') ? { duration: 4200, live: true } : { duration: 30, live: true } }, sniff: async () => ({ media: [{ url: 'https://x/now.m3u8' }, { url: 'https://x/part.m3u8' }] }) } });
-  assert.equal(r.url, 'https://x/part.m3u8');
+  const r = await resolveChannelPage(page, { deps: { web: { hlsQuickInfo: async u => u.includes('startTime=1&stopTime=2') ? { duration: 4200, live: true } : { duration: 30, live: true } }, sniff: async () => ({ media: [{ url: 'https://x/livedash/oil/ch14/live.livx' }, { url: 'https://x/livedash/oil/ch14/live.livx?startTime=1&stopTime=2' }] }) } });
+  assert.equal(r.url, 'https://x/livehls/oil/ch14/live.livx/playlist.m3u8?startTime=1&stopTime=2'); assert.ok(r.asVod);
+  assert.equal(await resolveChannelPage(page.replace(',1', ',9'), { deps: { web: { hlsQuickInfo: async () => ({ duration: 9000, live: true }) }, sniff: async () => ({ media: [{ url: 'https://x/live.m3u8' }] }) } }), null); // a long live window is still the live channel
 });
 const now = () => Date.now();
 const kept = key => ({ ok: now(), fails: 0, ytAt: now(), lists: Object.fromEntries(CHANNELS[key].lists.map(l => [l.url, { at: now(), n: 1 }])), yt: [], items: [] });
@@ -61,3 +62,10 @@ test('words go to a station site whole, a demo song is not a programme, a player
   const m = await scanPage('https://103fm.maariv.co.il/programs/media.aspx?a=1', { fetchImpl: async u => ({ ok: true, url: u, headers: { get: () => 'text/html' }, text: async () => page[u] || '' }) });
   assert.equal(m.media, 'https://f.example/a.mp3'); assert.equal(m.title, 'ריאיון');
 });
+test('Kan has no full edition on YouTube: the edition reports are offered and the caller is told', async () => {
+  const s = kept('kan'); s.yt = [{ videoId: 'aaaaaaaaaa1', title: 'כתבה', uploadDate: '20261228', edition: true }, { videoId: 'aaaaaaaaaa2', title: 'שורט', uploadDate: '20261229' }];
+  _reset({ kan: s });
+  const r = await searchWebMedia('המהדורה המרכזית בכאן 11', { onlySite: 'kan.org.il' });
+  assert.deepEqual(r.items.map(x => x.id), ['aaaaaaaaaa1']); assert.match(r.note, /המהדורות המלאות/);
+});
+test('an advert with a future date is not the newest programme', () => { assert.equal(dateIn('זמן ריפוי,27.03.99'), null); });

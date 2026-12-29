@@ -535,7 +535,7 @@ export async function inspectLink(c0, opts = {}) {
   if (channelOf(hostOf(c.url)) && !opts.probe) {
     const ch = await (opts.channelPage || resolveChannelPage)(c.url, { timeoutMs: Math.max(8000, deadline - Date.now() - 500) }).catch(() => null);
     if (ch) {
-      const item = { url: ch.url, page: c.url, channelPage: c.url, referer: ch.headers?.Referer || c.url, title: c.title || ch.title || hostOf(c.url), site: hostOf(c.url), siteName: null, uploader: null, description: c.snippet || '', thumbnail: ch.image || c.image || null,
+      const item = { url: ch.url, page: c.url, channelPage: c.url, asVod: !!ch.asVod, referer: ch.headers?.Referer || c.url, title: c.title || ch.title || hostOf(c.url), site: hostOf(c.url), siteName: null, uploader: null, description: c.snippet || '', thumbnail: ch.image || c.image || null,
         durationSec: ch.duration, uploadDate: c.uploadDate || null, views: null, tags: null, hasVideo: true, hasAudio: true, impersonate: false, live: false, httpHeaders: ch.headers || {} };
       return { ...item, id: registerWebItem(item) };
     }
@@ -832,8 +832,9 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   // 29.12: a channel named in the request is answered first from its own kept list (channel-catalog.js).
   const chan = onlySite && page <= 1 && !(candidates && !expand) && !live ? await (channels || channelSearch)(q, onlySite, { words: withoutSiteName(q, onlySite) }).catch(() => null) : null;
   const known = [...(chan?.ready || []).map(x => ({ ...x, id: registerWebItem(x) })), ...(chan?.officialFirst ? chan.official : [])].filter(x => x.id && !skipSet.has(x.page || x.id)).slice(0, 45);
-  if (known.length >= enough) { try { console.info('[WEB_MEDIA] from the channel list', { q: String(q).slice(0, 60), onlySite, n: known.length }); } catch {} return { items: known, youtube: [], unavailable: [], checked: 0, candidates: known.length, rest: [], checkedUrls: known.map(x => x.page || x.id), hosts: { [onlySite]: known.length }, seconds: Math.round((Date.now() - started) / 1000) }; }
-  let list = (candidates || await webCandidates(q, { env, page, onlySite })).map(c => ({ ...c, url: unwrapRedirect(c.url) })).filter(c => !skipSet.has(c.url)).slice(0, 200);
+  // Page 1 comes from the channel's list alone; pressing 0 at its end goes on to the search engines (page 2 -> their page 1).
+  if (known.length) { try { console.info('[WEB_MEDIA] from the channel list', { q: String(q).slice(0, 60), onlySite, n: known.length }); } catch {} return { note: chan?.note || '', items: known, youtube: [], unavailable: [], checked: 0, candidates: known.length, rest: [], checkedUrls: known.map(x => x.page || x.id), hosts: { [onlySite]: known.length }, seconds: Math.round((Date.now() - started) / 1000) }; }
+  let list = (candidates || await webCandidates(q, { env, page: onlySite && channelOf(onlySite) && page > 1 ? page - 1 : page, onlySite })).map(c => ({ ...c, url: unwrapRedirect(c.url) })).filter(c => !skipSet.has(c.url)).slice(0, 200);
   if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
   // Request 203: drop pages with no playable post, then check one link of
   // every host first so a flood of one site cannot eat the whole minute.
