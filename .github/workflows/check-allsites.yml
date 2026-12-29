@@ -4,12 +4,12 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - run: |
-          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
-          for i in $(seq 1 20); do b=$(curl -s -m 20 $M/deploy-status | jq -r '.ext2.running[0:7]'); [ "$b" = bfd9af0 ] && break; sleep 20; done; echo "deploy $b"
-          for u in https://www.kan.org.il/content/kan/kan-actual/p-11544/ https://www.mako.co.il/news-channel12/full_edition https://13tv.co.il/ https://www.now14.co.il/ https://www.i24news.tv/he https://glz.co.il/ https://www.gly.co.il/ https://103fm.maariv.co.il/ https://www.kol-barama.co.il/; do
-            echo "P $u => $(curl -s -m 40 -G "$E/site-page-probe" --data-urlencode "url=$u" | jq -c '{status,ms,len,aria,error,cause}')"
+          E=https://ext2.176-97-205-33.sslip.io
+          for q in "המהדורה המרכזית ברשת 13" "המהדורה המרכזית בערוץ 14" "מהדורת החדשות באי 24 ניוז" "פגוש את העיתונות במאקו" "תוכנית בוקר בגלי צהל" "תוכנית ברדיו 103" "שידור בקול ברמה" "תוכנית בגלי ישראל"; do
+            r=$(curl -s -m 280 -G "$E/web-search-probe" --data-urlencode "q=$q" --data-urlencode "ms=150000")
+            echo "Q: $q => $(echo "$r" | jq -c '{onlySite,sec,candidates,checked,n:(.items|length),top:[.items[0:4][]?|{t:.title[0:60],len:.durationSec}]}' 2>/dev/null | head -c 900) $(echo "$r" | head -c 80)"
+            sleep 65
           done
-          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-29T16:40")|{id,at,text:.text[0:300]}]')"
