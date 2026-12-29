@@ -4,10 +4,13 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 25
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io
-          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-29T13:20")|{id,at,channel,text:.text[0:600],answered}]')"
-          curl -s -m 30 -A 'Mozilla/5.0' https://www.kan.org.il/content/kan/kan-actual/p-11544/ | grep -oE 'href="[^"]*p-11544/[0-9]+/?"[^>]*>' | head -5 | sed 's/^/KAN: /'
-          curl -s -m 30 -A 'Mozilla/5.0' https://www.mako.co.il/news-channel12/full_edition | grep -oE 'href="[^"]*vcmid=[^"]*"' | head -3 | sed 's/^/MAKO: /'
+          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
+          for i in $(seq 1 20); do b=$(curl -s -m 20 $M/deploy-status | jq -r '.ext2.running[0:7]'); [ "$b" = 0c22928 ] && break; echo "waiting $b"; sleep 30; done; echo "deploy $b"
+          for q in "מהדורת כאן חדשות בכאן 11" "המהדורה המרכזית במאקו"; do
+            r=$(curl -s -m 280 -G "$E/web-search-probe" --data-urlencode "q=$q" --data-urlencode "ms=200000")
+            echo "Q: $q => $(echo "$r" | jq -c '{onlySite,sec,candidates,checked,n:(.items|length),top:[.items[0:6][]?|{t:.title[0:60],d:(.uploadDate//null),len:.durationSec}],err:.error}' 2>/dev/null | head -c 1500) RAW: $(echo "$r" | head -c 200)"
+            sleep 70
+          done
