@@ -4,14 +4,13 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io
-          p() { echo "S $* => $(curl -s -m 40 -G "$M/searx-probe" "$@" | jq -c '{n,items:[.items[0:4][]|.u]}' | head -c 600)"; sleep 3; }
-          p --data-urlencode "q=news site:13tv.co.il" --data-urlencode "engines=bing"
-          p --data-urlencode "q=המהדורה המרכזית 13" --data-urlencode "engines=bing" --data-urlencode "lang=he"
-          p --data-urlencode "q=המהדורה המרכזית site:13tv.co.il" --data-urlencode "engines=bing" --data-urlencode "lang=he"
-          p --data-urlencode "q=המהדורה המרכזית site:13tv.co.il" --data-urlencode "engines=bing" --data-urlencode "lang=all"
-          p --data-urlencode "q=המהדורה המרכזית site:13tv.co.il" --data-urlencode "engines=bing news" --data-urlencode "lang=he"
-          p --data-urlencode "q=ארץ נהדרת" --data-urlencode "engines=bing" --data-urlencode "lang=he"
+          E=https://ext2.176-97-205-33.sslip.io; M=https://main.176-97-205-33.sslip.io
+          for i in $(seq 1 20); do b=$(curl -s -m 20 $M/deploy-status | jq -r '.ext2.running[0:7]'); [ "$b" != bfd9af0 ] && break; sleep 20; done; echo "deploy $b"
+          for q in "חמש בערב ברדיו 103" "המהדורה המרכזית בערוץ 14" "המהדורה המרכזית במאקו" "המהדורה המרכזית ברשת 13" "מהדורה באי 24 ניוז" "תוכנית בגלי ישראל" "שיעור בקול ברמה"; do
+            r=$(curl -s -m 280 -G "$E/web-search-probe" --data-urlencode "q=$q" --data-urlencode "ms=150000")
+            echo "Q: $q => $(echo "$r" | jq -c '{sec,candidates,checked,n:(.items|length),top:[.items[0:5][]?|{t:.title[0:55],len:.durationSec}]}' 2>/dev/null | head -c 900)"
+            sleep 65
+          done
