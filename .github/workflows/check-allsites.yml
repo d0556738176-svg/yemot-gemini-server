@@ -4,8 +4,10 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          for d in "/" "/שירי AI" "/7"; do echo "LS $d: $(curl -s -m 120 -G "$M/layout-check" --data-urlencode "ls=$d" | jq -c '.ls|{dirs,files:[.files[]?|{n,size,date}]|sort_by(.date)|.[-4:]}')"; done
+          echo "NEW: $(curl -s -m 30 $M/owner12/requests | jq -c '[.requests[]|select(.at>"2026-12-29T13:20")|{id,at,channel,text:.text[0:600],answered}]')"
+          curl -s -m 30 -A 'Mozilla/5.0' https://www.kan.org.il/content/kan/kan-actual/p-11544/ | grep -oE 'href="[^"]*p-11544/[0-9]+/?"[^>]*>' | head -5 | sed 's/^/KAN: /'
+          curl -s -m 30 -A 'Mozilla/5.0' https://www.mako.co.il/news-channel12/full_edition | grep -oE 'href="[^"]*vcmid=[^"]*"' | head -3 | sed 's/^/MAKO: /'
