@@ -296,7 +296,7 @@ function webEvent(web, ok, engine, message) {
 }
 
 // Real length of a downloaded file (ffprobe), or null.
-function fileSeconds(file) {
+export function fileSeconds(file) {
   return new Promise(resolve => {
     const bin = ['/usr/bin/ffprobe', '/usr/local/bin/ffprobe'].find(b => existsSync(b)) || 'ffprobe';
     const p = spawn(bin, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file], { stdio: ['ignore', 'pipe', 'ignore'] });

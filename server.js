@@ -6969,6 +6969,13 @@ app.get('/site-page-probe',async(req,res)=>{
 });
 // 29.12: the channels' kept lists - how many programmes, the newest, and when a player last worked (read-only).
 app.get('/channel-status',rateLimit(30,60*1000,'channel-status'),async(req,res)=>{ try { res.set('cache-control','no-store').json((await import('./channel-catalog.js')).catalogStatus()); } catch(e) { res.status(500).json({ok:false}); } });
+// 29.12 (owner: "check that every channel really downloads"): the newest programme of each channel is downloaded with the
+// same tools as on the phone, measured, and erased. Nothing is saved or sent to the line. ?start=1 begins it (one at a time,
+// every 20 minutes at most); without it, the last report.
+app.get('/channel-download-check',rateLimit(30,60*1000,'channel-download-check'),async(req,res)=>{
+  try { const C=await import('./channel-download-check.js'); if(req.query.start==='1') C.startDownloadCheck(String(req.query.only||'')); res.set('cache-control','no-store').json(C.downloadReport()); }
+  catch(e) { res.status(500).json({error:String(e?.message||e).slice(0,160)}); }
+});
 app.get('/web-search-probe', rateLimit(2, 60 * 1000, 'web-search-probe'), async (req,res)=>{
   const q=String(req.query.q||'').replace(/\s+/g,' ').trim().slice(0,100);
   if(!q) return res.status(400).json({ok:false});
