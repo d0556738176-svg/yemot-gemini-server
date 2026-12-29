@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cardsInHtml, cardToItem, audioRss, matches, channelSearch, resolveChannelPage, refreshChannelItem, sameChannel, dateIn, CHANNELS, _reset } from './channel-catalog.js';
+import { searchWebMedia, scanPage, mediaInHtml, sitePageCandidates } from './web-media.js';
+import { mergeResults, newestFirst, namedSiteOf } from './branch2-web-flow.js';
+
+const ID = n => String(n).padStart(24, 'a');
+test('i24: title, date and length from its video page', () => {
+  const html = '<a href="/videos/watch/' + ID(1) + '"><div><span>1:32:08</span><h3>המהדורה המרכזית 28-12-26</h3></div></a><a href="/live">שידור חי</a>';
+  assert.deepEqual(cardsInHtml(html, 'https://www.i24news.co.il/videos', CHANNELS.i24.link), [{ url: 'https://www.i24news.co.il/videos/watch/' + ID(1), title: 'המהדורה המרכזית 28-12-26', uploadDate: '20261228', durationSec: 5528 }]);
+});
+test('16 and 14: cards read from the rendered page', () => {
+  const a = cardToItem('https://www.ch16.co.il/vod/' + ID(2), 'המהדורה המרכזית\n28/12/2026');
+  assert.equal(a.title, 'המהדורה המרכזית 28.12.26'); assert.equal(a.uploadDate, '20261228');
+  const b = cardToItem('https://tv.c14.co.il/live,14251/ch14,935227/2026-12-28/hdw,2276736', '0\nCatch up\nהחדשות עם מגי טביבי\nהחדשות עם מגי טביבי, פרק 20\n28 דצמ 19:50');
+  assert.equal(b.title, 'החדשות עם מגי טביבי, פרק 20 28.12.26'); assert.equal(b.uploadDate, '20261228');
+  assert.ok(matches('המהדורה המרכזית', b, CHANNELS.ch14)); assert.ok(!matches('הפטריוטים', b, CHANNELS.ch14));
+});
+test('one channel, two addresses', () => { assert.ok(sameChannel('tv.c14.co.il', 'now14.co.il')); assert.ok(sameChannel('www.i24news.co.il', 'i24news.tv')); assert.ok(!sameChannel('ynet.co.il', 'mako.co.il')); assert.equal(dateIn('פרק 7'), null); });
+test('radio 103: the station feed gives the recording itself', () => {
+  const x = audioRss('<rss><channel><title>חמש בערב</title><item><title>ריאיון</title><link>https://103fm.maariv.co.il/programs/Media.aspx?Z=1&amp;c=EF</link><pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate><enclosure url="https://103files.streamgates.net/103files/a.mp3" type="audio/mpeg"/></item></channel></rss>');
+  assert.equal(x[0].media, 'https://103files.streamgates.net/103files/a.mp3'); assert.equal(x[0].uploadDate, '20261228'); assert.ok(matches('חמש בערב', x[0]));
+});
+test('the live channel a programme page also loads is never taken for the programme', async () => {
+  _reset(); const page = 'https://13tv.co.il/allshows/series/278/season/1/4781748/';
+  const web = { hlsQuickInfo: async u => u.includes('live') ? { duration: 60, live: true } : { duration: 4200, hasVideo: true } };
+  const sniff = async (u, o) => { assert.ok(o.play.test('נגן, title: x')); const media = [{ url: 'https://x/live.m3u8', headers: {} }, { url: 'https://x/vod.m3u8', headers: { Referer: page } }]; for (const m of media) await o.accept(m); return { media, title: 't' }; };
+  const r = await resolveChannelPage(page, { deps: { web, sniff } });
+  assert.equal(r.url, 'https://x/vod.m3u8'); assert.equal(r.duration, 4200);
+  const it = await refreshChannelItem({ channelPage: page, url: page }, { deps: { web, sniff } }); assert.equal(it.url, 'https://x/vod.m3u8');
+  const only = 'https://13tv.co.il/allshows/series/278/season/1/1/';
+  assert.equal(await resolveChannelPage(only, { deps: { web, sniff: async () => ({ media: [{ url: 'https://x/live.m3u8' }] }) } }), null);
+});
+test('Channel 14: a finished hour cut from the channel (no end mark) is accepted by its length', async () => {
+  _reset(); const page = 'https://tv.c14.co.il/live,14251/ch14,935227/2026-12-28/x,1';
+  const r = await resolveChannelPage(page, { deps: { web: { hlsQuickInfo: async u => u.includes('part') ? { duration: 4200, live: true } : { duration: 30, live: true } }, sniff: async () => ({ media: [{ url: 'https://x/now.m3u8' }, { url: 'https://x/part.m3u8' }] }) } });
+  assert.equal(r.url, 'https://x/part.m3u8');
+});
+const now = () => Date.now();
+const kept = key => ({ ok: now(), fails: 0, ytAt: now(), lists: Object.fromEntries(CHANNELS[key].lists.map(l => [l.url, { at: now(), n: 1 }])), yt: [], items: [] });
+test('a named channel is answered from its list, newest first, 0 gives the older ones', async () => {
+  const s = kept('ch16'); s.items = Array.from({ length: 20 }, (_, i) => ({ url: 'https://www.ch16.co.il/vod/' + ID(i + 1), title: 'המהדורה המרכזית ' + (i + 1) + '.12.26', uploadDate: '202612' + String(i + 1).padStart(2, '0') }));
+  _reset({ ch16: s });
+  assert.equal(namedSiteOf('המהדורה המרכזית בערוץ 16'), 'ch16.co.il');
+  const r = await searchWebMedia('המהדורה המרכזית בערוץ 16', { onlySite: 'ch16.co.il' });
+  const list = newestFirst(mergeResults(r));
+  assert.equal(list.length, 20); assert.match(list[0].title, /20\.12\.26/); assert.match(list[8].title, /12\.12\.26/); assert.ok(list.every(x => x.web));
+});
+test('Kan refuses this server: its official YouTube uploads are offered, the regular YouTube way', async () => {
+  const s = kept('kan'); s.yt = Array.from({ length: 12 }, (_, i) => ({ videoId: 'abcdefgh' + String(100 + i), title: i % 2 ? 'קטע קצר' : 'מהדורת כאן חדשות | ' + (i + 1) + '.12.26', uploadDate: '202612' + String(i + 1).padStart(2, '0') }));
+  _reset({ kan: s });
+  const c = await channelSearch('המהדורה המרכזית', 'kan.org.il'); assert.equal(c.official.length, 6); assert.ok(c.officialFirst);
+  const r = await searchWebMedia('המהדורה המרכזית בכאן 11', { onlySite: 'kan.org.il', enough: 5 });
+  const list = mergeResults(r); assert.equal(list.length, 6); assert.ok(list.every(x => !x.web && /הערוץ הרשמי/.test(x.siteLabel)));
+});
+test('words go to a station site whole, a demo song is not a programme, a player in a frame is read', async () => {
+  const asked = []; await sitePageCandidates('שיעור בקול ברמה', 'kol-barama.co.il', { fetchImpl: async u => { asked.push(decodeURIComponent(u)); return { ok: false }; } });
+  assert.ok(asked.some(u => u.endsWith('?s=שיעור')));
+  assert.equal(mediaInHtml('<audio src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3">', 'https://www.gly.co.il/'), null);
+  const page = { 'https://103fm.maariv.co.il/programs/media.aspx?a=1': '<meta property="og:title" content="ריאיון"><iframe src="https://103embed.maariv.co.il/?a=1"></iframe>', 'https://103embed.maariv.co.il/?a=1': '<audio src="https://f.example/a.mp3"></audio>' };
+  const m = await scanPage('https://103fm.maariv.co.il/programs/media.aspx?a=1', { fetchImpl: async u => ({ ok: true, url: u, headers: { get: () => 'text/html' }, text: async () => page[u] || '' }) });
+  assert.equal(m.media, 'https://f.example/a.mp3'); assert.equal(m.title, 'ריאיון');
+});

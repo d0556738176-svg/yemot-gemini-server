@@ -11,6 +11,7 @@ import { mediaRequestHeaders, mediaHeaderArgs } from './media-request-headers.js
 import { isMakoEpisode, resolveMakoPublic } from './mako-public-media.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';
+import { channelOf, channelSearch, resolveChannelPage, sameChannel, wordIn } from './channel-catalog.js';
 import { telegramResolve, telegramParts } from './telegram-media.js';
 
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -39,12 +40,16 @@ export async function podcastCandidates(q, { fetchImpl = fetch, timeoutMs = 9000
 
 // 23.12: a site named in the request ("דוד גדסי בפרוג") -> only that site is
 // searched. Podcast networks named by name keep their podcast episodes.
-export const NAMED_PODCASTS = { 'ranlevi.com': /עושים|רן לוי|ran levi|osim/i, 'doronfishler.com': /פישלר|fishler|התשובה/i, 'historia.co.il': /היסטוריה גדולה/i };
-const sameHost = (h, host) => { const a = String(h).replace(/-/g, ''), b = String(host).replace(/-/g, ''); return a === b || a.endsWith('.' + b); };
+export const NAMED_PODCASTS = { 'ranlevi.com': /עושים|רן לוי|ran levi|osim/i, 'doronfishler.com': /פישלר|fishler|התשובה/i, 'historia.co.il': /היסטוריה גדולה/i,
+  // 29.12: the stations' official podcasts (each episode has its own recording address).
+  'glz.co.il': /גלצ|גל"צ|גלי צה|\bglz\b/i, '103fm.maariv.co.il': /103 ?fm/i, 'kan.org.il': /(?:^|\s)כאן(?:\s*\||\s*[-–]|\s+(?:11|חדשות|ב|הסכתים|תאגיד))|תאגיד השידור|\bkan\b/i, 'gly.co.il': /גלי ישראל/, 'kol-barama.co.il': /קול ברמה/, '93fm.co.il': /קול חי(?! מיוזיק)/, 'kol-play.co.il': /קול פליי/ };
+// The station's name as its podcasts are signed, asked together with the words.
+const PODCAST_SIGN = { 'glz.co.il': 'גלצ', '103fm.maariv.co.il': '103FM', 'kan.org.il': 'כאן', 'gly.co.il': 'גלי ישראל', 'kol-barama.co.il': 'קול ברמה', '93fm.co.il': 'קול חי', 'kol-play.co.il': 'קול פליי' };
+const sameHost = (h, host) => { const a = String(h).replace(/-/g, ''), b = String(host).replace(/-/g, ''); return a === b || a.endsWith('.' + b) || sameChannel(h, host); };
 const onSite = (c, host) => { const h = hostOf(c.page || c.url) || String(c.site || ''); return sameHost(h, host) || (NAMED_PODCASTS[host]?.test(c.podcast || '') ?? false); };
 
 export const NEWS_SITES_QUERY = '(site:mako.co.il OR site:13tv.co.il OR site:kan.org.il OR site:now14.co.il OR site:c14.co.il OR site:i24news.tv OR site:kikar.co.il OR site:ynet.co.il)';
-export async function webCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 20000, native = nativeSearches, kids = kidsHidabrootCandidates, podcasts = podcastCandidates, page = 1, onlySite = null } = {}) {
+export async function webCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 26000, native = nativeSearches, kids = kidsHidabrootCandidates, podcasts = podcastCandidates, page = 1, onlySite = null } = {}) {
   // 21.11: the sites yt-dlp can search by itself (SoundCloud) are searched
   // directly too, with no search credits, side by side with the engines.
   // Request 214 (live logs): the engines often returned no Hidabroot kids
@@ -58,7 +63,7 @@ export async function webCandidates(q, { env = process.env, fetchImpl = fetch, t
     enginesCandidates(q, { env, fetchImpl, timeoutMs, page }),
     native && first ? native(words).catch(() => []) : [],
     kids && first ? kids(words, { fetchImpl }).catch(() => []) : [],
-    podcasts && first ? podcasts(words, { fetchImpl }).catch(() => []) : [],
+    podcasts && first ? Promise.all([podcasts(words, { fetchImpl }).catch(() => []), PODCAST_SIGN[onlySite] ? podcasts(PODCAST_SIGN[onlySite] + ' ' + words, { fetchImpl }).catch(() => []) : []]).then(x => x.flat()) : [],
     // 27.12 (owner): the news channels' own sites are searched too (Channel 12 / mako, 13, Kan, 14, i24, Kikar, ynet).
     !onlySite ? enginesCandidates(q + ' ' + NEWS_SITES_QUERY, { env, fetchImpl, timeoutMs, page }).catch(() => []) : [],
   ]);
@@ -68,7 +73,12 @@ export async function webCandidates(q, { env = process.env, fetchImpl = fetch, t
 }
 // The Hebrew names that point at a site (kept beside branch2-web-flow's list).
 const SITE_WORDS = { 'prog.co.il': 'פרוג', 'hidabroot.org': 'הידברות', 'mako.co.il': 'מאקו', 'kolhalashon.com': 'קול הלשון', 'ranlevi.com': 'עושים היסטוריה', 'historia.co.il': 'היסטוריה גדולה בקטנה', 't.me': 'טלגרם', 'soundcloud.com': 'סאונדקלאוד', 'facebook.com': 'פייסבוק', 'instagram.com': 'אינסטגרם', 'tiktok.com': 'טיקטוק', 'drive.google.com': 'גוגל דרייב|דרייב' };
+// 29.12: the channels and stations too, so their names are not searched as words of the programme.
+Object.assign(SITE_WORDS, { 'kan.org.il': 'כאן 11|כאן חדשות|כאן רשת ב|רשת ב|כאן ב', '13tv.co.il': 'ערוץ 13|חדשות 13|רשת 13', 'now14.co.il': 'ערוץ 14|עכשיו 14|חדשות 14', 'c14.co.il': 'ערוץ 14|עכשיו 14|חדשות 14', 'i24news.tv': 'אי 24 ניוז|אי 24|24 ניוז|i24news|i24', 'ch16.co.il': 'ערוץ 16|חדשות 16',
+  'glz.co.il': 'גלי צה"ל|גלי צהל|גלצ', 'gly.co.il': 'רדיו גלי ישראל|גלי ישראל', '103fm.maariv.co.il': 'רדיו 103|103 אף אם|103fm', 'kol-barama.co.il': 'רדיו קול ברמה|קול ברמה', '93fm.co.il': 'רדיו קול חי|קול חי', 'kol-play.co.il': 'קול פליי' });
+SITE_WORDS['mako.co.il'] = 'מאקו|ערוץ 12|חדשות 12|קשת 12|רשת 12';
 const onlySiteWords = host => SITE_WORDS[host] || null;
+export const withoutSiteName = (q, host) => String(q).replace(new RegExp('(?:^|\\s)[בומ]?(?:' + (onlySiteWords(host) || '\\u0000') + ')(?=\\s|$)', 'gi'), ' ').replace(/\s+/g, ' ').trim();
 
 const normForMatch = t => String(t || '').toLowerCase().replace(/["'״׳`]/g, '');
 
@@ -133,7 +143,7 @@ export function nativeSearches(q, { bin = ytdlpPath(), timeoutMs = 20000, max = 
   });
 }
 
-async function enginesCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 20000, page = 1 } = {}) {
+async function enginesCandidates(q, { env = process.env, fetchImpl = fetch, timeoutMs = 26000, page = 1 } = {}) {
   const secret = String(env.WEB_HINTS_SECRET || '').trim();
   const base = String(env.WEB_HINTS_URL || 'https://yemot-gemini-server.onrender.com').replace(/\/+$/, '');
   if (!secret || !base) return [];
@@ -215,13 +225,14 @@ export async function kanEpisodes(q, list = [], { fetchImpl = fetch, timeoutMs =
 const SITE_PAGES = {
   '103fm.maariv.co.il': ['https://103fm.maariv.co.il/', 'https://103fm.maariv.co.il/archive/archivemedia.aspx'],
   'now14.co.il': ['https://www.c14.co.il/?s={q}'], 'c14.co.il': ['https://www.c14.co.il/?s={q}'],
-  'gly.co.il': ['https://www.gly.co.il/?s={q}', 'https://www.gly.co.il/'],
+  'gly.co.il': ['https://www.gly.co.il/programs', 'https://www.gly.co.il/podcasts', 'https://www.gly.co.il/'],
   'kol-barama.co.il': ['https://www.kol-barama.co.il/?s={q}', 'https://www.kol-barama.co.il/'],
   '13tv.co.il': ['https://13tv.co.il/'],
-  'i24news.tv': ['https://www.i24news.tv/he'],
+  'i24news.tv': ['https://www.i24news.co.il/videos'],
+  'kol-play.co.il': ['https://www.kol-play.co.il/'], '93fm.co.il': ['https://www.93fm.co.il/?s={q}'],
 };
 const STOP = new Set(['של', 'את', 'עם', 'על', 'מה', 'זה', 'גם', 'או', 'אני', 'תוכנית', 'תכנית', 'האחרונה', 'החדשה', 'מלאה', 'המלאה']);
-const sWords = q => String(q).replace(/["'״׳.,:;!?()]/g, ' ').split(/\s+/).map(w => w.replace(/^[והבלמש](?=[\u0590-\u05FF]{3,})/, '')).filter(w => w.length > 1 && !STOP.has(w));
+const sWords = q => String(q).replace(/["'״׳.,:;!?()]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !STOP.has(w)); // 29.12: the word stays whole ("שיעור" was sent to the site as "יעור")
 const textOf = h => String(h).replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 export function linksFromPage(html, pageUrl, host, q) {
   const ws = sWords(q), out = new Map();
@@ -233,9 +244,9 @@ export function linksFromPage(html, pageUrl, host, q) {
     const label = (attrs.match(/(?:aria-label|title)\s*=\s*"([^"]{3,200})"/i) || [])[1] || '';
     const title = textOf(label || m[2]).slice(0, 160);
     if (title.length < 4) continue;
-    const t = ' ' + title + ' ', score = ws.filter(w => t.includes(w)).length;
+    const t = ' ' + title + ' ', score = ws.length ? ws.filter(w => wordIn(w, t)).length : 1; // only general words ("תוכנית"): every programme
     if (!score || (ws.length >= 3 && score < 2)) continue;
-    const d = title.match(/(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);
+    const d = title.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?!\d)/);
     const y = d ? (d[3].length === 2 ? '20' + d[3] : d[3]) : null;
     const prev = out.get(url);
     if (!prev || prev.score < score) out.set(url, { url, title, snippet: title, site: host, source: 'sitepage', score, uploadDate: d ? y + d[2].padStart(2, '0') + d[1].padStart(2, '0') : null });
@@ -330,18 +341,25 @@ export function mediaInHtml(html, pageUrl) {
   for (const n of ['og:video:secure_url', 'og:video:url', 'og:video', 'og:audio:secure_url', 'og:audio', 'twitter:player:stream']) { const v = meta(n); if (v) found.push(abs(v)); }
   for (const m of html.matchAll(/<(?:audio|video|source)[^>]+src=["']([^"']+)["']/gi)) found.push(abs(m[1]));
   for (const m of html.matchAll(/["'(=]((?:https?:)?\/\/[^"'()\s<>]+?\.(?:mp3|m4a|aac|ogg|opus|wav|flac|mp4|m4v|webm|m3u8|mpd|ism)(?:\?[^"'()\s<>]*)?)["')\s]/gi)) found.push(abs(m[1]));
-  const media = [...new Set(found.filter(u => u && /^https?:/i.test(u) && !/\.(?:jpg|jpeg|png|gif|svg|webp)(?:\?|$)/i.test(u)))];
+  const media = [...new Set(found.filter(u => u && /^https?:/i.test(u) && !/\.(?:jpg|jpeg|png|gif|svg|webp)(?:\?|$)/i.test(u) && !/(?:^|\.|\/\/)(?:www\.)?soundhelix\.com\//i.test(u)))]; // SoundHelix: a player's demo song, never the programme
   if (media.length) return { media: media[0], mediaUrls: media.slice(0, 6), title, image };
   const yt = html.match(/(?:youtube(?:-nocookie)?\.com\/embed\/|youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   if (yt) return { youtube: 'https://www.youtube.com/watch?v=' + yt[1], title };
   return null;
 }
-async function scanPage(url, { fetchImpl = fetch, timeoutMs = 12000 } = {}) {
+export async function scanPage(url, { fetchImpl = fetch, timeoutMs = 12000, depth = 0 } = {}) {
   try {
     const r = await fetchImpl(url, { headers: { 'user-agent': UA, 'accept-language': 'he,en;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
     if (!r.ok || !/html/i.test(r.headers.get('content-type') || '')) return null;
     const html = (await r.text()).slice(0, 3e6);
-    return mediaInHtml(html, r.url || url);
+    const own = mediaInHtml(html, r.url || url);
+    if (own || depth) return own;
+    // 29.12 (Radio 103): the player sits in a frame of the same site - the frame's page is read too.
+    const base = (h => h.split('.').slice(-3).join('.'))(new URL(r.url || url).hostname);
+    const frames = [...html.matchAll(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(m => { try { return new URL(m[1].replace(/&amp;/g, '&'), r.url || url).href; } catch { return null; } }).filter(u => u && new URL(u).hostname.endsWith(base)).slice(0, 2);
+    const page = html.match(/property=["']og:title["'][^>]*content=["']([^"']+)/i)?.[1] || null;
+    for (const f of frames) { const m = await scanPage(f, { fetchImpl, timeoutMs: Math.min(6000, timeoutMs), depth: 1 }); if (m?.media) return { ...m, title: page || m.title }; }
+    return null;
   } catch { return null; }
 }
 
@@ -512,6 +530,16 @@ export async function inspectLink(c0, opts = {}) {
   if ((opts.browserOn ?? browserAvailable()) && BROWSER_FIRST.test(c.url)) {
     const b = await viaBrowser(c, browserOpts(opts)).catch(() => null);
     if (b) return b;
+  }
+  // 29.12: a programme page of a channel (13, 14, 16, i24): its own reader, which never takes the live channel.
+  if (channelOf(hostOf(c.url)) && !opts.probe) {
+    const ch = await (opts.channelPage || resolveChannelPage)(c.url, { timeoutMs: Math.max(8000, deadline - Date.now() - 500) }).catch(() => null);
+    if (ch) {
+      const item = { url: ch.url, page: c.url, channelPage: c.url, referer: ch.headers?.Referer || c.url, title: c.title || ch.title || hostOf(c.url), site: hostOf(c.url), siteName: null, uploader: null, description: c.snippet || '', thumbnail: ch.image || c.image || null,
+        durationSec: ch.duration, uploadDate: c.uploadDate || null, views: null, tags: null, hasVideo: true, hasAudio: true, impersonate: false, live: false, httpHeaders: ch.headers || {} };
+      return { ...item, id: registerWebItem(item) };
+    }
+    if (c.source === 'channel') { opts.onFailure?.({ reason: 'unsupported' }); return null; }
   }
   let failure = null;
   // 11.12 (owner, JDN music pages: the download tool used the whole 40 s and
@@ -796,11 +824,15 @@ export function sharesWord(q, text, onlySite = null) {
   return words.some(w => t.includes(w));
 }
 
-export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, maxBudgetMs = 360000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null, page = 1, skip = null, onlySite = null } = {}) {
+export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, maxBudgetMs = 360000, limit = 60, onProgress = () => {}, candidates = null, inspect = inspectLink, live = LIVE_WORDS.test(String(q)), shouldStop = () => false, enough = 9, enoughAfterMs = 25000, expand = false, expandFetch = null, page = 1, skip = null, onlySite = null, channels = null } = {}) {
   let started = Date.now();
   const liveNow = live && !candidates && page <= 1 ? youtubeLiveNow(q).catch(() => []) : Promise.resolve([]);
   // 23.12: links already checked in this call (an earlier press of 0) are not checked again.
   const skipSet = skip instanceof Set ? skip : new Set(skip || []);
+  // 29.12: a channel named in the request is answered first from its own kept list (channel-catalog.js).
+  const chan = onlySite && page <= 1 && !(candidates && !expand) && !live ? await (channels || channelSearch)(q, onlySite, { words: withoutSiteName(q, onlySite) }).catch(() => null) : null;
+  const known = [...(chan?.ready || []).map(x => ({ ...x, id: registerWebItem(x) })), ...(chan?.officialFirst ? chan.official : [])].filter(x => x.id && !skipSet.has(x.page || x.id)).slice(0, 45);
+  if (known.length >= enough) { try { console.info('[WEB_MEDIA] from the channel list', { q: String(q).slice(0, 60), onlySite, n: known.length }); } catch {} return { items: known, youtube: [], unavailable: [], checked: 0, candidates: known.length, rest: [], checkedUrls: known.map(x => x.page || x.id), hosts: { [onlySite]: known.length }, seconds: Math.round((Date.now() - started) / 1000) }; }
   let list = (candidates || await webCandidates(q, { env, page, onlySite })).map(c => ({ ...c, url: unwrapRedirect(c.url) })).filter(c => !skipSet.has(c.url)).slice(0, 200);
   if (!candidates || expand) list = await expandListings(list, q, { fetchImpl: expandFetch || fetch }).catch(() => list);
   // Request 203: drop pages with no playable post, then check one link of
@@ -810,6 +842,9 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   if (!(candidates && !expand) && onlySite && SITE_PAGES[onlySite]) mako.push(...(await sitePageCandidates(q, onlySite).catch(() => [])).filter(c => !skipSet.has(c.url)));
   const have = new Set(list.map(c => c.url));
   list = relevanceOrder(interleaveHosts([...mako.filter(c => !have.has(c.url)), ...list.filter(c => !isJunkCandidate(c.url, q))]), q);
+  // 29.12: with a site named, the newest links are opened first (the first 9 found are really the newest).
+  if (onlySite) { const day = c => { const m = String(c.title || '').match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?!\d)/); return String(c.uploadDate || c.date || '').replace(/\D/g, '').slice(0, 8) || (m ? (m[3].length === 2 ? '20' : '') + m[3] + m[2].padStart(2, '0') + m[1].padStart(2, '0') : ''); };
+    list = [...(chan?.check || []), ...list.filter(c => !(chan?.check || []).some(x => x.url === c.url))].map((c, i) => ({ c, i, d: day(c) })).sort((a, b) => b.d.localeCompare(a.d) || a.i - b.i).map(x => x.c); }
   const hosts = {}; for (const c of list) { const h = c.source === 'podcast' ? 'podcast' : hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; }
   if (!candidates) try { console.info('[WEB_MEDIA] candidates', { n: list.length, hosts, first: list.slice(0, 8).map(c => String(c.url).replace(/[?#].*/, '').slice(0, 100)) }); } catch {}
   // Request 206: the time budget of the checking starts only now - finding and
@@ -817,7 +852,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   // links were reported "no time" without ever being checked.
   started = Date.now();
   onProgress({ stage: 'checking', total: list.length, done: 0, found: 0 });
-  const found = [], youtube = [], unavailable = [], checkedUrls = [];
+  const found = [...known], youtube = [], unavailable = [], checkedUrls = known.map(x => x.page || x.id);
   let next = 0, done = 0;
   const worker = async () => {
     // 23.12 (owner: "never say 'links were found but the media check did not
@@ -865,6 +900,8 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
     }
   };
   await Promise.all(Array.from({ length: 4 }, () => worker()));
+  // Nothing on the site itself could be played: the channel's own official YouTube uploads.
+  if (!found.length && chan?.official?.length) found.push(...chan.official.slice(0, 45));
   for (const it of await liveNow) if (!found.some(x => x.id === it.id)) found.unshift(it);
   // 23.12: what is left unchecked goes back to the caller, so pressing 0
   // goes on checking it (and then the engines' next page) - no limit.

@@ -1,0 +1,240 @@
+// 29.12 (owner: "the main edition of every channel, newest to oldest, by its name, on our own server with no
+// monthly limit"): the channels' own programme lists, read quietly in the background and kept on this server,
+// so a search that names a channel is answered at once from the list - no search engine and no quota.
+// Only what each channel's public site plays to any visitor: no login, no paywall, nothing decrypted.
+// A site that refuses this server (Kan) is not worked around: its official YouTube channel is used instead.
+import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { sniffPage, renderLinks, browserAvailable } from './browser-media.js';
+
+const FILE = process.env.CHANNEL_CATALOG_FILE || '/var/lib/yemot-data/channel-catalog.json';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
+const MIN = 60e3, KEEP = 400;
+
+// lists: pages that link to single programmes. render: the links exist only after the page's scripts ran.
+// main: the names the channel itself gives its main evening edition. yt: its official YouTube channel.
+export const CHANNELS = {
+  i24: { label: 'i24NEWS', hosts: ['i24news.tv', 'i24news.co.il'], yt: 'UCisowXt5wZkp2sR3rFh9lnQ', html: true, main: /המהדורה המרכזית/,
+    link: /^https:\/\/www\.i24news\.co\.il\/videos\/watch\/[0-9a-f]{24}/, lists: [{ url: 'https://www.i24news.co.il/videos' }] },
+  ch16: { label: 'ערוץ 16', hosts: ['ch16.co.il'], main: /המהדורה המרכזית|מהדורה עם יעקב/, link: /^https:\/\/www\.ch16\.co\.il\/vod\/[0-9a-f]{24}/,
+    lists: [{ url: 'https://www.ch16.co.il/', render: true }, { url: 'https://www.ch16.co.il/page/6aeb2fe27d5c7140c13efb6c', render: true }] },
+  ch14: { label: 'ערוץ 14', hosts: ['now14.co.il', 'c14.co.il'], yt: 'UCKEImtWikw9usC1pl_9m1nQ', main: /מגי טביבי|המהדורה המרכזית/, timeshift: true,
+    link: /^https:\/\/tv\.c14\.co\.il\/live,\d+\/ch14,\d+\/\d{4}-\d\d-\d\d\//,
+    lists: [{ url: 'https://tv.c14.co.il/series,14683/hdw-m-mgy-tbyby-odcinki,988905', render: true }, { url: 'https://tv.c14.co.il/series,14683/hptrywtym-bhg-ynwn-mgl-odcinki,985753', render: true, names: /פטריוטים|ינון מגל/ },
+      { url: 'https://tv.c14.co.il/series,14683/dw-hlylh-odcinki,988825', render: true, names: /לילה/ }, { url: 'https://tv.c14.co.il/catch_up', render: true }] },
+  ch13: { label: 'רשת 13', hosts: ['13tv.co.il'], yt: 'UCvQmPpU20hw1Trss_CVwaew', main: /המהדורה המרכזית|מהדורת השבת/,
+    link: /^https:\/\/13tv\.co\.il\/allshows\/series\/\d+\/season\/\d+\/\d+\/?$/, lists: [{ url: 'https://13tv.co.il/' }, { url: 'https://13tv.co.il/allshows/series/278/season/1/' }, { url: 'https://13tv.co.il/vod/news/the-main-edition/' }] },
+  kan: { label: 'כאן חדשות', hosts: ['kan.org.il'], yt: 'UC_HwfTAcjBESKZRJq6BTCpg', ytMain: true, main: /מהדורת (?:כאן )?חדשות|מהדורת החדשות|המהדורה המרכזית|מהדורת כאן/, lists: [] },
+  fm103: { label: 'רדיו 103', hosts: ['103fm.maariv.co.il'], audio: true, lists: [], rss: { from: 1, to: 120, url: id => 'https://103fm.maariv.co.il/rss/mediarss.aspx?programId=' + id } },
+};
+const bare = h => String(h || '').toLowerCase().replace(/^(?:www|m)\./, '');
+export function channelOf(host) { const h = bare(host); return Object.entries(CHANNELS).find(([, c]) => c.hosts.some(x => h === x || h.endsWith('.' + x)))?.[0] || null; }
+// Two addresses of one channel (now14 / c14, i24news.tv / i24news.co.il) are the same site.
+export function sameChannel(a, b) { const k = channelOf(a); return !!k && k === channelOf(b); }
+
+const decode = t => String(t || '').replace(/<[^>]+>/g, ' ').replace(/&quot;|&#34;|&#x22;/gi, '"').replace(/&#0?39;|&#x27;/gi, "'").replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ');
+export function dateIn(text, url = '') {
+  const u = String(url).match(/\/(20\d\d)-(\d\d)-(\d\d)(?:\/|$)/); if (u) return u[1] + u[2] + u[3];
+  const m = String(text || '').match(/(?:^|[^\d])(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?!\d)/); if (!m) return null;
+  const d = +m[1], mo = +m[2], y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+  return d >= 1 && d <= 31 && mo >= 1 && mo <= 12 ? String(y * 10000 + mo * 100 + d) : null;
+}
+export function secondsIn(text) { const m = String(text || '').match(/(?:^|\s)(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?=\s|$)/); return m ? (+(m[1] || 0)) * 3600 + +m[2] * 60 + +m[3] : null; }
+// One card's text -> its title, date and length ("1:32:08 המהדורה המרכזית 28-12-26").
+export function cardToItem(url, raw, heading = '') {
+  const lines = String(raw || '').replace(/[\uE000-\uF8FF]/g, ' ').split('\n').map(l => decode(l).replace(/\s+/g, ' ').trim()).filter(l => l && !/^(?:catch up|\d+|הפעלת וידאו:?|live)$/i.test(l));
+  const all = lines.join(' ');
+  const uploadDate = dateIn(all, url), durationSec = secondsIn(all);
+  const own = l => l.replace(/(?:^|\s)(?:\d{1,2}:)?\d{1,2}:\d{2}(?=\s|$)/g, ' ').replace(/^(?:הפעלת וידאו:|עטיפה)\s*/, '').replace(/\s+/g, ' ').trim();
+  const named = lines.map(own).filter(l => /[\u05D0-\u05EA]/.test(l) && !/^\d{1,2} \S{3,8}$/.test(l));
+  let title = own(decode(heading)) || named.find(l => /פרק \d+/.test(l)) || named[0] || '';
+  const half = title.slice(0, Math.floor(title.length / 2)).trim(); if (half.length > 3 && title === half + ' ' + half) title = half;
+  if (title.length < 3) return null;
+  if (uploadDate && !dateIn(title)) title += ' ' + uploadDate.slice(6) + '.' + uploadDate.slice(4, 6) + '.' + uploadDate.slice(2, 4);
+  return { url: String(url).replace(/[?#].*$/, ''), title: title.slice(0, 160), uploadDate, durationSec };
+}
+export function cardsInHtml(html, base, linkRe) {
+  const out = new Map();
+  for (const m of String(html || '').matchAll(/<a\b([^>]*)>([\s\S]{0,6000}?)<\/a>/gi)) {
+    const href = (m[1].match(/href\s*=\s*["']([^"']+)["']/i) || [])[1]; if (!href) continue;
+    let url; try { url = new URL(href.replace(/&amp;/g, '&'), base).href.replace(/[?#].*$/, ''); } catch { continue; }
+    if (!linkRe.test(url)) continue;
+    const body = m[2].replace(/<(?:svg|style|script)\b[\s\S]*?<\/(?:svg|style|script)>/gi, ' ');
+    const heading = (body.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i) || [])[1] || '';
+    const label = (m[1].match(/(?:aria-label|title)\s*=\s*"([^"]+)"/i) || [])[1] || '';
+    const it = cardToItem(url, body.replace(/<\/?(?:div|p|span|h\d|time|li|br)[^>]*>/gi, '\n') + '\n' + label, heading);
+    const prev = out.get(url);
+    if (it && (!prev || (!prev.durationSec && it.durationSec) || (!prev.uploadDate && it.uploadDate))) out.set(url, it);
+  }
+  return [...out.values()];
+}
+export function audioRss(xml, label = '') {
+  const pick = (t, n) => decode((t.match(new RegExp('<' + n + '\\b[^>]*>([\\s\\S]*?)</' + n + '>', 'i')) || [])[1]?.replace(/<!\[CDATA\[|\]\]>/g, '')).replace(/\s+/g, ' ').trim();
+  const show = pick(String(xml).split(/<item\b/i)[0], 'title');
+  return [...String(xml).matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].map(m => {
+    const media = (m[1].match(/<enclosure\b[^>]*\burl\s*=\s*["']([^"']+)["']/i) || [])[1]?.replace(/&amp;/g, '&');
+    const d = new Date(pick(m[1], 'pubDate')), title = pick(m[1], 'title').replace(/''/g, '"');
+    if (!/^https?:\/\//.test(media || '') || !title) return null;
+    return { url: (pick(m[1], 'link') || media).replace(/#.*$/, ''), media, title, show: show || label, uploadDate: isNaN(d) ? null : d.toISOString().slice(0, 10).replace(/-/g, ''), durationSec: null };
+  }).filter(Boolean);
+}
+
+// ---- the kept lists ----
+let state = null, saveTimer = null;
+const load = () => { if (!state) { try { state = JSON.parse(readFileSync(FILE, 'utf8')); } catch { state = {}; } } return state; };
+const of = key => (load()[key] ||= { items: [], yt: [], lists: {}, ok: null, fail: null });
+export function _reset(s = {}) { state = s; }
+function save() {
+  if (process.env.NODE_TEST_CONTEXT) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { mkdirSync(FILE.replace(/\/[^/]+$/, ''), { recursive: true }); writeFileSync(FILE + '.tmp', JSON.stringify(state)); renameSync(FILE + '.tmp', FILE); } catch {} }, 1500);
+  saveTimer.unref?.();
+}
+const newest = (a, b) => String(b.uploadDate || '').localeCompare(String(a.uploadDate || '')) || (b.seen || 0) - (a.seen || 0);
+function merge(old, add, id = 'url') {
+  const m = new Map(old.map(x => [x[id], x]));
+  for (const x of add) m.set(x[id], { seen: Date.now(), ...m.get(x[id]), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)) });
+  return [...m.values()].sort(newest).slice(0, KEEP);
+}
+async function text(url, { fetchImpl = fetch, timeoutMs = 15000, maxBytes = 6e6 } = {}) {
+  const r = await fetchImpl(url, { headers: { 'user-agent': UA, 'accept-language': 'he-IL,he;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!r.body?.getReader) return (await r.text()).slice(0, maxBytes);
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  while (n < maxBytes) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; }
+  rd.cancel().catch(() => {});
+  return Buffer.concat(parts.map(x => Buffer.from(x))).toString('utf8');
+}
+export async function readList(key, list, { fetchImpl = fetch, render = renderLinks, first = false } = {}) {
+  const c = CHANNELS[key]; let items = [];
+  if (!list.render) items = cardsInHtml(await text(list.url, { fetchImpl }).catch(() => ''), list.url, c.link);
+  if (!items.length) items = ((await render(list.url, { linkRe: c.link.source, first }).catch(() => null)) || []).map(x => cardToItem(x.href, x.text)).filter(Boolean);
+  const s = of(key);
+  s.lists[list.url] = { at: Date.now(), n: items.length };
+  if (items.length) { s.items = merge(s.items, items); save(); }
+  return items.length;
+}
+async function readYoutube(key, { uploads = null, fetchImpl = fetch } = {}) {
+  const c = CHANNELS[key], s = of(key); let got = [];
+  try {
+    const list = uploads || (await import('./youtube-ivr.js')).moreChannelUploads;
+    let token = null;
+    for (let i = 0; i < (s.yt.length ? 1 : 4); i++) { const v = await list('UU' + c.yt.slice(2), token); got.push(...v); token = v.nextPageToken; if (!token) break; }
+  } catch {
+    const xml = await text('https://www.youtube.com/feeds/videos.xml?channel_id=' + c.yt, { fetchImpl }).catch(() => '');
+    got = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(m => ({ videoId: (m[1].match(/<yt:videoId>([\w-]{11})</) || [])[1], title: decode((m[1].match(/<title>([\s\S]*?)<\/title>/) || [])[1]), publishedAt: (m[1].match(/<published>([^<]+)</) || [])[1] })).filter(x => x.videoId);
+  }
+  if (got.length) { s.yt = merge(s.yt, got.map(v => ({ videoId: v.videoId, title: v.title, uploadDate: String(v.publishedAt || '').slice(0, 10).replace(/-/g, '') || null })), 'videoId'); save(); }
+  s.ytAt = Date.now();
+  return got.length;
+}
+async function readRss(key, { fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+  const c = CHANNELS[key], s = of(key), all = !s.rssAll || Date.now() - s.rssAll > 24 * 60 * MIN || !(s.rssIds || []).length;
+  const ids = all ? Array.from({ length: c.rss.to - c.rss.from + 1 }, (_, i) => c.rss.from + i) : s.rssIds, live = [];
+  for (const id of ids) {
+    const items = audioRss(await text(c.rss.url(id), { fetchImpl, maxBytes: 60000 }).catch(() => ''), c.label);
+    if (items.length && (Date.now() - Date.parse((items[0].uploadDate || '').replace(/(....)(..)(..)/, '$1-$2-$3'))) < 60 * 24 * 60 * MIN) { live.push(id); s.items = merge(s.items, items); }
+    await sleep(1500);
+  }
+  if (all) { s.rssAll = Date.now(); s.rssIds = live; }
+  s.rssAt = Date.now(); save();
+  return live.length;
+}
+
+// ---- matching ----
+const STOP = new Set(['של', 'את', 'עם', 'על', 'מה', 'זה', 'גם', 'או', 'אני', 'תוכנית', 'תכנית', 'התוכנית', 'התכנית', 'תוכניות', 'האחרונה', 'האחרון', 'החדשה', 'החדש', 'מלאה', 'המלאה', 'פרק', 'סרטון', 'סרטונים', 'הסרטונים', 'חדש', 'חדשים', 'בערוץ', 'מערוץ', 'ערוץ']);
+const norm = t => String(t || '').toLowerCase().replace(/["'״׳`]/g, '');
+export const queryWords = q => norm(q).split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 1 && !STOP.has(w));
+// A word matches as said, or without one joined letter in front (ו ה ב ל מ ש כ) when enough is left of it.
+export function wordIn(w, t) { return t.includes(w) || (w.length >= 5 && /^[והבלמשכ]/.test(w) && t.includes(w.slice(1))); }
+export function matches(q, item, c = {}) {
+  const ws = queryWords(q); if (!ws.length) return true;
+  const t = norm(item.title + ' ' + (item.show || ''));
+  if (c.main && /מהדורה|מהדורת/.test(q) && /מרכזית|ערב|חדשות/.test(q) && c.main.test(item.title)) return true;
+  const n = ws.filter(w => wordIn(w, t)).length;
+  return ws.length <= 2 ? n === ws.length : n >= Math.ceil(ws.length * 0.6);
+}
+
+const resolved = new Map(); // page -> {at, url, headers, duration}
+// The recording a channel's programme page plays. The site's own player is started like a visitor does;
+// its live channel (which such pages also load) is never taken for the programme.
+export async function resolveChannelPage(page, { timeoutMs = 40000, deps = {} } = {}) {
+  let host = ''; try { host = new URL(page).hostname; } catch { return null; }
+  const key = channelOf(host), c = CHANNELS[key]; if (!c || c.rss || !c.link?.test(page)) return null;
+  const hit = resolved.get(page); if (hit && Date.now() - hit.at < 45 * MIN) return hit;
+  const W = deps.web || await import('./web-media.js'), until = Date.now() + timeoutMs;
+  const check = async (url, headers) => {
+    const i = await W.hlsQuickInfo(url, { headers, timeoutMs: Math.max(1500, Math.min(9000, until - Date.now())) });
+    return i && i.duration >= (c.timeshift && i.live ? 600 : 60) && (!i.live || c.timeshift) ? i : null;
+  };
+  let out = null;
+  if (c.html) {
+    const m = W.mediaInHtml(await text(page, { fetchImpl: deps.fetchImpl || fetch }).catch(() => ''), page);
+    for (const url of m?.mediaUrls || []) { const headers = { 'User-Agent': UA, Referer: page }, i = await check(url, headers); if (i) { out = { url, headers, duration: i.duration, title: m.title, image: m.image }; break; } }
+  }
+  if (!out && (deps.sniff || browserAvailable())) {
+    const infos = new Map();
+    const s = await (deps.sniff || sniffPage)(page, { timeoutMs: Math.max(8000, until - Date.now()), first: true, play: /^(?:צפייה|נגן)/, accept: async m => { const i = await check(m.url, m.headers); if (i) infos.set(m.url, i); return !!i; } }).catch(() => null);
+    for (const m of s?.media || []) if (!infos.has(m.url)) { const i = await check(m.url, m.headers); if (i) infos.set(m.url, i); }
+    const best = (s?.media || []).filter(m => infos.has(m.url)).sort((a, b) => infos.get(b.url).duration - infos.get(a.url).duration)[0];
+    if (best) out = { url: best.url, headers: best.headers, duration: infos.get(best.url).duration, title: s.title, image: s.image };
+  }
+  const st = of(key), row = st.items.find(x => x.url === page.replace(/[?#].*$/, ''));
+  if (out) { out.at = Date.now(); resolved.set(page, out); if (resolved.size > 300) resolved.delete(resolved.keys().next().value); st.ok = Date.now(); st.fails = 0; if (row) { row.durationSec = out.duration; row.good = Date.now(); delete row.bad; } }
+  else { st.fail = Date.now(); st.fails = (st.fails || 0) + 1; if (row) row.bad = (row.bad || 0) + 1; }
+  save();
+  return out;
+}
+// Just before a download: the page's address is replaced by the recording itself (fresh, never an expired link).
+export async function refreshChannelItem(item, opts = {}) {
+  if (!item?.channelPage) return item;
+  const r = await resolveChannelPage(item.channelPage, { timeoutMs: Math.max(40000, opts.timeoutMs || 0), ...(opts.deps ? { deps: opts.deps } : {}) });
+  if (!r) throw Object.assign(new Error('the channel page gave no recording'), { code: 'web_access_unavailable' });
+  return { ...item, url: r.url, httpHeaders: r.headers || {}, referer: r.headers?.Referer || item.channelPage, durationSec: item.durationSec || r.duration };
+}
+
+// A search that names a channel: its kept list, newest first. ready = known to play (offered at once);
+// check = found on the site but its player was not proven yet (opened before it is offered).
+export async function channelSearch(q, host, { words = q, waitMs = 14000, deps = {} } = {}) {
+  const key = channelOf(host), c = CHANNELS[key]; if (!c) return null;
+  const s = of(key), stale = l => Date.now() - (s.lists[l.url]?.at || 0) > 20 * MIN;
+  const due = c.lists.filter(l => stale(l) && (!l.names || l.names.test(q)));
+  const jobs = [...due.slice(0, 2).map(l => readList(key, l, { ...deps, first: true })), ...(c.yt && Date.now() - (s.ytAt || 0) > 20 * MIN ? [readYoutube(key, deps)] : [])];
+  if (jobs.length) await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, waitMs).unref?.())]);
+  const hit = s.items.filter(x => (x.bad || 0) < 2 && matches(words, x, c)).sort(newest);
+  const healthy = s.ok && (s.fails || 0) < 3;
+  const item = x => ({ url: x.media || x.url, page: x.url, channelPage: x.media ? null : x.url, title: x.show ? x.title + ' - ' + x.show : x.title, site: c.hosts[0], siteLabel: c.label, uploadDate: x.uploadDate || null, durationSec: x.durationSec || null, hasVideo: !c.audio, hasAudio: true, live: false });
+  const ready = hit.filter(x => x.media || x.good || healthy).map(item);
+  const check = hit.filter(x => !(x.media || x.good || healthy)).slice(0, 12).map(x => ({ url: x.url, title: x.title, site: c.hosts[0], source: 'channel', uploadDate: x.uploadDate || null, channel: key }));
+  const official = c.yt ? s.yt.filter(x => matches(words, x, c)).sort(newest).map(x => ({ id: x.videoId, title: x.title, site: 'youtube.com', siteLabel: 'הערוץ הרשמי של ' + c.label + ' ביוטיוב', uploadDate: x.uploadDate, durationSec: null, hasVideo: true, hasAudio: true, live: false, official: true })) : [];
+  return { key, ready, check, official, officialFirst: !!c.ytMain };
+}
+
+export function catalogStatus() {
+  return Object.fromEntries(Object.entries(CHANNELS).map(([k, c]) => { const s = of(k); return [k, { label: c.label, items: s.items.length, youtube: s.yt.length, newest: s.items[0] ? { title: s.items[0].title, date: s.items[0].uploadDate } : null,
+    newestMain: (c.main && (s.items.find(x => c.main.test(x.title)) || s.yt.find(x => c.main.test(x.title)))?.title) || null, playedOk: s.ok ? new Date(s.ok).toISOString() : null, failsInARow: s.fails || 0,
+    lists: Object.fromEntries(Object.entries(s.lists).map(([u, l]) => [u, { n: l.n, at: new Date(l.at).toISOString() }])) }]; }));
+}
+// The quiet background round: one channel after another, only when the server has room. After the lists are read,
+// the newest main edition is opened once, so it is known every day that each player still works.
+export async function catalogRound({ log = console, room = null, deps = {} } = {}) {
+  const wait = room || (async () => (await import('./resource-guard.js')).waitForRoom({ maxWaitMs: 10 * MIN, label: 'channel lists' }));
+  for (const [key, c] of Object.entries(CHANNELS)) {
+    const s = of(key), n = [];
+    try {
+      for (const l of c.lists) if (Date.now() - (s.lists[l.url]?.at || 0) > (l.render ? 45 : 14) * MIN) { await wait(); n.push(await readList(key, l, deps)); }
+      if (c.yt && Date.now() - (s.ytAt || 0) > 14 * MIN) n.push(await readYoutube(key, deps));
+      if (c.rss && Date.now() - (s.rssAt || 0) > 55 * MIN) n.push(await readRss(key, deps));
+      const next = s.items.find(x => !x.media && !x.good && (x.bad || 0) < 2 && (!c.main || c.main.test(x.title)));
+      if (next) { await wait(); await resolveChannelPage(next.url, { deps }); }
+      if (n.length) log.info?.('[CHANNELS] list read', { channel: key, found: n, kept: s.items.length, youtube: s.yt.length, newest: s.items[0]?.title || null, fails: s.fails || 0 });
+    } catch (e) { log.warn?.('[CHANNELS] round failed', { channel: key, message: String(e?.message || e).slice(0, 120) }); }
+  }
+}
+let timer = null;
+export function startCatalog() {
+  if (timer || process.env.NODE_TEST_CONTEXT || String(process.env.CHANNEL_CATALOG || 'on') === 'off') return;
+  let running = false;
+  const go = async () => { if (running) return; running = true; try { await catalogRound(); } finally { running = false; } };
+  setTimeout(go, 60e3).unref?.();
+  timer = setInterval(go, 15 * MIN); timer.unref?.();
+}

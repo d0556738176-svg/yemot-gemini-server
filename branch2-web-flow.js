@@ -1,6 +1,8 @@
 // Extension 2, keys 5 / 6 / 3 (owner, 18.11): a search across the whole web,
 // not only YouTube. Text pieces the call reads; the call itself is in server.js.
 
+import { sameChannel } from './channel-catalog.js';
+
 const SITES = {
   'hidabroot.org': 'הידברות', 'prog.co.il': 'פרוג', 'yutorah.org': 'יו תורה', 'kan.org.il': 'כאן', 'soundcloud.com': 'סאונדקלאוד',
   'dailymotion.com': 'דיילימושן', 'vimeo.com': 'וימאו', 'archive.org': 'ארכיון האינטרנט', 'facebook.com': 'פייסבוק',
@@ -14,7 +16,8 @@ const SITES = {
   'ranlevi.com': 'עושים היסטוריה', 'osimhistoria.com': 'עושים היסטוריה', 'doronfishler.com': 'דורון פישלר', 'historia.co.il': 'היסטוריה גדולה בקטנה',
   'player.fm': 'פלייר אף אם', 'podbean.com': 'פודבין', 'omny.fm': 'אומני', 'buzzsprout.com': 'באזספראוט', 'spreaker.com': 'ספריקר', 'castbox.fm': 'קאסטבוקס',
   'podcasts.apple.com': 'הפודקאסטים של אפל', 'drive.google.com': 'גוגל דרייב', '103fm.maariv.co.il': 'רדיו 103',
-  'now14.co.il': 'ערוץ 14', 'glz.co.il': 'גלי צה"ל', 'gly.co.il': 'גלי ישראל', 'kol-barama.co.il': 'קול ברמה',
+  'now14.co.il': 'ערוץ 14', 'i24news.co.il': 'i24NEWS', 'ch16.co.il': 'ערוץ 16', 'kol-play.co.il': 'קול פליי', '93fm.co.il': 'קול חי', 'emess.co.il': 'קול חי',
+  'glz.co.il': 'גלי צה"ל', 'gly.co.il': 'גלי ישראל', 'kol-barama.co.il': 'קול ברמה',
 };
 // Other names a caller may say for a site (23.12: "בעושים היסטוריה", "ברן לוי").
 const ALIASES = [['דרייב', 'drive.google.com'], ['קולהלשון', 'kolhalashon.com'],
@@ -23,6 +26,7 @@ const ALIASES = [['דרייב', 'drive.google.com'], ['קולהלשון', 'kolha
   ['ערוץ 12', 'mako.co.il'], ['חדשות 12', 'mako.co.il'], ['קשת 12', 'mako.co.il'], ['רשת 12', 'mako.co.il'],
   ['ערוץ 13', '13tv.co.il'], ['חדשות 13', '13tv.co.il'], ['רשת 13', '13tv.co.il'],
   ['ערוץ 14', 'now14.co.il'], ['עכשיו 14', 'now14.co.il'], ['חדשות 14', 'now14.co.il'],
+  ['ערוץ 16', 'ch16.co.il'], ['חדשות 16', 'ch16.co.il'], ['קול פליי', 'kol-play.co.il'], ['רדיו קול חי', '93fm.co.il'], ['קול חי', '93fm.co.il'],
   ['i24', 'i24news.tv'], ['אי 24', 'i24news.tv'], ['24 ניוז', 'i24news.tv'], ['אי 24 ניוז', 'i24news.tv'],
   ['גלי צהל', 'glz.co.il'], ['גלי צה"ל', 'glz.co.il'], ['גלצ', 'glz.co.il'],
   ['גלי ישראל', 'gly.co.il'], ['רדיו גלי ישראל', 'gly.co.il'],
@@ -74,13 +78,13 @@ export function cleanTitle(t) {
 }
 export function mergeResults(found) {
   const isYt = site => /(?:youtube\.com|youtu\.be)/i.test(site || '');
-  const out = (found?.items || []).filter(x => !isYt(x.site) || x.live).map(x => ({
+  const out = (found?.items || []).filter(x => !isYt(x.site) || x.live || x.official).map(x => ({
     videoId: x.id,
     title: cleanTitle(x.title),
     site: x.site,
     durationSeconds: x.durationSec || null,
     hasVideo: !!x.hasVideo,
-    web: true,
+    web: !x.official, // 29.12: a channel's official YouTube upload goes the regular YouTube way
     live: !!x.live,
     siteLabel: x.siteLabel || null,
     uploadDate: x.uploadDate || null,
@@ -104,8 +108,8 @@ export function mergeResults(found) {
 // 29.12 (owner): a search that names a site gives its results from the newest to the oldest.
 // The date is the file's own (upload_date) or the date in its title ("| 24.12.26", "24/12/2026").
 export function dateKey(x) {
-  const u = String(x?.uploadDate || ''); if (/^\d{8}$/.test(u)) return Number(u);
-  const m = String(x?.title || '').match(/(?:^|[^\d])(\d{1,2})[./](\d{1,2})[./](\d{2}|\d{4})(?!\d)/);
+  const u = String(x?.uploadDate || '').replace(/^(\d{4})-(\d\d)-(\d\d).*$/, '$1$2$3'); if (/^\d{8}$/.test(u)) return Number(u);
+  const m = String(x?.title || '').match(/(?:^|[^\d])(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?!\d)/);
   if (!m) return 0;
   const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), mo = Number(m[2]), d = Number(m[1]);
   return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? y * 10000 + mo * 100 + d : 0;
@@ -145,6 +149,7 @@ export function namedSiteOf(q) {
   // 23.12: whole names of several words too ("עושים היסטוריה", "קול הלשון"),
   // with or without ב / מ / ו before them.
   const text = ' ' + String(q || '').replace(/\s+/g, ' ').trim() + ' ';
+  if (/קול חי מיוזיק/.test(text)) return null; // another station, with no recordings site of its own
   const has = name => [' ', ' ב', ' מ', ' ו', ' וב', ' ומ'].some(p => text.includes(p + name + ' '));
   const pairs = [...ALIASES, ...Object.entries(SITES).map(([host, name]) => [name, host])];
   for (const [name, host] of pairs.sort((a, b) => b[0].length - a[0].length)) {
@@ -157,7 +162,7 @@ export function namedSiteOf(q) {
 // the results from the other sites and YouTube.
 export function namedSiteNote(results, q, unavailable = []) {
   const host = namedSiteOf(q);
-  if (!host || (results || []).some(x => String(x.site || '').toLowerCase().replace(/^www\./, '').endsWith(host))) return '';
+  if (!host || (results || []).some(x => x.official || sameChannel(x.site, host) || String(x.site || '').toLowerCase().replace(/^www\./, '').endsWith(host))) return '';
   const locked = (unavailable || []).some(x => x?.reason === 'subscribers' && String(x.site || '').toLowerCase().endsWith(host));
   return locked
     ? 'באתר ' + siteName(host) + ' הסרטונים שנמצאו בנושא הזה נעולים, כנראה פתוחים רק למנויים בתשלום, ולכן אי אפשר להשמיע אותם. '

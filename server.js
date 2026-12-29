@@ -6912,6 +6912,8 @@ app.get('/site-page-probe',async(req,res)=>{
     res.json({status:r.status,ms:Date.now()-t,len:h.length,aria:(h.match(/aria-label="[^"]*\d{1,2}\.\d{1,2}\.\d{2,4}[^"]*"/g)||[]).length,head:h.slice(0,200)}); }
   catch(e){ res.json({error:String(e?.message||e).slice(0,160),cause:String(e?.cause?.code||e?.cause?.message||'').slice(0,80),ms:Date.now()-t}); }
 });
+// 29.12: the channels' kept lists - how many programmes, the newest, and when a player last worked (read-only).
+app.get('/channel-status',rateLimit(30,60*1000,'channel-status'),async(req,res)=>{ try { res.set('cache-control','no-store').json((await import('./channel-catalog.js')).catalogStatus()); } catch(e) { res.status(500).json({ok:false}); } });
 app.get('/web-search-probe', rateLimit(2, 60 * 1000, 'web-search-probe'), async (req,res)=>{
   const q=String(req.query.q||'').replace(/\s+/g,' ').trim().slice(0,100);
   if(!q) return res.status(400).json({ok:false});
@@ -7544,6 +7546,7 @@ async function runSegmentSelfTest() {
 
 const port=process.env.PORT||3000;
 app.listen(port,async()=>{
+  void import('./channel-catalog.js').then(m=>m.startCatalog()).catch(()=>{}); // 29.12: the channels' own lists
   console.log('server running on port '+port);
   void import('./youtube-authorized-playback.js').then(async pb=>(await import('./download-events.js')).attachStore({read:x=>pb._pipeline.readCacheJson(x),write:(x,d)=>pb._pipeline.writeCacheJson(x,d)})).catch(()=>{});
   // Owner, 18.11: every engine for downloading from as many sites as possible

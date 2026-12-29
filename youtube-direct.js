@@ -13,7 +13,10 @@ import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { webItem } from './web-items.js';
 import { mediaHeaderArgs, mediaRequestHeaders } from './media-request-headers.js';
-import { refreshMakoItem } from './mako-public-media.js';
+import { refreshMakoItem as refreshMako } from './mako-public-media.js';
+import { refreshChannelItem } from './channel-catalog.js';
+// 29.12: a programme of a channel's site is resolved again right before its download, like Mako's.
+const refreshMakoItem = async (item, opts) => item?.channelPage ? refreshChannelItem(item, opts) : refreshMako(item, opts);
 import { downloadStreamMedia, streamDownloaderPath } from './stream-media-download.js';
 import { sniffPage, browserAvailable } from './browser-media.js';
 import { streamlinkResolve, streamlinkPath } from './streamlink-media.js';

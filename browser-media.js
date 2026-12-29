@@ -84,7 +84,7 @@ async function slot(fn, first = false) {
 // Opens the page, starts its player and returns what it played:
 // { media: [{url, type, length, headers}], title, image, durationSec }.
 // `deadline` (a time) stops a page that waited for its turn too long.
-export function sniffPage(pageUrl, { timeoutMs = 25000, deadline = Infinity, env = process.env, log = console, first = false } = {}) {
+export function sniffPage(pageUrl, { timeoutMs = 25000, deadline = Infinity, env = process.env, log = console, first = false, play = null, accept = null } = {}) {
   if (!/^https?:\/\//i.test(String(pageUrl || '')) || !browserAvailable(env)) return Promise.resolve(null);
   return slot(() => {
     const t0 = Date.now(), limit = Math.min(timeoutMs, deadline - t0);
@@ -93,7 +93,7 @@ export function sniffPage(pageUrl, { timeoutMs = 25000, deadline = Infinity, env
     // browser (c14.co.il took 3 minutes); the page is closed when it is up.
     let kill;
     const hard = new Promise(r => { kill = setTimeout(() => r('timeout'), limit + 4000); });
-    const work = sniffOnce(pageUrl, limit, env, log, ctxOut => { work.ctx = ctxOut; });
+    const work = sniffOnce(pageUrl, limit, env, log, ctxOut => { work.ctx = ctxOut; }, { play, accept });
     return Promise.race([work, hard]).then(async r => {
       clearTimeout(kill);
       if (r === 'timeout') { log.warn?.('[BROWSER] page hard timeout', { ms: Date.now() - t0 }); await work.ctx?.close().catch(() => {}); return work.partial?.() || null; }
@@ -102,7 +102,7 @@ export function sniffPage(pageUrl, { timeoutMs = 25000, deadline = Infinity, env
   }, first);
 }
 
-async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx) {
+async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx, { play = null, accept = null } = {}) {
   {
     const started = Date.now();
     const b = await getBrowser(env);
@@ -128,10 +128,19 @@ async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx) {
       const page = await ctx.newPage();
       const left = () => timeoutMs - (Date.now() - started);
       await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: Math.max(5000, left() - 3000) }).catch(() => {});
-      const wantMore = () => !rankMedia([...found.values()]).some(m => m.score >= 85);
+      // 29.12: accept - the caller says which stream is the programme itself (a channel's page also loads its live channel).
+      const verdict = new Map();
+      const wantMore = async () => {
+        const list = rankMedia([...found.values()]).filter(m => m.score >= 85);
+        if (!accept) return !list.length;
+        for (const m of list) { if (!verdict.has(m.url)) verdict.set(m.url, await accept(m).catch(() => false)); if (verdict.get(m.url)) return false; }
+        return true;
+      };
       // Start the player the way a person would: play every video/audio in
       // every frame, then click the usual play buttons.
-      for (let round = 0; round < 6 && left() > 1500 && wantMore(); round++) {
+      for (let round = 0; round < (play ? 14 : 6) && left() > 1500 && await wantMore(); round++) {
+        // 29.12: a player that starts only from its own button ("צפייה", "נגן").
+        if (play && round < 4) { const b1 = page.getByRole('button', { name: play }).first(); if (await b1.isVisible().catch(() => false)) await b1.click({ timeout: 2500 }).catch(() => {}); }
         for (const f of page.frames()) {
           await Promise.race([f.evaluate(() => { for (const m of document.querySelectorAll('video,audio')) { try { m.muted = true; const p = m.play(); p?.catch?.(() => {}); } catch {} } }).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
           if (left() < 1500) break;
@@ -153,7 +162,7 @@ async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx) {
       }).catch(() => ({}))]);
       // Cookies the page set, for this one download only (never stored).
       const cookies = await ctx.cookies().catch(() => []);
-      const media = rankMedia([...found.values()]).slice(0, 6).map(m => {
+      const media = rankMedia([...found.values()]).sort((a, b) => (verdict.get(b.url) ? 1 : 0) - (verdict.get(a.url) ? 1 : 0)).slice(0, 6).map(m => {
         let host = ''; try { host = new URL(m.url).hostname; } catch {}
         const c = cookies.filter(k => host === k.domain.replace(/^\./, '') || host.endsWith(k.domain.startsWith('.') ? k.domain : '.' + k.domain)).map(k => k.name + '=' + k.value).join('; ');
         return { url: m.url, type: m.type, length: m.length, headers: m.headers, cookie: c || null };
@@ -171,6 +180,35 @@ async function sniffOnce(pageUrl, timeoutMs, env, log, onCtx) {
       await ctx.close().catch(() => {});
     }
   }
+}
+
+// 29.12: the links of a page whose list exists only after its scripts ran (channels 14 and 16):
+// every link that fits linkRe, with the text of its card.
+export function renderLinks(pageUrl, { linkRe, timeoutMs = 22000, first = false, env = process.env, log = console } = {}) {
+  if (!/^https:\/\//i.test(String(pageUrl || '')) || !browserAvailable(env)) return Promise.resolve(null);
+  return slot(async () => {
+    const started = Date.now(), left = () => timeoutMs - (Date.now() - started);
+    const ctx = await (await getBrowser(env)).newContext({ userAgent: UA, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', viewport: { width: 1280, height: 900 }, ignoreHTTPSErrors: true });
+    const guard = setTimeout(() => ctx.close().catch(() => {}), timeoutMs + 4000);
+    try {
+      await ctx.route('**/*', r => ['image', 'font', 'media'].includes(r.request().resourceType()) ? r.abort() : r.continue());
+      const page = await ctx.newPage();
+      await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: Math.max(5000, left() - 2000) }).catch(() => {});
+      let last = [], same = 0;
+      while (left() > 1000) {
+        const now = await page.evaluate(src => { const re = new RegExp(src); return [...document.querySelectorAll('a[href]')].filter(a => re.test(a.href)).slice(0, 200).map(a => {
+          let el = a, text = a.innerText || ''; for (let i = 0; i < 4 && el.parentElement; i++) { el = el.parentElement; const t = el.innerText || ''; if (t.length > 170) break; if (el.querySelectorAll('a[href]').length > 2) break; if (t.length > text.length) text = t; }
+          return { href: a.href, text }; }); }, linkRe).catch(() => []);
+        same = now.length && now.length === last.length ? same + 1 : 0; last = now;
+        if (same >= 2) break;
+        await page.mouse.wheel(0, 1500).catch(() => {});
+        await page.waitForTimeout(1000);
+      }
+      log.info?.('[BROWSER] list page read', { host: new URL(pageUrl).hostname, links: last.length, ms: Date.now() - started });
+      return last;
+    } catch (e) { log.warn?.('[BROWSER] list page failed', { message: String(e?.message || e).slice(0, 120) }); return null; }
+    finally { clearTimeout(guard); await ctx.close().catch(() => {}); }
+  }, first);
 }
 
 // Installs Chromium for this engine once (owner, 18.11), in the background at
