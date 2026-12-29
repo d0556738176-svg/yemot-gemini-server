@@ -4,11 +4,14 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - run: |
           M=https://main.176-97-205-33.sslip.io
-          for i in $(seq 1 20); do a=$(curl -s -m 20 $M/deploy-status | jq -r '.main.running[0:7]'); [ "$a" = 6fc1bee ] && break; sleep 20; done; echo "deploy $a"
-          for q in "המהדורה המרכזית site:13tv.co.il" "המהדורה המרכזית site:now14.co.il" "מהדורה site:i24news.tv" "פגוש את העיתונות site:mako.co.il" "site:glz.co.il תוכנית"; do
-            for e in "" "bing" "duckduckgo"; do echo "S [$e] $q => $(curl -s -m 40 -G "$M/searx-probe" --data-urlencode "q=$q" --data-urlencode "engines=$e" | jq -c '{ms,n,unresponsive,items:[.items[0:4][]|.u]}' | head -c 700)"; sleep 3; done
-          done
+          p() { echo "S $* => $(curl -s -m 40 -G "$M/searx-probe" "$@" | jq -c '{n,items:[.items[0:4][]|.u]}' | head -c 600)"; sleep 3; }
+          p --data-urlencode "q=news site:13tv.co.il" --data-urlencode "engines=bing"
+          p --data-urlencode "q=המהדורה המרכזית 13" --data-urlencode "engines=bing" --data-urlencode "lang=he"
+          p --data-urlencode "q=המהדורה המרכזית site:13tv.co.il" --data-urlencode "engines=bing" --data-urlencode "lang=he"
+          p --data-urlencode "q=המהדורה המרכזית site:13tv.co.il" --data-urlencode "engines=bing" --data-urlencode "lang=all"
+          p --data-urlencode "q=המהדורה המרכזית site:13tv.co.il" --data-urlencode "engines=bing news" --data-urlencode "lang=he"
+          p --data-urlencode "q=ארץ נהדרת" --data-urlencode "engines=bing" --data-urlencode "lang=he"
