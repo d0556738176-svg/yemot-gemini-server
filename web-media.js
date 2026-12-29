@@ -209,6 +209,60 @@ export async function kanEpisodes(q, list = [], { fetchImpl = fetch, timeoutMs =
   } catch { return []; }
 }
 
+// 29.12 (owner: "search the channels on OUR server, not by paid engines"): when a site is named, its own pages
+// are read here on the server - its own search page or its archive / front page - and every link whose text
+// has the words is a candidate (newest first by the date in it). Free, no monthly limit, no other engine.
+const SITE_PAGES = {
+  '103fm.maariv.co.il': ['https://103fm.maariv.co.il/', 'https://103fm.maariv.co.il/archive/archivemedia.aspx'],
+  'now14.co.il': ['https://www.c14.co.il/?s={q}'], 'c14.co.il': ['https://www.c14.co.il/?s={q}'],
+  'gly.co.il': ['https://www.gly.co.il/?s={q}', 'https://www.gly.co.il/'],
+  'kol-barama.co.il': ['https://www.kol-barama.co.il/?s={q}', 'https://www.kol-barama.co.il/'],
+  '13tv.co.il': ['https://13tv.co.il/'],
+  'i24news.tv': ['https://www.i24news.tv/he'],
+  'mako.co.il': ['https://www.mako.co.il/news-channel12/full_edition'],
+};
+const STOP = new Set(['של', 'את', 'עם', 'על', 'מה', 'זה', 'גם', 'או', 'אני', 'תוכנית', 'תכנית', 'האחרונה', 'החדשה', 'מלאה', 'המלאה']);
+const sWords = q => String(q).replace(/["'״׳.,:;!?()]/g, ' ').split(/\s+/).map(w => w.replace(/^[והבלמש](?=[\u0590-\u05FF]{3,})/, '')).filter(w => w.length > 1 && !STOP.has(w));
+const textOf = h => String(h).replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+export function linksFromPage(html, pageUrl, host, q) {
+  const ws = sWords(q), out = new Map();
+  for (const m of String(html).matchAll(/<a\b([^>]*)>([\s\S]{0,600}?)<\/a>/gi)) {
+    const attrs = m[1], href = (attrs.match(/href\s*=\s*"([^"]+)"/i) || attrs.match(/href\s*=\s*'([^']+)'/i) || [])[1];
+    if (!href || /^(?:#|javascript:|mailto:)/i.test(href)) continue;
+    let url; try { url = new URL(href.replace(/&amp;/g, '&'), pageUrl).href; } catch { continue; }
+    if (!sameHost(hostOf(url), host) && !(host === 'now14.co.il' && /c14\.co\.il$/.test(hostOf(url)))) continue;
+    const label = (attrs.match(/(?:aria-label|title)\s*=\s*"([^"]{3,200})"/i) || [])[1] || '';
+    const title = textOf(label || m[2]).slice(0, 160);
+    if (title.length < 4) continue;
+    const t = ' ' + title + ' ', score = ws.filter(w => t.includes(w)).length;
+    if (!score || (ws.length >= 3 && score < 2)) continue;
+    const d = title.match(/(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);
+    const y = d ? (d[3].length === 2 ? '20' + d[3] : d[3]) : null;
+    const prev = out.get(url);
+    if (!prev || prev.score < score) out.set(url, { url, title, snippet: title, site: host, source: 'sitepage', score, uploadDate: d ? y + d[2].padStart(2, '0') + d[1].padStart(2, '0') : null });
+  }
+  return [...out.values()];
+}
+// The words that name the site itself are not search words ("... ברדיו 103" -> the program words only).
+const SITE_NAME_RE = /(?:^|\s)[בומ]?(?:כאן 11|כאן חדשות|רשת ב|כאן ב|ערוץ 12|חדשות 12|קשת 12|רשת 12|מאקו|ערוץ 13|חדשות 13|רשת 13|ערוץ 14|עכשיו 14|חדשות 14|אי 24 ניוז|אי 24|24 ניוז|i24news|i24|גלי צה"ל|גלי צהל|גלצ|רדיו גלי ישראל|גלי ישראל|רדיו 103|103 אף אם|103fm|רדיו קול ברמה|קול ברמה)(?=\s|$)/gi;
+export async function sitePageCandidates(q0, host, { fetchImpl = fetch, timeoutMs = 12000 } = {}) {
+  const pages = SITE_PAGES[host]; if (!pages) return [];
+  const q = String(q0).replace(SITE_NAME_RE, ' ').replace(/\s+/g, ' ').trim() || q0;
+  const ws = sWords(q).join(' ');
+  const all = [];
+  await Promise.all(pages.map(async tpl => {
+    const u = tpl.replace('{q}', encodeURIComponent(ws));
+    try {
+      const r = await fetchImpl(u, { headers: { 'user-agent': UA, accept: 'text/html', 'accept-language': 'he-IL,he;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+      if (!r.ok) return;
+      all.push(...linksFromPage(await r.text(), r.url || u, host, q));
+    } catch {}
+  }));
+  const seen = new Set();
+  return all.filter(c => !seen.has(c.url) && (seen.add(c.url), true))
+    .sort((a, b) => (b.score - a.score) || String(b.uploadDate || '').localeCompare(String(a.uploadDate || ''))).slice(0, 25).map(({ score, ...c }) => c);
+}
+
 // Request 206 (live log: the Mako link was resolved at once, then the download
 // tool spent the other 20 s probing the playlist on a server with load 11 and the
 // link was dropped as "timeout"). A plain HLS playlist is read with two quick
@@ -754,6 +808,7 @@ export async function searchWebMedia(q, { env = process.env, budgetMs = 120000, 
   // every host first so a flood of one site cannot eat the whole minute.
   const mako = (candidates && !expand) || (onlySite && onlySite !== 'mako.co.il') ? [] : (await makoEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url));
   if (!(candidates && !expand) && (!onlySite || onlySite === 'kan.org.il')) mako.push(...(await kanEpisodes(q, list).catch(() => [])).filter(c => !skipSet.has(c.url)));
+  if (!(candidates && !expand) && onlySite && SITE_PAGES[onlySite]) mako.push(...(await sitePageCandidates(q, onlySite).catch(() => [])).filter(c => !skipSet.has(c.url)));
   const have = new Set(list.map(c => c.url));
   list = relevanceOrder(interleaveHosts([...mako.filter(c => !have.has(c.url)), ...list.filter(c => !isJunkCandidate(c.url, q))]), q);
   const hosts = {}; for (const c of list) { const h = c.source === 'podcast' ? 'podcast' : hostOf(c.url); hosts[h] = (hosts[h] || 0) + 1; }
