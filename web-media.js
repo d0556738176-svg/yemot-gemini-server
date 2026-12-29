@@ -219,7 +219,6 @@ const SITE_PAGES = {
   'kol-barama.co.il': ['https://www.kol-barama.co.il/?s={q}', 'https://www.kol-barama.co.il/'],
   '13tv.co.il': ['https://13tv.co.il/'],
   'i24news.tv': ['https://www.i24news.tv/he'],
-  'mako.co.il': ['https://www.mako.co.il/news-channel12/full_edition'],
 };
 const STOP = new Set(['של', 'את', 'עם', 'על', 'מה', 'זה', 'גם', 'או', 'אני', 'תוכנית', 'תכנית', 'האחרונה', 'החדשה', 'מלאה', 'המלאה']);
 const sWords = q => String(q).replace(/["'״׳.,:;!?()]/g, ' ').split(/\s+/).map(w => w.replace(/^[והבלמש](?=[\u0590-\u05FF]{3,})/, '')).filter(w => w.length > 1 && !STOP.has(w));
