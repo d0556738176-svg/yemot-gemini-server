@@ -48,6 +48,16 @@ export function mapIni(text, dir = 'sys') {
   return String(text).replace(/^([^=\n]*(?:folder|goto|go_to)[^=\n]*=)(\/\d[^\n]*)$/gim, (_, k, v) => k + f(v));
 }
 
+// 29.12 (owner): no description in brackets next to an extension in Yemot's site. It is the "title" line of
+// ext.ini, a label only. In the new system no title is written, wherever in the code it comes from.
+export const noTitle = text => layoutOn() ? String(text).replace(/^[ \t]*title[ \t]*=.*(?:\r?\n|$)/gim, '') : String(text);
+function dropTitle(P) {
+  if (!P.has('title')) return;
+  P.delete('title');
+  // a folder that was made with a title only still needs one setting
+  if (![...P.keys()].some(k => !/^(token|path)$/i.test(k))) P.set('ext_folder', 'yes');
+}
+
 function mapParam(k, v, dir) {
   if (typeof v !== 'string') return v;
   const f = dir === 'sys' ? toSys : toCode;
@@ -68,20 +78,22 @@ export function mapRequest(input, init) {
   const U = new URL(input);
   const write = WRITE_RE.test(U.pathname);
   const seen = [];
+  const upd = /\/UpdateExtension\b/i.test(U.pathname);
+  if (upd) dropTitle(U.searchParams);
   const what = U.searchParams.get('what') || '';
   const isIni = p => /ext\.ini$/i.test(p);
   for (const [k, v] of [...U.searchParams]) {
     let nv = mapParam(k, v, 'sys');
-    if (k === 'contents' && isIni(toSys(what))) nv = mapIni(v, 'sys');
+    if (k === 'contents' && isIni(toSys(what))) nv = noTitle(mapIni(v, 'sys'));
     if (nv !== v) U.searchParams.set(k, nv);
     if (PATH_KEYS.test(k)) seen.push(nv);
   }
   let body = init?.body;
   if (body instanceof URLSearchParams || (typeof body === 'string' && /^[^{<\s][^\s]*=/.test(body))) {
-    const P = new URLSearchParams(body); const bw = P.get('what') || what;
+    const P = new URLSearchParams(body); if (upd && P.has('title')) dropTitle(P); const bw = P.get('what') || what;
     for (const [k, v] of [...P]) {
       let nv = mapParam(k, v, 'sys');
-      if (k === 'contents' && isIni(toSys(bw))) nv = mapIni(v, 'sys');
+      if (k === 'contents' && isIni(toSys(bw))) nv = noTitle(mapIni(v, 'sys'));
       if (nv !== v) P.set(k, nv);
       if (PATH_KEYS.test(k)) seen.push(nv);
     }

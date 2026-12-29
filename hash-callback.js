@@ -8,6 +8,7 @@
 //  - ivr2:/Hash/M6306.wav     the "sharing done" message replaced by "מיד תקבלו שיחה חוזרת"
 // The callback lands in the main menu like a normal call; it is triggered only
 // by pressing #, so it can never loop on its own.
+import { noTitle } from './yemot-layout.js';
 import { synthesize } from './edge-tts.js';
 
 const API = 'https://www.call2all.co.il/ym/api';
@@ -48,13 +49,14 @@ export function withHashExtension(ini) {
 }
 
 export async function setupHashCallback() {
+  const wanted = noTitle(HASH_INI); // 29.12: no description in brackets in Yemot's site
   if (String(process.env.HASH_CALLBACK || 'on') === 'off') return log('disabled by HASH_CALLBACK=off');
   if (process.env.RENDER_SERVICE_NAME && process.env.RENDER_SERVICE_NAME !== 'yemot-gemini-server') return log('not the main service; skipping');
   if (!token()) return log('no Yemot credentials; skipping');
 
   const curHash = await getText('ivr2:/Hash/ext.ini');
-  if (String(curHash || '').replace(/\r/g, '').trim() !== HASH_INI.trim()) {
-    await putText('ivr2:/Hash/ext.ini', HASH_INI);
+  if (String(curHash || '').replace(/\r/g, '').trim() !== wanted.trim()) {
+    await putText('ivr2:/Hash/ext.ini', wanted);
     log('callback folder set (was', JSON.stringify(String(curHash || '').slice(0, 200)) + ')');
   }
 
@@ -78,8 +80,8 @@ export async function setupHashCallback() {
   // On a fresh account the folder appears only with the first file in it, so
   // the settings are checked again (and written again) after the upload.
   for (let i = 0; i < 3; i++) {
-    if (String(await getText('ivr2:/Hash/ext.ini') || '').replace(/\r/g, '').trim() === HASH_INI.trim()) break;
-    await putText('ivr2:/Hash/ext.ini', HASH_INI);
+    if (String(await getText('ivr2:/Hash/ext.ini') || '').replace(/\r/g, '').trim() === wanted.trim()) break;
+    await putText('ivr2:/Hash/ext.ini', wanted);
     log('callback folder settings written again');
     await new Promise(r => setTimeout(r, 2000));
   }

@@ -8504,13 +8504,15 @@ app.listen(port,async()=>{
     // * is Yemot's built-in options menu (more_optionsA, incl. "add to
     // playlist"), and 0 returns to the main menu. Earlier: menu_star, then
     // go_to_folder=/ (06.11).
-    const want = 'type=phone_play_list\ntitle=רשימות ההשמעה\n';
+    const want = YL.noTitle('type=phone_play_list\ntitle=רשימות ההשמעה\n');
     if (String(out['ivr2:/Star/ext.ini'] || '').replace(/\r/g, '').trim() !== want.trim()) {
       const r = await (await fetch('https://www.call2all.co.il/ym/api/UploadTextFile', { method: 'POST', body: new URLSearchParams({ token, what: 'ivr2:/Star/ext.ini', contents: want }), signal: AbortSignal.timeout(15000) })).json().catch(e => ({ message: String(e) }));
       const back = await (await fetch('https://www.call2all.co.il/ym/api/GetTextFile?' + new URLSearchParams({ token, what: 'ivr2:/Star/ext.ini' }))).json().catch(() => null);
       console.info('[STAR] main menu star now opens the playlists', { ok: r?.responseStatus === 'OK', now: String(back?.contents || '').trim() });
     }
   })().catch(() => {});
+  // 29.12 (owner): the descriptions in brackets that are already in Yemot are taken out (ext-titles.js).
+  if (YL.layoutOn()) setTimeout(() => { void import('./ext-titles.js').then(m => m.removeTitles()).catch(e => console.warn('[TITLES] skipped', { message: String(e?.message || e).slice(0, 120) })); }, 90 * 1000).unref?.();
   // Durable caller memory: one round trip at start proves the Yemot storage works.
   void (async () => {
     const { writeMemory, readMemory } = await import('./branch1-memory.js');
