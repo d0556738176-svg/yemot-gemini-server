@@ -18,6 +18,8 @@ export function enter(dest) { als.enterWith({ ...(als.getStore() || {}), dest })
 // 29.12: for this request only (a key on a playing file, one item of a queue) - never kept for the line.
 export function enterOnly(dest) { als.enterWith({ ...(als.getStore() || {}), dest }); }
 export function runWith(dest, fn) { return als.run({ ...(als.getStore() || {}), dest }, fn); }
+// 30.12: one file saved to Yemot AND to his Drive, one after the other: each save keeps its own destination to its end.
+export function runPinned(dest, fn) { return als.run({ ...(als.getStore() || {}), dest, pinned: dest }, fn); }
 export function plainCall() { lineDest = null; }
 export function current() { return als.getStore()?.dest || (lineDest && Date.now() - lineDest.at < 45 * 60e3 ? lineDest.dest : null); }
 // Which key of a playing file asked: 'files' = key 9 (folders קבצים שונים), else key 8 (folders חדשים).
@@ -35,6 +37,7 @@ export function mark(id, given) {
   if (id && dest) byId.set(String(id), { dest, at: Date.now() });
 }
 export function destOf(id) {
+  const pinned = als.getStore()?.pinned; if (pinned) return pinned;
   const k = String(id || '').replace(/\|.*$/, '').replace(/-he$/, '');
   const m = byId.get(k);
   if (m && Date.now() - m.at < 24 * 3600e3) return m.dest;

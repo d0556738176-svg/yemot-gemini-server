@@ -40,7 +40,7 @@ export async function runDue(now = Date.now()) {
       let r = null, err = null;
       const vid = id.split('|')[0];
       if (it.dest) DEST.mark(vid, it.dest);
-      try { r = await DEST.runWith(it.dest || null, () => saveNow(vid, it.kind || 'chosen')); } catch (e) { err = e; }
+      try { r = await (it.dest ? DEST.runPinned : DEST.runWith)(it.dest || null, () => saveNow(vid, it.kind || 'chosen')); } catch (e) { err = e; }
       const fresh = await readList(); fresh.items ||= {};
       if (!fresh.items[id]) continue;
       if (r && (r.already || r.saved || r.running)) {

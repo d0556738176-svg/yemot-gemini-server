@@ -5,6 +5,7 @@
 // a fallback, in numbered batches so timing never drifts), and returned as
 // SRT text to embed as a default Hebrew subtitle track. Never throws: on any
 // failure the video is saved without subtitles.
+import { inBackground } from './resource-guard.js';
 import { geminiKeysFrom } from './gemini-keys.js';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -13,7 +14,7 @@ import { groqChat } from './groq-chat.js';
 
 function ffmpeg(ffmpegPath, args) {
   return new Promise((resolve, reject) => {
-    const p = spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const p = inBackground(spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] }));
     let e = ''; p.stderr.on('data', d => { e = (e + d).slice(-400); });
     p.on('error', reject);
     p.on('close', c => (c === 0 ? resolve() : reject(new Error('ffmpeg ' + c + ': ' + e.trim()))));
@@ -404,6 +405,7 @@ export async function burnSubtitles(videoFile, srtText, tempDir, { ffmpegPath, l
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', rate + 'k', '-bufsize', rate * 2 + 'k',
       '-pix_fmt', 'yuv420p', '-threads', '1', '-x264-params', 'rc-lookahead=10:ref=1',
       '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: ['ignore', 'ignore', 'pipe'] });
+    inBackground(p);
     let e = '', lastLog = Date.now();
     p.stderr.on('data', d => {
       e = (e + d).slice(-300);

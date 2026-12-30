@@ -6041,7 +6041,7 @@ app.get('/api/ext3/media', rateLimit(240, 60 * 1000, 'ext3-media'), async (req, 
   if (req.query.save === '1') {
     if (dest !== 'yemot' && dest !== 'drive') return res.status(400).json({ ok: false, error: 'bad_dest' });
     try {
-      const out = await DEST.runWith(dest, async () => {
+      const out = await DEST.runPinned(dest, async () => {
         if (mode === 'video') {
           const key = videoId + (dest === 'drive' ? '|drive' : ''), v = { ...video, subtitles: req.query.subs === '1', redoConsent: true, paidConsent: true };
           let j = youtubeVideoJobs.get(key) || null;
@@ -6052,6 +6052,8 @@ app.get('/api/ext3/media', rateLimit(240, 60 * 1000, 'ext3-media'), async (req, 
           return j ? { status: j.status === 'skipped' ? 'failed' : j.status, error: j.error ? String(j.error).slice(0, 80) : null, minutes: Math.floor((Date.now() - j.startedAt) / 60000) } : { status: 'none' };
         }
         const kind = /^w[A-Za-z0-9]{10}$/.test(videoId) ? 'web' : 'audio';
+        // Kept in the lasting list too: a restart in the middle only delays the save (what is already saved is not saved again).
+        if (req.query.start === '1') void import('./chosen-copies.js').then(m => m.addChosenCopy(videoId, video.title, { kind, dest, waitMs: 25 * 60e3 })).catch(() => {});
         const j = req.query.start === '1' ? await startAudioCopyJob(video, kind) : audioCopyJobs.get(videoId + '|' + kind + '|' + dest);
         return j ? { status: j.status, minutes: j.startedAt ? Math.floor((Date.now() - j.startedAt) / 60000) : null } : { status: 'none' };
       });
@@ -6215,7 +6217,8 @@ async function startAudioCopyJob(item, kind = 'news') {
   const st = { status: 'running', startedAt: Date.now() };
   audioCopyJobs.set(jobKey, st);
   const { saveAudioCopyNow } = await import('./youtube-authorized-playback.js');
-  const first = saveAudioCopyNow(id, { log: console, kind }); // 6.12: extension 11 -> ivr2:/חדשים
+  // The same recording is being saved to the other place right now: its turn comes right after.
+  const first = (async () => { for (let i = 0; ; i++) { const r = await saveAudioCopyNow(id, { log: console, kind }); if (!r?.running || i > 720) return r; await new Promise(x => setTimeout(x, 15000)); } })(); // 6.12: extension 11 -> ivr2:/חדשים
   // An answer within a few seconds tells "already saved"; otherwise it runs on.
   const quick = await Promise.race([first.then(r => r, () => null), new Promise(r => setTimeout(() => r(undefined), 3000))]);
   if (quick?.already) { st.status = 'ready'; return st; }

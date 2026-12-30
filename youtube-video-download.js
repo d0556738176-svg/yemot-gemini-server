@@ -14,6 +14,7 @@
 // handle (the price is the same at every resolution): up to 20 minutes 1080p,
 // up to 90 minutes 720p, longer 480p. Always H.264, which every computer and
 // phone plays.
+import { inBackground } from './resource-guard.js';
 import { ISRAEL_ACTOR, actorIdFor, israelRunInput } from './youtube-israel-engine.js';
 import { promises as fs, createWriteStream, createReadStream, existsSync } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
@@ -134,7 +135,7 @@ async function runEngine(actor, videoId, quality, { tokens, log, store, receiptP
 
 function ffmpeg(ffmpegPath, args) {
   return new Promise((resolve, reject) => {
-    const p = spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const p = inBackground(spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] }));
     let e = ''; p.stderr.on('data', d => { e = (e + d).slice(-400); });
     const t = setTimeout(() => p.kill('SIGKILL'), 3 * 3600 * 1000);
     p.on('error', reject);

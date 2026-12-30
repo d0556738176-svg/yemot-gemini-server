@@ -7,6 +7,7 @@
 // canonical 44 bytes the phone line needs (measured earlier: an extra chunk
 // before the audio was misread). The data chunk keeps its exact size, so a
 // player that respects it never plays the picture.
+import { inBackground } from './resource-guard.js';
 import { webItem } from './web-items.js';
 import { promises as fs } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -136,7 +137,7 @@ export async function makeMp3WithCover(source, out, { jpeg, title, ffmpegPath, b
   if (title) args.push('-metadata', 'title=' + String(title).slice(0, 200));
   args.push(out);
   await new Promise((resolve, reject) => {
-    const p = spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const p = inBackground(spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] }));
     let err = '';
     p.stderr.on('data', d => { err = (err + d).slice(-400); });
     const t = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
@@ -298,7 +299,7 @@ async function runFfmpeg(ffmpegPath, args, opts = {}) {
 }
 function runFfmpegWith(ffmpegPath, args, { timeoutMs = 3 * 3600 * 1000, signal } = {}) {
   return new Promise((resolve, reject) => {
-    const p = spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const p = inBackground(spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] }));
     let err = '';
     p.stderr.on('data', d => { err = (err + d).slice(-400); });
     const t = setTimeout(() => p.kill('SIGKILL'), timeoutMs);

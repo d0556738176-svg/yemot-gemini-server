@@ -22,3 +22,7 @@ export async function waitForRoom({ minFreeMB = 700, maxLoadPerCpu = 1.5, maxWai
     await new Promise(r => setTimeout(r, stepMs));
   }
 }
+
+// 30.12 (owner): what is saved to a folder or to the Drive (MP3 copies, videos, subtitles) gives way to the file he is
+// waiting to hear: the same work, only behind it in line for the processor.
+export function inBackground(child) { try { if (child?.pid) os.setPriority(child.pid, 12); } catch { /* same priority as before */ } return child; }
