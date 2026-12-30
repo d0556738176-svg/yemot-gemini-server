@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { mediaRequestHeaders } from './media-request-headers.js';
+import { downloadPieces } from './hls-pieces.js';
 
 export function streamDownloaderPath(env = process.env) {
   const bin = env.N_M3U8DL_RE_PATH || '/usr/local/bin/N_m3u8DL-RE';
@@ -140,13 +141,28 @@ function run(bin0, args0, { signal, timeoutMs, stallMs = timeoutMs, dir, maxByte
 
 // Use the same quality requested by the regular download job. The shared
 // conversion/upload pipeline still chooses the final format and folder.
-export async function downloadStreamMedia(web, output, { bin = streamDownloaderPath(), ffmpegPath = 'ffmpeg', mode = 'audio', height, signal, maxBytes = Infinity, stallMs = 60000, onProgress, refresh = null, log = null, timeoutMs = Number(process.env.WEB_STREAM_TIMEOUT_MS) || 6 * 3600 * 1000 /* 18.11: long episodes too, as in extension 2; a stall still stops it after a minute */ } = {}) {
+export async function downloadStreamMedia(web, output, { bin = streamDownloaderPath(), ffmpegPath = 'ffmpeg', mode = 'audio', height, signal, maxBytes = Infinity, stallMs = 60000, onProgress, refresh = null, log = null, pieceway = process.env.WEB_PIECES !== 'off', timeoutMs = Number(process.env.WEB_STREAM_TIMEOUT_MS) || 6 * 3600 * 1000 /* 18.11: long episodes too, as in extension 2; a stall still stops it after a minute */ } = {}) {
   if (!bin || !/^https?:\/\//i.test(web?.url || '') || !/\.(?:m3u8|mpd)(?:\?|$)/i.test(web.url)) throw Object.assign(new Error('stream fallback unavailable'), { code: 'stream_unavailable' });
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ivr-stream-'));
   // Never goes back: what came down is kept between the tries, so the number told on the phone stays true.
   let top = -1; const tell = onProgress && (p => { if (p.percent > top) { top = p.percent; onProgress(p); } });
+  let own = null;
   const media = async () => (await fs.readdir(dir)).filter(x => /\.(?:mp4|m4a|mkv|ts|aac)$/i.test(x));
   try {
+    // 30.12: first by our own lines, each with its own clock (hls-pieces.js); the stream tool stays as the backup.
+    if (pieceway && /\.m3u8(?:\?|$)/i.test(web.url)) {
+      const own_ = path.join(dir, 'own'); await fs.mkdir(own_);
+      try {
+        const r = await downloadPieces({ ...web, httpHeaders: mediaRequestHeaders(web.httpHeaders) }, own_, { mode, height: Math.max(1, Number(height) || 720), small: smallPicture(web, mode), signal, maxBytes, onProgress: tell, log, threads: Number(THREADS), refresh: refresh && (async () => { const f = await refresh(); return f && { ...f, httpHeaders: mediaRequestHeaders(f.httpHeaders) }; }) });
+        const two = r.files.length > 1;
+        await run(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', '-fflags', '+genpts', ...r.files.flatMap(f => ['-i', f]), ...(mode === 'video' ? ['-map', '0:v:0', '-map', (two ? '1' : '0') + ':a:0' + (two ? '' : '?')] : ['-map', '0:a:0', '-vn']), '-c', 'copy', '-f', mode === 'video' ? 'mp4' : 'matroska', output], { signal, timeoutMs: 300000 });
+        const { size } = await fs.stat(output); if (!size) throw new Error('nothing came out'); if (size > maxBytes) throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' });
+        return { bytes: size, title: web.title || null, client: 'pieces', stats: r.stats, captions: [] };
+      } catch (e) {
+        if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
+        own = String(e?.message || e).slice(0, 120) + (e.stats ? ' ' + JSON.stringify(e.stats) : ''); log?.warn?.('[PIECES] going on with the stream tool', { message: own });
+      } finally { await fs.rm(own_, { recursive: true, force: true }).catch(() => {}); }
+    }
     // 30.12 (owner: two Mako recordings failed; the tool shown to do it on a test stream): when ONE piece of hundreds does
     // not arrive the tool ends as if all is well and leaves no file, and the whole work was thrown away. The pieces that
     // did arrive are kept, a fresh address is asked for (Mako's tickets end), and only the missing ones are brought.
@@ -178,6 +194,6 @@ export async function downloadStreamMedia(web, output, { bin = streamDownloaderP
     const { size } = await fs.stat(output);
     if (!size || size > maxBytes) throw Object.assign(new Error('invalid stream output size'), { code: size > maxBytes ? 'too_large' : 'direct_failed' });
     return { bytes: size, title: web.title || null, client: 'N_m3u8DL-RE', captions: [] };
-  } catch (e) { await fs.rm(output, { force: true }).catch(() => {}); throw e; }
+  } catch (e) { await fs.rm(output, { force: true }).catch(() => {}); if (own && e?.message && e.name !== 'AbortError' && e.code !== 'too_large') e.message = 'pieces: ' + own + ' / ' + e.message; throw e; }
   finally { await fs.rm(dir, { recursive: true, force: true }); }
 }

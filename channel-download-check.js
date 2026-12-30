@@ -26,7 +26,7 @@ export async function checkOne(key, { search = channelSearch, download = null, s
     const ffmpegPath = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(b => existsSync(b)) || 'ffmpeg';
     const r = await (download || D.directDownload)(id, out, { mode: 'audio', maxBytes: 4096 * 1024 * 1024, ffmpegPath, onProgress, signal: AbortSignal.timeout(12 * 60000) });
     const sec = Math.round((await (seconds || D.fileSeconds)(out)) || 0);
-    return { ok: sec >= 60, title, listedSec: item?.durationSec || null, fileSec: sec || null, mb: Math.round((r?.bytes || 0) / 1e5) / 10, by: r?.client || null, searchSec, percents: told.slice(0, 40), took: done() };
+    return { ok: sec >= 60, title, listedSec: item?.durationSec || null, fileSec: sec || null, mb: Math.round((r?.bytes || 0) / 1e5) / 10, by: r?.client || null, lines: r?.stats || undefined, searchSec, percents: told.slice(0, 40), took: done() };
   } catch (e) { return { ok: false, title, why: String(e?.message || e).replace(/https?:\/\/\S+/g, '(address)').slice(0, 400), searchSec, percents: told.slice(0, 40), took: done() }; }
   finally { await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); }
 }
