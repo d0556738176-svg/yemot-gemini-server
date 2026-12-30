@@ -163,3 +163,8 @@ test('Kan: a radio programme named by the caller comes whole from the feed Kan p
   assert.deepEqual(r.ready.map(x => x.title), ['30.12.2026 - הבוקר הזה', '29.12.2026 - הבוקר הזה']);
   assert.equal(r.ready[0].durationSec, 5849); assert.equal(r.ready[0].hasVideo, false); assert.match(r.ready[0].url, /30\/audio\.mp3$/); assert.equal(r.officialFirst, false);
 });
+
+test('Kan: a programme is found by its short name and by who presents it', async () => {
+  const { findProgram } = await import('./channel-catalog.js'), ps = [{ id: 1, name: 'קלמן-ליברמן - קלמן ליבסקינד ואסף ליברמן' }, { id: 2, name: 'בחצי היום - אסתי פרז בן-עמי' }, { id: 3, name: 'הבוקר - בני טיטלבוים' }, { id: 4, name: 'הבוקר הזה' }], f = w => findProgram(w, ps, { loose: true })?.id;
+  assert.deepEqual(['קלמן ליברמן', 'אסתי פרז', 'בחצי היום', 'הבוקר הזה', 'משהו אחר לגמרי'].map(f), [1, 2, 2, 4, undefined]);
+});

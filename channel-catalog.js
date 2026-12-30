@@ -263,12 +263,14 @@ function near(a, b) { // one letter changed, added or left out
   return x - i <= 0 && y - i <= 0;
 }
 const sameWord = (said, name) => { for (const w of [said, /^[והבלמשכ]/.test(said) && said.length > 3 ? said.slice(1) : null]) { if (!w) continue; if (w === name) return 3; const a = bone(w), b = bone(name); if (b.length >= 3 && a === b) return 2; if (near(a, b)) return 1; } return 0; };
-export function findProgram(words, progs) {
+export function findProgram(words, progs, { loose = false } = {}) {
   const said = nameWords(words); let best = null;
   for (const p of progs || []) {
-    const name = nameWords(p.name); if (!name.length) continue;
+    const name = [...new Set(nameWords(p.name))]; if (!name.length) continue;
     const got = name.map(n => Math.max(0, ...said.map(w => sameWord(w, n)))), hit = got.filter(Boolean).length;
-    if (hit < name.length && !(name.length >= 3 && hit >= name.length * 0.6 && hit === said.length)) continue;
+    if (hit < name.length && !(name.length >= 3 && hit >= name.length * 0.6 && hit === said.length)
+      // A radio programme is also called by its short name or by who presents it: every word that was said is in its name.
+      && !(loose && said.length >= 2 && said.every(w => name.some(n => sameWord(w, n))))) continue;
     if (name.length === 1 && got[0] < 3 && bone(name[0]).length < 4) continue;
     const score = got.reduce((a, b) => a + b, 0) * 10 + hit - (name.length - hit) * 8;
     if (!best || score > best.score) best = { ...p, score, rest: said.filter(w => !name.some(n => sameWord(w, n))) };
@@ -471,7 +473,7 @@ export async function channelSearch(q, host, { words = q, waitMs = 14000, deps =
   if (c.omny) {
     if (!s.programs?.length) await readOmnyIndex(key, deps).catch(() => 0);
     const said = String(words).replace(/(?:^|\s)[בומ]?(?:כאן(?:\s+(?:11|ב))?|רשת\s+ב|תאגיד(?:\s+השידור)?)(?=\s|$)/g, ' ').trim();
-    prog = findProgram(said, s.programs); // the television edition is not a radio programme with a like name
+    prog = findProgram(said, s.programs, { loose: true }); // the television edition is not a radio programme with a like name
     if (prog && ((/מהדור/.test(said) && !/מהדור/.test(prog.name)) || (nameWords(prog.name).length === 1 && nameWords(said).length > 2))) prog = null;
     if (prog && Date.now() - (s.feeds?.[prog.id] || 0) > 5 * MIN) jobs.push(readOmnyProgram(key, prog, deps));
   }
