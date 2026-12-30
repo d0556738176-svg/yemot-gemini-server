@@ -5993,6 +5993,40 @@ app.get('/api/ext3/youtube/:kind', rateLimit(240, 60 * 1000, 'ext3-youtube'), as
   res.status(503).json({ ok: false, status: last });
 });
 
+// 30.12 (owner): the search in the sites for the conversation of extensions 1 and 3. A search that takes longer than
+// the caller can wait goes on; asked again with the same words, it gives what was found by then.
+const ext3Searches = new Map();
+const ext3Fit = (q, x) => { const n = t => String(t || '').toLowerCase().replace(/["'״׳.,\-–|]/g, ' '), t = n(x.title); return n(q).split(/\s+/).filter(w => w.length > 2 && (t.includes(w) || t.includes(w.slice(1)))).length; };
+async function ext3SiteSearch(q) {
+  const W = await import('./branch2-web-flow.js');
+  const onlySite = W.namedSiteOf(q), key = q.toLowerCase();
+  let s = ext3Searches.get(key);
+  if (!s || Date.now() - s.at > 10 * 60e3) {
+    s = { at: Date.now(), done: false, items: [], note: '' }; ext3Searches.set(key, s);
+    while (ext3Searches.size > 60) ext3Searches.delete(ext3Searches.keys().next().value);
+    const take = found => { let l = W.mergeResults(found).filter(x => !x.live && x.videoId);
+      if (onlySite) l = W.newestFirst(l); else l = l.map((x, i) => ({ x, i, f: ext3Fit(q, x) })).sort((a, b) => b.f - a.f || a.i - b.i).map(o => o.x);
+      s.items = l.slice(0, 9).map(x => ({ videoId: x.videoId, title: x.title, siteName: x.siteLabel || W.siteName(x.site), durationSec: x.durationSeconds, uploadDate: x.uploadDate, hasVideo: x.hasVideo, live: false })); };
+    s.job = (async () => { try {
+      const WM = await import('./web-media.js');
+      const r = await WM.searchWebMedia(q, { env: process.env, onlySite, budgetMs: 60000, maxBudgetMs: 120000, enough: onlySite ? 9 : 5, enoughAfterMs: 12000, onProgress: p => { if (p.items?.length) take({ items: p.items }); } });
+      take(r); s.note = r.note || '';
+    } catch (e) { console.warn('[EXT3_SITES] search failed', { message: String(e?.message || e).slice(0, 140) }); s.failed = true; }
+    finally { s.done = true; if (!s.items.length) s.at = Date.now() - 9 * 60e3; console.info('[EXT3_SITES] search ended', { q: q.slice(0, 60), onlySite, items: s.items.length, sec: Math.round((Date.now() - s.began) / 1000) }); } })();
+    s.began = Date.now();
+  }
+  return s;
+}
+app.get('/api/ext3/sites', rateLimit(120, 60 * 1000, 'ext3-sites'), async (req, res) => {
+  const secret = String(process.env.EXT3_MEDIA_SECRET || '');
+  if (!secret || String(req.query.secret || '') !== secret) return res.status(403).json({ ok: false });
+  const q = String(req.query.q || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (q.length < 2) return res.status(400).json({ ok: false, error: 'bad_query' });
+  const s = await ext3SiteSearch(q), wait = Math.max(0, Math.min(40000, Number(req.query.wait) || 20000));
+  let t = null; await Promise.race([s.job, new Promise(r => { t = setTimeout(r, wait); })]); clearTimeout(t);
+  res.json({ ok: true, q, running: !s.done, note: s.note, items: s.items });
+});
+
 app.get('/api/ext3/media', rateLimit(240, 60 * 1000, 'ext3-media'), async (req, res) => {
   const secret = String(process.env.EXT3_MEDIA_SECRET || '');
   if (!secret || String(req.query.secret || '') !== secret) return res.status(403).json({ ok: false });
@@ -6000,6 +6034,30 @@ app.get('/api/ext3/media', rateLimit(240, 60 * 1000, 'ext3-media'), async (req, 
   if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return res.status(400).json({ ok: false, error: 'bad_video' });
   const mode = req.query.mode === 'video' ? 'video' : 'audio';
   const video = { videoId, title: String(req.query.title || '').slice(0, 200), channelTitle: String(req.query.channel || '').slice(0, 120), durationSeconds: Number(req.query.duration) || null };
+  // 30.12 (owner): save=1 - what he chose after "2" in the conversation: to Yemot (extension 11) or to his Drive.
+  const dest = ['yemot', 'drive', 'none'].includes(String(req.query.dest)) ? String(req.query.dest) : null;
+  if (/^w[A-Za-z0-9]{10}$/.test(videoId)) await (await import('./web-items.js')).webItem(videoId).catch(() => null);
+  if (req.query.save === '1') {
+    if (dest !== 'yemot' && dest !== 'drive') return res.status(400).json({ ok: false, error: 'bad_dest' });
+    try {
+      const out = await DEST.runWith(dest, async () => {
+        if (mode === 'video') {
+          const key = videoId + (dest === 'drive' ? '|drive' : ''), v = { ...video, subtitles: req.query.subs === '1', redoConsent: true, paidConsent: true };
+          let j = youtubeVideoJobs.get(key) || null;
+          if (req.query.start === '1') {
+            if (await globalThis.__videoSaved(v)) return { status: 'ready', already: true };
+            if (!j || j.status !== 'running') { DEST.mark(videoId, dest); j = startYouTubeVideoJob(v); }
+          }
+          return j ? { status: j.status === 'skipped' ? 'failed' : j.status, error: j.error ? String(j.error).slice(0, 80) : null, minutes: Math.floor((Date.now() - j.startedAt) / 60000) } : { status: 'none' };
+        }
+        const kind = /^w[A-Za-z0-9]{10}$/.test(videoId) ? 'web' : 'audio';
+        const j = req.query.start === '1' ? await startAudioCopyJob(video, kind) : audioCopyJobs.get(videoId + '|' + kind + '|' + dest);
+        return j ? { status: j.status, minutes: j.startedAt ? Math.floor((Date.now() - j.startedAt) / 60000) : null } : { status: 'none' };
+      });
+      return res.json({ ok: true, videoId, save: out });
+    } catch (e) { return res.status(500).json({ ok: false, error: String(e?.message || e).slice(0, 120) }); }
+  }
+  if (dest === 'none') DEST.mark(videoId, 'none'); // heard in the conversation only: no copy unless he chose one
   try {
     const cached = await Promise.race([lookupCachedYouTubeAudio(videoId).catch(() => null), new Promise(r => setTimeout(() => r(null), 3000))]);
     let audio = cached?.playbackPaths?.length ? { status: 'ready', paths: cached.playbackPaths } : (youtubePlaybackJobs.get(videoId) || null);
@@ -6098,14 +6156,17 @@ async function makeSubtitlesToDrive(id, title) {
       const { _pipeline: p } = await import('./youtube-authorized-playback.js');
       await p.downloadApifySource(id, src, undefined, () => {}, true, { skipDirect: true });
     }
-    const r = await (await import('./youtube-subtitles.js')).hebrewSubtitlesFor(src, temp, { ffmpegPath, force: true, log: console });
-    if (r?.skipped === 'no_speech') throw Object.assign(new Error('no speech in the file'), { final: true });
-    if (!r?.srt) throw new Error('no subtitles made (' + String(r?.skipped || 'the speech services did not answer') + ')');
+    // 30.12 (owner): one document with the whole video, word for word, in Hebrew (full-transcript.js).
+    const { fullHebrewText, docxOf } = await import('./full-transcript.js');
+    const r = await fullHebrewText(src, temp, { ffmpegPath, log: console });
+    const W = await import('./web-items.js'), w = await W.webItem(id).catch(() => null);
+    const facts = w ? W.webFacts(w) : await fetchVideoFacts(id, process.env).catch(() => null);
     const { titleFileName } = await import('./youtube-audio-cache.js');
-    const name = (titleFileName(title || id) || id) + ' - כתובית בעברית.srt';
-    const srtFile = path_.join(temp, 'he.srt'); await fsp.writeFile(srtFile, '\ufeff' + r.srt);
-    await DEST.saveFileToDrive(srtFile, name, 'application/x-subrip');
-    return { cues: r.cues, mode: r.mode, name };
+    const shown = title || facts?.title || id, name = (titleFileName(shown) || id) + ' - כל הסרטון כתוב בעברית.docx';
+    const file = path_.join(temp, 'full.docx');
+    await fsp.writeFile(file, docxOf(r, { title: shown, source: w ? (w.page || w.url) : 'https://www.youtube.com/watch?v=' + id, channel: facts?.channel || facts?.site || '' }));
+    await DEST.saveFileToDrive(file, name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    return { cues: r.lines.length, mode: r.hebrew ? 'hebrew' : 'translated', name, words: r.words, filled: r.filled, missing: r.missing, until: Math.round(r.last), seconds: Math.round(r.seconds) };
   } finally { await fsp.rm(temp, { recursive: true, force: true }).catch(() => {}); }
 }
 async function startSubtitlesToDrive(item, { waits = [0, 2 * 60e3, 10 * 60e3] } = {}) {
@@ -6123,7 +6184,7 @@ async function startSubtitlesToDrive(item, { waits = [0, 2 * 60e3, 10 * 60e3] } 
       if (w) await new Promise(x => setTimeout(x, w));
       try {
         const r = await makeSubtitlesToDrive(id, item.title);
-        st.status = 'ready'; st.doneAt = Date.now(); console.info('[SUBS2DRIVE] Hebrew subtitles in his Drive', { videoId: id, cues: r.cues, mode: r.mode }); void event({ ok: true, saved: 'Drive: ' + r.name, cues: r.cues, mode: r.mode });
+        st.status = 'ready'; st.doneAt = Date.now(); console.info('[SUBS2DRIVE] Hebrew subtitles in his Drive', { videoId: id, cues: r.cues, mode: r.mode }); void event({ ok: true, saved: 'Drive: ' + r.name, cues: r.cues, mode: r.mode, words: r.words, filled: r.filled, missing: r.missing, until: r.until, seconds: r.seconds });
         last = null; break;
       } catch (e) { last = e; console.warn('[SUBS2DRIVE] failed', { videoId: id, message: String(e?.message || e).slice(0, 200) }); if (e?.final) break; }
     }
@@ -6972,6 +7033,23 @@ app.get('/channel-status',rateLimit(30,60*1000,'channel-status'),async(req,res)=
 // 29.12 (owner: "check that every channel really downloads"): the newest programme of each channel is downloaded with the
 // same tools as on the phone, measured, and erased. Nothing is saved or sent to the line. ?start=1 begins it (one at a time,
 // every 20 minutes at most); without it, the last report.
+// 30.12: check of key 9's document on one YouTube video - numbers and the first lines only; nothing is saved anywhere.
+let fullTextCheck={running:false};
+app.get('/full-text-check',rateLimit(30,60*1000,'full-text-check'),async(req,res)=>{
+  const v=String(req.query.v||''); res.set('cache-control','no-store');
+  if(/^[A-Za-z0-9_-]{11}$/.test(v)&&!fullTextCheck.running&&Date.now()-(fullTextCheck.at||0)>4*60e3) {
+    fullTextCheck={running:true,v,at:Date.now()};
+    (async()=>{ const os=await import('node:os'),path=await import('node:path'),fsp=await import('node:fs/promises');
+      const dir=await fsp.mkdtemp(path.join(os.tmpdir(),'fulltext-'));
+      try { const ffmpegPath=(await import('ffmpeg-static')).default, src=path.join(dir,'source');
+        await (await import('./youtube-direct.js')).directDownload(v,src,{mode:'audio',ffmpegPath,maxBytes:300*1024*1024,withCaptions:false});
+        const F=await import('./full-transcript.js'), r=await F.fullHebrewText(src,dir,{ffmpegPath,log:console});
+        fullTextCheck={...fullTextCheck,running:false,ok:true,took:Math.round((Date.now()-fullTextCheck.at)/1000),language:r.language,seconds:Math.round(r.seconds),until:Math.round(r.last),words:r.words,filled:r.filled,lines:r.lines.length,translated:r.lines.filter(l=>l.translated).length,missing:r.missing,silent:r.silent.length,bytes:F.docxOf(r,{title:v}).length,sample:[...r.lines.slice(0,5),...r.lines.slice(-3)].map(l=>F.clock(l.start)+' '+l.text)};
+      } catch(e) { fullTextCheck={...fullTextCheck,running:false,ok:false,why:String(e?.message||e).slice(0,200)}; }
+      finally { await fsp.rm(dir,{recursive:true,force:true}).catch(()=>{}); } })();
+  }
+  res.json(fullTextCheck);
+});
 app.get('/channel-download-check',rateLimit(30,60*1000,'channel-download-check'),async(req,res)=>{
   try { const C=await import('./channel-download-check.js'); if(req.query.start==='1') C.startDownloadCheck(String(req.query.only||''),req.query.only&&/^[a-z0-9]+$/.test(String(req.query.only))?String(req.query.q||''):'',req.query.n); res.set('cache-control','no-store').json(C.downloadReport()); }
   catch(e) { res.status(500).json({error:String(e?.message||e).slice(0,160)}); }

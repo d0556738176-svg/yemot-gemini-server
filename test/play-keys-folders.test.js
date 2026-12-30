@@ -27,10 +27,10 @@ test('key 9, 3 - its own folders, and an earlier Drive choice does not stick', a
   await press({ PressKey: '8', skip8: '8', vid_sub: '3' }); assert.deepEqual(last(), { what: 'audio', source: 'news', dest: 'yemot' });
 });
 test('key 9, 2 - the subtitles, also for a file of a channel site', async () => {
-  assert.match(await press({ PressKey: '9' }), /כתובית בעברית לדרייב הפרטי הקש 2/);
-  assert.match(await press({ PressKey: '9', k9: '2' }), /הכנת הכתובית בעברית התחילה/); assert.equal(last().what, 'subs');
+  assert.match(await press({ PressKey: '9' }), /כל הסרטון כתוב בעברית מילה במילה לדרייב הפרטי הקש 2/);
+  assert.match(await press({ PressKey: '9', k9: '2' }), /הכנת הקובץ הכתוב התחילה/); assert.equal(last().what, 'subs');
   const site = await handleMediaKey({ what: 'ivr2:/11/4/005.wav', PressKey: '9', k9: '2' }, { ...deps, lookup: async () => ({ url: 'https://a.b/x.mp4', title: 'א' }), startSiteVideo: () => {} }, { info() {}, warn() {} });
-  assert.match(site, /הכנת הכתובית/);
+  assert.match(site, /הכנת הקובץ הכתוב/);
 });
 test('the choice of one file is not changed by another call', () => {
   DEST.enter('drive'); DEST.runWith('yemot', () => { DEST.mark('aaaaaaaaaaa'); assert.equal(DEST.toDrive('aaaaaaaaaaa'), false); });

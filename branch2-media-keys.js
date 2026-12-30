@@ -166,16 +166,16 @@ async function handleMediaKeyInner(q, deps, log = console) {
   // 3 download (video / audio, with or without subtitles, to Yemot or to his Drive - the 8-8 question).
   if (key === '9' && YL.layoutOn() && (q.k9 === undefined || q.k9 === '')) {
     if (!item?.videoId && !(item?.url && deps.startSiteVideo)) return say('לקובץ הזה אין סרטון מקור, ולכן אין לו אפשרויות תרגום והורדה') + '&' + back;
-    const question = ['לתרגום הקובץ לדיבוב בעברית הקש 1', (item?.videoId || item?.url) && deps.subtitlesToDrive ? 'לשליחת כתובית בעברית לדרייב הפרטי הקש 2' : '', p && deps.canVideo?.(p.dir) ? 'להורדת הקובץ כסרטון או כקובץ שמע, לימות או לדרייב, הקש 3' : '', 'לביטול הקש 0'].filter(Boolean).map(t => 't-' + clean(t)).join('.');
+    const question = ['לתרגום הקובץ לדיבוב בעברית הקש 1', (item?.videoId || item?.url) && deps.subtitlesToDrive ? 'לכתובית המלאה, כל הסרטון כתוב בעברית מילה במילה, לדרייב הפרטי הקש 2' : '', p && deps.canVideo?.(p.dir) ? 'להורדת הקובץ כסרטון או כקובץ שמע, לימות או לדרייב, הקש 3' : '', 'לביטול הקש 0'].filter(Boolean).map(t => 't-' + clean(t)).join('.');
     return 'read=' + question + '=k9,no,1,1,10,No,yes,no,,0.1.2.3,1,Ok,0,';
   }
   if (key === '9' && YL.layoutOn() && String(q.k9) === '2') {
     if (!(item?.videoId || item?.url) || !deps.subtitlesToDrive) return say('אי אפשר להכין כתובית לקובץ הזה') + '&' + back;
     const st = await Promise.resolve(deps.subtitlesToDrive(item)).catch(() => null);
     if (!st) return say('לא הצלחתי להתחיל את הכנת הכתובית. ממשיכים בהשמעה') + '&' + back;
-    if (st.status === 'ready') return say('הכתובית בעברית של הקובץ הזה כבר שמורה בדרייב הפרטי שלך', 'ממשיכים בהשמעה') + '&' + back;
-    if (st.again) return say('הכנת הכתובית של הקובץ הזה כבר בתהליך, והיא תישמר בדרייב הפרטי שלך', 'ממשיכים בהשמעה') + '&' + back;
-    return say('הכנת הכתובית בעברית התחילה', 'כשהיא תהיה מוכנה היא תישמר בדרייב הפרטי שלך', 'אין צורך להמתין', 'ממשיכים בהשמעה') + '&' + back;
+    if (st.status === 'ready') return say('הקובץ הזה כבר שמור כתוב בעברית בדרייב הפרטי שלך', 'ממשיכים בהשמעה') + '&' + back;
+    if (st.again) return say('הקובץ הכתוב כבר בהכנה, והוא יישמר בדרייב הפרטי שלך', 'ממשיכים בהשמעה') + '&' + back;
+    return say('הכנת הקובץ הכתוב התחילה', 'כל הסרטון ייכתב מילה במילה בעברית, ואם הוא בשפה אחרת הוא יתורגם', 'הקובץ יישמר בדרייב הפרטי שלך', 'אין צורך להמתין', 'ממשיכים בהשמעה') + '&' + back;
   }
   if (key === '9' && YL.layoutOn() && String(q.k9) === '3') return handleMediaKeyInner({ ...q, PressKey: '8', skip8: '8', k9: '' }, deps, log);
   // 27.12 (request 256): 9 then 1 starts the Hebrew dubbing at once (no second question); the dubbed file lands in extension 7.
