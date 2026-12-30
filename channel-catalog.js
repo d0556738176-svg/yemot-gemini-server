@@ -407,7 +407,7 @@ export async function resolveChannelPage(page, { timeoutMs = 40000, fresh = fals
   if (c.mako) { // the site's own public playback way (mako-public-media.js)
     const m = await (deps.mako || (await import('./mako-public-media.js')).resolveMakoPublic)(page, { timeoutMs: 20000 }).catch(() => null);
     denied = m?.reason === 'access_denied'; // for subscribers only: not offered
-    for (const u of m?.mediaUrls || []) { const i = await check(u, m.httpHeaders); if (i) { out = { url: i.url, headers: m.httpHeaders, duration: i.duration, title: m.title, image: m.image }; break; } }
+    for (const u of m?.mediaUrls || []) { const i = await check(u, m.httpHeaders); if (i) { out = { url: i.url, alternateUrls: m.mediaUrls.filter(x => x !== u), headers: m.httpHeaders, duration: i.duration, title: m.title, image: m.image }; break; } }
   } else if (c.html || c.scan) {
     const m = c.scan ? await W.scanPage(page, { fetchImpl: deps.fetchImpl || fetch, timeoutMs: 12000 }) : W.mediaInHtml(await text(page, { fetchImpl: deps.fetchImpl || fetch }).catch(() => ''), page);
     for (const url of m?.mediaUrls || []) { const headers = { 'User-Agent': UA, Referer: page }, i = await check(url, headers); if (i) { out = { url: i.url, headers, duration: i.duration, asVod: i.asVod, title: m.title, image: m.image }; break; } }
@@ -430,7 +430,7 @@ export async function refreshChannelItem(item, opts = {}) {
   if (!item?.channelPage) return item;
   const r = await resolveChannelPage(item.channelPage, { fresh: !!opts.fresh, timeoutMs: Math.max(40000, opts.timeoutMs || 0), ...(opts.deps ? { deps: opts.deps } : {}) });
   if (!r) throw Object.assign(new Error('the channel page gave no recording'), { code: 'web_access_unavailable' });
-  return { ...item, url: r.url, httpHeaders: r.headers || {}, asVod: !!r.asVod, referer: r.headers?.Referer || item.channelPage, durationSec: item.durationSec || r.duration };
+  return { ...item, url: r.url, alternateUrls: r.alternateUrls || [], httpHeaders: r.headers || {}, asVod: !!r.asVod, referer: r.headers?.Referer || item.channelPage, durationSec: item.durationSec || r.duration };
 }
 
 // A search that names a channel: its kept list, newest first. ready = known to play (offered at once);

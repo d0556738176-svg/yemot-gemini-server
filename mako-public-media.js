@@ -37,7 +37,9 @@ export async function resolveMakoPublic(url, { fetchImpl = fetch, timeoutMs = 15
     const response = await read(playlist.href);
     const mediaUrls = [];
     let denied = false;
-    for (const cdn of ['AWS', 'AKAMAI']) {
+    // 30.12 (measured): the site's own player plays the AKAMAI address, and a whole 87-minute recording came from it in 30 seconds.
+    // The AWS one, which was taken first here, refused everything after 16 seconds: the reason Mako recordings failed. Now it is the backup.
+    for (const cdn of ['AKAMAI', 'AWS']) {
       const entries = (Array.isArray(response?.media) ? response.media : []).filter(x => x?.cdn === cdn).sort((a, b) => (Number(b.cdnLB) || 0) - (Number(a.cdnLB) || 0));
       const media = mediaUrl(entries[0]?.url);
       if (!media) continue;

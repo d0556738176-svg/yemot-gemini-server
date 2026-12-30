@@ -14,8 +14,8 @@ function fixture(caseId = '1') {
 test('public entitlement flow resolves both CDNs with consistent playback headers', async () => {
   const f = fixture(); const r = await resolveMakoPublic(episode, f);
   assert.equal(r.mediaUrls.length, 2);
-  assert.equal(r.media, 'https://video.cloudfront.net/master.m3u8?token=public-temporary-ticket');
-  assert.equal(r.mediaUrls[1], 'https://video.akamaized.net/master.m3u8?token=public-temporary-ticket');
+  assert.equal(r.media, 'https://video.akamaized.net/master.m3u8?token=public-temporary-ticket');
+  assert.equal(r.mediaUrls[1], 'https://video.cloudfront.net/master.m3u8?token=public-temporary-ticket');
   assert.ok(f.calls.every(x => x.opts.headers['User-Agent'] === MAKO_UA));
   assert.equal(r.httpHeaders['User-Agent'], MAKO_UA);
   assert.ok(f.calls.every(x => x.opts.redirect === 'error'));

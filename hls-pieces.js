@@ -50,7 +50,7 @@ export function parseMedia(text, base, { asVod = false } = {}) {
 }
 
 // 30.12 (measured): Mako's file server refused everything after 385 pieces asked in 16 seconds (24 a second), new ticket or not; at
-// night a whole 62-minute edition came from it with no refusal at a calmer pace. So it is the pace. That rule is kept, not gone
+// night a whole 62-minute edition came from it with no refusal at a calmer pace. (The site's own player uses another server, now first.) That rule is kept, not gone
 // around: what we ask of each server is counted, a refusal makes us go at half that pace from then on, and again half if needed.
 // WEB_SITE_QUOTA="host=requests/seconds,..." sets it beforehand.
 const PACE_MS = 10000;
