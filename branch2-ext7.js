@@ -75,6 +75,17 @@ export const EXT8_SETTINGS = {
 const INDEX = 'ivr2:/2/youtubeaudio/ext7_index.json';
 let chain = Promise.resolve();
 
+// 30.12: a list that could not be read for a moment was taken for an empty one - the numbering would start again at
+// 000 over his first files. Only a list that really does not exist starts at 0; otherwise it is asked again.
+async function readIndex(io) {
+  let err = null;
+  for (const w of io.indexWaits || [0, 3000, 10000, 30000]) {
+    if (w) await new Promise(r => setTimeout(r, w));
+    try { return await io.readJson(INDEX); } catch (e) { err = e; }
+  }
+  throw err;
+}
+
 export function ext7FileName(n) {
   return String(n).padStart(3, '0');
 }
@@ -83,7 +94,7 @@ export function ext7FileName(n) {
 // serialized so two songs finishing together never get the same number.
 export function publishToExt7(videoId, localWav, title, io) {
   const job = chain.then(async () => {
-    const index = (await io.readJson(INDEX).catch(() => null)) || { version: 1, next: 0, items: {} };
+    const index = (await readIndex(io)) || { version: 1, next: 0, items: {} };
     if (index.items?.[videoId]) {
       io.log?.info?.('[EXT7] already listed', { videoId, file: index.items[videoId].file });
       return index.items[videoId];
@@ -158,4 +169,26 @@ export async function backfillExt7(io, { mark = 'ivr2:/2/youtubeaudio/ext7_backf
   await io.writeJson(MARK, { at: new Date().toISOString(), added });
   io.log?.info?.('[EXT7] backfill done', { songs: songs.length, added: added.length });
   return { added };
+}
+
+// 30.12 (owner): whatever he hears from the conversation of extensions 1 and 3 is also in extension 7. A file played
+// from the system's own copy whose place in 7 is missing (an upload that failed once) is put there now.
+// It answers with the entry; io as in backfillExt7.
+const ensuring = new Map();
+export function ensureInExt7(videoId, paths, title, io) {
+  if (ensuring.has(videoId)) return ensuring.get(videoId);
+  const job = (async () => {
+    const index = await readIndex(io);
+    if (index?.items?.[videoId]) return { ...index.items[videoId], already: true };
+    const dir = await io.tempDir();
+    try {
+      const parts = [];
+      for (let i = 0; i < paths.length; i++) { const f = dir + '/part' + String(i).padStart(4, '0') + '.wav'; await io.downloadTo('ivr2:' + paths[i] + '.wav', f); parts.push(f); }
+      let file = parts[0];
+      if (parts.length > 1) { file = dir + '/joined.wav'; await io.joinWavs(parts, file); }
+      return await publishToExt7(videoId, file, title, io);
+    } finally { await io.removeDir?.(dir); }
+  })().finally(() => ensuring.delete(videoId));
+  ensuring.set(videoId, job);
+  return job;
 }

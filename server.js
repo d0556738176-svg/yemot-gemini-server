@@ -5996,7 +5996,8 @@ app.get('/api/ext3/youtube/:kind', rateLimit(240, 60 * 1000, 'ext3-youtube'), as
 // 30.12 (owner): the search in the sites for the conversation of extensions 1 and 3. A search that takes longer than
 // the caller can wait goes on; asked again with the same words, it gives what was found by then.
 const ext3Searches = new Map();
-const ext3Fit = (q, x) => { const n = t => String(t || '').toLowerCase().replace(/["'״׳.,\-–|]/g, ' '), t = n(x.title); return n(q).split(/\s+/).filter(w => w.length > 2 && (t.includes(w) || t.includes(w.slice(1)))).length; };
+const EXT3_PLAIN = /^(?:שיעור|שיעורים|סרטון|סרטונים|הרצאה|הקלטה|תוכנית|פרק|קטע|הרב|של|על|עם|את|חדש|החדש|החדשה|האחרון|האחרונה)$/;
+const ext3Fit = (q, x) => { const n = t => String(t || '').toLowerCase().replace(/["'״׳.,\-–|]/g, ' '), t = n(x.title); return n(q).split(/\s+/).filter(w => w.length > 2 && !EXT3_PLAIN.test(w) && (t.includes(w) || t.includes(w.slice(1)))).length; };
 async function ext3SiteSearch(q) {
   const W = await import('./branch2-web-flow.js');
   const onlySite = W.namedSiteOf(q), key = q.toLowerCase();
@@ -6005,7 +6006,7 @@ async function ext3SiteSearch(q) {
     s = { at: Date.now(), done: false, items: [], note: '' }; ext3Searches.set(key, s);
     while (ext3Searches.size > 60) ext3Searches.delete(ext3Searches.keys().next().value);
     const take = found => { let l = W.mergeResults(found).filter(x => !x.live && x.videoId);
-      if (onlySite) l = W.newestFirst(l); else l = l.map((x, i) => ({ x, i, f: ext3Fit(q, x) })).sort((a, b) => b.f - a.f || a.i - b.i).map(o => o.x);
+      if (onlySite) l = W.newestFirst(l); else l = l.map((x, i) => ({ x, i, f: ext3Fit(q, x) })).sort((a, b) => b.f - a.f || a.i - b.i).filter((o, i, all) => o.f > all[0].f / 2 || !all[0].f).map(o => o.x); // only what really fits his words
       s.items = l.slice(0, 9).map(x => ({ videoId: x.videoId, title: x.title, siteName: x.siteLabel || W.siteName(x.site), durationSec: x.durationSeconds, uploadDate: x.uploadDate, hasVideo: x.hasVideo, live: false })); };
     s.job = (async () => { try {
       const WM = await import('./web-media.js');
@@ -6061,6 +6062,10 @@ app.get('/api/ext3/media', rateLimit(240, 60 * 1000, 'ext3-media'), async (req, 
   try {
     const cached = await Promise.race([lookupCachedYouTubeAudio(videoId).catch(() => null), new Promise(r => setTimeout(() => r(null), 3000))]);
     let audio = cached?.playbackPaths?.length ? { status: 'ready', paths: cached.playbackPaths } : (youtubePlaybackJobs.get(videoId) || null);
+    if (req.query.start === '1' && mode === 'audio' && cached?.playbackPaths?.length && globalThis.__ext7io)
+      void import('./branch2-ext7.js').then(m => m.ensureInExt7(videoId, cached.playbackPaths, video.title, globalThis.__ext7io))
+        .then(async r => { if (!r.already) (await import('./download-events.js')).downloadEvent('ext7', videoId, { ok: true, file: r.file, late: true }); })
+        .catch(e => console.warn('[EXT7] not added after playing', { videoId, message: String(e?.message || e).slice(0, 160) }));
     if ((req.query.start === '1' && cached?.playbackPaths?.length) || req.query.copy === '1') void ensureDownloadCopy(videoId).catch(() => {});
     let vjob = youtubeVideoJobs.get(videoId) || null;
     if (req.query.start === '1') {
@@ -7779,6 +7784,7 @@ app.listen(port,async()=>{
       tempDir:()=>fsp.mkdtemp(pathm.join(os.tmpdir(),'ext7-')),
       removeDir:dir=>fsp.rm(dir,{recursive:true,force:true}).catch(()=>{})
     };
+    globalThis.__ext7io=ext7io;
     await (await import('./resource-guard.js')).waitForRoom({ label: 'ext7 catch-up' });
     await ext7.backfillExt7(ext7io);
     // 19.11: big songs saved in pieces before the fix never reached 7: the
