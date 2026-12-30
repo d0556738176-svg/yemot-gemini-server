@@ -172,6 +172,10 @@ export async function makoEpisodes(q, list = [], { fetchImpl = fetch, timeoutMs 
     const progs = new Map();
     for (const [name, v] of Object.entries(MAKO_PROGRAMS)) if (String(q).includes(name)) progs.set(v[1], v);
     for (const c of list) { const m = String(c.url || '').match(/^https:\/\/(?:www\.)?mako\.co\.il\/(mako-vod-[\w-]+)\/([a-z][a-z0-9_]*?)(?:-s\d+)?(?:\/|\?|$)/i); if (m) progs.set(m[2], [m[1], m[2]]); }
+    // The programme page of the central edition is "main-newscast-<year>" (seen in the live log); this year's and last year's.
+    if (/המהדורה המרכזית|מהדורה מרכזית|מהדורת החדשות|חדשות 12|ערוץ 12/.test(String(q)) && !/ערוץ (?:13|14|16)|רשת 13|כאן|i24|אי 24/.test(String(q))) {
+      const y = new Date().getFullYear(); for (const yy of [y, y - 1]) progs.set('main-newscast-' + yy, ['mako-vod-channel2-news', 'main-newscast-' + yy]);
+    }
     // 29.12 (owner 298): the central edition of channel 12 - Mako's own news page names the programme, read live.
     if (/המהדורה המרכזית|מהדורה מרכזית|מהדורת החדשות|חדשות 12|ערוץ 12/.test(String(q)) && !progs.size) {
       for (const page of ['mako-vod-channel2-news', 'news-channel12']) {
