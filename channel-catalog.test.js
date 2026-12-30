@@ -126,3 +126,11 @@ test('29.12: "רדיו 103" is a station, not a request for its live broadcast',
   const channels = async () => { asked++; return { ready: Array.from({ length: 9 }, (_, i) => ({ url: 'https://f.example/' + i + '.mp3', page: 'https://103fm.maariv.co.il/p' + i, title: 'חמש בערב, התוכנית המלאה', site: '103fm.maariv.co.il', hasAudio: true })), official: [], check: [] }; };
   const r = await searchWebMedia('חמש בערב ברדיו 103', { onlySite: '103fm.maariv.co.il', channels }); assert.equal(asked, 1); assert.equal(r.items.length, 9);
 });
+test('298 Mako: every edition by its day, newest first, opened by the public way; another Mako programme is not taken over', async () => {
+  const page = { root: { channelName: 'המהדורה המרכזית', a: [{ title: 'יונית לוי', subtitle: 'אירועי היום', extraInfo: '@28.12.26', pageUrl: '/mako-vod-channel2-news/main-newscast-2026/3dd/VOD-e7.htm' }, { title: 'עמית סגל', extraInfo: '@29.12.26', pageUrl: '/mako-vod-channel2-news/main-newscast-2026/3dd/VOD-e8.htm' }, { title: 'קטע', extraInfo: '@29.12.26', pageUrl: '/mako-vod-channel2-news/main-newscast-2026/shorts/Video-1.htm' }] } };
+  _reset({}); const deps = { fetchImpl: async u => ({ ok: true, text: async () => JSON.stringify(/main-newscast/.test(u) ? page : { root: {} }) }), web: { hlsQuickInfo: async () => ({ duration: 3900, live: false }) }, mako: async () => ({ mediaUrls: ['https://x.akamaized.net/a.m3u8'], httpHeaders: {} }) };
+  const c = await channelSearch('המהדורה המרכזית בערוץ 12', 'mako.co.il', { words: 'המהדורה המרכזית', deps });
+  assert.deepEqual([...c.ready, ...c.check].map(x => x.title), ['המהדורה המרכזית 29.12.26', 'המהדורה המרכזית 28.12.26']);
+  const r = await resolveChannelPage('https://www.mako.co.il/mako-vod-channel2-news/main-newscast-2026/3dd/VOD-e8.htm', { deps }); assert.equal(r.duration, 3900);
+  const other = await channelSearch('ארץ נהדרת במאקו', 'mako.co.il', { words: 'ארץ נהדרת', deps }); assert.equal(other.ready.length + other.check.length, 0);
+});
