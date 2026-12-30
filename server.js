@@ -6666,7 +6666,7 @@ router.get('/yemot-owner', async call => {
   return callPersona.run({persona:'female',branch:'3',owner:true},async()=>{
     // 15.12 (owner): extension 12 rebuilt - three chats, three keys each (owner12-flow.js).
     const F=await import('./owner12-flow.js');
-    const r=await F.owner12Flow(call,{items:t=>owner12Items(t),isHangup:isCallerHangupError,log:(m,o)=>console.info('[OWNER12] '+m,o||''),
+    const r=await F.owner12Flow(call,{browserAsk:()=>F.browserAsk(),browserAnswer:(id,ok)=>F.browserAnswer(id,ok),items:t=>owner12Items(t),isHangup:isCallerHangupError,log:(m,o)=>console.info('[OWNER12] '+m,o||''),
       requests:async()=>[...((await owner12Requests()).requests||[]),...F.chatNotes((await owner12Read(OWNER12_CHAT,{items:[]})).items,(await owner12Read(OWNER12_CHAT_HEARD,{ids:[]})).ids||[])],addRequest:(t,ch)=>owner12AddRequest(t,ch),
       markHeard:async(id,k)=>{
         if(/^c\d+$/.test(String(id))) { const h=await owner12Read(OWNER12_CHAT_HEARD,{ids:null}); const { writeFile }=await import('node:fs/promises'); await writeFile(OWNER12_CHAT_HEARD,JSON.stringify({ids:[...new Set([...(h.ids||[]),String(id)])].slice(-500)})); return; }

@@ -224,6 +224,19 @@ export async function owner12Flow(call, d) {
   }
 
   try {
+    // 30.12 (owner): the server's work browser asks to be opened - he hears the number and presses 1.
+    // Only a 1 opens it: silence, a star or a call that ends leave it closed.
+    let ask = null; try { ask = await d.browserAsk?.(); } catch {}
+    if (ask?.id && ask.code) {
+      let k1 = 'None';
+      for (let i = 0; i < 3 && !['1', '2', '*'].includes(k1); i++)
+        k1 = await key('דפדפן העבודה מבקש אישור כניסה. המספר הוא: ' + String(ask.code).split('').join(', ') + '. אם זה בדיוק המספר שנכתב לך בצ׳אט, הקש 1 לאישור. אם לא ביקשת, או שהמספר שונה, הקש 2 לדחייה.', ['1', '2', '*'], 10);
+      if (k1 === '1' || k1 === '2') {
+        const done = await d.browserAnswer(ask.id, k1 === '1').catch(() => false);
+        d.log('browser approval', { ok: k1 === '1', done });
+        await say(!done ? 'הבקשה כבר לא בתוקף. צריך לבקש מספר חדש.' : k1 === '1' ? 'אושר. הדפדפן נפתח.' : 'הכניסה נדחתה.');
+      }
+    }
     let first = true, empty = 0;
     while (true) {
       const k = await key((first ? welcomeText(await d.requests()) : '') + MENU_TEXT, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '*'], 8);
@@ -254,4 +267,21 @@ export async function owner12Flow(call, d) {
     if (d.isHangup(e)) return { hangup: true };
     throw e;
   }
+}
+
+// 30.12: the request of the work browser (written by the ext2 app on this machine) and his answer.
+const BROWSER_DIR = '/var/lib/yemot-data', BROWSER_MS = 5 * 60000;
+export async function browserAsk(dir = BROWSER_DIR, now = Date.now()) {
+  const { readFile } = await import('node:fs/promises');
+  try {
+    const a = JSON.parse(await readFile(dir + '/browser-ask.json', 'utf8'));
+    return /^[a-f0-9]{64}$/.test(a.id) && /^\d{4}$/.test(a.code) && now - a.at < BROWSER_MS ? a : null;
+  } catch { return null; }
+}
+export async function browserAnswer(id, ok, dir = BROWSER_DIR, now = Date.now()) {
+  const a = await browserAsk(dir, now); if (!a || a.id !== id) return false; // replaced or late
+  const { writeFile, rename } = await import('node:fs/promises');
+  await writeFile(dir + '/browser-ok.json.new', JSON.stringify({ id, ok: ok === true, at: now }), { mode: 0o600 });
+  await rename(dir + '/browser-ok.json.new', dir + '/browser-ok.json');
+  return true;
 }
