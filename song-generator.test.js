@@ -24,7 +24,7 @@ test('ACE-Step payload preserves requested Hebrew lyrics and voice language', ()
 test('ACE-Step payload clamps duration to the IVR-safe range', () => {
   assert.equal(buildAceStepPayload({ durationSeconds: 5 }).audio_duration, 30);
   assert.equal(buildAceStepPayload({ durationSeconds: 210 }).audio_duration, 210);
-  assert.equal(buildAceStepPayload({ durationSeconds: 900 }).audio_duration, 240);
+  assert.equal(buildAceStepPayload({ durationSeconds: 900 }).audio_duration, 600);
 });
 
 test('song request normalization limits caller input length', () => {
@@ -35,7 +35,7 @@ test('song request normalization limits caller input length', () => {
 
 test('song request defaults to 60 seconds (free CPU engine) and caps excessive durations', () => {
   assert.equal(normalizeSongRequest({ prompt: 'שיר לנסיעה' }).durationSeconds, 60);
-  assert.equal(normalizeSongRequest({ prompt: 'שיר לנסיעה', duration_seconds: 999 }).durationSeconds, 240);
+  assert.equal(normalizeSongRequest({ prompt: 'שיר לנסיעה', duration_seconds: 999 }).durationSeconds, 600);
 });
 
 test('Yemot WAV chunks stay below the 90-second validation ceiling for full-length songs', () => {
@@ -136,7 +136,7 @@ test('acemusic payload sends Hebrew lyrics with the style caption and a clamped 
   assert.equal(p.lyrics, '[Verse 1]\nשבת שלום');
   assert.equal(p.messages[0].content, 'joyful, male vocals');
   assert.equal(p.audio_config.vocal_language, 'he');
-  assert.equal(p.audio_config.duration, 240);
+  assert.equal(p.audio_config.duration, 600);
   assert.equal(p.audio_config.format, 'mp3');
   assert.equal(p.stream, false);
   const audio = Buffer.alloc(20000, 7);
@@ -163,4 +163,9 @@ test('acemusic adapter posts to the OpenRouter-compatible endpoint and returns t
     assert.equal(r.provider, 'acemusic');
     assert.equal(r.audio.length, 30000);
   } finally { globalThis.fetch = original; }
+});
+
+test('30.12 owner: any number of minutes up to 10, in digits or words', () => {
+  for (const [p, s] of [['שיר של שלוש דקות על שבת', 180], ['שיר באורך 5 דקות', 300], ['שיר של שבע דקות', 420], ['שיר באורך שתי דקות וחצי', 150], ['שיר של 10 דקות', 600], ['שיר של 90 שניות', 90], ['שיר קצר', 60]])
+    assert.equal(normalizeSongRequest({ prompt: p }).durationSeconds, s, p);
 });

@@ -16,7 +16,7 @@ export function isAceMusicConfigured(env = process.env) {
 }
 
 export function buildAceMusicPayload(spec, env = process.env) {
-  const duration = Math.max(30, Math.min(240, Math.round(Number(spec.durationSeconds) || 60)));
+  const duration = Math.max(30, Math.min(600, Math.round(Number(spec.durationSeconds) || 60)));
   const prompt = String(spec.musicPrompt || [spec.genre, spec.mood, spec.tempo].filter(Boolean).join(', ') || 'song with clear lead vocals')
     .slice(0, 1800);
   return {

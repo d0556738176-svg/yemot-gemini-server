@@ -105,7 +105,7 @@ export async function generateWithAceStepRest(spec) {
       lyrics: String(spec.lyrics || ''),
       vocal_language: String(spec.language || 'he'),
       audio_format: 'mp3',
-      audio_duration: Math.max(30, Math.min(240, Number(spec.durationSeconds) || 180)),
+      audio_duration: Math.max(30, Math.min(600, Number(spec.durationSeconds) || 180)),
       inference_steps: 8,
       batch_size: 1,
       use_random_seed: true,

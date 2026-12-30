@@ -65,7 +65,8 @@ export const SONG_MORE_STYLES = [
 ];
 const AUTO_STYLE = { id: 'auto', name: 'בחירה של המערכת', ask: 'בסגנון המוזיקלי שהכי מתאים לנושא ולמילים' };
 export const SONG_MINUTES = ['1', '2', '3', '4'];
-const minutesText = m => ({ '1': 'דקה אחת', '2': 'שתי דקות', '3': 'שלוש דקות', '4': 'ארבע דקות' })[m] || 'דקה אחת';
+const minutesText = m => ({ '1': 'דקה אחת', '2': 'שתי דקות', '3': 'שלוש דקות', '4': 'ארבע דקות' })[m] || (Number(m) > 0 ? m + ' דקות' : 'דקה אחת');
+export const SONG_MAX_MINUTES = 10;
 
 /** The request the engine already understands, built from the menu choices. */
 // A choice is a key of the list, or { custom: 'what he said' } (key 9).
@@ -79,13 +80,13 @@ export function lengthText(minutes) { return minutes?.custom ? minutes.custom : 
 export function buildSongPrompt({ kind, text = '', ytTitle = '', voice, style, minutes }) {
   const v = voiceOf(voice);
   const st = styleOf(style);
-  const secs = Math.max(30, Math.min(240, Number(minutes || 1) * 60));
+  const secs = Math.max(30, Math.min(600, Number(minutes || 1) * 60));
   const what = kind === '2'
     ? 'שיר עם המילים שהמתקשר הכתיב, בדיוק כפי שנאמרו: ' + text
     : kind === '3'
       ? 'קאבר: גרסה חדשה בהשראת השיר "' + ytTitle + '" מיוטיוב, עם מילים חדשות ומקוריות' + (text ? ' בנושא: ' + text : ' באותו נושא כללי ובאותה אווירה')
       : 'שיר על הנושא: ' + text;
-  return [what, v.ask, st.ask, minutes?.custom ? 'אורך השיר כפי שביקש: ' + minutes.custom + ' (בין 30 ל-240 שניות)' : 'אורך השיר: ' + minutesText(String(minutes)) + ' (' + secs + ' שניות), duration_seconds=' + secs + '.',
+  return [what, v.ask, st.ask, minutes?.custom ? 'אורך השיר כפי שביקש: ' + minutes.custom + ' (בין 30 ל-600 שניות)' : 'אורך השיר: ' + minutesText(String(minutes)) + ' (' + secs + ' שניות), duration_seconds=' + secs + '.',
     'כל הפרטים כבר נבחרו בתפריט, כולל האורך: אל תשאל שאלות הבהרה (needs_clarification=false) וצור את השיר.'].join('. ');
 }
 
@@ -220,8 +221,17 @@ export function createSongCallHandler({
           style = v; step = 'length'; continue;
         }
         if (step === 'length') {
-          const m = await choose('באיזה אורך?', SONG_MINUTES.map(x => ({ key: x, name: minutesText(x) })));
+          let m = await choose('באיזה אורך?', SONG_MINUTES.map(x => ({ key: x, name: minutesText(x) })), { key: '0', name: 'למספר דקות אחר, עד ' + SONG_MAX_MINUTES + ' דקות,' });
           if (m === '*') { step = 'style'; continue; }
+          // 30.12 (owner: "any number of minutes I want"): 0 -> the number of minutes on the keypad.
+          if (m?.extra) {
+            const d = String(await call.read([{ type: 'text', data: say('הקש את מספר הדקות, מ-1 עד ' + SONG_MAX_MINUTES + ', ובסיום הקש סולמית.') }], 'tap', {
+              max_digits: 2, min_digits: 1, sec_wait: 10, allow_empty: true, empty_val: 'None', typing_playback_mode: 'Number',
+              digits_allowed: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], timeout: 10 * 60 * 1000 }) || '').trim();
+            const n = Number(d);
+            if (!(n >= 1 && n <= SONG_MAX_MINUTES)) continue;
+            m = String(n);
+          }
           minutes = m; step = 'sum'; continue;
         }
         if (step === 'sum') {

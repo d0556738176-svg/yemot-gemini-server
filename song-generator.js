@@ -17,9 +17,10 @@ const MAX_AUDIO_BYTES = 35 * 1024 * 1024;
 // Keep each Yemot playback chunk below the 90-second validation ceiling below.
 export const YEMOT_AUDIO_CHUNK_SECONDS = 60;
 // 60 s by default: the free CPU engine needs minutes per song (owner may ask longer).
-const DEFAULT_DURATION_SECONDS = Math.max(30, Math.min(240, Number(process.env.SONG_DEFAULT_SECONDS || 60)));
-const MAX_DURATION_SECONDS = 240;
-const JOB_TIMEOUT_MS = Number(process.env.SONG_GENERATION_TIMEOUT_MS || 300000);
+const DEFAULT_DURATION_SECONDS = Math.max(30, Math.min(600, Number(process.env.SONG_DEFAULT_SECONDS || 60)));
+// 30.12 (owner: "any number of minutes I want"): up to 10 minutes, ACE-Step 1.5's own limit.
+const MAX_DURATION_SECONDS = 600;
+const JOB_TIMEOUT_MS = Number(process.env.SONG_GENERATION_TIMEOUT_MS || 600000);
 const activeJobs = new Map();
 const providerHealth = new Map();
 const rateBuckets = new Map();
@@ -166,6 +167,15 @@ export function explicitDuration(text) {
   if (m) return Number(m[1]);
   const min = t.match(/(\d+(?:\.\d+)?)\s*דקות/); if (min) return Math.round(Number(min[1]) * 60);
   for (const [w, n] of Object.entries(HEB_MINUTES).sort((a, b) => b[0].length - a[0].length)) if (t.includes('אורך השיר: ' + w) || t.includes('אורך השיר כפי שביקש: ' + w)) return Math.round(n * 60);
+  // 30.12 (owner: "a song 3 minutes long"): the length said in words anywhere in the request
+  // ("שיר של שלוש דקות", "באורך שתי דקות וחצי", "למשך דקה"), and "90 שניות".
+  const sec = t.match(/(\d{2,3})\s*שניות/); if (sec) return Number(sec[1]);
+  const dmin = t.match(/(\d+(?:\.\d+)?)\s*דקה/); if (dmin) return Math.round(Number(dmin[1]) * 60);
+  const NUM = { 'אחת': 1, 'שתי': 2, 'שתיים': 2, 'שלוש': 3, 'ארבע': 4, 'חמש': 5, 'שש': 6, 'שבע': 7, 'שמונה': 8, 'תשע': 9, 'עשר': 10 };
+  const w = t.match(/(אחת|שתיים|שתי|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשר)\s+(?:דקות\s+וחצי|וחצי\s+דקות|דקות)/);
+  if (w) return Math.round((NUM[w[1]] + (/וחצי/.test(w[0]) ? 0.5 : 0)) * 60);
+  if (/(?:באורך|של|למשך|אורך)\s+דקה\s+וחצי/.test(t)) return 90;
+  if (/(?:באורך|של|למשך|אורך)\s+דקה(?:\s+אחת)?(?![\u05D0-\u05EA])/.test(t)) return 60;
   return null;
 }
 export function normalizeSongRequest(request = {}) {
@@ -189,7 +199,7 @@ export async function generateSongSpec(request, generateText) {
     'אם הבקשה אינה ברורה מספיק כדי ליצור שיר סביר, החזר needs_clarification=true ושאלה קצרה בשדה clarification_question.',
     'כתוב מילים מקוריות בלבד; אל תצטט שיר קיים ואל תבקש חיקוי מדויק של אמן מסוים.',
     'במילים השתמש בסימוני מבנה [Intro], [Verse 1], [Chorus], [Verse 2], [Outro] לפי הצורך.',
-    'הגבל את אורך השיר ל-30 עד 240 שניות. ברירת המחדל היא ' + normalized.durationSeconds + ' שניות.',
+    'הגבל את אורך השיר ל-30 עד 600 שניות. ברירת המחדל היא ' + normalized.durationSeconds + ' שניות.',
     'genre, mood, tempo ו-music_prompt חייבים להיות באנגלית כדי שמנוע המוזיקה יבין אותם. שמור את מילות השיר בשפה שביקש המתקשר.',
     'המילים נקיות, מכובדות ומתאימות לכל המשפחה.',
     'מילים שהמתקשר הכתיב: אם המתקשר אמר מילים מסוימות לשיר (למשל "המילים הן...", "שישיר...", או שורות שירה שאמר), השתמש בדיוק במילים שלו כפי שנאמרו, בלי לשנות ובלי לקצר; רק חלק אותן לבתים ולפזמון והוסף סימוני מבנה. אם אמר רק חלק מהמילים, השלם את השאר באותו סגנון ובאותו נושא.',

@@ -138,7 +138,7 @@ export function buildJobPayload(spec, meta = {}) {
     lyrics: String(spec.lyrics || '').slice(0, 5000),
     prompt: String(spec.musicPrompt || [spec.genre, spec.mood, spec.tempo].filter(Boolean).join(', ') || 'song with clear vocals').slice(0, 900),
     language: String(spec.language || 'he').slice(0, 12),
-    duration: Math.max(30, Math.min(240, Math.round(Number(spec.durationSeconds) || 90))),
+    duration: Math.max(30, Math.min(600, Math.round(Number(spec.durationSeconds) || 90))),
     title: String(spec.title || meta.title || 'שיר חדש').slice(0, 120),
     caller: String(meta.caller || '').slice(0, 40),
     callId: String(meta.callId || '').slice(0, 80)

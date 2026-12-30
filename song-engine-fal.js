@@ -16,7 +16,7 @@ export async function generateWithFalAceStep(spec, env = process.env) {
 
   const tags = String(spec.musicPrompt || '').trim() || 'calm acoustic song, gentle vocal';
   const lyrics = String(spec.lyrics || '').trim();
-  const duration = Math.max(5, Math.min(240, Number(spec.durationSeconds) || 60));
+  const duration = Math.max(5, Math.min(600, Number(spec.durationSeconds) || 60));
   const timeoutMs = Math.max(30000, Math.min(600000, Number(env.SONG_GENERATION_TIMEOUT_MS || 180000)));
 
   const response = await fetch(FAL_ENDPOINT, {

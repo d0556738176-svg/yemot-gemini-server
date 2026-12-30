@@ -20,7 +20,7 @@ test('tickets are per job and verified in constant time', () => {
 
 test('job payload keeps Hebrew lyrics, clamps duration and stays small', () => {
   const p = buildJobPayload({ lyrics: 'שבת שלום'.repeat(2000), musicPrompt: 'joyful, male vocals', durationSeconds: 999, title: 'שבת' }, { callId: 'c1' });
-  assert.equal(p.duration, 240);
+  assert.equal(p.duration, 600);
   assert.equal(p.lyrics.length, 5000);
   assert.equal(p.language, 'he');
   assert.ok(Buffer.from(JSON.stringify(p)).toString('base64').length < 60000);
