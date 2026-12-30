@@ -11,7 +11,7 @@ import { browserPath } from './browser-media.js';
 const W = 1280, H = 800, IDLE_MS = 15 * 60000, SESSION_MS = 12 * 3600000;
 // Work sites: the host or any sub-host of these. OWNER_BROWSER_SITES adds more (comma separated).
 const BASE_SITES = ['call2all.co.il', 'yemot.co.il', 'empire.co.il', 'empire-il.com', 'github.com', 'githubusercontent.com',
-  'acemusic.ai', 'huggingface.co', 'hf.space', 'aistudio.google.com', 'accounts.google.com', 'console.groq.com', '176-97-205-41.sslip.io', '88-214-55-82.sslip.io'];
+  'acemusic.ai', 'huggingface.co', 'hf.space', 'aistudio.google.com', 'accounts.google.com', 'console.groq.com', 'venice.ai', '176-97-205-41.sslip.io', '88-214-55-82.sslip.io'];
 export function workSites(env = process.env) {
   return [...BASE_SITES, ...String(env.OWNER_BROWSER_SITES || '').split(',').map(s => s.trim().toLowerCase()).filter(s => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(s))];
 }
