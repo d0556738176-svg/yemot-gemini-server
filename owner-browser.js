@@ -5,7 +5,8 @@
 // (OWNER_BROWSER_PASSWORD, at least 16 characters, via deploy/vps/set-key.sh);
 // with no password set the page stays closed. One session at a time; the
 // browser closes itself after 15 idle minutes. Nothing is recorded.
-import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
+import { randomBytes, randomInt, timingSafeEqual, createHash } from 'node:crypto';
+import { readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { browserPath } from './browser-media.js';
 
 const W = 1280, H = 800, IDLE_MS = 15 * 60000, SESSION_MS = 12 * 3600000;
@@ -42,6 +43,42 @@ function authed(req) {
   if (!exp) return false;
   if (Date.now() > exp) { sessions.delete(t); return false; }
   return true;
+}
+
+// 30.12 (owner): entry without typing a password. The page shows a short number; he
+// hears the same number in extension 12 (only his own phone gets in there) and presses
+// 1. The two apps share one machine, so the request and the answer pass in two files.
+// One request at a time, 5 minutes, one use; the page that asked holds the secret half.
+const DATA = process.env.BROWSER_APPROVAL_DIR || '/var/lib/yemot-data';
+const ASK = DATA + '/browser-ask.json', OK = DATA + '/browser-ok.json';
+export const ASK_MS = 5 * 60000;
+const hash = v => createHash('sha256').update(String(v)).digest('hex');
+const readJson = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+function writeJson(f, o) { const n = f + '.' + randomBytes(4).toString('hex'); writeFileSync(n, JSON.stringify(o), { mode: 0o600 }); renameSync(n, f); }
+export function startApproval(oldToken = '', now = Date.now()) {
+  const cur = readJson(ASK);
+  if (cur && now - cur.at < ASK_MS && cur.id !== hash(oldToken)) return null; // another page is waiting
+  const token = randomBytes(32).toString('hex'), code = String(randomInt(1000, 10000));
+  rmSync(OK, { force: true });
+  writeJson(ASK, { id: hash(token), code, at: now });
+  return { token, code };
+}
+// 'yes' (once), 'no', 'wait' or 'gone'.
+export function checkApproval(token, now = Date.now()) {
+  const ask = readJson(ASK);
+  if (!token || !ask || ask.id !== hash(token) || now - ask.at >= ASK_MS) return 'gone';
+  const ok = readJson(OK);
+  if (!ok || ok.id !== ask.id) return 'wait';
+  rmSync(ASK, { force: true }); rmSync(OK, { force: true });
+  return ok.ok === true ? 'yes' : 'no';
+}
+const waitTokenOf = req => String(req.headers.cookie || '').match(/(?:^|;\s*)obw=([a-f0-9]{64})/)?.[1] || '';
+function openSession(res, how) {
+  const t = randomBytes(32).toString('hex');
+  sessions.clear(); // one session at a time
+  sessions.set(t, Date.now() + SESSION_MS);
+  console.info('[OWNER_BROWSER] signed in', { how });
+  res.append('Set-Cookie', 'ob=' + t + '; Path=/browser; HttpOnly; Secure; SameSite=Strict; Max-Age=' + SESSION_MS / 1000);
 }
 
 async function ensurePage() {
@@ -82,7 +119,8 @@ export async function closeBrowser() {
 
 const PAGE = `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>דפדפן העבודה</title><link rel="stylesheet" href="/browser/app.css"></head><body>
-<div id="login" hidden><h1>דפדפן העבודה</h1><p id="lmsg">הקלד את הסיסמה:</p><input id="pw" type="password" autocomplete="current-password"><button id="go">כניסה</button></div>
+<div id="login" hidden><h1>דפדפן העבודה</h1><p id="lmsg">הקלד את הסיסמה:</p><input id="pw" type="password" autocomplete="current-password"><button id="go">כניסה</button>
+<hr><p>או בלי סיסמה, באישור מהטלפון:</p><button id="ask">כניסה באישור טלפוני</button><p id="amsg"></p></div>
 <div id="ui" hidden><div class="bar"><button id="back" title="אחורה">→</button><button id="reload" title="רענון">⟳</button>
 <input id="addr" dir="ltr" spellcheck="false"><button id="open">פתח</button><span id="note"></span><button id="out">יציאה</button></div>
 <div class="bar"><input id="text" placeholder="הקלד כאן טקסט ולחץ שלח (נכנס לשדה שלחצת עליו)"><button id="send">שלח</button>
@@ -103,6 +141,11 @@ function loop(){clearInterval(timer);refresh();timer=setInterval(()=>{if(!docume
 async function act(b){await api('/browser/act',b).catch(()=>{});setTimeout(refresh,400)}
 $('go').onclick=async()=>{const r=await fetch('/browser/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('pw').value})});
 if(r.ok){$('pw').value='';show(true)}else{const j=await r.json().catch(()=>({}));$('lmsg').textContent=j.message||'סיסמה שגויה'}};
+let waitT=null;$('ask').onclick=async()=>{clearInterval(waitT);const r=await fetch('/browser/ask',{method:'POST'});const j=await r.json().catch(()=>({}));
+if(!r.ok){$('amsg').textContent=j.message||'לא הצליח, נסה שוב בעוד דקה';return}
+$('amsg').textContent='המספר: '+j.code+' - התקשר למערכת, היכנס לשלוחה 12, ואם זה המספר שנשמע שם הקש 1';
+waitT=setInterval(async()=>{const q=await fetch('/browser/ask').catch(()=>null);const a=q?await q.json().catch(()=>({})):{};if(a.state==='yes'){clearInterval(waitT);$('amsg').textContent='';show(true)}
+else if(a.state==='no'||a.state==='gone'){clearInterval(waitT);$('amsg').textContent=a.state==='no'?'הכניסה נדחתה בטלפון':'הזמן עבר, לחץ שוב'}},3000)};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 $('screen').onclick=e=>{const r=e.target.getBoundingClientRect();act({type:'click',x:Math.round((e.clientX-r.left)*${W}/r.width),y:Math.round((e.clientY-r.top)*${H}/r.height)})};
 $('screen').onwheel=e=>{e.preventDefault();act({type:'scroll',dy:Math.round(e.deltaY)})};
@@ -124,11 +167,18 @@ export function mountOwnerBrowser(app, rateLimit) {
   app.post('/browser/login', rateLimit(6, 15 * 60000, 'owner-browser-login'), (req, res) => {
     if (String(process.env.OWNER_BROWSER_PASSWORD || '').length < 16) return res.status(403).json({ ok: false, message: 'עדיין לא נקבעה סיסמה לדפדפן' });
     if (!passwordOk(req.body?.password)) { console.warn('[OWNER_BROWSER] wrong password'); return res.status(401).json({ ok: false, message: 'סיסמה שגויה' }); }
-    const t = randomBytes(32).toString('hex');
-    sessions.clear(); // one session at a time
-    sessions.set(t, Date.now() + SESSION_MS);
-    console.info('[OWNER_BROWSER] signed in');
-    res.set('Set-Cookie', 'ob=' + t + '; Path=/browser; HttpOnly; Secure; SameSite=Strict; Max-Age=' + SESSION_MS / 1000).json({ ok: true });
+    openSession(res, 'password');
+    res.json({ ok: true });
+  });
+  app.post('/browser/ask', rateLimit(6, 15 * 60000, 'owner-browser-ask'), (req, res) => {
+    const a = startApproval(waitTokenOf(req));
+    if (!a) return res.status(409).json({ ok: false, message: 'כבר יש בקשת כניסה שמחכה. נסה שוב בעוד 5 דקות' });
+    res.set('cache-control', 'no-store').append('Set-Cookie', 'obw=' + a.token + '; Path=/browser; HttpOnly; Secure; SameSite=Strict; Max-Age=300').json({ ok: true, code: a.code });
+  });
+  app.get('/browser/ask', rateLimit(60, 60000, 'owner-browser-wait'), (req, res) => {
+    const state = checkApproval(waitTokenOf(req));
+    if (state === 'yes') openSession(res, 'phone');
+    res.set('cache-control', 'no-store').json({ state });
   });
   app.post('/browser/logout', (req, res) => { sessions.delete(tokenOf(req)); closeBrowser(); res.set('Set-Cookie', 'ob=; Path=/browser; Max-Age=0').json({ ok: true }); });
   app.get('/browser/info', guard, async (req, res) => {
