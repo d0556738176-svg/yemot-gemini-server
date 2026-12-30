@@ -160,7 +160,8 @@ export async function downloadStreamMedia(web, output, { bin = streamDownloaderP
         return { bytes: size, title: web.title || null, client: 'pieces', stats: r.stats, captions: [] };
       } catch (e) {
         if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
-        own = String(e?.message || e).slice(0, 120) + (e.stats ? ' ' + JSON.stringify(e.stats) : ''); log?.warn?.('[PIECES] going on with the stream tool', { message: own });
+        own = String(e?.message || e).slice(0, 120) + (e.stats ? ' ' + JSON.stringify({ ...e.stats, log: e.stats.log.map(x => x.slice(0, 4)) }) : ''); log?.warn?.('[PIECES] going on with the stream tool', { message: own });
+        if (e?.code === 'site_refused') throw e; // the same server would only be asked more
       } finally { await fs.rm(own_, { recursive: true, force: true }).catch(() => {}); }
     }
     // 30.12 (owner: two Mako recordings failed; the tool shown to do it on a test stream): when ONE piece of hundreds does

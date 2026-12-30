@@ -421,7 +421,7 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
       try { return await downloadStreamMedia({ ...web, url: target }, output, { mode, height, ffmpegPath, signal, maxBytes, stallMs, refresh, log, onProgress: p => onProgress?.({ done: p.percent, total: 100 }) }); }
       catch (e) {
         if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
-        streamFail = (streamFail ? streamFail + ' // ' : '') + String(e?.message || e).replace(/[?&~](?:hdnea|hmac|token|sig|exp)[^ ]*/gi, '[ticket]').slice(0, 340);
+        streamFail = (streamFail ? streamFail + ' // ' : '') + String(e?.message || e).replace(/[?&~](?:hdnea|hmac|token|sig|exp)[^ ]*/gi, '[ticket]').slice(0, 700);
         log.warn?.('[DIRECT] stream tool failed; trying next free path', { videoId, code: e?.code || 'direct_failed', message: streamFail });
       }
     }
