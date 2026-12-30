@@ -2,7 +2,8 @@
 // monthly limit"): the channels' own programme lists, read quietly in the background and kept on this server,
 // so a search that names a channel is answered at once from the list - no search engine and no quota.
 // Only what each channel's public site plays to any visitor: no login, no paywall, nothing decrypted.
-// A site that refuses this server (Kan) is not worked around: its official YouTube channel is used instead.
+// A site that refuses this server (Kan) is not worked around: its official YouTube channel is used instead, and (30.12) the open
+// feeds in which Kan itself publishes its recordings for players: every radio programme, whole, and every podcast.
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { sniffPage, renderLinks, playCards, browserAvailable } from './browser-media.js';
 
@@ -28,7 +29,7 @@ export const CHANNELS = {
   mako: { label: 'מאקו', hosts: ['mako.co.il'], mako: true, keep: 1500, main: /^המהדורה המרכזית/, link: /^https:\/\/www\.mako\.co\.il\/mako-vod-[\w-]+\/[^?#]*VOD-[\w-]+\.htm$/, lists: [],
     index: ['/mako-vod-index', '/mako-vod'],
     pages: ['/mako-vod-channel2-news/main-newscast-' + new Date().getFullYear(), '/mako-vod-channel2-news/main-newscast'] },
-  kan: { label: 'כאן חדשות', hosts: ['kan.org.il'], yt: 'UC_HwfTAcjBESKZRJq6BTCpg', ytMain: true, note: 'המהדורות המלאות של כאן 11 נמצאות רק באתר שלהם, והאתר לא פתוח למערכת. אלו הכתבות האחרונות מהערוץ הרשמי שלהם ביוטיוב, מהחדשה לישנה. ', main: /מהדורת (?:כאן )?חדשות|מהדורת החדשות|המהדורה המרכזית|מהדורת כאן/, lists: [] },
+  kan: { label: 'כאן', hosts: ['kan.org.il'], omny: '23f697a0-7e6a-4e96-a223-a82c00962b12', keep: 4000, yt: 'UC_HwfTAcjBESKZRJq6BTCpg', ytMain: true, note: 'מהדורת הטלוויזיה המלאה של כאן 11 נמצאת רק באתר שלהם, והאתר לא פתוח למערכת. אלו הכתבות האחרונות מהערוץ הרשמי שלהם ביוטיוב, מהחדשה לישנה. ', main: /מהדורת (?:כאן )?חדשות|מהדורת החדשות|המהדורה המרכזית|מהדורת כאן/, lists: [] },
   // mixed: written articles too - only pages whose recording was really opened are offered without a check.
   kolbarama: { label: 'קול ברמה', hosts: ['kol-barama.co.il'], audio: true, scan: true, mixed: true, link: /^https:\/\/kol-barama\.co\.il\/item\/[^/]+\/?$/i,
     shows: /^https:\/\/kol-barama\.co\.il\/show\/[^/]+\/?$/i, lists: [{ url: 'https://kol-barama.co.il/' }] },
@@ -103,7 +104,7 @@ export function audioRss(xml, label = '') {
     const media = (m[1].match(/<enclosure\b[^>]*\burl\s*=\s*["']([^"']+)["']/i) || [])[1]?.replace(/&amp;/g, '&');
     const d = new Date(pick(m[1], 'pubDate')), title = pick(m[1], 'title').replace(/''/g, '"');
     if (!/^https?:\/\//.test(media || '') || !title) return null;
-    return { url: (pick(m[1], 'link') || media).replace(/#.*$/, ''), media, title, show: show || label, uploadDate: isNaN(d) ? null : d.toISOString().slice(0, 10).replace(/-/g, ''), durationSec: null };
+    return { url: (pick(m[1], 'link') || media).replace(/#.*$/, ''), media, title, show: show || label, uploadDate: isNaN(d) ? null : d.toISOString().slice(0, 10).replace(/-/g, ''), durationSec: pick(m[1], 'itunes:duration').split(':').reduce((a, b) => a * 60 + (Number(b) || 0), 0) || null };
   }).filter(Boolean);
 }
 
@@ -177,6 +178,22 @@ async function readYoutube(key, { uploads = null, fetchImpl = fetch } = {}) {
   if (got.length) { s.yt = merge(s.yt, got.map(v => ({ videoId: v.videoId, title: v.title, ...(c.ytMain && /מהדורת כאן חדשות|כאן חדשות/.test(v.description || '') ? { edition: true } : {}), uploadDate: String(v.publishedAt || '').slice(0, 10).replace(/-/g, '') || null })), 'videoId'); save(); }
   s.ytAt = Date.now();
   return got.length;
+}
+// Kan's own list of its programmes at the service that hands out its recordings, and one programme's feed.
+export function omnyPrograms(j) {
+  return (j?.Programs || []).filter(p => !p.Hidden && !p.Archived && p.DefaultPlaylist?.Visibility === 'Public' && p.DefaultPlaylist.NumberOfClips > 0 && /^https:\/\/www\.omnycontent\.com\//.test(p.DefaultPlaylist.RssFeedUrl || '') && !/REKA|\p{Script=Arabic}/u.test(p.Network || ''))
+    .map(p => ({ id: p.Id, name: decode(p.Name).replace(/podcast/gi, ' ').replace(/[A-Za-z][A-Za-z'’.&,:-]*/g, ' ').replace(/["״|]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–:]+|[\s\-–:]+$/g, ''), url: p.DefaultPlaylist.RssFeedUrl, net: p.Network || '', at: p.DefaultPlaylist.ModifiedAtUtc || '', n: p.DefaultPlaylist.NumberOfClips, about: decode(p.Description).replace(/\s+/g, ' ').trim().slice(0, 140) }))
+    .filter(p => /[\u05D0-\u05EA]{2}/.test(p.name)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+async function readOmnyIndex(key, { fetchImpl = fetch } = {}) {
+  const s = of(key), list = omnyPrograms(JSON.parse(await text('https://omny.fm/api/orgs/' + CHANNELS[key].omny + '/programs', { fetchImpl, timeoutMs: 40000, maxBytes: 12e6 })));
+  if (list.length) { s.programs = list.slice(0, 1500); s.programsAt = Date.now(); save(); }
+  return list.length;
+}
+async function readOmnyProgram(key, p, { fetchImpl = fetch } = {}) {
+  const s = of(key), items = audioRss(await text(p.url, { fetchImpl, maxBytes: 2.5e6 }), p.name).map(x => ({ ...x, prog: p.id, show: p.name, aud: true, title: norm(x.title).includes(norm(p.name)) ? x.title : p.name + ' - ' + x.title }));
+  if (items.length) { s.items = merge(s.items, items, 'url', CHANNELS[key].keep); s.ok = Date.now(); s.fails = 0; (s.feeds ||= {})[p.id] = Date.now(); save(); }
+  return items.length;
 }
 async function readRss(key, { fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   const c = CHANNELS[key], s = of(key), all = !s.rssAll || Date.now() - s.rssAll > 24 * 60 * MIN || !(s.rssIds || []).length;
@@ -451,6 +468,13 @@ export async function channelSearch(q, host, { words = q, waitMs = 14000, deps =
     prog = findProgram(words, s.programs);
     if (prog) jobs.push(readMakoProgram(key, prog, { season: Number(String(words).match(/עונה\s*(\d{1,4})/)?.[1]) || 0 }, deps));
   }
+  if (c.omny) {
+    if (!s.programs?.length) await readOmnyIndex(key, deps).catch(() => 0);
+    const said = String(words).replace(/(?:^|\s)[בומ]?(?:כאן(?:\s+(?:11|ב))?|רשת\s+ב|תאגיד(?:\s+השידור)?)(?=\s|$)/g, ' ').trim();
+    prog = findProgram(said, s.programs); // the television edition is not a radio programme with a like name
+    if (prog && ((/מהדור/.test(said) && !/מהדור/.test(prog.name)) || (nameWords(prog.name).length === 1 && nameWords(said).length > 2))) prog = null;
+    if (prog && Date.now() - (s.feeds?.[prog.id] || 0) > 5 * MIN) jobs.push(readOmnyProgram(key, prog, deps));
+  }
   if (jobs.length) await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, waitMs).unref?.())]);
   // Files of a programme page have no length written: the newest that fit are measured now.
   const bare = c.files ? s.items.filter(x => x.media && !x.durationSec && !failed(x) && matches(words, x, c)).sort(newest).slice(0, 9) : [];
@@ -460,28 +484,28 @@ export async function channelSearch(q, host, { words = q, waitMs = 14000, deps =
   if (prog) {
     const of1 = s.items.filter(x => x.prog === prog.id && !failed(x)).sort(newest), se = Number(String(words).match(/עונה\s*(\d{1,4})/)?.[1]), ep = Number(String(words).match(/פרק\s*(\d{1,4})/)?.[1]);
     let part = of1.filter(x => (!se || x.season === se) && (!ep || x.epNo === ep));
-    const rest = queryWords((prog.rest || []).join(' ')).filter(w => !['עונה', 'במאקו', 'מאקו', 'ערוץ', 'בערוץ', '12'].includes(w) && w !== String(se) && w !== String(ep));
+    const rest = queryWords((prog.rest || []).join(' ')).filter(w => !['עונה', 'במאקו', 'מאקו', 'ערוץ', 'בערוץ', '12', 'כאן', 'בכאן', '11', 'רשת', 'ברשת', 'ב'].includes(w) && w !== String(se) && w !== String(ep));
     if (rest.length) { const by = part.filter(x => rest.every(w => wordIn(w, norm(x.title + ' ' + (x.sub || ''))))); if (by.length) part = by; }
     if (part.length || of1.length) hit = part.length ? part : of1;
     // The first page is opened now, together: its lengths are told, and what is for subscribers only is not offered.
-    const open = hit.slice(0, 9).filter(x => !x.durationSec);
+    const open = hit.slice(0, 9).filter(x => !x.durationSec && !x.media);
     if (open.length) await Promise.race([Promise.allSettled(open.map(x => resolveChannelPage(x.url, { timeoutMs: 15000, deps }))), new Promise(r => setTimeout(r, 6000).unref?.())]);
     hit = hit.filter(x => !failed(x));
   }
   const healthy = s.ok && ((s.fails || 0) < 3 || (c.audio && Date.now() - s.ok < 12 * 60 * MIN)) && !c.mixed; // a slow station is not a closed one
-  const item = x => ({ url: x.media || x.url, page: x.url, channelPage: x.media ? null : x.url, title: x.show && !x.title.includes(x.show) ? x.title + ' - ' + x.show : x.title, site: c.hosts[0], siteLabel: c.label, uploadDate: x.uploadDate || null, durationSec: x.durationSec || null, hasVideo: !c.audio, hasAudio: true, live: false });
+  const item = x => ({ url: x.media || x.url, page: x.url, channelPage: x.media ? null : x.url, title: x.show && !x.title.includes(x.show) ? x.title + ' - ' + x.show : x.title, site: c.hosts[0], siteLabel: c.label, uploadDate: x.uploadDate || null, durationSec: x.durationSec || null, hasVideo: !c.audio && !x.aud, hasAudio: true, live: false });
   const ready = hit.filter(x => x.media || x.good || healthy).map(item);
   const check = hit.filter(x => !(x.media || x.good || healthy)).slice(0, 12).map(x => ({ url: x.url, title: x.title, site: c.hosts[0], source: 'channel', uploadDate: x.uploadDate || null, channel: key }));
   // Kan: no full edition on its YouTube - the newest reports of the edition instead, and the caller is told so.
   let up = c.yt ? s.yt.filter(x => matches(words, x, c)) : [], note = '';
   if (c.ytMain && !up.some(x => c.main.test(x.title)) && /מהדור/.test(words)) { const ed = s.yt.filter(x => x.edition); up = ed.length ? ed : s.yt; note = up.length ? c.note : ''; }
   const official = c.yt ? up.sort(newest).map(x => ({ id: x.videoId, title: x.title, site: 'youtube.com', siteLabel: 'הערוץ הרשמי של ' + c.label + ' ביוטיוב', uploadDate: x.uploadDate, durationSec: null, hasVideo: true, hasAudio: true, live: false, official: true })) : [];
-  return { key, note, ready, check, official, officialFirst: !!c.ytMain };
+  return { key, note, ready, check, official, officialFirst: !!c.ytMain && !prog };
 }
 
 export function catalogStatus() {
   return Object.fromEntries(Object.entries(CHANNELS).map(([k, c]) => { const s = of(k); return [k, { label: c.label, items: s.items.length, youtube: s.yt.length, full: s.items.filter(x => x.full).length || undefined, opened: s.items.filter(x => x.good || x.media).length, newest: s.items[0] ? { title: s.items[0].title, date: s.items[0].uploadDate } : null,
-    newestMain: (c.main && (s.items.find(x => c.main.test(x.title)) || s.yt.find(x => c.main.test(x.title)))?.title) || null, playedOk: s.ok ? new Date(s.ok).toISOString() : null, failsInARow: s.fails || 0, lastPlayer: s.last || null, editionReports: s.yt.filter(x => x.edition).length || undefined, rssPrograms: s.rssIds?.length, programs: s.progs?.map(p => p[1]) || s.programs?.map(p => p.name), indexKeys: s.indexKeys, shows: s.shows?.length,
+    newestMain: (c.main && (s.items.find(x => c.main.test(x.title)) || s.yt.find(x => c.main.test(x.title)))?.title) || null, playedOk: s.ok ? new Date(s.ok).toISOString() : null, failsInARow: s.fails || 0, lastPlayer: s.last || null, editionReports: s.yt.filter(x => x.edition).length || undefined, rssPrograms: s.rssIds?.length, programs: s.progs?.map(p => p[1]) || (CHANNELS[k].omny ? s.programs?.length : s.programs?.map(p => p.name)), indexKeys: s.indexKeys, now: CHANNELS[k].omny ? (s.programs || []).filter(p => Date.now() - Date.parse(p.at) < 8 * 24 * 60 * MIN).slice(0, 120).map(p => [p.name, p.net, p.n, p.about]) : undefined, shows: s.shows?.length,
     lists: Object.fromEntries(Object.entries(s.lists).map(([u, l]) => [u, { n: l.n, at: new Date(l.at).toISOString(), ...(l.sample ? { sample: l.sample } : {}) }])) }]; }));
 }
 // The quiet background round: one channel after another, only when the server has room. After the lists are read,
@@ -495,6 +519,12 @@ export async function catalogRound({ log = console, room = null, deps = {} } = {
       if (c.yt && Date.now() - (s.ytAt || 0) > 14 * MIN) n.push(await readYoutube(key, deps));
       if (c.rss && Date.now() - (s.rssAt || 0) > 55 * MIN) n.push(await readRss(key, deps));
       if (c.files) for (const u of (s.recent || []).slice(0, 15)) if (Date.now() - (s.lists[u]?.at || 0) > 60 * MIN) { n.push(await readList(key, { url: u, show: (s.shows || []).find(x => x.url === u)?.title || '' }, deps)); await new Promise(r => setTimeout(r, 1000).unref?.()); }
+      if (c.omny) {
+        if (Date.now() - (s.programsAt || 0) > 60 * MIN) n.push(await readOmnyIndex(key, deps));
+        // The programmes that were on the air in the last days, so that a general search has them ready too.
+        const due = (s.programs || []).filter(p => /כאן ב|הסכתים/.test(p.net) && Date.now() - Date.parse(p.at) < 3 * 24 * 60 * MIN && !(s.feeds?.[p.id] > Date.parse(p.at))).slice(0, 12);
+        for (const p of due) { n.push(await readOmnyProgram(key, p, deps).catch(() => 0)); await new Promise(r => setTimeout(r, 1200).unref?.()); }
+      }
       if (c.mako) { n.push(await readMako(key, deps)); if (Date.now() - (s.programsAt || 0) > 6 * 60 * MIN) n.push(await readMakoIndex(key, deps)); }
       if (c.programs && Date.now() - (s.epAt || 0) > 40 * MIN) n.push(await readEpisodes(key, deps));
       if (c.cards && Date.now() - (s.cardsAt || 0) > 40 * MIN) { await wait(); n.push(await readCards(key, deps)); }

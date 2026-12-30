@@ -7,7 +7,7 @@ import { CHANNELS, channelSearch } from './channel-catalog.js';
 import { siteLimits } from './hls-pieces.js';
 import { registerWebItem } from './web-items.js';
 
-const WORDS = { fm103: 'התוכנית המלאה', kolbarama: 'המהדורה המרכזית', kolchai: 'מהדורת הבוקר' };
+const WORDS = { fm103: 'התוכנית המלאה', kolbarama: 'המהדורה המרכזית', kolchai: 'מהדורת הבוקר', kan: 'הבוקר הזה' };
 let running = false, startedAt = 0, report = {};
 export const downloadReport = () => ({ running, startedAt: startedAt ? new Date(startedAt).toISOString() : null, channels: report, siteLimits: siteLimits() });
 

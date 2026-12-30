@@ -66,7 +66,7 @@ test('Kan has no full edition on YouTube: the edition reports are offered and th
   const s = kept('kan'); s.yt = [{ videoId: 'aaaaaaaaaa1', title: 'כתבה', uploadDate: '20261228', edition: true }, { videoId: 'aaaaaaaaaa2', title: 'שורט', uploadDate: '20261229' }];
   _reset({ kan: s });
   const r = await searchWebMedia('המהדורה המרכזית בכאן 11', { onlySite: 'kan.org.il' });
-  assert.deepEqual(r.items.map(x => x.id), ['aaaaaaaaaa1']); assert.match(r.note, /המהדורות המלאות/);
+  assert.deepEqual(r.items.map(x => x.id), ['aaaaaaaaaa1']); assert.match(r.note, /מהדורת הטלוויזיה המלאה/);
 });
 test('an advert with a future date is not the newest programme', () => { assert.equal(dateIn('זמן ריפוי,27.03.99'), null); });
 test('stations: a programme page read by its name, articles are checked, a demo song never plays, 103 full programmes', async () => {
@@ -150,4 +150,16 @@ test('30.12 Mako: any programme by its name as heard, newest first, only its own
   assert.deepEqual(c.ready.map(x => x.title), ['פגוש את העיתונות 26.12.26', 'פגוש את העיתונות 12.12.26']); assert.equal(c.ready[0].durationSec, 5205);
   const e = await channelSearch('ארץ נהדרת עונה 24 פרק 9', 'mako.co.il', { words: 'ארץ נהדרת עונה 24 פרק 9', deps });
   assert.deepEqual(e.ready.map(x => x.title), ['ארץ נהדרת פרק 9, פתיחה, 16.12.26']);
+});
+
+test('Kan: a radio programme named by the caller comes whole from the feed Kan publishes, newest first', async () => {
+  const C = await import('./channel-catalog.js'); C._reset({});
+  const feed = 'https://www.omnycontent.com/d/playlist/o/p1/l1/podcast.rss', P = (Id, Name, Network, x = {}) => ({ Id, Name, Network, Description: 'אריה גולן ראשון - רביעי, 6:00-8:00', DefaultPlaylist: { Visibility: 'Public', NumberOfClips: 5, RssFeedUrl: feed, ModifiedAtUtc: '2026-12-30T05:00:00Z', ...x } });
+  const api = { Programs: [P('p1', 'הבוקר הזה This Morning', 'כאן ב'), P('p2', 'Новости חדשות', 'REKA'), P('p3', 'ישן', 'כאן ב', { NumberOfClips: 0 }), P('p4', 'גם כן תרבות', 'כאן תרבות')] };
+  assert.deepEqual(C.omnyPrograms(api).map(p => p.name).sort(), ['גם כן תרבות', 'הבוקר הזה']);
+  const it = (d, day) => `<item><title>${d}.12.2026 - הבוקר הזה</title><link>https://omny.fm/shows/this-morning/${d}</link><pubDate>${day}, ${d} Dec 2026 06:12:00 +0000</pubDate><itunes:duration>5849</itunes:duration><enclosure url="https://traffic.omny.fm/d/clips/${d}/audio.mp3" type="audio/mpeg"/></item>`;
+  const fetchImpl = async u => new Response(String(u).startsWith('https://omny.fm/api') ? JSON.stringify(api) : u === feed ? '<rss><channel><title>x</title>' + it(29, 'Tue') + it(30, 'Wed') + '</channel></rss>' : '', { status: /omny/.test(u) ? 200 : 404 });
+  const r = await C.channelSearch('הבוקר הזה בכאן רשת ב', 'kan.org.il', { words: 'הבוקר הזה בכאן רשת ב', deps: { fetchImpl, uploads: async () => [] } });
+  assert.deepEqual(r.ready.map(x => x.title), ['30.12.2026 - הבוקר הזה', '29.12.2026 - הבוקר הזה']);
+  assert.equal(r.ready[0].durationSec, 5849); assert.equal(r.ready[0].hasVideo, false); assert.match(r.ready[0].url, /30\/audio\.mp3$/); assert.equal(r.officialFirst, false);
 });
