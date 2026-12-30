@@ -26,7 +26,7 @@ export const CHANNELS = {
     link: /^https:\/\/13tv\.co\.il\/allshows\/series\/\d+\/season\/\d+\/\d+\/?$/, lists: [{ url: 'https://13tv.co.il/' }, { url: 'https://13tv.co.il/allshows/series/278/season/1/' }, { url: 'https://13tv.co.il/vod/news/the-main-edition/' }] },
   // Channel 12 (request 298): Mako's own page of each news programme names every edition with its date.
   mako: { label: 'מאקו', hosts: ['mako.co.il'], mako: true, keep: 1500, main: /^המהדורה המרכזית/, link: /^https:\/\/www\.mako\.co\.il\/mako-vod-[\w-]+\/[^?#]*VOD-[\w-]+\.htm$/, lists: [],
-    pages: ['/mako-vod-channel2-news/main-newscast'] },
+    pages: ['/mako-vod-channel2-news/main-newscast-' + new Date().getFullYear(), '/mako-vod-channel2-news/main-newscast'] },
   kan: { label: 'כאן חדשות', hosts: ['kan.org.il'], yt: 'UC_HwfTAcjBESKZRJq6BTCpg', ytMain: true, note: 'המהדורות המלאות של כאן 11 נמצאות רק באתר שלהם, והאתר לא פתוח למערכת. אלו הכתבות האחרונות מהערוץ הרשמי שלהם ביוטיוב, מהחדשה לישנה. ', main: /מהדורת (?:כאן )?חדשות|מהדורת החדשות|המהדורה המרכזית|מהדורת כאן/, lists: [] },
   // mixed: written articles too - only pages whose recording was really opened are offered without a check.
   kolbarama: { label: 'קול ברמה', hosts: ['kol-barama.co.il'], audio: true, scan: true, mixed: true, link: /^https:\/\/kol-barama\.co\.il\/item\/[^/]+\/?$/i,
@@ -234,7 +234,9 @@ async function readMako(key, { fetchImpl = fetch } = {}) {
   const c = CHANNELS[key], s = of(key); let n = 0;
   for (const p of c.pages) {
     if (Date.now() - (s.lists[p]?.at || 0) < 14 * MIN) continue;
-    const j = await text('https://www.mako.co.il' + p + '?platform=mobileApp', { fetchImpl, timeoutMs: 30000, maxBytes: 12e6 }).then(JSON.parse).catch(() => null), items = j ? makoItems(j, p) : [];
+    const raw = await fetchImpl('https://www.mako.co.il' + p + '?platform=mobileApp', { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(30000) }).then(async r => r.ok ? (await r.text()).slice(0, 12e6) : 'HTTP ' + r.status).catch(e => 'ERR ' + String(e?.message).slice(0, 60));
+    let j = null; try { j = JSON.parse(raw); } catch { try { console.info('[MAKO_LIST] not json', p, String(raw).slice(0, 120).replace(/\s+/g, ' ')); } catch {} }
+    const items = j ? makoItems(j, p) : []; if (j && !items.length) try { console.info('[MAKO_LIST] no items', p, raw.length, Object.keys(j?.root || j).slice(0, 10).join(','), (raw.match(/VOD-[\w-]+\.htm/g) || []).length, (raw.match(/\d\d\.\d\d\.\d\d/g) || []).slice(0, 3).join(' ')); } catch {}
     s.lists[p] = { at: Date.now(), n: items.length }; n += items.length;
     if (items.length) s.items = merge(s.items, items, 'url', c.keep);
   }
