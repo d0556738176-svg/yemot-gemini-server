@@ -4,8 +4,9 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - run: |
-          for i in 1 2 3; do echo "try $i: $(timeout 10 bash -c 'exec 3<>/dev/tcp/176.97.205.33/22 && timeout 8 head -c 60 <&3' 2>&1 | tr -d '\r' | head -c 80 || echo none)"; sleep 3; done
-          timeout 20 ssh -v -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 nobody@176.97.205.33 true 2>&1 | grep -E "Remote protocol|Connection closed|kex_exchange|Permission denied|Connection established|refused|timed out" | sed 's/^/S: /'
+          M=https://main.176-97-205-33.sslip.io
+          for i in $(seq 1 25); do b=$(curl -s -m 20 $M/deploy-status | jq -r '.ext2.running[0:7]' 2>/dev/null); [ "$b" = f7ced2b ] && break; sleep 15; done; echo "deploy ext2 $b"
+          echo "ext2 health $(curl -s -m 20 -o /dev/null -w '%{http_code}' https://ext2.176-97-205-33.sslip.io/health)"
