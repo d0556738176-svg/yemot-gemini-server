@@ -5029,8 +5029,8 @@ const EXT3_CONSENT_CODES=new Set(['paid_needs_consent','redo_needs_consent']);
 function ext3ConsentAsk(job,media,code) {
   media.pendingPaid=job; job.failSaid=true; job.done=false;
   return code==='redo_needs_consent'
-    ? 'הווידאו של '+job.title+' כבר שמור בתיקיית וידאו בלי כתובית. כדי להוסיף כתובית בעברית צריך להוריד אותו שוב. להורדה מחדש הקש 1, לביטול הקש 2.'
-    : 'ההורדה החינמית ישירות מיוטיוב לא הצליחה עבור '+job.title+'. אפשר להוריד אותו במנוע הגיבוי, שעולה מעט כסף. להורדה במנוע הגיבוי הקש 1, לביטול הקש 2.';
+    ? 'הווידאו של '+cleanTitle(job.title)+' כבר שמור בתיקיית וידאו בלי כתובית. כדי להוסיף כתובית בעברית צריך להוריד אותו שוב. להורדה מחדש הקש 1, לביטול הקש 2.'
+    : 'ההורדה החינמית ישירות מיוטיוב לא הצליחה עבור '+cleanTitle(job.title)+'. אפשר להוריד אותו במנוע הגיבוי, שעולה מעט כסף. להורדה במנוע הגיבוי הקש 1, לביטול הקש 2.';
 }
 // 15.11 (owner): a song played from the library also has to be in the אודיו
 // folder: extension 2 makes its copy in the background if it has none.
@@ -5046,7 +5046,7 @@ async function ext3MediaNotes(media) {
     if(job.needsStart) { if(!media.waking) ext3WakeLoop(media); return; }
     const st=await ext2Media(job,{timeoutMs:3500});
     if(!st) {
-      if(Date.now()-job.since>4*60*1000 && !job.unreachableSaid) { job.unreachableSaid=true; notes.push('שירות ההורדות לא עונה כרגע, אז ההכנה של '+job.title+' מתעכבת. אפשר להמשיך לדבר, ואנסה שוב.'); }
+      if(Date.now()-job.since>4*60*1000 && !job.unreachableSaid) { job.unreachableSaid=true; notes.push('שירות ההורדות לא עונה כרגע, אז ההכנה של '+cleanTitle(job.title)+' מתעכבת. אפשר להמשיך לדבר, ואנסה שוב.'); }
       return;
     }
     job.needsStart=false;
@@ -5054,10 +5054,10 @@ async function ext3MediaNotes(media) {
       if(c&&!job.failSaid) { notes.push(ext3ConsentAsk(job,media,c)); return; } }
     if(st.audio?.status==='ready'&&st.audio.paths?.length) job.paths=st.audio.paths;
     if(job.mode==='video') {
-      if(st.video?.status==='ready'&&!job.videoSaid) { job.videoSaid=true; notes.push('הווידאו של '+job.title+' נשמר בתיקיית וידאו.'); }
-      if(st.video?.status==='failed'&&!job.failSaid) { job.failSaid=true; job.done=true; notes.push('הורדת הווידאו של '+job.title+' לא הצליחה: '+ext3FailReason(st.video.error)+'.'); }
-    } else if(st.audio?.status==='failed'&&!job.failSaid) { job.failSaid=true; job.done=true; notes.push('ההורדה של '+job.title+' לא הצליחה: '+ext3FailReason(st.audio.error)+'. אפשר לבקש ממני גרסה אחרת של אותו שיר.'); }
-    if(job.paths&&!job.readySaid) { job.readySaid=true; media.lastReady=job; notes.push('הקובץ של '+job.title+' מוכן. כשתרצה לשמוע אותו, אמור תשמיעי לי אותו.'); }
+      if(st.video?.status==='ready'&&!job.videoSaid) { job.videoSaid=true; notes.push('הווידאו של '+cleanTitle(job.title)+' נשמר בתיקיית וידאו.'); }
+      if(st.video?.status==='failed'&&!job.failSaid) { job.failSaid=true; job.done=true; notes.push('הורדת הווידאו של '+cleanTitle(job.title)+' לא הצליחה: '+ext3FailReason(st.video.error)+'.'); }
+    } else if(st.audio?.status==='failed'&&!job.failSaid) { job.failSaid=true; job.done=true; notes.push('ההורדה של '+cleanTitle(job.title)+' לא הצליחה: '+ext3FailReason(st.audio.error)+'. אפשר לבקש ממני גרסה אחרת של אותו שיר.'); }
+    if(job.paths&&!job.readySaid) { job.readySaid=true; media.lastReady=job; notes.push('הקובץ של '+cleanTitle(job.title)+' מוכן. כשתרצה לשמוע אותו, אמור תשמיעי לי אותו.'); }
     if(job.readySaid&&(job.mode!=='video'||job.videoSaid)) job.done=true;
   }));
   notes.push(...await ext3SaveNotes(media));
@@ -5144,20 +5144,20 @@ async function ext3MediaStatusReply(media) {
   if(!jobs.length) return 'כרגע אני לא מורידה שום קובץ. אם תרצה, ספר לי איזה שיר או סרטון, אמצא אותו, אומר לך את שמו המלא, ותבחר אם להוריד.';
   const parts=[];
   for(const job of jobs) {
-    if(job.paths) { media.lastReady=job; parts.push('הקובץ של '+job.title+' מוכן. כדי לשמוע אותו אמור תשמיעי לי אותו.'); continue; }
+    if(job.paths) { media.lastReady=job; parts.push('הקובץ של '+cleanTitle(job.title)+' מוכן. כדי לשמוע אותו אמור תשמיעי לי אותו.'); continue; }
     if(job.needsStart) {
       // Maybe it woke meanwhile: try to start right now, else keep knocking.
       const now=await ext2Media(job,{start:true,timeoutMs:8000});
-      if(!now) { if(!media.waking) ext3WakeLoop(media); parts.push('שירות ההורדות עדיין מתעורר'+(Date.now()-job.since>120000?', זה לוקח יותר זמן מהרגיל':'')+', ואני ממשיכה לנסות להתחיל את '+job.title+'. ברגע שהוא יענה ההורדה תתחיל, ואודיע לך.'); continue; }
+      if(!now) { if(!media.waking) ext3WakeLoop(media); parts.push('שירות ההורדות עדיין מתעורר'+(Date.now()-job.since>120000?', זה לוקח יותר זמן מהרגיל':'')+', ואני ממשיכה לנסות להתחיל את '+cleanTitle(job.title)+'. ברגע שהוא יענה ההורדה תתחיל, ואודיע לך.'); continue; }
       job.needsStart=false; job.startedAt=Date.now();
     }
     const st=await ext2Media(job,{timeoutMs:6000});
-    if(!st) { parts.push('שירות ההורדות לא ענה לי ברגע זה לגבי '+job.title+'. אני אנסה שוב, ואודיע כשהקובץ מוכן.'); continue; }
-    if(st.audio?.status==='ready'&&st.audio.paths?.length) { job.paths=st.audio.paths; media.lastReady=job; parts.push('הקובץ של '+job.title+' מוכן. כדי לשמוע אותו אמור תשמיעי לי אותו.'); continue; }
+    if(!st) { parts.push('שירות ההורדות לא ענה לי ברגע זה לגבי '+cleanTitle(job.title)+'. אני אנסה שוב, ואודיע כשהקובץ מוכן.'); continue; }
+    if(st.audio?.status==='ready'&&st.audio.paths?.length) { job.paths=st.audio.paths; media.lastReady=job; parts.push('הקובץ של '+cleanTitle(job.title)+' מוכן. כדי לשמוע אותו אמור תשמיעי לי אותו.'); continue; }
     { const c=[st.video?.error,st.audio?.error].find(x=>EXT3_CONSENT_CODES.has(String(x||''))); if(c) { parts.push(ext3ConsentAsk(job,media,c)); continue; } }
-    if(st.audio?.status==='failed'||st.video?.status==='failed') { job.done=true; parts.push('ההורדה של '+job.title+' לא הצליחה: '+ext3FailReason(st.audio?.error||st.video?.error)+'. אפשר לבקש ממני גרסה אחרת של אותו שיר או סרטון.'); continue; }
+    if(st.audio?.status==='failed'||st.video?.status==='failed') { job.done=true; parts.push('ההורדה של '+cleanTitle(job.title)+' לא הצליחה: '+ext3FailReason(st.audio?.error||st.video?.error)+'. אפשר לבקש ממני גרסה אחרת של אותו שיר או סרטון.'); continue; }
     const min=Number(st.audio?.minutes ?? st.video?.minutes);
-    parts.push('ההורדה של '+job.title+(job.mode==='video'?', כווידאו וגם כקובץ שמע מאותה הורדה,':'')+' עדיין בתהליך'+(Number.isFinite(min)?(min<1?', היא התחילה לפני פחות מדקה':', כבר '+min+' דקות'):'')+'. '+(st.audio?.spoken?st.audio.spoken+' ':'')+'אודיע לך ברגע שהקובץ מוכן.');
+    parts.push('ההורדה של '+cleanTitle(job.title)+(job.mode==='video'?', כווידאו וגם כקובץ שמע מאותה הורדה,':'')+' עדיין בתהליך'+(Number.isFinite(min)?(min<1?', היא התחילה לפני פחות מדקה':', כבר '+min+' דקות'):'')+'. '+(st.audio?.spoken?st.audio.spoken+' ':'')+'אודיע לך ברגע שהקובץ מוכן.');
   }
   return (songText?songText+' ':'')+parts.join(' ')+' בינתיים אפשר להמשיך לדבר על כל דבר.';
 }
@@ -5228,7 +5228,7 @@ function ext3SongStage(job) {
   if(job.failed==='clarify') return 'יוצר השירים צריך עוד פרט: '+(job.question||'איזה סגנון מוזיקלי תרצה?')+' אמור לי, ואז תיצרי את השיר.';
   if(job.failed) return 'יצירת השיר '+(job.title||'')+' לא הצליחה הפעם'+(job.failed==='QUEUE_FULL'?', כי כרגע נוצרים שירים רבים':'')+'. אפשר לבקש שוב בעוד כמה דקות.';
   const min=Math.floor((Date.now()-(job.musicAt||job.since))/60000);
-  if(job.stage!=='music') return 'אני עדיין כותבת את המילים לשיר'+(job.title?' '+job.title:'')+', עוד רגע זה עובר להלחנה.';
+  if(job.stage!=='music') return 'אני עדיין כותבת את המילים לשיר'+(job.title?' '+cleanTitle(job.title):'')+', עוד רגע זה עובר להלחנה.';
   const st=job.songId?cloudJobStatus(job.songId):{};
   return (st?.stage==='starting'?'מכינים את האולפן לשיר ':'המנוע מלחין ושר עכשיו את השיר ')+(job.title||'')+(min>=1?', עברו '+(min===1?'דקה אחת':min+' דקות')+' מתחילת ההלחנה':', ההלחנה התחילה הרגע')+'. בדרך כלל זה לוקח עשר עד עשרים דקות.';
 }
@@ -5266,7 +5266,7 @@ async function ext3StartOrPlay(h, media) {
   if(!st) {
     if(!process.env.EXT3_MEDIA_SECRET) { media.delete(h.videoId); return {handoff:true}; }
     job.needsStart=true; ext3WakeLoop(media);
-    return {reply:'שירות ההורדות היה במנוחה, ואני מעירה אותו עכשיו. אני ממשיכה לנסות לבד כל כמה שניות, וברגע שהוא יענה תתחיל ההורדה של '+job.title+(h.mode==='video'?' כווידאו, ומאותה הורדה גם קובץ שמע להשמעה בטלפון':'')+'. זה יכול לקחת כמה דקות. בינתיים אפשר להמשיך לדבר על כל דבר, ואודיע לך כשהקובץ מוכן.'};
+    return {reply:'שירות ההורדות היה במנוחה, ואני מעירה אותו עכשיו. אני ממשיכה לנסות לבד כל כמה שניות, וברגע שהוא יענה תתחיל ההורדה של '+cleanTitle(job.title)+(h.mode==='video'?' כווידאו, ומאותה הורדה גם קובץ שמע להשמעה בטלפון':'')+'. זה יכול לקחת כמה דקות. בינתיים אפשר להמשיך לדבר על כל דבר, ואודיע לך כשהקובץ מוכן.'};
   }
   job.needsStart=false;
   { const c=[st.video?.error,st.audio?.error].find(x=>EXT3_CONSENT_CODES.has(String(x||'')));
@@ -5274,10 +5274,10 @@ async function ext3StartOrPlay(h, media) {
   if(st.audio?.status==='ready'&&st.audio.paths?.length) job.paths=st.audio.paths;
   if(job.paths&&h.mode!=='video') {
     job.readySaid=true; job.done=true;
-    return {reply:'משמיעה עכשיו את '+job.title+(job.durationSec?', שאורכו '+spokenDuration(job.durationSec):'')+'. כשהקטע ייגמר נמשיך לדבר.',play:{paths:job.paths,durationSec:job.durationSec||0}};
+    return {reply:'משמיעה עכשיו את '+cleanTitle(job.title)+(job.durationSec?', שאורכו '+spokenDuration(job.durationSec):'')+'. כשהקטע ייגמר נמשיך לדבר.',play:{paths:job.paths,durationSec:job.durationSec||0}};
   }
-  if(st.audio?.status==='failed') { job.done=true; job.failSaid=true; job.cancelled=true; return {reply:'לא הצלחתי להביא את '+job.title+': '+ext3FailReason(st.audio.error)+'. אפשר לבחור תוצאה אחרת, או להמשיך לדבר.'}; }
-  return {reply:(st.audio?.spoken?st.audio.spoken+' ':'')+(askedBefore?'הקובץ של ':'התחלתי להכין את ')+job.title+(askedBefore?' עוד בהכנה':'')+'. להמתנה על הקו עד שההשמעה תתחיל הקש 1. ואפשר פשוט להמשיך לדבר, ואודיע לך כשהוא מוכן.',choices:{1:{type:'wait',label:'המתנה להשמעה',job:{...h}}}};
+  if(st.audio?.status==='failed') { job.done=true; job.failSaid=true; job.cancelled=true; return {reply:'לא הצלחתי להביא את '+cleanTitle(job.title)+': '+ext3FailReason(st.audio.error)+'. אפשר לבחור תוצאה אחרת, או להמשיך לדבר.'}; }
+  return {reply:(st.audio?.spoken?st.audio.spoken+' ':'')+(askedBefore?'הקובץ של ':'התחלתי להכין את ')+cleanTitle(job.title)+(askedBefore?' עוד בהכנה':'')+'. להמתנה על הקו עד שההשמעה תתחיל הקש 1. ואפשר פשוט להמשיך לדבר, ואודיע לך כשהוא מוכן.',choices:{1:{type:'wait',label:'המתנה להשמעה',job:{...h}}}};
 }
 // The caller's answer to "audio 1, video 2, cancel 3": a key press (arrives
 // as "בחרתי באפשרות N"), the number said aloud, or the words. Anything else
@@ -7994,7 +7994,7 @@ app.get('/live-qa/:set',rateLimit(12,60*60*1000,'live-qa'),async (req,res)=>{
   let index=0, askedAt=Date.now();
   const id='live-qa-'+Date.now();
   const call={
-    selfTest:{next:()=>questions[index++]||'',live:/^sites3$/.test(set)?'save':/^sites/.test(set)},
+    selfTest:{next:()=>questions[index++]||'',live:/^sites[34]$/.test(set)?'save':/^sites/.test(set)},
     values:{ApiPhone:'0000000009',ApiCallId:id},callId:id,
     read:async items=>{
       const text=(Array.isArray(items)?items:[]).map(x=>x?.type==='file'?'[file '+x.data+']':(x?.data||'')).join(' ').replace(/\s*¶\s*/g,'. ').trim();
