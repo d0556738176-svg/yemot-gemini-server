@@ -20,6 +20,13 @@ R=$( {
   for u in yemot-main yemot-ext2 caddy warp-svc yemot-update.timer yemot-warp.timer ufw; do echo "$u: $(systemctl is-active $u 2>&1)"; done
   echo "warp: $(warp-cli --accept-tos status 2>&1 | tr '\n' ' ' | head -c 200)  mode: $(warp-cli --accept-tos settings 2>/dev/null | grep -iE 'mode' | tr '\n' ' ' | head -c 200)"
   echo "listening:"; ss -ltnp 2>/dev/null | grep -E ':(80|443|3000|3001|3002) ' | awk '{print $4, $6}' | cut -c1-120
+  echo "ssh: $(systemctl is-active ssh 2>&1) socket: $(systemctl is-active ssh.socket 2>&1) enabled: $(systemctl is-enabled ssh 2>&1)"
+  echo "ssh listen :22: $(ss -ltnp 2>/dev/null | grep -E ':22 ' | awk '{print $4, $6}' | tr '\n' ' ' | cut -c1-200)"
+  echo "ssh local greeting: $(timeout 8 bash -c 'exec 3<>/dev/tcp/127.0.0.1/22 && timeout 5 head -c 40 <&3' 2>&1 | tr -d '\r\n' | head -c 60)"
+  echo "sshd -t: $(sshd -t 2>&1 | head -3 | tr '\n' ' ' | cut -c1-200)  host keys: $(ls /etc/ssh/ssh_host_*_key 2>/dev/null | wc -l)  /run/sshd: $(test -d /run/sshd && echo yes || echo no)"
+  echo "fail2ban: $(systemctl is-active fail2ban 2>&1)  hosts.deny lines: $(grep -cvE '^\s*(#|$)' /etc/hosts.deny 2>/dev/null)"
+  echo "ssh journal (last 8):"; journalctl -u ssh -u ssh.socket --since '-2d' --no-pager 2>/dev/null | tail -8 | cut -c1-200
+  echo "ssh guard (last 6):"; tail -6 /var/log/yemot-ssh-guard.log 2>/dev/null
   echo "ufw: $(ufw status 2>&1 | head -8 | tr '\n' ' ')"
   echo "iptables INPUT policy: $(iptables -S INPUT 2>/dev/null | head -3 | tr '\n' ' ')"
   echo "nft tables: $(nft list tables 2>/dev/null | tr '\n' ' ')"
