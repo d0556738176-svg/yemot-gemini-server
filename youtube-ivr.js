@@ -80,6 +80,9 @@ const exhaustedYouTubeKeys = new Map();
  * is tried, so search keeps working when one key's quota runs out.
  */
 export async function searchYouTubeVideos(query, options = {}) {
+  // A page of the server's own search continues in the server's own search (no key, no limit).
+  const own = /^ytdlp:(\d+)$/.exec(String(options.pageToken || ''));
+  if (own) return ytdlpSearchVideos(query, { ...options, offset: Number(own[1]) });
   try {
     return await withYouTubeKey(apiKey => searchYouTubeVideosWithKey(query, { ...options, apiKey }), options);
   } catch (error) {
@@ -87,8 +90,11 @@ export async function searchYouTubeVideos(query, options = {}) {
     // Google key is out of its daily quota (403/429) or none is set, the
     // server's own yt-dlp searches YouTube directly (no key, no quota).
     const quota = [403, 429].includes(error?.httpStatus) || error?.status === 503;
-    if (!quota || options.pageToken || process.env.YTDLP_SEARCH === 'off') throw error;
-    const found = await ytdlpSearchVideos(query, options).catch(() => []);
+    if (!quota || process.env.YTDLP_SEARCH === 'off') throw error;
+    // 30.12 (owner: "search in all of YouTube with no limit"): the next pages (key 0) go on here too.
+    // A Google page token cannot continue in yt-dlp, so a Google "next page" starts after the first 50.
+    const offset = options.pageToken ? 50 : 0;
+    const found = await ytdlpSearchVideos(query, { ...options, offset }).catch(() => []);
     if (!found.length) throw error;
     console.warn('[YouTube IVR] Google quota used up; searched with the server\'s yt-dlp', { results: found.length });
     return found;
@@ -96,17 +102,33 @@ export async function searchYouTubeVideos(query, options = {}) {
 }
 
 // YouTube search through the server's yt-dlp: same shape as the API results.
-export async function ytdlpSearchVideos(query, { newest = null, count = 40, timeoutMs = 20000, execImpl = null } = {}) {
+// 30.12 (owner: no limit): every page of 40 is asked as "the first offset+40 results, items offset+1..",
+// and goes out by the same ways as the downloads (yt-route: the server's address, then WARP when the
+// address is flagged "not a bot"), with a short spacing between searches through WARP.
+let warpSearchNext = 0;
+export const YTDLP_SEARCH_MAX = 1000;
+export async function ytdlpSearchVideos(query, { newest = null, count = 40, offset = 0, timeoutMs = 25000, execImpl = null, routes = null, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   const original = String(query || '').trim();
   const q = cleanedSearchText(original);
   if (!q) return [];
+  const start = Math.max(0, Math.min(YTDLP_SEARCH_MAX, Number(offset) || 0));
   const wantsNewest = newest == null ? wantsNewestQuery(original) : !!newest;
-  const args = ['--flat-playlist', '-J', '--no-warnings', '--ignore-errors', (wantsNewest ? 'ytsearchdate' : 'ytsearch') + count + ':' + q];
+  const args = ['--flat-playlist', '-J', '--no-warnings', '--ignore-errors', '--playlist-items', (start + 1) + ':' + (start + count), (wantsNewest ? 'ytsearchdate' : 'ytsearch') + (start + count) + ':' + q];
   const bin = process.env.YTDLP_BIN || '/usr/local/bin/yt-dlp';
-  const stdout = await (execImpl ? execImpl(bin, args) : new Promise(async (resolve, reject) => {
+  const run = a => (execImpl ? execImpl(bin, a) : new Promise(async (resolve, reject) => {
     const { execFile } = await import('node:child_process');
-    execFile(bin, args, { timeout: timeoutMs, maxBuffer: 30 * 1024 * 1024 }, (err, out) => (out ? resolve(out) : reject(err || new Error('no output'))));
+    execFile(bin, a, { timeout: timeoutMs, maxBuffer: 30 * 1024 * 1024 }, (err, out, errOut) => (out ? resolve(out) : reject(Object.assign(err || new Error('no output'), { stderr: String(errOut || '') }))));
   }));
+  let ways = routes;
+  if (!ways) { try { const R = await import('./yt-route.js'); ways = R.youtubeRoutes().map(w => ({ ...w, note: (ok, msg) => R.noteResult(w.via, ok, msg) })); } catch { ways = []; } }
+  if (!ways.length) ways = [{ via: 'direct', args: [] }];
+  let stdout = null, lastErr = null;
+  for (const w of ways) {
+    if (w.via === 'warp') { const wait = warpSearchNext - Date.now(); if (wait > 0) await sleep(Math.min(wait, 3000)); warpSearchNext = Date.now() + 1500; }
+    try { stdout = await run([...(w.args || []), ...args]); w.note?.(true); break; }
+    catch (e) { lastErr = e; const msg = String(e?.stderr || e?.message || ''); w.note?.(false, msg); /* next way */ }
+  }
+  if (stdout == null) throw lastErr || new Error('search failed');
   const entries = JSON.parse(stdout).entries || [];
   const results = entries.filter(e => /^[A-Za-z0-9_-]{11}$/.test(String(e?.id || '')) && e.live_status !== 'is_live').map(e => {
     const ud = String(e.upload_date || '');
@@ -118,7 +140,8 @@ export async function ytdlpSearchVideos(query, { newest = null, count = 40, time
       description: String(e.description || '')
     };
   });
-  Object.defineProperty(results, 'nextPageToken', { value: null, enumerable: false });
+  const more = entries.length >= count && start + count < YTDLP_SEARCH_MAX;
+  Object.defineProperty(results, 'nextPageToken', { value: more ? 'ytdlp:' + (start + count) : null, enumerable: false });
   return results;
 }
 
