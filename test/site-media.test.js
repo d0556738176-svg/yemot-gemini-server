@@ -52,3 +52,11 @@ test('the keys and words of the confirmation and of the save menu', () => {
   assert.deepEqual(Object.keys(saveMenu({ title: 'רדיו', hasVideo: false }).choices), ['1', '4', '7']);
   assert.equal(siteReply({ items: [] }), null);
 });
+test('talked about and already in extension 7: still the same keys; "save me this" goes to where he said', async () => {
+  const ref = { type: 'video', videoId: 'wAAAAAAAAA1', title: 'ארץ נהדרת פרק 10 | 23.12.26', web: true, channelTitle: 'מאקו' }, current = [{ user: 'x', assistant: 'y', ref }];
+  const d = deps({ library: async () => [{ videoId: 'wAAAAAAAAA1', title: 'ארץ נהדרת פרק 10', path: '/7/044' }] });
+  const r = await ext3Turn({ utterance: 'תשמיע לי את זה', now: '', current }, d);
+  assert.equal(r.confirm.videoId, 'wAAAAAAAAA1'); assert.match(r.reply, /כבר אצלך בשלוחה 7.*ארץ נהדרת פרק 10, מאתר מאקו.*לשמירה לימות או לדרייב הקש 2/);
+  const m = await ext3Turn({ utterance: 'תשמור לי את זה', now: '', current }, d); assert.equal(m.choices['6'].dest, 'drive');
+  const n = await ext3Turn({ utterance: 'תוריד לי אותו לדרייב כווידאו עם כתובית', now: '', current }, d); assert.equal(n.saveNow.mode, 'video'); assert.equal(n.saveNow.subs, true);
+});

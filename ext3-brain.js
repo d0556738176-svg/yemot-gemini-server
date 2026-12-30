@@ -25,7 +25,7 @@
 // Everything external is injected (deps), so this file is testable offline.
 
 import { isCapabilityQuestion, SYSTEM_FACTS } from './caller-intent.js';
-import { siteRequest, siteReply, saveMenu, confirmText, SITE_NAME } from './site-media.js';
+import { siteRequest, siteReply, saveMenu, confirmText, SITE_NAME, asksToSave, saveSpec, specFull, specKey } from './site-media.js';
 import { travelFacts as realTravel } from './travel-tools.js';
 import { isTorahQuestion, torahSources } from './torah-sources.js';
 import { spokenClock, rangesText } from './maps-hours.js';
@@ -1149,6 +1149,12 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     return a;
   };
 
+  // "תשמור לי את זה לדרייב" about what was just talked about: saved as he said, or the menu for what he did not say.
+  if (video && !site && asksToSave(utterance)) {
+    const m = saveMenu(video), spec = saveSpec(utterance), k = specFull(spec) ? specKey(spec) : '';
+    if (k && m.choices[k]) return out({ ref: video, saveNow: m.choices[k], reply: 'בחרת לשמור ' + m.choices[k].label + '.' });
+    return out({ ref: video, choices: m.choices, reply: m.reply });
+  }
   if (plan.intent === 'media_status') return out({ mediaStatus: true, reply: '' });
   if (SONG_MAKE.test(utterance) && !plan.about && ['chat', 'video_find', 'video_play', 'web'].includes(plan.intent)) plan.intent = 'song_make';
   // "Let's write a song" is writing the words together first; making it comes when he asks.
@@ -1232,6 +1238,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     const lib = deps.library && !AGAIN.test(utterance) && !WANTS_DOWNLOAD.test(utterance) ? await deps.library().catch(() => []) : [];
     const fromLib = item => out({ ref: { type: 'video', videoId: item.videoId, title: item.title }, play: { paths: [item.path], durationSec: 0, title: item.title },
       reply: clip(cleanTitle(item.title), 140) + ' כבר שמור אצלך במערכת, אז לא צריך להוריד אותו שוב. משמיעה אותו עכשיו.' });
+    const confirmSaved = x => { const c = confirmFor(x); return out({ ref: x, confirm: c.confirm, reply: 'הקובץ כבר אצלך בשלוחה 7, ויושמע מיד. ' + c.reply }); };
     if (lib.length) {
       const pointsAtItEarly = (/(?:אותו|אותה|הזה|הזאת|את זה|שלו|שלה|שהמלצת|שאמרת|שדיברנו|שמצאת)/u.test(utterance) || BACKREF.test(utterance));
       const ownName = !pointsAtItEarly && rules.intent === 'video_play' && rules.ytHe && rules.ytHe.length >= 3 ? rules.ytHe : (plan.ytHe || '');
@@ -1240,6 +1247,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       // asked first, not played on a guess (15.11).
       const covers = (item, said) => { const t = libWords(item.title), q = libWords(said); return t.length ? t.filter(w => q.some(x => x.includes(w) || w.includes(x))).length / t.length : 1; };
       if (hit && ownName && !pointsAtItEarly && !(video && hit.videoId === video.videoId) && covers(hit, ownName) < 0.5 && !/ביוטיוב/u.test(utterance)) return out(libraryAsk(hit, ownName));
+      if (hit && video && hit.videoId === video.videoId) return confirmSaved(video); // the one talked about: he may want to save it too
       if (hit) return fromLib(hit);
       // Only part of the name matched a saved song: ask before playing it.
       const said = ownName || (plan.ytHe && plan.ytHe.length >= 3 ? plan.ytHe : '');
@@ -1264,7 +1272,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       if (found[0]) v = videoRef(found[0]);
     }
     const inLib = v && lib.find(x => x.videoId === v.videoId);
-    if (inLib) return fromLib(inLib);
+    if (inLib) return v === video ? confirmSaved(v) : fromLib(inLib);
     if (!v && named) { const r = await fromSites(named, true); if (r) return r; } // not on YouTube: the other sites
     if (!v) return out({ reply: 'עוד לא בחרנו סרטון מסוים. ספר לי את שם השיר או הסרטון שאתה רוצה, ואמצא לך אותו ביוטיוב.' });
     return out({ ref: v, ...confirmFor(v, plan.play) });

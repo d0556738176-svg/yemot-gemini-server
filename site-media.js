@@ -15,7 +15,7 @@ const NEW = /(?:ה?חדש(?:ה)?|ה?אחרו(?:ן|נה)|שיצא(?:ה)?|שעל(?
 const ASK = /(?:תחפש|תחפשי|חפש|חפשי|לחפש|תמצא|תמצאי|למצוא|תביא|תביאי|תשמיע|תשמיעי|להשמיע|תוריד|תורידי|להוריד|תשמור|תשמרי|תמליץ|תמליצי|רוצה לשמוע|רוצה את)/u;
 // Questions about news, times or people are answered in words, not with a recording.
 const INFO = /(?:מה קרה|מה קורה|מה חדש|מה אמרו|מה נאמר|על מה|(?:^|\s)מי (?!ב)|למה|מדוע|איפה|באיזו שעה|באיזה שעה|מתי|טלפון|כתובת|תקריא|תקראי|להקריא|כתבה|לוח שידורים|כמה עולה)/u;
-const LEAD = /^(?:(?:נו|אז|כן|טוב|אוקיי|הלו|תשמע|תשמעי|בבקשה|אני|רוצה|ש|אפשר|תוכל|תוכלי|לך|עכשיו|מה עם|יש לך|יש)\s+)*(?:(?:לשמוע|להאזין ל?|לחפש|תחפש|תחפשי|חפש|חפשי|תמצא|תמצאי|מצא|מצאי|למצוא|תביא|תביאי|תוריד|תורידי|להוריד|תשמור|תשמרי|לשמור|תשמיע|תשמיעי|להשמיע|תנגן|תנגני|תמליץ|תמליצי)\s+)?(?:לי\s+)?(?:על\s+)?(?:את\s+)?/u;
+const LEAD = /^(?:(?:נו|אז|כן|טוב|אוקיי|הלו|תשמע|תשמעי|בבקשה|אני|רוצה|ש|אפשר|תוכל|תוכלי|לך|עכשיו|מה דעתך על|מה אתה אומר על|מה את אומרת על|שמעת על|ראית את|דיברנו על|מה עם|יש לך|יש)\s+)*(?:(?:לשמוע|להאזין ל?|לחפש|תחפש|תחפשי|חפש|חפשי|תמצא|תמצאי|מצא|מצאי|למצוא|תביא|תביאי|תוריד|תורידי|להוריד|תשמור|תשמרי|לשמור|תשמיע|תשמיעי|להשמיע|תנגן|תנגני|תמליץ|תמליצי)\s+)?(?:לי\s+)?(?:על\s+)?(?:את\s+)?/u;
 
 /** The words to search in the sites, or null when this is not a request for a recording from a site. */
 export function siteRequest(text) {
@@ -41,7 +41,7 @@ export function siteRef(x) {
   return { type: 'video', videoId: x.videoId, title: String(x.title || '').slice(0, 200), channelTitle: x.siteName || '', durationSec: Number(x.durationSec) || 0, viewCount: null, publishedAt, language: 'he', web: true, hasVideo: x.hasVideo !== false };
 }
 
-const short = t => { const s = String(t || '').replace(/[|,.:;!?#*_"~]+/g, ' ').replace(/\s+/g, ' ').trim(); return s.length > 90 ? s.slice(0, 90).replace(/\s+\S*$/, '') : s; };
+const short = t => { const s = String(t || '').replace(/[\s|,-]*(?<!\d)\d{1,2}[./ ]\d{1,2}[./ ]\d{2,4}\s*$/, '').replace(/[|,.:;!?#*_"~]+/g, ' ').replace(/\s+/g, ' ').trim(); return s.length > 90 ? s.slice(0, 90).replace(/\s+\S*$/, '') : s; };
 const source = v => v.web ? (v.channelTitle ? ', ' + (/^(?:ה|אתר|ערוץ|רדיו)/u.test(v.channelTitle) ? 'מ' : 'מאתר ') + v.channelTitle : '') : (v.channelTitle ? ', בערוץ ' + v.channelTitle : '');
 export { short as shortTitle, source as sourceText };
 
@@ -67,6 +67,11 @@ export function saveSpec(text) {
   if (/(?:בלי|ללא)\s+(?:ה)?כתובי/u.test(t)) { out.subs = false; out.mode = 'video'; } else if (/כתובי(?:ת|ות)/u.test(t)) { out.subs = true; out.mode = 'video'; }
   if (out.mode === 'audio') out.subs = false;
   return out;
+}
+/** He asks to keep what is talked about now ("תשמור לי את זה", "תוריד אותו לדרייב"). */
+export function asksToSave(text) {
+  const t = norm(text);
+  return t.split(' ').length <= 12 && /(?:תשמור|תשמרי|לשמור|שמור|שמרי|תוריד|תורידי|להוריד|תעביר|תעבירי)(?=\s|$)/u.test(t) && (/(?:^|\s)(?:אותו|אותה|זה|הזה|הזאת)(?=\s|$)/u.test(t) || (saveSpec(t).dest && t.split(' ').length <= 7)) && !/שוב|מחדש|את כולם/u.test(t);
 }
 export const specFull = s => !!(s?.dest && s.mode && typeof s.subs === 'boolean');
 export function specKey(s) { return Object.keys(SAVE).find(k => SAVE[k].dest === s.dest && SAVE[k].mode === s.mode && SAVE[k].subs === s.subs) || ''; }

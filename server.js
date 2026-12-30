@@ -5746,7 +5746,7 @@ async function callHandler(call) {
           const d=ext3KeyChoice(userTranscript,pendingChoices)||specKey(saveSpec(userTranscript)), ch=pendingChoices[d]; pendingChoices=null;
           console.info('[EXT3_SAVE] choice',{callId:activeKey,digit:d,dest:ch.dest||null,mode:ch.mode||ch.type});
           if(ch.type==='back') replyText='בסדר, לא שמרתי. על מה תרצה שנמשיך לדבר?';
-          else if(call.selfTest) replyText='בחרת לשמור '+ch.label+'.';
+          else if(call.selfTest&&call.selfTest.live!=='save') replyText='בחרת לשמור '+ch.label+'.';
           else replyText=await ext3Save(ch,callMedia);
           if(ch.targets?.length===1) turnContext.ext3Ref={type:'video',...ch.targets[0]}; else turnContext.ext3Ref=turnHistory.at(-1)?.ref||null;
           ext3Done=true;
@@ -5785,7 +5785,7 @@ async function callHandler(call) {
           if(act==='cancel') replyText='בסדר, ביטלתי. על מה תרצה שנמשיך לדבר?';
           else if(act==='save') {
             const menu=saveMenu(c), k=specFull(spec)?specKey(spec):'';
-            if(k&&menu.choices[k]) replyText=call.selfTest?'בחרת לשמור '+menu.choices[k].label+'.':await ext3Save(menu.choices[k],callMedia);
+            if(k&&menu.choices[k]) replyText=call.selfTest&&call.selfTest.live!=='save'?'בחרת לשמור '+menu.choices[k].label+'.':await ext3Save(menu.choices[k],callMedia);
             else { replyText=menu.reply; pendingChoices=menu.choices; }
           }
           else if(call.selfTest&&!call.selfTest.live) replyText='בחרת להשמיע את '+c.title+'.';
@@ -5869,6 +5869,7 @@ async function callHandler(call) {
           }
           else if(r?.reply) {
             replyText=r.reply; turnContext.ext3Ref=r.ref||null; ext3Done=true;
+            if(r.saveNow&&(!call.selfTest||call.selfTest.live==='save')) replyText=await ext3Save(r.saveNow,callMedia);
             if(r.siteWait) ext3SiteWait(r.siteWait,callMedia,brainBranch()!=='1');
             pendingChoices=r.choices&&Object.keys(r.choices).length?r.choices:null;
             if(call.selfTest) call.selfTest.lastRef=r.ref||null;
@@ -7993,7 +7994,7 @@ app.get('/live-qa/:set',rateLimit(12,60*60*1000,'live-qa'),async (req,res)=>{
   let index=0, askedAt=Date.now();
   const id='live-qa-'+Date.now();
   const call={
-    selfTest:{next:()=>questions[index++]||'',live:/^sites/.test(set)},
+    selfTest:{next:()=>questions[index++]||'',live:/^sites3$/.test(set)?'save':/^sites/.test(set)},
     values:{ApiPhone:'0000000009',ApiCallId:id},callId:id,
     read:async items=>{
       const text=(Array.isArray(items)?items:[]).map(x=>x?.type==='file'?'[file '+x.data+']':(x?.data||'')).join(' ').replace(/\s*¶\s*/g,'. ').trim();
