@@ -25,6 +25,7 @@
 // Everything external is injected (deps), so this file is testable offline.
 
 import { isCapabilityQuestion, SYSTEM_FACTS } from './caller-intent.js';
+import { siteRequest, siteReply, saveMenu, confirmText, SITE_NAME } from './site-media.js';
 import { travelFacts as realTravel } from './travel-tools.js';
 import { isTorahQuestion, torahSources } from './torah-sources.js';
 import { spokenClock, rangesText } from './maps-hours.js';
@@ -37,8 +38,8 @@ const HE_NUMBER_WORDS = { 'אחת': 1, 'אחד': 1, 'שתיים': 2, 'שניים
 export function refLine(ref) {
   if (!ref || typeof ref !== 'object') return '';
   if (ref.type === 'video') {
-    const parts = ['סרטון יוטיוב שהוזכר: "' + String(ref.title || '').slice(0, 160) + '"'];
-    if (ref.channelTitle) parts.push('ערוץ ' + String(ref.channelTitle).slice(0, 80));
+    const parts = [(ref.web ? 'הקלטה מאתר שהוזכרה' : 'סרטון יוטיוב שהוזכר') + ': "' + String(ref.title || '').slice(0, 160) + '"'];
+    if (ref.channelTitle) parts.push((ref.web ? 'אתר ' : 'ערוץ ') + String(ref.channelTitle).slice(0, 80));
     if (ref.durationSec) parts.push('אורך ' + spokenDuration(ref.durationSec));
     if (ref.videoId) parts.push('מזהה ' + ref.videoId);
     return '[' + parts.join(', ') + ']';
@@ -147,7 +148,7 @@ export function hoursPlaceFromText(text) {
   if (kt) return { place: '', town: kt };
   return { place: '', town: '' };
 }
-export const INTENTS = ['library', 'chat', 'web', 'zmanim', 'nearby', 'route', 'song_make', 'video_find', 'video_about', 'video_play', 'media_status', 'cancel', 'read_page', 'recall'];
+export const INTENTS = ['library', 'chat', 'web', 'zmanim', 'nearby', 'route', 'song_make', 'video_find', 'site_find', 'video_about', 'video_play', 'media_status', 'cancel', 'read_page', 'recall'];
 
 export function plannerPrompt({ context, utterance, now, video, older = null, media = '', prefs = [] }) {
   return [
@@ -161,6 +162,7 @@ export function plannerPrompt({ context, utterance, now, video, older = null, me
     'nearby = המתקשר שואל איפה יש מקום מסוג מסוים (בית כנסת, מקווה, בית מרקחת, סופר, מסעדה, כספומט, תחנת דלק, מרפאה, חניון וכו\') הכי קרוב או ליד מקום מסוים (רחוב, שכונה, חוף, מקום מוכר, יישוב).',
     'route = המתקשר שואל איך להגיע ממקום למקום, מבקש לתכנן מסלול נסיעה או ניווט, שואל על המרחק בין שני מקומות, או שואל על פקקים בדרך: באיזה אוטובוס או רכבת, באיזה כבישים לנסוע ברכב, כמה זמן נסיעה, מה הדרך הכי מהירה עכשיו. מלאי from_place/from_town (מאיפה יוצא; אם אמר "אני נמצא ב..." או אמר קודם בשיחה איפה הוא) ו-to_place/to_town (לאן), ו-mode: bus כשביקש תחבורה ציבורית, car כשביקש ברכב, any כששאל באופן כללי או על שניהם.',
     'video_find = המתקשר רוצה שתמליצי או תמצאי לו סרטון, הרצאה, סיפור או סרט ביוטיוב.',
+    'site_find = המתקשר רוצה למצוא, לשמוע או להוריד סרטון, פרק של תוכנית, מהדורה, ראיון או הקלטה מאתר שאינו יוטיוב (מאקו, ערוץ 12, 13, 14, 16, כאן 11, רשת ב, i24, קול ברמה, קול חי, גלי ישראל, 103, הידברות, קול הלשון, או "באתרים"), גם כשהאתר הוזכר רק קודם בשיחה ("ומה עם הפרק הקודם", "תמצאי משם עוד"). מלאי site_query: שם התוכנית או הנושא ואחריו שם האתר, למשל "ארץ נהדרת במאקו". שאלה על חדשות או על מידע שאינה בקשה להקלטה היא web.',
     'video_about = שאלה על סרטון שכבר הוזכר בשיחה (מה השם, תרגום השם, אורך, ערוץ, על מה הוא, האם הוא בעברית).',
     'video_play = המתקשר מבקש עכשיו לשמוע, להשמיע, להפעיל או להוריד סרטון או שיר מסוים (הסרטון שהוזכר, או שיר/סרטון שהוא מתאר בשמו). שאלה על מצב הורדה אינה video_play.',
     'media_status = שאלה על הורדה, הכנה או יצירת שיר שכבר התחילו: מה המצב, איפה זה עומד, כמה אחוזים, מה מורידים עכשיו, האם השיר מוכן.',
@@ -170,7 +172,7 @@ export function plannerPrompt({ context, utterance, now, video, older = null, me
     'recall = שאלה על שיחות קודמות או על פרטים שהמתקשר סיפר על עצמו.',
     'בנוסף: כשהמתקשר נותן הוראה קבועה לגבי איך לדבר איתו או על מה לא לדבר (למשל "אל תדברי איתי על חדשות", "תמיד תעני קצר", "תקראי לי בשם דוד"), כתבי אותה בשדה instruction כמשפט ברור, אחרת השאירי ריק.',
     'החזר JSON בלבד, בלי טקסט נוסף, בצורה:',
-    '{"intent":"...","standalone":"השאלה כמשפט עצמאי וברור בעברית עם כל הפרטים מההקשר","search":"שאילתת חיפוש קצרה לאינטרנט אם intent=web או read_page","searches":["כששאל כמה דברים שונים שצריך לחפש (למשל מזג אוויר וגם שער הדולר): שאילתה קצרה נפרדת לכל אחד, עד 3; אחרת רשימה ריקה"],"yt_he":"שאילתת חיפוש ביוטיוב בעברית: לסרטון/שיר שהמתקשר מתכוון אליו לפי ההקשר (למשל שם הזמר והשיר שדובר עליהם), לא המשפט שאמר","yt_en":"אותה שאילתה באנגלית אם מתאים","min_minutes":0,"max_minutes":0,"recent_days":0,"order":"relevance או date או views","play":"audio או video","continue_offer":false,"instruction":"","place":"ל-zmanim/nearby/שעות של עסק: המקום עצמו (גם קניון או מרכז מסחרי) (רחוב, שכונה, חוף, מקום מוכר או יישוב) בלי מילות יחס, ואם לא נאמר עכשיו - המקום שדובר עליו קודם בשיחה, אחרת ריק","town":"ל-zmanim/nearby/שעות של עסק: העיר או היישוב שבו המקום נמצא, ריק אם לא ידוע","date":"ל-zmanim: התאריך שעליו שאל בפורמט YYYY-MM-DD לפי הזמן עכשיו, ריק = היום","kind":"ל-nearby: סוג המקום שהוא מחפש, למשל בית כנסת","from_place":"ל-route: המקום שממנו יוצא (רחוב, שכונה, מקום מוכר), בלי מילות יחס","from_town":"ל-route: העיר או היישוב של נקודת המוצא","to_place":"ל-route: המקום שאליו רוצה להגיע","to_town":"ל-route: העיר או היישוב של היעד","mode":"ל-route: bus או car או any","business":"כששואל על עסק או מקום מסוים בשמו (שעות פתיחה, טלפון, כתובת): שם העסק בלבד, למשל רמי לוי; אחרת ריק"}',
+    '{"intent":"...","standalone":"השאלה כמשפט עצמאי וברור בעברית עם כל הפרטים מההקשר","search":"שאילתת חיפוש קצרה לאינטרנט אם intent=web או read_page","searches":["כששאל כמה דברים שונים שצריך לחפש (למשל מזג אוויר וגם שער הדולר): שאילתה קצרה נפרדת לכל אחד, עד 3; אחרת רשימה ריקה"],"yt_he":"שאילתת חיפוש ביוטיוב בעברית: לסרטון/שיר שהמתקשר מתכוון אליו לפי ההקשר (למשל שם הזמר והשיר שדובר עליהם), לא המשפט שאמר","yt_en":"אותה שאילתה באנגלית אם מתאים","site_query":"ל-site_find: מה לחפש ושם האתר, אחרת ריק","min_minutes":0,"max_minutes":0,"recent_days":0,"order":"relevance או date או views","play":"audio או video","continue_offer":false,"instruction":"","place":"ל-zmanim/nearby/שעות של עסק: המקום עצמו (גם קניון או מרכז מסחרי) (רחוב, שכונה, חוף, מקום מוכר או יישוב) בלי מילות יחס, ואם לא נאמר עכשיו - המקום שדובר עליו קודם בשיחה, אחרת ריק","town":"ל-zmanim/nearby/שעות של עסק: העיר או היישוב שבו המקום נמצא, ריק אם לא ידוע","date":"ל-zmanim: התאריך שעליו שאל בפורמט YYYY-MM-DD לפי הזמן עכשיו, ריק = היום","kind":"ל-nearby: סוג המקום שהוא מחפש, למשל בית כנסת","from_place":"ל-route: המקום שממנו יוצא (רחוב, שכונה, מקום מוכר), בלי מילות יחס","from_town":"ל-route: העיר או היישוב של נקודת המוצא","to_place":"ל-route: המקום שאליו רוצה להגיע","to_town":"ל-route: העיר או היישוב של היעד","mode":"ל-route: bus או car או any","business":"כששואל על עסק או מקום מסוים בשמו (שעות פתיחה, טלפון, כתובת): שם העסק בלבד, למשל רמי לוי; אחרת ריק"}',
     'שימי לב לשיבושי תמלול בשמות מקומות: "משוב" הוא כמעט תמיד "מושב", "קיבוצ" = "קיבוץ", "קביעת גאט" = "קריית גת". כשהמילה נשמעת כמו שם של יישוב בישראל, כתבי את שם היישוב הנכון כפי שהוא מוכר. כשהמתקשר אומר עכשיו מקום חדש, הוא מחליף את המקום שדובר עליו קודם.',
     'recent_days: כשביקש משהו חדש (השבוע=7, לאחרונה/חדש=30, היום=2). order: date כשביקש "הכי חדש", views כשביקש "הכי הרבה צפיות". שיר בודד = max_minutes 8, ואם אמר שאינו רוצה סט/רשימה/מיקס אל תחפשי סט.',
     'play = "video" רק כשהמתקשר ביקש במפורש להוריד את הווידאו/הסרטון עצמו. continue_offer = true כשהמתקשר רק מסכים להמשיך את מה שהוצע לו בתשובה הקודמת.',
@@ -206,6 +208,7 @@ export function parsePlan(text) {
     searches: Array.isArray(j.searches) ? j.searches.map(str).filter(x => x.length >= 3 && !/^כששאל/.test(x)).slice(0, 3) : [],
     ytHe: str(j.yt_he),
     ytEn: str(j.yt_en),
+    siteQuery: str(j.site_query),
     minMinutes: Math.max(0, Number(j.min_minutes) || 0),
     maxMinutes: Math.max(0, Number(j.max_minutes) || 0),
     play: j.play === 'video' ? 'video' : 'audio',
@@ -688,23 +691,21 @@ export function parseLooseJson(raw) {
   try { return JSON.parse(out); } catch { return null; }
 }
 export function confirmBatch(videos) {
-  const list = videos.slice(0, 6);
+  const list = videos.slice(0, 6), m = saveMenu(list);
   return {
-    confirm: { batch: list.map(v => ({ videoId: v.videoId, title: v.title, channelTitle: v.channelTitle, durationSec: v.durationSec, language: v.language || '' })), title: list.length + ' קבצים', videoId: list[0].videoId, mode: 'audio' },
-    reply: 'לפני שאני מורידה, רק לוודא שאלה הקבצים הנכונים, ' + list.length + ' יחד: ' + list.map((v, i) => (i + 1) + ', ' + clip(cleanTitle(v.title), 70) + (v.durationSec ? ', ' + spokenDuration(v.durationSec) : '')).join('. ') + '. ' +
-      'להורדת כולם כקובצי שמע הקש 1, כווידאו עם אפשרות לכתובית הקש 2, לביטול הקש 3.'
+    choices: m.choices,
+    reply: 'רק לוודא שאלה הקבצים הנכונים, ' + list.length + ' יחד: ' + list.map((v, i) => (i + 1) + ', ' + clip(cleanTitle(v.title), 70) + (v.durationSec ? ', ' + spokenDuration(v.durationSec) : '')).join('. ') + '. ' + m.reply
   };
 }
 export function confirmFor(v, mode = 'audio') {
   return {
-    confirm: { videoId: v.videoId, title: v.title, channelTitle: v.channelTitle, durationSec: v.durationSec, language: v.language || '', mode },
-    reply: 'לפני שאני מורידה, רק לוודא שזה הסרטון הנכון: ' + v.title + (v.channelTitle ? ', בערוץ ' + v.channelTitle : '') + (v.durationSec ? ', אורכו ' + spokenDuration(v.durationSec) : '') + '. ' +
-      'להורדת קובץ שמע הקש 1, להורדת וידאו עם אפשרות לכתובית בעברית הקש 2, לביטול והמשך השיחה הקש 3. אפשר גם לומר אחת, שתיים או שלוש.'
+    confirm: { videoId: v.videoId, title: v.title, channelTitle: v.channelTitle, durationSec: v.durationSec, language: v.language || '', mode, ...(v.web ? { web: true } : {}), hasVideo: v.hasVideo !== false },
+    reply: confirmText({ ...v, title: cleanTitle(v.title) || v.title }, v.durationSec ? spokenDuration(v.durationSec) : '')
   };
 }
 
 export function videoRef(v) {
-  return { type: 'video', videoId: v.videoId, title: v.title, channelTitle: v.channelTitle, durationSec: v.durationSec, viewCount: v.viewCount, publishedAt: v.publishedAt, language: v.language };
+  return { type: 'video', videoId: v.videoId, title: v.title, channelTitle: v.channelTitle, durationSec: v.durationSec, viewCount: v.viewCount, publishedAt: v.publishedAt, language: v.language, ...(v.web ? { web: true, hasVideo: v.hasVideo !== false } : {}) };
 }
 
 /** The upload date as said in Israel: "יום שלישי, 1 בדצמבר 2026 (אתמול)". */
@@ -733,7 +734,7 @@ export const PHONE_STYLE = [
   'אל תאמרי "המקורות שסופקו" או "לפי ההקשר": דברי בטבעיות, למשל "לפי מה שמצאתי עכשיו".',
   'כשאת מציעה למתקשר לבחור בין כמה אפשרויות, קודם הסבירי במשפט או שניים מה כל אפשרות, ואז אמרי אותן בפורמט קבוע עם השם האמיתי של כל אפשרות לפני המקש, למשל: "למשתנים ונתונים הקש 1, לתנאים והחלטות הקש 2, ללולאות הקש 3", עד 6 אפשרויות, ואמרי שאפשר גם לומר את המספר. אסור לכתוב "הנושא הראשון" במקום שם אמיתי. המקשים האלה באמת עובדים בשיחה. כשהמתקשר בחר אפשרות, התחילי מיד את מה שבחר, בפירוט, בלי לחזור על הרשימה.',
   'אל תמציאי שום עובדה: שמות של אנשים, זמרים, צמדים ולהקות, שמות שירים ואלבומים, קווי אוטובוס ומסלולים, כתובות, טלפונים, מחירים, תאריכים, סרטונים, ערוצים או ציטוטים. כשאינך בטוחה בפרט, אמרי זאת בפשטות והציעי לחפש באינטרנט (הוא יכול לומר "תחפשי באינטרנט"). אל תסתירי אי ודאות מאחורי תשובה ארוכה.',
-  'מה שהמערכת באמת יודעת לעשות בשיחה: לחפש באינטרנט, למצוא סרטון או שיר ביוטיוב, להוריד שיר או סרטון אחד בכל פעם אחרי שהמתקשר בוחר במקשים, להשמיע שירים שכבר שמורים, להקריא כתבה מאתר, לחשב זמני היום ההלכתיים, ולמצוא במפה מקומות קרובים. אסור להבטיח דברים אחרים: לא קבצי ZIP, לא קישורים להורדה, לא שליחת הודעות או מיילים, לא הורדה של אלבום שלם או של כל השירים של זמר בבת אחת, לא איכות 320 ולא "אעדכן אותך אחר כך" על משהו שלא קורה באמת.',
+  'מה שהמערכת באמת יודעת לעשות בשיחה: לחפש באינטרנט, למצוא סרטון או שיר ביוטיוב וגם הקלטות ותוכניות מאתרים אחרים (מאקו, ערוצי החדשות, תחנות הרדיו ועוד), להשמיע אותם או לשמור אותם לימות או לדרייב הפרטי שלו אחרי שהוא בוחר במקשים, להשמיע שירים שכבר שמורים, להקריא כתבה מאתר, לחשב זמני היום ההלכתיים, ולמצוא במפה מקומות קרובים. אסור להבטיח דברים אחרים: לא קבצי ZIP, לא קישורים להורדה, לא שליחת הודעות או מיילים, לא הורדה של אלבום שלם או של כל השירים של זמר בבת אחת, לא איכות 320 ולא "אעדכן אותך אחר כך" על משהו שלא קורה באמת.',
   // Owner, 12.11: no stock phrases; talk like a real, warm person.
   'פתחי ישר בתוכן עצמו. אסור לפתוח במילות נימוס קבועות כמו "שמחתי לשמוע", "שמחה לעזור", "שאלה מצוינת", "שאלה טובה", "בשמחה", "בהחלט", "כמובן", "תודה ששאלת", ואסור לחזור מתשובה לתשובה על אותם ביטויים, אותה פתיחה או אותה שאלת סיום. דברי כמו אדם אמיתי: חם, נעים, סקרן ומגוון, עם הומור עדין כשמתאים, כמו חבר חכם שכיף לדבר איתו.',
   'את לא משמיעה ולא מורידה בעצמך דרך מה שאת כותבת: אל תאמרי "משמיעה עכשיו" ואל תבטיחי להשמיע. כשהמתקשר רוצה לשמוע משהו, אמרי לו לומר "תשמיעי לי את" ואת שם השיר או הסרטון.'
@@ -1033,9 +1034,11 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
   const rules = heuristicPlan(utterance, { video });
   if (picked && rules.intent === 'video_play') rules.ytHe = '';
   const continuing = /^(?:כן|תמשיכי|תמשיך|המשיכי|המשך|הלאה|נמשיך|עוד)(?=$|[\s,.!?])/u.test(utterance.trim());
-  const sure = !stuck && (styleRequest(utterance) || rules.continueOffer || ['media_status', 'cancel', 'library'].includes(rules.intent) || (rules.intent === 'video_play' && /^בחרתי באפשרות/u.test(utterance)) || (video && ['video_play', 'video_about'].includes(rules.intent) && !rules.ytHe));
+  // 30.12 (owner): a recording from a site is found here, in the conversation, like a YouTube video.
+  const site = deps.siteSearch ? siteRequest(utterance) : null;
+  const sure = !stuck && (site || styleRequest(utterance) || rules.continueOffer || ['media_status', 'cancel', 'library'].includes(rules.intent) || (rules.intent === 'video_play' && /^בחרתי באפשרות/u.test(utterance)) || (video && ['video_play', 'video_about'].includes(rules.intent) && !rules.ytHe));
   if (article && continuing) plan = { ...rules, intent: 'read_page', continueOffer: true };
-  else if (sure) plan = rules;
+  else if (sure) plan = site ? { ...rules, intent: 'site_find', siteQuery: site } : rules;
   else try {
     plan = parsePlan(await deps.llm(plannerPrompt({ context: smallContext, utterance, now, video, older: video ? null : lastVideo, media, prefs }), { budgetMs: Number(deps.plannerBudgetMs || 4500), maxTokens: 450, planner: true }));
   } catch (e) { log.warn?.('[EXT3_BRAIN] planner unavailable; using rules', { status: e?.status || 0 }); }
@@ -1044,6 +1047,8 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     // No planner and nothing recent: "play it" still means the last video of the call.
     if (!video && lastVideo && rules.intent === 'video_play' && !rules.ytHe) video = lastVideo;
   }
+  if (plan.intent === 'site_find' && !deps.siteSearch) plan = { ...plan, intent: 'video_find' };
+  if (site && !['site_find', 'read_page'].includes(plan.intent)) plan = { ...plan, intent: 'site_find', siteQuery: site };
   // A song or video to find stays a YouTube search even when the planner
   // called it a web question (12.11: "a new song by Shwekey" got a web answer).
   if (rules.intent === 'video_find' && ['web', 'chat'].includes(plan.intent)) plan = { ...plan, intent: 'video_find', ytHe: plan.ytHe || rules.ytHe, recentDays: plan.recentDays || rules.recentDays };
@@ -1181,11 +1186,35 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       const choices = {}; lastVideo.options.forEach((v, i) => { choices[String(i + 1)] = { type: 'video', video: v }; });
       return out({ ref: lastVideo, choices, reply: 'הצעתי רק ' + (n === 2 ? 'שתי' : n) + ' אפשרויות: ' + lastVideo.options.map((v, i) => (i + 1) + ', ' + clip(cleanTitle(v.title), 60)).join('. ') + '. איזה מהן להוריד? אפשר לומר למשל את אחת ושתיים, או את כולם.' });
     }
-    if (picked.length >= 2) { const c = confirmBatch(picked); return out({ ref: lastVideo, confirm: c.confirm, reply: c.reply }); }
+    if (picked.length >= 2) { const c = confirmBatch(picked); return out({ ref: lastVideo, choices: c.choices, reply: c.reply }); }
   }
   if (['video_play', 'cancel'].includes(plan.intent) && /(?:את כל|את כולם|הכל|כל השירים|כל הסרטונים|כולם)(?=$|[\s,.!?])/u.test(utterance) && PLAY_WORD.test(utterance))
     return out({ reply: 'כדי להוריד כמה יחד, קודם אמצא אותם: אמור לי מה לחפש, למשל שירים של זמר מסוים, ואחרי שתשמע את הרשימה תגיד תוריד את כולם, או את אחת ושלוש.' });
   if (plan.intent === 'cancel') return out({ cancel: true, reply: '' });
+
+  // The sites: found -> named (or, when he asked to hear it, straight to "1 play, 2 save"); nothing there -> YouTube.
+  const fromSites = async (q, play) => {
+    if (!deps.siteSearch || !q) return null;
+    const found = await deps.siteSearch(q).catch(e => { log.warn?.('[EXT3_BRAIN] site search failed', { message: String(e?.message || e).slice(0, 120) }); return null; });
+    log.info?.('[EXT3_BRAIN] site search', { q: q.slice(0, 80), items: found?.items?.length || 0, running: !!found?.running, play });
+    if (!found) return null;
+    const r = siteReply(found, { play, female: voice !== 'male', duration: s => s ? spokenDuration(s) : '', published: spokenPublished });
+    if (r) return out({ ref: r.ref, reply: r.reply, ...(r.choices ? { choices: r.choices } : {}), ...(r.confirm ? { confirm: confirmFor(r.confirm).confirm } : {}) });
+    if (found.running) return out({ siteWait: { q, play }, reply: 'אני עוד מחפשת את ' + q + ' באתרים, וזה לוקח קצת זמן. אפשר להמשיך לדבר, ואומר לך מה מצאתי ברגע שזה מוכן.' });
+    return null;
+  };
+  if (plan.intent === 'site_find') {
+    const q = plan.siteQuery || site || plan.ytHe || plan.standalone || utterance, play = PLAY_WORD.test(utterance);
+    const r = await fromSites(q, play);
+    if (r) return r;
+    if (SITE_NAME.test(q)) {
+      const other = await (deps.findVideos || findVideos)([q], { minMinutes: 0, maxMinutes: 0, order: 'relevance', env: deps.env, fetchImpl: deps.fetchImpl, proxy: deps.youtubeProxy }).catch(() => []);
+      if (!other[0]) return out({ reply: 'חיפשתי באתר את ' + q + ', ולא מצאתי הקלטה פתוחה לשמיעה. ייתכן שהיא נעולה למנויים. אפשר לומר את שם התוכנית בצורה אחרת, ואחפש שוב.' });
+      const v = videoRef(other[0]), c = confirmFor(v);
+      return out({ ref: v, confirm: c.confirm, reply: 'באתר עצמו לא מצאתי הקלטה פתוחה, אבל יש ביוטיוב משהו קרוב. ' + c.reply });
+    }
+    plan = { ...plan, intent: play ? 'video_play' : 'video_find', ytHe: q };
+  }
 
   if (plan.intent === 'library') {
     const lib = deps.library ? await deps.library().catch(() => []) : [];
@@ -1236,6 +1265,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
     }
     const inLib = v && lib.find(x => x.videoId === v.videoId);
     if (inLib) return fromLib(inLib);
+    if (!v && named) { const r = await fromSites(named, true); if (r) return r; } // not on YouTube: the other sites
     if (!v) return out({ reply: 'עוד לא בחרנו סרטון מסוים. ספר לי את שם השיר או הסרטון שאתה רוצה, ואמצא לך אותו ביוטיוב.' });
     return out({ ref: v, ...confirmFor(v, plan.play) });
   }
@@ -1302,6 +1332,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
         if (fitting.length) { found = fitting; channelLatest = ch; }
       }
     }
+    if (!found.length && !YT_WORD.test(utterance)) { const r = await fromSites(own || queries[0], false); if (r) return r; }
     if (!found.length) return out({ reply: 'חיפשתי ביוטיוב את ' + (own || queries[0]) + ' בכמה דרכים, ולא מצאתי סרטון שמתאים למה שביקשת. ייתכן שזה פשוט לא עלה ליוטיוב. אפשר לומר לי את השם בצורה אחרת, למשל שם הערוץ או שם הפרק, ואחפש שוב.' });
     const instruction = 'המתקשר ביקש המלצה על סרטון. לפניך רשימת סרטונים אמיתיים שנמצאו עכשיו ביוטיוב, עם הכותרת המדויקת, הערוץ, האורך בדקות, מספר הצפיות, תאריך הפרסום והתיאור. ' +
       'בחרי את הסרטון המתאים ביותר לבקשה: קודם שיתאים בדיוק לנושא, לסוג (שיר בודד, סט, הרצאה), לשפה, לאורך ולמידת החדשות שביקש, ובין המתאימים עדיף סרטון איכותי ופופולרי. אסור להמליץ על סרטון שאינו ברשימה, ואסור לשנות את הכותרת, הערוץ, האורך או התאריך. ' +
@@ -1321,7 +1352,7 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
       const list = found.slice(0, 6);
       const ref = { ...videoRef(list[0]), options: list.map(videoRef) };
       log.info?.('[EXT3_BRAIN] several videos offered together', { count: list.length, download: PLAY_WORD.test(utterance) });
-      if (PLAY_WORD.test(utterance)) { const c = confirmBatch(list); return out({ ref, confirm: c.confirm, reply: c.reply + ' אפשר גם לומר רק חלק, למשל את אחת ושלוש.' }); }
+      if (PLAY_WORD.test(utterance)) { const c = confirmBatch(list); return out({ ref, choices: c.choices, reply: c.reply + ' אפשר גם לומר רק חלק, למשל תוריד את אחת ושלוש.' }); }
       const choices = {}; list.forEach((x, i) => { choices[String(i + 1)] = { type: 'video', video: videoRef(x) }; });
       return out({ ref, choices, reply: (channelLatest ? 'אלה ההעלאות האחרונות בערוץ ' + channelLatest.title + ', מהחדש לישן. ' : 'מצאתי ' + list.length + ' סרטונים. ') +
         list.map((x, i) => 'ל' + clip(cleanTitle(x.title), 60) + (x.durationSec ? ', ' + spokenDuration(x.durationSec) : '') + ' הקש ' + (i + 1)).join(', ') + '. אפשר גם להוריד כמה יחד: אמור תוריד את כולם, או למשל את אחת ושלוש.' });
@@ -1367,8 +1398,8 @@ async function ext3TurnInner({ utterance, summary = '', prior = [], current = []
   }
 
   if (plan.intent === 'video_about' && video) {
-    const facts = 'פרטי הסרטון האמיתיים (מיוטיוב): כותרת מדויקת: "' + video.title + '". ערוץ: ' + (video.channelTitle || 'לא ידוע') + '. אורך: ' + (spokenDuration(video.durationSec) || 'לא ידוע') +
-      '. צפיות: ' + (video.viewCount || 'לא ידוע') + '. פורסם: ' + String(video.publishedAt || '').slice(0, 10) + '. שפה: ' + (video.language || 'לא ידוע') + '.' + (deps.videoDescription ? ' תיאור: ' + clip(cleanDescription(await deps.videoDescription(video.videoId).catch(() => '')), 700) : '');
+    const facts = 'פרטי הסרטון האמיתיים (' + (video.web ? 'מהאתר' : 'מיוטיוב') + '): כותרת מדויקת: "' + video.title + '". ערוץ: ' + (video.channelTitle || 'לא ידוע') + '. אורך: ' + (spokenDuration(video.durationSec) || 'לא ידוע') +
+      '. צפיות: ' + (video.viewCount || 'לא ידוע') + '. פורסם: ' + String(video.publishedAt || '').slice(0, 10) + '. שפה: ' + (video.language || 'לא ידוע') + '.' + (deps.videoDescription && !video.web ? ' תיאור: ' + clip(cleanDescription(await deps.videoDescription(video.videoId).catch(() => '')), 700) : '');
     const reply = await ask('המתקשר שואל על הסרטון שכבר הוזכר. ענה רק מתוך הפרטים האמיתיים שלמטה. כשמבקשים את השם: אמרי את הכותרת המדויקת כפי שהיא, ואם היא בשפה זרה גם תרגום מדויק לעברית, ואם מבקשים לאיית או להגיד לאט, אמרי אותה מילה אחר מילה. אל תמציאי תוכן שלא מופיע בתיאור.', facts, { maxTokens: 900, budgetMs: 9000 });
     return out({ ref: video, reply });
   }

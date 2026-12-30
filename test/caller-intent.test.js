@@ -37,9 +37,9 @@ test('"download them all" after a list: one confirmation naming every file, noth
   const llm = async (p, o = {}) => o.planner ? JSON.stringify({ intent: 'video_play', standalone: 'להוריד את כולם' }) : JSON.stringify({ answer: 'x' });
   const options = OPTS.map(v => ({ ...v, type: 'video' }));
   const r = await ext3Turn({ utterance: 'תורידי את כולם', now: 'x', current: [{ user: 'שירים של ישי ריבו', assistant: 'מצאתי', ref: { type: 'video', videoId: 'abcdefghij1', title: 'שיר 1', options } }] }, { llm, log: quiet });
-  assert.equal(r.confirm?.batch?.length, 3);
+  assert.equal(r.choices?.['1']?.targets?.length, 3);
   assert.match(r.reply, /3 יחד: 1, שיר 1.*2, שיר 2.*3, שיר 3/);
-  assert.match(r.reply, /כולם כקובצי שמע הקש 1/);
+  assert.match(r.reply, /לימות: קובץ שמע הקש 1.*לדרייב הפרטי: קובץ שמע הקש 4/);
 });
 test('a named site is a whole-web request (the site stays in the search)', () => {
   assert.equal(webSearchIntent('תוריד לי שיעור של הרב זילברשטיין מאתר קול הלשון'), 'שיעור של הרב זילברשטיין מאתר קול הלשון');

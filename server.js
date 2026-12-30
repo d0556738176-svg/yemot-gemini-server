@@ -19,7 +19,8 @@ import { googleNewsRss } from './news-feed.js';
 import { createTierGate } from './tier-gate.js';
 import { keySlots, keysFor, withKeys, keyReport, isDeadKey, markDeadKey } from './key-slots.js';
 import { currentThread, appendTurn, newThread, selectThread, listThreads, threadContext, spokenWhen, titleOf } from './conversation-threads.js';
-import { ext3Turn, parseKeyOptions, spokenDuration, toMaleSelf, confirmFor, cleanTitle, ytdlpSearch } from './ext3-brain.js';
+import { siteReply, confirmAnswer, saveMenu, specFull, specKey, saveSpec } from './site-media.js';
+import { ext3Turn, parseKeyOptions, spokenDuration, toMaleSelf, confirmFor, cleanTitle, spokenPublished, ytdlpSearch } from './ext3-brain.js';
 import { withTavily, tavilyClient, searchSecondary, findOfficialWebsite, configuredSecondarySearch, readPages, describeImageIndependently, providerHealth } from './web-providers.js';
 import YemotApi from 'yemot-api';
 import { robustDownload } from './yemot-download.js';
@@ -4944,6 +4945,7 @@ async function runExt3Brain(utterance, phone, callId, turnHistory, now, media=''
       console.info('[EXT3_BRAIN] YouTube through the extension-2 keys',{kind});
       return r.json();
     },
+    siteSearch:q=>ext2Sites(q),
     readPages:(urls,opts)=>ext3ReadPages(urls,opts),
     videoDescription:async id=>{
       const k=(process.env.YOUTUBE_API_KEY||'').trim(); if(!k) return '';
@@ -4963,12 +4965,22 @@ async function ext2Media(job,{start=false,timeoutMs=8000}={}) {
   if(!secret) return null;
   const base=String(process.env.EXT2_MEDIA_URL||'https://yemot-branch2-confirm-yes-staging.onrender.com').replace(/\/+$/,'');
   const u=new URL(base+'/api/ext3/media');
-  for(const [k,v] of Object.entries({secret,videoId:job.videoId,mode:job.mode||'audio',title:job.title||'',channel:job.channelTitle||'',duration:job.durationSec||'',start:start?'1':'0',...(job.paid?{paid:'1'}:{}),...(job.copy?{copy:'1'}:{}),...(typeof job.subtitles==='boolean'?{subs:job.subtitles?'1':'0'}:{})})) u.searchParams.set(k,String(v));
+  for(const [k,v] of Object.entries({secret,videoId:job.videoId,mode:job.mode||'audio',title:job.title||'',channel:job.channelTitle||'',duration:job.durationSec||'',start:start?'1':'0',...(job.paid?{paid:'1'}:{}),...(job.copy?{copy:'1'}:{}),...(job.save?{save:'1',dest:job.dest}:{dest:'none'}),...(job.web?{web:'1'}:{}),...(typeof job.subtitles==='boolean'?{subs:job.subtitles?'1':'0'}:{})})) u.searchParams.set(k,String(v));
   try {
     const r=await fetch(u,{signal:AbortSignal.timeout(timeoutMs)});
     const j=await r.json().catch(()=>null);
     return r.ok&&j?.ok?j:null;
   } catch { return null; }
+}
+// 30.12 (owner): recordings of any site, searched by the extension 2 service, for the conversation itself.
+async function ext2Sites(q,{waitMs=24000}={}) {
+  const secret=String(process.env.EXT3_MEDIA_SECRET||'').trim();
+  if(!secret) return null;
+  const u=new URL(String(process.env.EXT2_MEDIA_URL||'https://yemot-branch2-confirm-yes-staging.onrender.com').replace(/\/+$/,'')+'/api/ext3/sites');
+  for(const [k,v] of Object.entries({secret,q:String(q).slice(0,160),wait:waitMs})) u.searchParams.set(k,String(v));
+  const r=await fetch(u,{signal:AbortSignal.timeout(waitMs+6000)});
+  if(!r.ok) throw Object.assign(new Error('site search HTTP '+r.status),{status:r.status});
+  return r.json();
 }
 // Wakes the extension-2 service (free plan: it sleeps when idle). One request
 // at a time, held long enough for a cold start (~1 min); the outcome is logged
@@ -5048,6 +5060,7 @@ async function ext3MediaNotes(media) {
     if(job.paths&&!job.readySaid) { job.readySaid=true; media.lastReady=job; notes.push('הקובץ של '+job.title+' מוכן. כשתרצה לשמוע אותו, אמור תשמיעי לי אותו.'); }
     if(job.readySaid&&(job.mode!=='video'||job.videoSaid)) job.done=true;
   }));
+  notes.push(...await ext3SaveNotes(media));
   for(const job of ext3Songs(media)) {
     if(job.said) continue;
     if(job.paths) { job.said=true; media.lastReady={...job,durationSec:0}; notes.push(ext3SongStage(job)); }
@@ -5078,14 +5091,55 @@ function ext3WakeLoop(media) {
     media.waking=false;
   })().catch(()=>{ media.waking=false; });
 }
-function ext3Jobs(media) { return [...media.values()].filter(j=>j&&typeof j==='object'&&j.videoId); }
+function ext3Jobs(media) { return [...media.values()].filter(j=>j&&typeof j==='object'&&j.videoId&&!j.save); }
+// 30.12 (owner): saving to Yemot (extension 11, the YouTube or the sites folders) or to his private Drive.
+function ext3SaveJobs(media) { return [...media.values()].filter(j=>j&&j.save&&j.videoId); }
+function ext3SaveWhere(j) { return j.dest==='drive'?'בדרייב הפרטי שלך':'בשלוחה 11 בתיקיית '+(j.mode==='video'?'וידאו':'אודיו')+(j.web?' אתרים':' יוטיוב'); }
+const ext3SaveKind=j=>j.mode==='audio'?'כקובץ שמע':j.subtitles?'כווידאו עם כתובית בעברית':'כווידאו';
+async function ext3Save(choice, media) {
+  const started=[], already=[], failed=[];
+  await Promise.all(choice.targets.map(async v=>{
+    const key='save:'+v.videoId+':'+choice.dest+':'+choice.mode+(choice.subs?':subs':'');
+    const job={...v,save:true,key,dest:choice.dest,mode:choice.mode,subtitles:choice.subs,since:Date.now()};
+    const st=await ext2Media(job,{start:true,timeoutMs:15000});
+    if(!st?.save) { failed.push(job); console.warn('[EXT3_SAVE] not started',{videoId:v.videoId}); return; }
+    console.info('[EXT3_SAVE] started',{videoId:v.videoId,dest:job.dest,mode:job.mode,subtitles:!!job.subtitles,status:st.save.status});
+    if(st.save.status==='ready') { already.push(job); return; }
+    media.set(key,job); started.push(job);
+  }));
+  const names=l=>l.map(j=>cleanTitle(j.title)).join(', ');
+  return [started.length?'התחלתי לשמור '+ext3SaveKind(started[0])+' את '+names(started)+'. '+(started.length>1?'הם יישמרו ':'זה יישמר ')+ext3SaveWhere(started[0])+', ואודיע לך כשזה מוכן.':'',
+    already.length?names(already)+' כבר שמור '+ext3SaveWhere(already[0])+'.':'',
+    failed.length?'לא הצלחתי להתחיל את השמירה של '+names(failed)+'. אפשר לנסות שוב בעוד רגע.':'',
+    'בינתיים אפשר להמשיך לדבר.'].filter(Boolean).join(' ');
+}
+async function ext3SaveNotes(media,{all=false}={}) {
+  const out=[];
+  await Promise.all(ext3SaveJobs(media).filter(j=>!j.done).map(async j=>{
+    const st=(await ext2Media(j,{timeoutMs:3500}))?.save;
+    if(st?.status==='ready') { j.done=true; out.push('השמירה של '+cleanTitle(j.title)+' הסתיימה, והקובץ '+ext3SaveWhere(j)+'.'); }
+    else if(st?.status==='failed') { j.done=true; out.push('השמירה של '+cleanTitle(j.title)+' לא הצליחה: '+ext3FailReason(st.error)+'.'); }
+    else if(all) out.push('השמירה של '+cleanTitle(j.title)+' '+ext3SaveKind(j)+' עדיין בתהליך'+(st?.minutes>=1?', כבר '+st.minutes+' דקות':'')+'.');
+  }));
+  return out;
+}
+// A site search that did not end within the turn goes on, and is told when it is done.
+function ext3SiteWait(w, media, female) {
+  const key='site:'+w.q; if(media.get(key)?.running) return;
+  const job={site:true,key,q:w.q,running:true}; media.set(key,job);
+  (async()=>{ for(let i=0;i<8;i++) { const f=await ext2Sites(w.q).catch(()=>null);
+    const r=f&&siteReply(f,{play:w.play,female,duration:s=>s?spokenDuration(s):'',published:spokenPublished});
+    if(r||(f&&!f.running)) { job.found=r||{reply:'החיפוש באתרים של '+w.q+' הסתיים, ולא מצאתי הקלטה פתוחה לשמיעה.'}; break; } if(!f) await new Promise(x=>setTimeout(x,5000)); } })()
+    .finally(()=>{ job.running=false; job.found ||= {reply:'החיפוש באתרים של '+w.q+' לא הסתיים הפעם. אפשר לבקש שוב.'}; });
+}
+function ext3SiteFound(media) { const j=[...media.values()].find(x=>x?.site&&x.found&&!x.said); if(!j) return null; j.said=true; return j.found; }
 // What the caller hears when he asks "what's the state of the download".
 // Only measured facts from the download service, never an invented percentage.
 async function ext3MediaStatusReply(media) {
   const jobs=ext3Jobs(media).filter(j=>!j.cancelled);
   const songs=ext3Songs(media);
   for(const j of songs) if(j.paths) { j.said=true; media.lastReady={...j,durationSec:0}; }
-  const songText=songs.map(ext3SongStage).join(' ');
+  const songText=[...await ext3SaveNotes(media,{all:true}),...songs.map(ext3SongStage)].join(' ');
   if(!jobs.length&&songText) return songText+' בינתיים אפשר להמשיך לדבר על כל דבר.';
   if(!jobs.length) return 'כרגע אני לא מורידה שום קובץ. אם תרצה, ספר לי איזה שיר או סרטון, אמצא אותו, אומר לך את שמו המלא, ותבחר אם להוריד.';
   const parts=[];
@@ -5131,7 +5185,8 @@ function ext3PlayItNow(text) {
 function ext3AllowedKeys(prompt, choices, confirm) {
   const out={...(parseKeyOptions(prompt)||{})};
   if(choices) for(const [d,c] of Object.entries(choices)) if(/^[1-9]$/.test(d)) out[d]=String(c?.item?.title||c?.video?.title||c?.query||c?.label||out[d]||('אפשרות '+d)).slice(0,90);
-  if(confirm) { out['1'] ||= 'הורדת קובץ שמע'; out['2'] ||= 'הורדת וידאו'; out['3'] ||= 'ביטול'; }
+  if(confirm) { if(!confirm.song) for(const k of Object.keys(out)) delete out[k]; out['1'] ||= 'אישור והשמעה'; out['2'] ||= 'שמירה לימות או לדרייב'; out['3'] ||= 'ביטול'; }
+  else if(choices&&Object.values(choices).some(c=>c?.type==='save')) for(const k of Object.keys(out)) if(!choices[k]) delete out[k];
   return Object.keys(out).length?out:null;
 }
 function ext3KeyChoice(text, choices) {
@@ -5205,7 +5260,9 @@ async function ext3StartOrPlay(h, media) {
   if(!job||job.cancelled) { job={...h,since:Date.now()}; media.set(h.videoId,job); }
   if(h.mode==='video'&&job.mode!=='video') { job.mode='video'; job.done=false; job.videoSaid=false; }
   if(typeof h.subtitles==='boolean') job.subtitles=h.subtitles;
-  const st=await ext2Media(job,{start:true,timeoutMs:12000});
+  let st=await ext2Media(job,{start:true,timeoutMs:12000});
+  // 30.12: most files are ready within seconds - then it plays right away, with no 'I will tell you'.
+  if(h.mode!=='video') for(const until=Date.now()+(Number(h.waitMs)||20000);st&&st.audio?.status==='running'&&Date.now()<until;) { await new Promise(r=>setTimeout(r,2000)); st=await ext2Media(job,{timeoutMs:5000})||st; }
   if(!st) {
     if(!process.env.EXT3_MEDIA_SECRET) { media.delete(h.videoId); return {handoff:true}; }
     job.needsStart=true; ext3WakeLoop(media);
@@ -5219,10 +5276,8 @@ async function ext3StartOrPlay(h, media) {
     job.readySaid=true; job.done=true;
     return {reply:'משמיעה עכשיו את '+job.title+(job.durationSec?', שאורכו '+spokenDuration(job.durationSec):'')+'. כשהקטע ייגמר נמשיך לדבר.',play:{paths:job.paths,durationSec:job.durationSec||0}};
   }
-  const stage=st.audio?.stage;
-  if(askedBefore&&h.mode!=='video') return {reply:'הקובץ של '+job.title+' עוד בהכנה, '+(Date.now()-job.since<90000?'רק התחיל לפני רגע':'זה כבר בתהליך')+'. ברגע שהוא מוכן אודיע לך, ובינתיים אפשר להמשיך לדבר.'};
-  return {reply:(h.mode==='video'?'התחלתי להוריד את הווידאו של ':'התחלתי להוריד כקובץ שמע את ')+job.title+(h.mode==='video'?', ומאותה הורדה יוכן גם קובץ שמע באיכות הטובה ביותר להשמעה בטלפון, בלי הורדה נוספת':'')+
-    '. זה לוקח כמה דקות'+(stage&&stage!=='checking'?' וזה כבר בתהליך':'')+'. בינתיים אפשר להמשיך לדבר על כל דבר שתרצה, ואודיע לך ברגע שהקובץ מוכן.'};
+  if(st.audio?.status==='failed') { job.done=true; job.failSaid=true; job.cancelled=true; return {reply:'לא הצלחתי להביא את '+job.title+': '+ext3FailReason(st.audio.error)+'. אפשר לבחור תוצאה אחרת, או להמשיך לדבר.'}; }
+  return {reply:(st.audio?.spoken?st.audio.spoken+' ':'')+(askedBefore?'הקובץ של ':'התחלתי להכין את ')+job.title+(askedBefore?' עוד בהכנה':'')+'. להמתנה על הקו עד שההשמעה תתחיל הקש 1. ואפשר פשוט להמשיך לדבר, ואודיע לך כשהוא מוכן.',choices:{1:{type:'wait',label:'המתנה להשמעה',job:{...h}}}};
 }
 // The caller's answer to "audio 1, video 2, cancel 3": a key press (arrives
 // as "בחרתי באפשרות N"), the number said aloud, or the words. Anything else
@@ -5240,6 +5295,7 @@ function ext3ConfirmChoice(text) {
 // "This call's downloads" in one line, for the brain (so it never invents a status).
 function ext3MediaLine(media, pendingConfirm) {
   const bits=ext3Jobs(media).filter(j=>!j.cancelled).map(j=>j.title+' ('+(j.mode==='video'?'וידאו ושמע':'שמע')+', '+(j.paths?'מוכן':j.needsStart?'מחכה שהשירות יתעורר':'בהורדה')+')');
+  for(const j of ext3SaveJobs(media)) bits.push(j.title+' (שמירה '+(j.done?'הסתיימה':'בתהליך')+')');
   for(const j of ext3Songs(media)) bits.push('שיר חדש בבינה מלאכותית '+(j.title||'')+' ('+(j.paths?'מוכן':j.failed?'לא הצליח':j.stage==='music'?'בהלחנה':'בכתיבת מילים')+')');
   if(pendingConfirm) bits.push('מחכה לבחירה של המתקשר אם להוריד את '+pendingConfirm.title);
   return bits.join('; ');
@@ -5280,6 +5336,16 @@ async function callHandler(call) {
   const turnContext={youtubeResults:[],currentWebsiteUrl:null,currentWebsitePages:[],currentWebsitePageIndex:0,currentWebsiteReadOffset:0};
   // Extension 3: downloads running for this call, and a file to play next.
   const callMedia=new Map(); let pendingPlay=null; let pendingConfirm=null; let pendingChoices=null; let pendingSubs=null;
+  let siteFoundText='';
+  // 30.12: a site search that ended after its turn - what it found becomes the thing talked about, with its keys.
+  const takeSiteFound=afterAnswer=>{
+    const f=ext3SiteFound(callMedia); if(!f) return false;
+    if(f.confirm) { pendingConfirm=confirmFor(f.confirm).confirm; pendingChoices=null; } else if(f.choices) pendingChoices=f.choices;
+    if(f.ref&&turnHistory.length) turnHistory.at(-1).ref=f.ref;
+    let t=sanitizeForYemot(f.reply); if(brainBranch()==='1') t=toMaleSelf(t);
+    if(afterAnswer) siteFoundText=t; else nextPrompt=t;
+    return true;
+  };
   // The download service stays awake for the whole call (a check every few
   // minutes), so a download asked for mid-call starts at once.
   if(typeof brainBranch==='function'&&brainBranch()) { wakeSearxng(); if(process.env.EXT3_MEDIA_SECRET&&!call.selfTest) void ext2Wake('call start'); }
@@ -5479,6 +5545,7 @@ async function callHandler(call) {
     if(!typedText && (!recordPath || recordPath==='None')) {
       emptyRecordAttempts++;
       if(emptyRecordAttempts < 3) {
+        if(callMedia.size&&takeSiteFound(false)) { emptyRecordAttempts=0; continue; }
         const mediaNote=callMedia.size?await ext3MediaNotes(callMedia).catch(()=>''):'';
         nextPrompt=mediaNote?mediaNote.replace(/^ועוד הודעה: /,'')+' ואפשר להמשיך לדבר.':'לא הצלחתי לשמוע אותך. נסה שוב.';
         if(mediaNote) emptyRecordAttempts=0;
@@ -5620,7 +5687,7 @@ async function callHandler(call) {
           console.info('[LIVE_HANDOFF] youtube live by name',{callId:activeKey,query:liveQ.webQuery.slice(0,80),found:!!yt});
           if(yt) { liveQ.tv={url:yt.url,title:yt.title}; delete liveQ.webQuery; }
         }
-        const webQ=fixed||liveQ?.tv?null:(liveQ?.webQuery||(await import('./web-media-intent.js')).webSearchIntent(userTranscript));
+        const webQ=fixed||liveQ?.tv?null:(liveQ?.webQuery||null); // 30.12 (owner): recordings of any site are found inside the conversation (site-media.js); only live broadcasts go to extension 2
         if(ext3Done) {}
         else if(liveQ?.tv) {
           turnContext.ext3Handoff={tv:liveQ.tv,title:liveQ.tv.title||'שידור חי',mode:'live'};
@@ -5662,7 +5729,8 @@ async function callHandler(call) {
           turnContext.ext3Ref={type:'video',videoId:c.videoId,title:c.title,channelTitle:c.channelTitle,durationSec:c.durationSec};
           ext3Done=true;
         }
-        else if(!pendingConfirm && callMedia.lastReady?.paths?.length && ext3PlayItNow(userTranscript)) {
+        else if(!pendingConfirm && callMedia.lastReady?.paths?.length && ext3PlayItNow(userTranscript)
+          && !(turnHistory.at(-1)?.ref?.type==='video'&&turnHistory.at(-1).ref.videoId!==callMedia.lastReady.videoId&&(callMedia.lastReadyTurn??-1)<turnHistory.length-1)) {
           // "Play it" right after "the file is ready": the file just made, at once,
           // with no model in the way (12.11 18:43-18:47 it took four tries).
           const j=callMedia.lastReady; callMedia.lastReady=null; pendingChoices=null;
@@ -5673,12 +5741,26 @@ async function callHandler(call) {
           console.info('[EXT3_MEDIA] playing the file just made',{callId:activeKey,files:j.paths.length});
           ext3Done=true;
         }
+        else if(!pendingConfirm && Object.values(pendingChoices||{}).some(c=>c?.type==='save') && (ext3KeyChoice(userTranscript,pendingChoices)||(specFull(saveSpec(userTranscript))&&pendingChoices[specKey(saveSpec(userTranscript))]))) {
+          // The save menu (key 2 of the confirmation): where, and as what.
+          const d=ext3KeyChoice(userTranscript,pendingChoices)||specKey(saveSpec(userTranscript)), ch=pendingChoices[d]; pendingChoices=null;
+          console.info('[EXT3_SAVE] choice',{callId:activeKey,digit:d,dest:ch.dest||null,mode:ch.mode||ch.type});
+          if(ch.type==='back') replyText='בסדר, לא שמרתי. על מה תרצה שנמשיך לדבר?';
+          else if(call.selfTest) replyText='בחרת לשמור '+ch.label+'.';
+          else replyText=await ext3Save(ch,callMedia);
+          if(ch.targets?.length===1) turnContext.ext3Ref={type:'video',...ch.targets[0]}; else turnContext.ext3Ref=turnHistory.at(-1)?.ref||null;
+          ext3Done=true;
+        }
         else if(!pendingConfirm && pendingChoices && ext3KeyChoice(userTranscript,pendingChoices)) {
           // A key from a list the brain built (a song in the library, a video
           // option): the digit maps straight to the item, never through its spoken label.
           const d=ext3KeyChoice(userTranscript,pendingChoices), ch=pendingChoices[d]; pendingChoices=null;
           console.info('[EXT3_KEYS] structured choice',{callId:activeKey,digit:d,type:ch.type});
-          if(ch.type==='play') {
+          if(ch.type==='wait') {
+            const m=await ext3StartOrPlay({...ch.job,waitMs:40000},callMedia);
+            replyText=m.reply; if(m.play) pendingPlay=m.play; if(m.choices) pendingChoices=m.choices;
+            turnContext.ext3Ref={type:'video',...ch.job};
+          } else if(ch.type==='play') {
             const it=ch.item;
             pendingPlay={paths:[it.path],durationSec:0,title:it.title};
             replyText=cleanTitle(it.title)+' כבר שמור אצלך, אז לא צריך להוריד אותו שוב. משמיעה אותו עכשיו.';
@@ -5693,6 +5775,26 @@ async function callHandler(call) {
           }
           if(typeof brainBranch==='function'&&brainBranch()==='1') replyText=toMaleSelf(replyText);
           if(call.selfTest) call.selfTest.lastChoice={digit:d,type:ch.type};
+          ext3Done=true;
+        }
+        else if(pendingConfirm && !pendingConfirm.song && confirmAnswer(userTranscript)) {
+          // 30.12 (owner): he heard the name - 1 = play it now, 2 = save it (Yemot / Drive), 3 = cancel.
+          const { act, spec }=confirmAnswer(userTranscript), c=pendingConfirm; pendingConfirm=null; pendingChoices=null;
+          console.info('[EXT3_MEDIA] confirmation',{callId:activeKey,videoId:c.videoId,web:!!c.web,act,...spec});
+          turnContext.ext3Ref={type:'video',videoId:c.videoId,title:c.title,channelTitle:c.channelTitle,durationSec:c.durationSec,...(c.web?{web:true,hasVideo:c.hasVideo}:{})};
+          if(act==='cancel') replyText='בסדר, ביטלתי. על מה תרצה שנמשיך לדבר?';
+          else if(act==='save') {
+            const menu=saveMenu(c), k=specFull(spec)?specKey(spec):'';
+            if(k&&menu.choices[k]) replyText=call.selfTest?'בחרת לשמור '+menu.choices[k].label+'.':await ext3Save(menu.choices[k],callMedia);
+            else { replyText=menu.reply; pendingChoices=menu.choices; }
+          }
+          else if(call.selfTest&&!call.selfTest.live) replyText='בחרת להשמיע את '+c.title+'.';
+          else {
+            const m=await ext3StartOrPlay({...c,mode:'audio'},callMedia);
+            replyText=m.handoff?'שירות ההורדות לא מוגדר כרגע. אפשר לשמוע את '+c.title+' בשלוחה 2.':m.reply;
+            if(m.play) pendingPlay=m.play; if(m.choices) pendingChoices=m.choices;
+          }
+          if(call.selfTest) call.selfTest.lastConfirmChoice=act;
           ext3Done=true;
         }
         else if(pendingConfirm && ext3ConfirmChoice(userTranscript)) {
@@ -5767,6 +5869,7 @@ async function callHandler(call) {
           }
           else if(r?.reply) {
             replyText=r.reply; turnContext.ext3Ref=r.ref||null; ext3Done=true;
+            if(r.siteWait) ext3SiteWait(r.siteWait,callMedia,brainBranch()!=='1');
             pendingChoices=r.choices&&Object.keys(r.choices).length?r.choices:null;
             if(call.selfTest) call.selfTest.lastRef=r.ref||null;
             if(r.play) { pendingPlay=r.play; console.info('[EXT3_MEDIA] playing from the library, no download',{callId:activeKey,files:r.play.paths.length}); if(r.ref?.videoId) ext3EnsureCopy(r.ref); }
@@ -6131,10 +6234,13 @@ async function callHandler(call) {
     // next read: Yemot will play the answer and immediately collect the next turn.
     // This keeps the same phone call and the same in-memory conversation context.
     // Extension 3: a download that finished meanwhile is announced after the answer.
-    if(callMedia.size && !pendingPlay) {
+    if(callMedia.size && !pendingPlay && !pendingConfirm && !Object.values(pendingChoices||{}).some(c=>c?.type==='save')) {
+      takeSiteFound(true);
       const mediaNote=await ext3MediaNotes(callMedia).catch(()=>'');
       if(mediaNote) { replyText=replyText+' ¶ '+mediaNote; console.info('[EXT3_MEDIA] announced',{callId:activeKey}); }
     }
+    if(siteFoundText) { replyText=replyText+' ¶ ועוד הודעה, החיפוש באתרים הסתיים. '+siteFoundText; siteFoundText=''; }
+    if(callMedia.lastReady&&callMedia.lastReadyId!==callMedia.lastReady.videoId) { callMedia.lastReadyId=callMedia.lastReady.videoId; callMedia.lastReadyTurn=turnHistory.length; }
     nextPrompt=replyText;
     feedbackPending=asksForFeedback(replyText);
     console.info('[CALL_FLOW] next_turn_armed', {
@@ -7887,7 +7993,7 @@ app.get('/live-qa/:set',rateLimit(12,60*60*1000,'live-qa'),async (req,res)=>{
   let index=0, askedAt=Date.now();
   const id='live-qa-'+Date.now();
   const call={
-    selfTest:{next:()=>questions[index++]||''},
+    selfTest:{next:()=>questions[index++]||'',live:/^sites/.test(set)},
     values:{ApiPhone:'0000000009',ApiCallId:id},callId:id,
     read:async items=>{
       const text=(Array.isArray(items)?items:[]).map(x=>x?.type==='file'?'[file '+x.data+']':(x?.data||'')).join(' ').replace(/\s*¶\s*/g,'. ').trim();

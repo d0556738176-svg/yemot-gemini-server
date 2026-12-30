@@ -193,9 +193,9 @@ test('play: never downloads, says the full title and offers keys 1/2/3', async (
   assert.equal(r.handoff, undefined);
   assert.ok(r.confirm);
   assert.match(r.reply, /The Killer Clown Case That Fooled Everyone/);
-  assert.match(r.reply, /קובץ שמע הקש 1/);
-  assert.match(r.reply, /וידאו עם אפשרות לכתובית בעברית הקש 2/);
-  assert.match(r.reply, /לביטול והמשך השיחה הקש 3/);
+  assert.match(r.reply, /לאישור ולהשמעה הקש 1/);
+  assert.match(r.reply, /לשמירה לימות או לדרייב הקש 2/);
+  assert.match(r.reply, /לביטול ולהמשך השיחה הקש 3/);
 });
 
 test('play by name searches the named song, not the old active video', async () => {
@@ -322,7 +322,7 @@ test('extension 1: man\'s voice and short answers', async () => {
   assert.match(prompts.at(-1).p, /בלשון זכר/);
   const current = [{ user: 'x', assistant: 'y', ref: clown }];
   const b = baseDeps([]); const c = await ext3Turn({ utterance: 'תשמיעי לי אותו', current, now, voice: 'male', brief: true }, b.deps);
-  assert.match(c.reply, /לפני שאני מוריד,/);
+  assert.match(c.reply, /לאישור ולהשמעה הקש 1/);
 });
 
 const libSongs = [
@@ -525,8 +525,8 @@ test('"the last video I talked with you about" (from an earlier call) gets its n
   const r = await ext3Turn({ utterance: 'תשמיעי לי את הסרטון האחרון שדיברתי איתך', prior, current, now }, b.deps);
   assert.equal(r.confirm?.videoId, 'abcdefghijk');
   assert.match(r.reply, /The Killer Clown Case/);
-  assert.match(r.reply, /קובץ שמע הקש 1/);
-  assert.match(r.reply, /וידאו עם אפשרות לכתובית בעברית הקש 2/);
+  assert.match(r.reply, /לאישור ולהשמעה הקש 1/);
+  assert.match(r.reply, /לשמירה לימות או לדרייב הקש 2/);
 });
 
 test('15.11: part of the name heard -> "did you mean the saved song?" with 1 play / 2 search', async () => {

@@ -1,6 +1,25 @@
 // Fixed question sets for the read-only live check of extensions 1 and 3
 // (owner, 28.11). Only these questions can be run: nothing from the address.
 export const LIVE_QA_SETS = {
+  // 30.12: recordings of any site inside the conversation (what is played here is played for real; nothing is saved).
+  sites: [
+    'מה דעתך על ארץ נהדרת החדש שיצא במאקו',
+    'תשמיע לי את זה',
+    'בחרתי באפשרות 1: אישור והשמעה',
+    'תחפש לי באתרים שיעור של הרב זמיר כהן על אמונה',
+    'תשמיע לי את זה',
+    'בחרתי באפשרות 2: שמירה לימות או לדרייב',
+    'וידאו עם כתובית לדרייב'
+  ],
+  sites2: [
+    'תשמיע לי את המהדורה המרכזית בערוץ 13',
+    'לא תודה',
+    'תמצא לי ביוטיוב שיר של אברהם פריד',
+    'תשמיע לי את זה',
+    'שתיים',
+    'שבע',
+    'מה בירת צרפת'
+  ],
   hours: [
     'האם רמי לוי בקניון השדרה בבית שמש פתוח עכשיו',
     'עד מתי פתוח שופרסל דיל בבית שמש היום',
