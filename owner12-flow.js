@@ -85,7 +85,7 @@ export function answerText(r, i, n) {
 const ENGINE_HE = e => {
   const [k, m] = String(e || '').split(':');
   const n = { quick: 'תשובה מהירה של ג׳מיני', gemini: 'ג׳מיני', nvidia: 'אנבידיה', zen: 'המנוע החינמי זן', groq: 'גרוק', mistral: 'מיסטרל',
-    openrouter: 'אופן ראוטר', deepseek: 'דיפסיק', 'claude-api': 'קלוד בתשלום' }[k];
+    openrouter: 'אופן ראוטר', deepseek: 'דיפסיק', 'claude-api': 'קלוד בתשלום', keyfree: 'המנועים בלי מפתח של ג׳מיני' }[k];
   return n || (k ? 'מנוע ' + k : 'המנוע');
 };
 // 19.12 (owner, request 176: "key 0 said Gemini was not used up, the live steps said it was"): the

@@ -368,6 +368,38 @@ try_continue() {
   fi
 }
 
+# 30.12 (owner: "save the Gemini keys, work with no limit"): the free chat first goes to the engines that
+# need no Gemini key - OpenCode Zen (free, no key at all) and Groq (free) - for a limited time; the Gemini
+# pool (14 keys) comes after them, as the backup, and the rest after Gemini. Setting free_first=false
+# brings back Gemini first. Claude requests (keys 1-3) are not changed.
+oc_setup
+timeout 90 opencode models opencode > "$B/zen.txt" 2>/dev/null || true
+ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
+[ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
+echo "OpenCode Zen free models: ${ZEN:-none}"
+run_pv() { # provider [max models] -> finishes the run when the request is answered
+  local pv=$1 max=${2:-99} n=0
+  jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not available"; return 0; }
+  oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
+  for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
+    case " ${TRIED:-} " in *" $pv:$m "*) continue;; esac   # a model already tried in this run is not run twice
+    n=$((n+1)); [ $n -gt $max ] && break; TRIED="${TRIED:-} $pv:$m"
+    mkprompt "$pv:$m"; LAST="$pv:$m"; log="$B/$pv.log"
+    oc_run "$pv" "$m" "$k" "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
+    cl=$(why "$log" $rc); echo "$pv $m: exit $rc, $cl"; tail -c 1200 "$log" | hide
+    [ -n "$(pending)" ] && { auto_notes "$log" "$pv:$m" "$cl"; step "result|$pv:$m|$cl"; save_notes; }
+    [ -z "$(pending)" ] && { finish "$pv:$m" && exit 0; }
+    # 18.12: Ollama Cloud has no free use since late October 2026 - one "credits" answer skips the rest
+    [ "$pv" = ollama ] && grep -q 'usage credits' "$log" && { echo "ollama: no credits on the account, skipped"; break; }
+  done
+}
+if [ "${ENGINE:-claude}" = free ] && [ "$(SET free_first)" != false ] && [ -z "${BACKUP_CHECK:-}" ]; then
+  echo "free chat: key-free engines first (Zen, Groq), Gemini kept as the backup"; step "engine|keyfree|"
+  OC_TIMEOUT_SAVED=${OC_TIMEOUT:-}; OC_TIMEOUT=12m
+  run_pv zen 2; run_pv groq 1
+  OC_TIMEOUT=$OC_TIMEOUT_SAVED
+  [ -z "$(pending)" ] && { finish "${LAST:-zen}" && exit 0; }
+fi
 # ---- 2. Gemini ----
 if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
   mapfile -t KEYS < <(jq -r '.gemini.keys[]' "$B/eng.json")
@@ -481,25 +513,8 @@ if jq -e '.gemini.keys|length>0' "$B/eng.json" >/dev/null 2>&1; then
 else echo "no Gemini keys for the backup chain"; fi
 
 # ---- 3. NVIDIA Build (Kimi, no daily cap), 4. OpenRouter free models, 5. Mistral, 6. OpenCode Zen (free, no key), 7. Groq ----
-oc_setup
-timeout 90 opencode models opencode > "$B/zen.txt" 2>/dev/null || true
-ZEN=$(node "$KIT/owner12-backup.js" zen "$B/zen.txt" 2>/dev/null)
-[ -n "$ZEN" ] && jq --arg z "$ZEN" '.zen = {key: "none", models: ($z|split(" "))}' "$B/eng.json" > "$B/e2.json" && mv "$B/e2.json" "$B/eng.json"
-echo "OpenCode Zen free models: ${ZEN:-none}"
 [ -n "${CONT_SOON:-}" ] && try_continue
-for pv in nvidia ollama zen groq mistral openrouter; do
-  jq -e ".$pv.key" "$B/eng.json" >/dev/null 2>&1 || { echo "$pv: not available"; continue; }
-  oc_setup; k=$(jq -r ".$pv.key" "$B/eng.json")
-  for m in $(jq -r ".$pv.models[]" "$B/eng.json"); do
-    mkprompt "$pv:$m"; LAST="$pv:$m"; log="$B/$pv.log"
-    oc_run "$pv" "$m" "$k" "$(cat "$B/prompt.txt")" > "$log" 2>&1; rc=$?
-    cl=$(why "$log" $rc); echo "$pv $m: exit $rc, $cl"; tail -c 1200 "$log" | hide
-    [ -n "$(pending)" ] && { auto_notes "$log" "$pv:$m" "$cl"; step "result|$pv:$m|$cl"; save_notes; }
-    [ -z "$(pending)" ] && { finish "$pv:$m" && exit 0; }
-    # 18.12: Ollama Cloud has no free use since late October 2026 - one "credits" answer skips the rest
-    [ "$pv" = ollama ] && grep -q 'usage credits' "$log" && { echo "ollama: no credits on the account, skipped"; break; }
-  done
-done
+for pv in nvidia ollama zen groq mistral openrouter; do run_pv "$pv"; done
 
 # ---- 5. DeepSeek (paid, only with a key) ----
 if jq -e '.deepseek.key' "$B/eng.json" >/dev/null 2>&1; then
