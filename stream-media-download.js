@@ -153,7 +153,7 @@ export async function downloadStreamMedia(web, output, { bin = streamDownloaderP
     if (pieceway && /\.m3u8(?:\?|$)/i.test(web.url)) {
       const own_ = path.join(dir, 'own'); await fs.mkdir(own_);
       try {
-        const r = await downloadPieces({ ...web, httpHeaders: mediaRequestHeaders(web.httpHeaders) }, own_, { mode, height: Math.max(1, Number(height) || 720), small: smallPicture(web, mode), signal, maxBytes, onProgress: tell, log, threads: Number(THREADS), refresh: refresh && (async () => { const f = await refresh(); return f && { ...f, httpHeaders: mediaRequestHeaders(f.httpHeaders) }; }) });
+        const r = await downloadPieces({ ...web, httpHeaders: mediaRequestHeaders(web.httpHeaders) }, own_, { mode, height: Math.max(1, Number(height) || 720), small: smallPicture(web, mode), signal, maxBytes, onProgress: tell, log, threads: Number(THREADS), pace: /(?:^|\/\/|\.)mako\.co\.il\//i.test(web.page || web.channelPage || '') ? { n: 110, ms: 10000 } : null, refresh: refresh && (async () => { const f = await refresh(); return f && { ...f, httpHeaders: mediaRequestHeaders(f.httpHeaders) }; }) });
         const two = r.files.length > 1;
         await run(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', '-fflags', '+genpts', ...r.files.flatMap(f => ['-i', f]), ...(mode === 'video' ? ['-map', '0:v:0', '-map', (two ? '1' : '0') + ':a:0' + (two ? '' : '?')] : ['-map', '0:a:0', '-vn']), '-c', 'copy', '-f', mode === 'video' ? 'mp4' : 'matroska', output], { signal, timeoutMs: 300000 });
         const { size } = await fs.stat(output); if (!size) throw new Error('nothing came out'); if (size > maxBytes) throw Object.assign(new Error('Source exceeds supported size'), { code: 'too_large' });

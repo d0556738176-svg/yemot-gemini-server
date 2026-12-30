@@ -39,10 +39,13 @@ test('AES-128 pieces are opened with the key and the piece number', async () => 
   const f = async u => new Response(String(u).endsWith('m3u8') ? '#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-KEY:METHOD=AES-128,URI="k"\n#EXTINF:6,\na.ts\n#EXT-X-ENDLIST' : String(u).endsWith('/k') ? key : enc);
   assert.equal((await bring('https://x.example/a.m3u8', { fetchImpl: f })).data.toString(), 'hello');
 });
-test('a site that has had enough is waited for quietly, and its limit is kept from then on', async () => {
-  const { siteLimits } = await import('./hls-pieces.js'); let t0 = 0, n = 0, knocks = 0;
-  const M = 90, s = http.createServer((q, r) => { if (q.url === '/a.m3u8') return r.end('#EXTM3U\n' + [...Array(M).keys()].map(i => '#EXTINF:6,\n' + i + '.ts').join('\n') + '\n#EXT-X-ENDLIST'); if (n >= 70 && !t0) t0 = Date.now(); if (t0 && Date.now() - t0 < 500) { knocks++; r.statusCode = 403; return r.end('no'); } n++; r.end('x'); });
-  await new Promise(r => s.listen(0, '127.0.0.1', r)); const host = '127.0.0.1:' + s.address().port, real = Date.now;
-  const p = bring('http://' + host + '/a.m3u8', { probeMs: 150 }); const f = setInterval(() => { if (siteLimits()[host]) { clearInterval(f); setTimeout(() => { const b = real(); Date.now = () => real() + 301000; void b; }, 700); } }, 20);
-  try { const r = await p; assert.equal(r.data.length, M); assert.ok(knocks <= 14, 'knocks ' + knocks); assert.ok(siteLimits()[host].requests >= 60 && siteLimits()[host].requests <= 75); } finally { Date.now = real; clearInterval(f); s.closeAllConnections(); s.close(); }
+test('a site that has had enough is waited for quietly, and half the pace is kept from then on', async () => {
+  const { siteLimits } = await import('./hls-pieces.js'); let t0 = 0, n = 0, knocks = 0; const M = 90;
+  const s = http.createServer((q, r) => { if (q.url === '/a.m3u8') return r.end('#EXTM3U\n' + [...Array(M).keys()].map(i => '#EXTINF:6,\n' + i + '.ts').join('\n') + '\n#EXT-X-ENDLIST'); if (n >= 70 && !t0) t0 = Date.now(); if (t0 && Date.now() - t0 < 500) { knocks++; r.statusCode = 403; return r.end('no'); } n++; r.end('x'); });
+  await new Promise(r => s.listen(0, '127.0.0.1', r)); const host = '127.0.0.1:' + s.address().port;
+  try { const r = await bring('http://' + host + '/a.m3u8', { probeMs: 150 }); assert.equal(r.data.length, M); assert.ok(knocks <= 14, 'knocks ' + knocks); assert.ok(siteLimits()[host].requests >= 30 && siteLimits()[host].requests <= 45); } finally { s.closeAllConnections(); s.close(); }
+});
+test('a set pace is kept evenly', async () => {
+  const at = [], s = await site((q, r, i) => { at.push(Date.now()); r.end(body(i)); });
+  try { const r = await bring(s.url, { pace: { n: 20, ms: 1000 } }); assert.ok(r.data.equals(whole)); assert.ok(at.at(-1) - at[0] >= 480, String(at.at(-1) - at[0])); } finally { s.close(); }
 });

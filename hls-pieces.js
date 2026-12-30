@@ -49,18 +49,20 @@ export function parseMedia(text, base, { asVod = false } = {}) {
   return { pieces: out, map, seconds: out.reduce((a, p) => a + p.dur, 0) };
 }
 
-// 30.12 (measured): Mako's file server takes so many requests from one address and then refuses all of them for minutes, new ticket
-// or not. That is the site's rule and it is kept, not gone around: what we asked of each server is counted, a refusal teaches how
-// much was too much, and from then on we stay under it. WEB_SITE_QUOTA="host=requests/seconds,..." sets it beforehand.
+// 30.12 (measured): Mako's file server refused everything after 385 pieces asked in 16 seconds (24 a second), new ticket or not; at
+// night a whole 62-minute edition came from it with no refusal at a calmer pace. So it is the pace. That rule is kept, not gone
+// around: what we ask of each server is counted, a refusal makes us go at half that pace from then on, and again half if needed.
+// WEB_SITE_QUOTA="host=requests/seconds,..." sets it beforehand.
+const PACE_MS = 10000;
 const asked = new Map(), learned = new Map();
 const quotaOf = host => { if (learned.has(host)) return learned.get(host); for (const x of String(process.env.WEB_SITE_QUOTA || '').split(',')) { const m = /^\s*([^=]+)=(\d+)\/(\d+)\s*$/.exec(x); if (m && (host === m[1] || host.endsWith('.' + m[1]))) return { n: Number(m[2]), ms: Number(m[3]) * 1000 }; } return null; };
 export const siteLimits = () => Object.fromEntries([...learned].map(([h, q]) => [h, { requests: q.n, perSeconds: q.ms / 1000 }]));
 const recent = (host, ms) => { const t = (asked.get(host) || []).filter(x => x > Date.now() - 900000); asked.set(host, t); return t.filter(x => x > Date.now() - ms); };
-const roomIn = host => { const q = quotaOf(host); if (!q) return 0; const t = recent(host, q.ms); return t.length < q.n ? 0 : t[t.length - q.n] + q.ms - Date.now() + 50; };
+const roomIn = (host, pace) => { const q = quotaOf(host) || pace; if (!q) return 0; const t = recent(host, q.ms); const gap = q.ms / q.n; return Math.max(0, (t.length ? t.at(-1) + gap - Date.now() : 0), t.length < q.n ? 0 : t[t.length - q.n] + q.ms - Date.now()); };
 
 const wait = (ms, signal) => new Promise((r, j) => { const t = setTimeout(r, ms); signal?.addEventListener('abort', () => { clearTimeout(t); j(Object.assign(new Error('aborted'), { name: 'AbortError' })); }, { once: true }); });
 
-export async function downloadPieces(web, dir, { mode = 'audio', height, small = false, signal, maxBytes = Infinity, onProgress, refresh = null, log = null, threads = 8, headMs = 12000, idleMs = 6000, giveUpMs = 600000, probeMs = 45000, fetchImpl = fetch } = {}) {
+export async function downloadPieces(web, dir, { mode = 'audio', height, small = false, signal, maxBytes = Infinity, onProgress, refresh = null, log = null, threads = 8, headMs = 12000, idleMs = 6000, giveUpMs = 600000, probeMs = 45000, pace = null, fetchImpl = fetch } = {}) {
   const stop = new AbortController(), off = () => stop.abort(); signal?.addEventListener('abort', off, { once: true }); if (signal?.aborted) off();
   const S = { lines: threads, stopped: 0, refused: 0, renewed: 0, codes: {}, missing: 0, asked: 0, pieces: 0, waited: 0, log: [] }, t0 = Date.now(), jar = new Map(), aborted = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
   const headers = url => { const h = { ...(web.httpHeaders || {}) }; if (web.referer) h.Referer = web.referer; const c = [new URL(url).host === new URL(web.url).host ? web.cookie : null, jar.get(new URL(url).host)].filter(Boolean).join('; '); if (c && !/[\r\n]/.test(c)) h.Cookie = c; return h; };
@@ -122,9 +124,10 @@ export async function downloadPieces(web, dir, { mode = 'audio', height, small =
         // about another piece each time, until it opens; and what we had asked till then is the limit from now on.
         if ([401, 403, 429].includes(e.status) || e.status >= 500) {
           if (!refusedAt && !renewedOnce && refresh && e.status < 429) { renewedOnce = true; await renew(seen); }
+          else if (renewing) await renewing; // another line is already bringing the new ticket
           else if (Date.now() >= holdUntil && seen === turn) {
             const host = new URL(p.url).host;
-            if (!refusedAt) { refusedAt = Date.now(); const n = recent(host, 300000).length, q = quotaOf(host); S.log.push([Math.round((Date.now() - t0) / 1000), 'refused after ' + n + ' requests in 5 minutes, ' + Math.round(bytes / 1e6) + ' MB']); if (n > 60) learned.set(host, { n: Math.max(60, Math.floor(Math.min(n, q?.n || n) * 0.85)), ms: 300000 }); }
+            if (!refusedAt) { refusedAt = Date.now(); const all = recent(host, 120000), q = quotaOf(host) || pace; let n = 0; for (let i = 0, k = 0; i < all.length; i++) { while (all[i] - all[k] > PACE_MS) k++; n = Math.max(n, i - k + 1); } S.log.push([Math.round((Date.now() - t0) / 1000), 'refused at ' + n + ' requests in 10 s (' + all.length + ' in 2 minutes)']); if (n >= 20) learned.set(host, { n: Math.max(10, Math.floor(Math.min(n, q ? q.n * PACE_MS / q.ms : n) / 2)), ms: PACE_MS }); }
             const ms = Math.max(1000 * (e.after || 0), probeMs); holdUntil = Date.now() + ms; S.waited += Math.round(ms / 1000); S.lines = 1; queue.push(queue.shift());
           }
         } else if (e.status === 410 || j.tries % 4 === 0) await renew(seen);
@@ -132,9 +135,9 @@ export async function downloadPieces(web, dir, { mode = 'audio', height, small =
       }
     }
     await new Promise((ok, bad) => {
-      let over = false; const end = e => { if (over) return; over = true; clearInterval(tick); if (e) { off(); bad(e); } else ok(); };
-      const more = () => { if (over) return; if (!queue.length && !busy) return end(); if (Date.now() < holdUntil || (queue.length && roomIn(new URL(tracks[queue[0].ti].pieces[queue[0].i].url).host) > 0)) return; while (busy < S.lines && queue.length) { busy++; one(queue.shift()).then(() => { busy--; more(); }, e => { busy--; end(dead || e); }); } };
-      const tick = setInterval(() => { if (stop.signal.aborted) end(dead || aborted()); else if (Date.now() - lastGain > giveUpMs && !(roomIn(new URL(tracks[0].pieces[0].url).host) > 0 && !refusedAt)) end(Object.assign(new Error('the site stopped sending at ' + Math.max(0, lastPct) + '%'), { code: refusedAt ? 'site_refused' : 'direct_stalled' })); else more(); }, 500);
+      let over = false, soon = null; const end = e => { if (over) return; over = true; clearInterval(tick); clearTimeout(soon); if (e) { off(); bad(e); } else ok(); };
+      const more = () => { if (over) return; if (!queue.length && !busy) return end(); if (Date.now() < holdUntil) return; while (busy < S.lines && queue.length) { const w = roomIn(new URL(tracks[queue[0].ti].pieces[queue[0].i].url).host, pace); if (w > 0) { clearTimeout(soon); soon = setTimeout(more, w + 1); return; } busy++; one(queue.shift()).then(() => { busy--; more(); }, e => { busy--; end(dead || e); }); } };
+      const tick = setInterval(() => { if (stop.signal.aborted) end(dead || aborted()); else if (Date.now() - lastGain > giveUpMs) end(Object.assign(new Error('the site stopped sending at ' + Math.max(0, lastPct) + '%'), { code: refusedAt ? 'site_refused' : 'direct_stalled' })); else more(); }, 500);
       more();
     }).catch(e => { e.stats = S; throw e; });
     const files = [];
