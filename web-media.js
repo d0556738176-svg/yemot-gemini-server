@@ -187,8 +187,8 @@ export async function makoEpisodes(q, list = [], { fetchImpl = fetch, timeoutMs 
       const seen = new Set();
       const walk = o => { if (!o || typeof o !== 'object') return; if (typeof o.pageUrl === 'string' && /\/(?:VOD|Video)-[\w-]+\.htm$/.test(o.pageUrl) && o.title && !seen.has(o.pageUrl)) {
         seen.add(o.pageUrl);
-        const [ep, dt] = String(o.extraInfo || '').split('@'), dm = String(dt || '').match(/^(\d\d)\.(\d\d)\.(\d\d)$/);
-        out.push({ url: 'https://www.mako.co.il' + o.pageUrl, title: String(o.title).trim() + (ep ? ' - ' + ep : '') + (season ? ' עונה ' + season : ''), snippet: prog + ' ' + slug.replace(/_/g, ' '), site: 'mako.co.il', source: 'mako', image: o.pics?.[0]?.picUrl || null,
+        const [ep, dt] = String(o.extraInfo || '').split('@'), dm = String(dt || o.title || '').match(/^(\d\d)\.(\d\d)\.(\d\d)$/);
+        out.push({ url: 'https://www.mako.co.il' + o.pageUrl, title: (/[\u05D0-\u05EA]/.test(String(o.title)) || !prog ? '' : prog + ' ') + String(o.title).trim() + (ep ? ' - ' + ep : '') + (season ? ' עונה ' + season : ''), snippet: prog + ' ' + slug.replace(/_/g, ' '), site: 'mako.co.il', source: 'mako', image: o.pics?.[0]?.picUrl || null,
           uploadDate: dm ? '20' + dm[3] + dm[2] + dm[1] : null, boost: epNo && new RegExp('^פרק\\s*' + epNo + '$').test(ep || '') ? 1 : 0 }); }
         for (const k in o) walk(o[k]); };
       walk(d);

@@ -38,10 +38,12 @@ export function streamVideoSelection(mode, height, small = false) {
   return 'res=^([0-9]+x'+heightPattern(ceiling)+')?$:for=best';
 }
 
+// 30.12 (measured with the same tool): two threads were 3-6 times slower than eight on sites whose pieces answer slowly.
+const THREADS = String(Math.max(1, Math.min(16, Number(process.env.WEB_STREAM_THREADS) || 8)));
 export function streamDownloadArgs(web, dir, ffmpegPath, {mode='audio',height}={}) {
   return [web.url, '--save-dir', dir, '--tmp-dir', path.join(dir, 'parts'), '--save-name', 'media',
     '--select-video', streamVideoSelection(mode,height,smallPicture(web,mode)), '--select-audio', 'for=best', '--drop-subtitle', 'all',
-    '--thread-count', '2', '--download-retry-count', '2', '--http-request-timeout', '15',
+    '--thread-count', THREADS, '--download-retry-count', '2', '--http-request-timeout', '15',
     '--check-segments-count', 'true',
     // 29.12: a finished programme cut from a channel's stream has no end mark: take what is listed, do not wait for more.
     ...(web.asVod ? ['--live-perform-as-vod', 'true'] : []),
@@ -80,6 +82,7 @@ export function terminalCommand(bin, args, scriptBin = SCRIPT_BIN) {
   return { bin: scriptBin, args: ['-qfec', [bin, ...args].map(shq).join(' '), '/dev/null'], tty: true };
 }
 
+async function pieces(dir) { return (await fs.readdir(path.join(dir, 'parts'), { recursive: true }).catch(() => [])).filter(x => !/\.(?:tmp|json|m3u8|mpd|txt)$/i.test(x)).length; }
 async function treeBytes(dir) {
   let n = 0;
   for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
@@ -137,19 +140,37 @@ function run(bin0, args0, { signal, timeoutMs, stallMs = timeoutMs, dir, maxByte
 
 // Use the same quality requested by the regular download job. The shared
 // conversion/upload pipeline still chooses the final format and folder.
-export async function downloadStreamMedia(web, output, { bin = streamDownloaderPath(), ffmpegPath = 'ffmpeg', mode = 'audio', height, signal, maxBytes = Infinity, stallMs = 60000, onProgress, timeoutMs = Number(process.env.WEB_STREAM_TIMEOUT_MS) || 6 * 3600 * 1000 /* 18.11: long episodes too, as in extension 2; a stall still stops it after a minute */ } = {}) {
+export async function downloadStreamMedia(web, output, { bin = streamDownloaderPath(), ffmpegPath = 'ffmpeg', mode = 'audio', height, signal, maxBytes = Infinity, stallMs = 60000, onProgress, refresh = null, log = null, timeoutMs = Number(process.env.WEB_STREAM_TIMEOUT_MS) || 6 * 3600 * 1000 /* 18.11: long episodes too, as in extension 2; a stall still stops it after a minute */ } = {}) {
   if (!bin || !/^https?:\/\//i.test(web?.url || '') || !/\.(?:m3u8|mpd)(?:\?|$)/i.test(web.url)) throw Object.assign(new Error('stream fallback unavailable'), { code: 'stream_unavailable' });
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ivr-stream-'));
+  // Never goes back: what came down is kept between the tries, so the number told on the phone stays true.
+  let top = -1; const tell = onProgress && (p => { if (p.percent > top) { top = p.percent; onProgress(p); } });
+  const media = async () => (await fs.readdir(dir)).filter(x => /\.(?:mp4|m4a|mkv|ts|aac)$/i.test(x));
   try {
-    try {
-      await run(bin, streamDownloadArgs(web, dir, ffmpegPath, {mode,height}), { signal, timeoutMs, stallMs, dir, maxBytes, onProgress, tty: true });
-    } catch(e) {
-      // Direct HLS playlists can have no resolution labels to filter. This
-      // matches the regular downloader's final best-available fallback.
-      if(mode!=='video'||e.code!=='stream_no_matching_tracks')throw e;
-      await run(bin, streamDownloadArgs(web, dir, ffmpegPath, {mode:'audio'}), { signal, timeoutMs, stallMs, dir, maxBytes, onProgress, tty: true });
+    // 30.12 (owner: two Mako recordings failed; the tool shown to do it on a test stream): when ONE piece of hundreds does
+    // not arrive the tool ends as if all is well and leaves no file, and the whole work was thrown away. The pieces that
+    // did arrive are kept, a fresh address is asked for (Mako's tickets end), and only the missing ones are brought.
+    let files = [], cur = web, asAudio = false, idle = 0, have = 0, err = null;
+    for (let turn = 0; turn < 12 && !files.length; turn++) {
+      if (turn) {
+        const now = await pieces(dir); idle = now > have ? 0 : idle + 1; have = now;
+        if (!now || idle >= 3) break;
+        log?.warn?.('[STREAM] a piece did not arrive; bringing only what is missing', { turn, pieces: now, percent: top, message: String(err?.message || 'no file').slice(0, 120) });
+        const fresh = refresh ? await refresh().catch(() => null) : null; if (fresh?.url) cur = { ...cur, ...fresh };
+        await new Promise(r => setTimeout(r, Math.min(4000, 500 * turn)));
+      }
+      err = null;
+      try { await run(bin, streamDownloadArgs(cur, dir, ffmpegPath, asAudio ? { mode: 'audio' } : { mode, height }), { signal, timeoutMs, stallMs, dir, maxBytes, onProgress: tell, tty: true }); }
+      catch (e) {
+        if (e?.name === 'AbortError' || e?.code === 'too_large' || e?.code === 'stream_unavailable') throw e;
+        // Direct HLS playlists can have no resolution labels to filter. This
+        // matches the regular downloader's final best-available fallback.
+        if (mode === 'video' && !asAudio && e.code === 'stream_no_matching_tracks') { asAudio = true; turn--; continue; }
+        err = e;
+      }
+      files = err ? [] : await media();
     }
-    const files = (await fs.readdir(dir)).filter(x => /\.(?:mp4|m4a|mkv|ts|aac)$/i.test(x));
+    if (!files.length) throw err || Object.assign(new Error('pieces are missing (' + have + ' came, ' + Math.max(0, top) + '%)'), { code: 'direct_failed' });
     // A single combined track is expected. Never silently choose one of
     // several independently downloaded DASH tracks.
     if (files.length !== 1) throw Object.assign(new Error('stream requires a combined media file'), { code: 'direct_failed' });

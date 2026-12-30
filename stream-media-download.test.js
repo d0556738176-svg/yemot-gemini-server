@@ -87,3 +87,14 @@ test('progress is read from the tool bars; a track placeholder is replaced by it
   assert.equal(c.bin,'/usr/bin/script'); assert.equal(c.args[0],'-qfec');
   assert.equal(c.args[1],"'/usr/local/bin/N_m3u8DL-RE' 'https://x/a.m3u8?a=1&b=2' '-H' 'User-Agent: it'\\''s'");
 });
+test('30.12: a piece that did not arrive does not throw the work away: a fresh address, only the missing pieces, a percent that never goes back', async () => {
+  const fsp = await import('node:fs/promises'), os = await import('node:os'), path = await import('node:path');
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'st-test-')), bin = path.join(tmp, 'tool'), ff = path.join(tmp, 'ffmpeg');
+  // like the real tool: ends with 0 and leaves no file while a piece is missing
+  await fsp.writeFile(bin, '#!/bin/sh\nurl="$1"; while [ $# -gt 0 ]; do [ "$1" = --save-dir ] && d="$2"; shift; done\nmkdir -p "$d/parts/0"; n=$(ls "$d/parts/0" | wc -l); touch "$d/parts/0/p$n.ts"\necho "Vid 320x180 ━━━━ $((n+1))/3 1.00%"\ncase "$url" in *t=3*) echo media > "$d/media.mkv";; esac\nexit 0\n', { mode: 0o755 });
+  await fsp.writeFile(ff, '#!/bin/sh\nfor o; do :; done\necho out > "$o"\n', { mode: 0o755 });
+  let t = 1; const got = [];
+  const r = await downloadStreamMedia({ url: 'https://x.example/a.m3u8?t=1' }, path.join(tmp, 'o.mka'), { bin, ffmpegPath: ff, refresh: async () => ({ url: 'https://x.example/a.m3u8?t=' + (++t) }), onProgress: p => got.push(p.percent) });
+  assert.ok(r.bytes > 0); assert.equal(t, 3); assert.deepEqual(got, [...got].sort((a, b) => a - b));
+  await fsp.rm(tmp, { recursive: true, force: true });
+});

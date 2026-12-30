@@ -26,6 +26,7 @@ export const CHANNELS = {
     link: /^https:\/\/13tv\.co\.il\/allshows\/series\/\d+\/season\/\d+\/\d+\/?$/, lists: [{ url: 'https://13tv.co.il/' }, { url: 'https://13tv.co.il/allshows/series/278/season/1/' }, { url: 'https://13tv.co.il/vod/news/the-main-edition/' }] },
   // Channel 12 (request 298): Mako's own page of each news programme names every edition with its date.
   mako: { label: 'מאקו', hosts: ['mako.co.il'], mako: true, keep: 1500, main: /^המהדורה המרכזית/, link: /^https:\/\/www\.mako\.co\.il\/mako-vod-[\w-]+\/[^?#]*VOD-[\w-]+\.htm$/, lists: [],
+    index: ['/mako-vod-index', '/mako-vod'],
     pages: ['/mako-vod-channel2-news/main-newscast-' + new Date().getFullYear(), '/mako-vod-channel2-news/main-newscast'] },
   kan: { label: 'כאן חדשות', hosts: ['kan.org.il'], yt: 'UC_HwfTAcjBESKZRJq6BTCpg', ytMain: true, note: 'המהדורות המלאות של כאן 11 נמצאות רק באתר שלהם, והאתר לא פתוח למערכת. אלו הכתבות האחרונות מהערוץ הרשמי שלהם ביוטיוב, מהחדשה לישנה. ', main: /מהדורת (?:כאן )?חדשות|מהדורת החדשות|המהדורה המרכזית|מהדורת כאן/, lists: [] },
   // mixed: written articles too - only pages whose recording was really opened are offered without a check.
@@ -128,7 +129,7 @@ function save() {
   saveTimer = setTimeout(() => { try { mkdirSync(FILE.replace(/\/[^/]+$/, ''), { recursive: true }); writeFileSync(FILE + '.tmp', JSON.stringify(state)); renameSync(FILE + '.tmp', FILE); } catch {} }, 1500);
   saveTimer.unref?.();
 }
-const newest = (a, b) => String(b.uploadDate || '').localeCompare(String(a.uploadDate || '')) || (b.seen || 0) - (a.seen || 0);
+const newest = (a, b) => String(b.uploadDate || '').localeCompare(String(a.uploadDate || '')) || (b.season || 0) - (a.season || 0) || (b.epNo || 0) - (a.epNo || 0) || (b.seen || 0) - (a.seen || 0);
 function merge(old, add, id = 'url', keep = KEEP) {
   const m = new Map(old.map(x => [x[id], x]));
   for (const x of add) m.set(x[id], { seen: Date.now(), ...m.get(x[id]), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)) });
@@ -214,26 +215,97 @@ async function readEpisodes(key, { fetchImpl = fetch, sleep = ms => new Promise(
   s.epAt = Date.now(); save();
   return n;
 }
-// Mako: a programme's page as data. Only whole programmes (VOD-...), told by the programme's name and the day.
-export function makoItems(json, base = '') {
-  const d = json?.root || json, out = new Map(), here = String(d?.channelName || '').trim();
-  // The page's address, day and names are taken by what they look like, not by one key's name (it differs between page kinds).
-  const walk = (o, day0 = '') => {
+// ---- Mako: every programme by its name (30.12, owner: "פגוש את העיתונות" came slowly, mixed up and without names).
+// Its index names all programmes and each programme's page lists its episodes, both as open data.
+const makoPath = v => String(v).replace(/^https?:\/\/www\.mako\.co\.il/, '').replace(/[?#].*$/, '').replace(/\/$/, '');
+export const makoProg = p => { const m = String(p).match(/^\/(mako-vod-[\w-]+)\/([\w-]+)/); return m ? m[1] + '/' + m[2].replace(/-(?:s\d{1,3}|\d{4}|(?=[0-9a-f]*\d)[0-9a-f]{12,})$/i, '') : ''; };
+const makoSeason = p => { const m = String(p).match(/^\/mako-vod-[\w-]+\/[\w-]+-(?:s(\d{1,3})|(\d{4}))(?:\/|$)/i); return m ? Number(m[1] || m[2]) : 0; };
+export function makoIndex(json) {
+  const out = new Map();
+  const walk = o => {
     if (!o || typeof o !== 'object') return;
-    if (Array.isArray(o)) { for (const x of o) walk(x, day0); return; }
+    if (!Array.isArray(o)) {
+      const strings = Object.entries(o).filter(([, v]) => typeof v === 'string' && v.length < 300);
+      const p = strings.map(([, v]) => makoPath(v)).find(v => /^\/mako-vod-[\w-]+\/(?!VOD-|Video-|Article-)[\w-]+$/i.test(v) && !/live-tv|\/shorts$/.test(v));
+      const he = ['title', 'name', 'programName', 'channelName', 'alt'].map(k => o[k]).concat(strings.map(([, v]) => v)).find(v => typeof v === 'string' && /[\u05D0-\u05EA]/.test(v) && v.length <= 60);
+      const id = p && makoProg(p);
+      if (id && he && !out.has(id)) out.set(id, { id, path: p, name: decode(he).replace(/\s+/g, ' ').trim() });
+    }
+    for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v);
+  };
+  walk(json?.root || json); return [...out.values()];
+}
+// A name as it is heard: "העתונאיות" and "העיתונות" are the same word without the letters that speech and typing vary in.
+const FINAL = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' };
+const bone = w => w.replace(/[ךםןףץ]/g, c => FINAL[c]).replace(/[אהוי]/g, '') || w;
+const LINK = new Set(['את', 'עם', 'של', 'על', 'או', 'גם', 'ב', 'ה']);
+const nameWords = t => norm(t).split(/[^\p{L}\p{N}]+/u).filter(w => w && !LINK.has(w));
+function near(a, b) { // one letter changed, added or left out
+  if (a === b) return true; if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 4) return false;
+  let i = 0, x = a.length - 1, y = b.length - 1; while (i < a.length && a[i] === b[i]) i++; while (x >= i && y >= i && a[x] === b[y]) { x--; y--; }
+  return x - i <= 0 && y - i <= 0;
+}
+const sameWord = (said, name) => { for (const w of [said, /^[והבלמשכ]/.test(said) && said.length > 3 ? said.slice(1) : null]) { if (!w) continue; if (w === name) return 3; const a = bone(w), b = bone(name); if (b.length >= 3 && a === b) return 2; if (near(a, b)) return 1; } return 0; };
+export function findProgram(words, progs) {
+  const said = nameWords(words); let best = null;
+  for (const p of progs || []) {
+    const name = nameWords(p.name); if (!name.length) continue;
+    const got = name.map(n => Math.max(0, ...said.map(w => sameWord(w, n)))), hit = got.filter(Boolean).length;
+    if (hit < name.length && !(name.length >= 3 && hit >= name.length * 0.6 && hit === said.length)) continue;
+    if (name.length === 1 && got[0] < 3 && bone(name[0]).length < 4) continue;
+    const score = got.reduce((a, b) => a + b, 0) * 10 + hit - (name.length - hit) * 8;
+    if (!best || score > best.score) best = { ...p, score, rest: said.filter(w => !name.some(n => sameWord(w, n))) };
+  }
+  return best;
+}
+// A programme's page as data. Only whole programmes (VOD-...), told by the programme's name, the part and the day.
+export function makoItems(json, base = '', progName = '') {
+  const d = json?.root || json, out = new Map(), here = progName || String(d?.channelName || '').trim(), prog = makoProg(base);
+  // The page's address, day and names are taken by what they look like, not by one key's name (it differs between page kinds).
+  const walk = o => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { for (const x of o) walk(x); return; }
     const strings = Object.entries(o).filter(([, v]) => typeof v === 'string' && v.length < 600);
     const near = [...strings, ...Object.values(o).filter(v => v && typeof v === 'object' && !Array.isArray(v)).flatMap(v => Object.entries(v).filter(([, x]) => typeof x === 'string' && x.length < 300))];
-    const p = (strings.map(([, v]) => v.replace(/^https?:\/\/www\.mako\.co\.il/, '').replace(/[?#].*$/, '')).find(v => /^\/mako-vod-[\w-]+\/.*VOD-[\w-]+\.htm$/.test(v))) || '';
-    const day = (near.map(([, v]) => v.match(/(?:^|[^\d])(\d{1,2})[./](\d{1,2})[./](?:20)?(\d{2})(?!\d)/)).find(Boolean)) || null;
-    if (p && !/live-tv/.test(p) && day) {
+    const p = strings.map(([, v]) => makoPath(v)).find(v => /^\/mako-vod-[\w-]+\/.*VOD-[\w-]+\.htm$/.test(v)) || '';
+    if (p && !/live-tv/.test(p) && (!prog || makoProg(p) === prog)) { // the page also shows other programmes: not under this name
+      const day = near.map(([, v]) => v.match(/(?:^|[^\d])(\d{1,2})[./](\d{1,2})[./](?:20)?(\d{2})(?!\d)/)).find(Boolean) || null;
       const he = strings.filter(([k, v]) => /[\u05D0-\u05EA]/.test(v) && !/^(?:alt|credit|seo)/i.test(k)).map(([, v]) => decode(v).replace(/\s+/g, ' ').trim());
-      const news = /\/main-newscast(?:-\d+)?\//.test(p), url = 'https://www.mako.co.il' + p, t = String(o.title || he[0] || '').replace(/\s+/g, ' ').trim(), ep = String(o.extraInfo || '').split('@')[0].trim();
-      const name = news ? 'המהדורה המרכזית' : here || t, d1 = day[1] + '.' + day[2] + '.' + day[3], date = dateIn(d1);
-      if (name && !out.has(url)) out.set(url, { url, title: (name + (ep && !/\d\.\d/.test(ep) ? ' ' + ep : '') + ' ' + d1).slice(0, 160), uploadDate: date, sub: [...new Set(he.filter(x => x !== name))].join(' ').slice(0, 160) });
+      const news = /\/main-newscast(?:-\w+)?\//.test(p), url = 'https://www.mako.co.il' + p, t = String(o.title || he[0] || '').replace(/\s+/g, ' ').trim();
+      const ep = (near.map(([, v]) => v.match(/פרק\s*(\d{1,4})/)).find(Boolean) || [])[1], season = makoSeason(p);
+      const name = news ? 'המהדורה המרכזית' : here || t, d1 = day ? day[1] + '.' + day[2] + '.' + day[3] : '';
+      const head = !news && /[\u05D0-\u05EA]/.test(t) && !name.includes(t) && !t.includes(name) && t.length <= 70 && !/^פרק\s*\d+$/.test(t) ? t : '';
+      if (name && (day || ep) && !out.has(url)) out.set(url, { url, prog: makoProg(p), epNo: ep ? Number(ep) : null, season: season || null, uploadDate: d1 ? dateIn(d1) : null,
+        title: (news ? name + ' ' + d1 : [name + (ep ? ' פרק ' + ep : ''), head, d1].filter(Boolean).join(ep || head ? ', ' : ' ')).slice(0, 160),
+        sub: [...new Set([season ? 'עונה ' + season : '', ...he.filter(x => x !== name)])].filter(Boolean).join(' ').slice(0, 200) });
     }
     for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v);
   };
   walk(d); return [...out.values()];
+}
+const makoJson = (p, fetchImpl, timeoutMs = 20000) => fetchImpl('https://www.mako.co.il' + p + '?platform=mobileApp', { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) }).then(async r => r.ok ? JSON.parse(await r.text()) : null).catch(() => null);
+async function readMakoIndex(key, { fetchImpl = fetch } = {}) {
+  const s = of(key), all = new Map();
+  for (const p of CHANNELS[key].index) { const j = await makoJson(p, fetchImpl); for (const x of j ? makoIndex(j) : []) if (!all.has(x.id)) all.set(x.id, x); if (j && !all.size) s.indexKeys = Object.keys(j.root || j).slice(0, 20); }
+  if (all.size) { s.programs = [...all.values()].slice(0, 900); s.programsAt = Date.now(); save(); }
+  return all.size;
+}
+// One programme: its page now, and the season asked for (or the one before, when the page has only a few).
+async function readMakoProgram(key, prog, { season = 0 } = {}, { fetchImpl = fetch } = {}) {
+  const c = CHANNELS[key], s = of(key), seen = new Set(); let n = 0;
+  const one = async p => {
+    if (!p || seen.has(p)) return null; seen.add(p);
+    if (Date.now() - (s.lists[p]?.at || 0) < (s.lists[p]?.n > 60 ? 20 : 8) * MIN && s.lists[p]?.n) { n += s.lists[p].n; return s.lists[p].seasons || []; }
+    const j = await makoJson(p, fetchImpl); if (!j) return null;
+    const items = makoItems(j, p, prog.name), more = [...new Set([...JSON.stringify(j).matchAll(/\/mako-vod-[\w-]+\/[\w-]+/g)].map(m => m[0]))].filter(x => makoProg(x) === prog.id && makoSeason(x) && x !== p).sort((a, b) => makoSeason(b) - makoSeason(a)).slice(0, 40);
+    s.lists[p] = { at: Date.now(), n: items.length, seasons: more }; n += items.length;
+    if (items.length) s.items = merge(s.items, items, 'url', c.keep);
+    return more;
+  };
+  const seasons = await one(prog.path) || [];
+  const want = season ? seasons.find(x => makoSeason(x) === season) || prog.path.replace(/-(?:s\d+|\d{4})$/, '') + (season > 1900 ? '-' : '-s') + season : null;
+  if (want) await one(want); else if (n < 9) for (const x of seasons.slice(0, 2)) await one(x);
+  save(); return n;
 }
 async function readMako(key, { fetchImpl = fetch } = {}) {
   const c = CHANNELS[key], s = of(key); let n = 0;
@@ -301,10 +373,10 @@ export async function mp3Seconds(url, { headers = {}, timeoutMs = 12000, fetchIm
 const resolved = new Map(); // page -> {at, url, headers, duration}
 // The recording a channel's programme page plays. The site's own player is started like a visitor does;
 // its live channel (which such pages also load) is never taken for the programme.
-export async function resolveChannelPage(page, { timeoutMs = 40000, deps = {} } = {}) {
+export async function resolveChannelPage(page, { timeoutMs = 40000, fresh = false, deps = {} } = {}) {
   let host = ''; try { host = new URL(page).hostname; } catch { return null; }
   const key = channelOf(host), c = CHANNELS[key]; if (!c || !c.link?.test(page)) return null;
-  const hit = resolved.get(page); if (hit && Date.now() - hit.at < 45 * MIN) return hit;
+  const hit = resolved.get(page); if (hit && !fresh && Date.now() - hit.at < (c.mako ? 4 : 45) * MIN) return hit; // Mako's address is good for a short time only
   const W = deps.web || await import('./web-media.js'), until = Date.now() + timeoutMs;
   if (/^https:\/\/(?:www\.)?kol-play/.test(page)) return null;
   const seen = []; // what the page played and why it was not taken (for /channel-status; no values of the address)
@@ -331,9 +403,10 @@ export async function resolveChannelPage(page, { timeoutMs = 40000, deps = {} } 
     }
     return null;
   };
-  let out = null;
+  let out = null, denied = false;
   if (c.mako) { // the site's own public playback way (mako-public-media.js)
     const m = await (deps.mako || (await import('./mako-public-media.js')).resolveMakoPublic)(page, { timeoutMs: 20000 }).catch(() => null);
+    denied = m?.reason === 'access_denied'; // for subscribers only: not offered
     for (const u of m?.mediaUrls || []) { const i = await check(u, m.httpHeaders); if (i) { out = { url: i.url, headers: m.httpHeaders, duration: i.duration, title: m.title, image: m.image }; break; } }
   } else if (c.html || c.scan) {
     const m = c.scan ? await W.scanPage(page, { fetchImpl: deps.fetchImpl || fetch, timeoutMs: 12000 }) : W.mediaInHtml(await text(page, { fetchImpl: deps.fetchImpl || fetch }).catch(() => ''), page);
@@ -348,14 +421,14 @@ export async function resolveChannelPage(page, { timeoutMs = 40000, deps = {} } 
   }
   const st = of(key); st.last = { page: page.slice(-60), at: new Date().toISOString(), found: !!out, seen }; const row = st.items.find(x => x.url === (c.query ? page.replace(/#.*$/, '') : page.replace(/[?#].*$/, '')));
   if (out) { out.at = Date.now(); resolved.set(page, out); if (resolved.size > 300) resolved.delete(resolved.keys().next().value); st.ok = Date.now(); st.fails = 0; if (row) { row.durationSec = out.duration; row.good = Date.now(); delete row.bad; } }
-  else { st.fail = Date.now(); st.fails = (st.fails || 0) + 1; if (row) { row.bad = (row.bad || 0) + 1; row.badAt = Date.now(); } }
+  else { if (!denied) { st.fail = Date.now(); st.fails = (st.fails || 0) + 1; } if (row) { row.bad = denied ? 2 : (row.bad || 0) + 1; row.badAt = Date.now(); } }
   save();
   return out;
 }
 // Just before a download: the page's address is replaced by the recording itself (fresh, never an expired link).
 export async function refreshChannelItem(item, opts = {}) {
   if (!item?.channelPage) return item;
-  const r = await resolveChannelPage(item.channelPage, { timeoutMs: Math.max(40000, opts.timeoutMs || 0), ...(opts.deps ? { deps: opts.deps } : {}) });
+  const r = await resolveChannelPage(item.channelPage, { fresh: !!opts.fresh, timeoutMs: Math.max(40000, opts.timeoutMs || 0), ...(opts.deps ? { deps: opts.deps } : {}) });
   if (!r) throw Object.assign(new Error('the channel page gave no recording'), { code: 'web_access_unavailable' });
   return { ...item, url: r.url, httpHeaders: r.headers || {}, asVod: !!r.asVod, referer: r.headers?.Referer || item.channelPage, durationSec: item.durationSec || r.duration };
 }
@@ -371,12 +444,30 @@ export async function channelSearch(q, host, { words = q, waitMs = 14000, deps =
   const jobs = [...due.slice(0, 2).map(l => readList(key, l, { ...deps, first: true })), ...(c.yt && Date.now() - (s.ytAt || 0) > 20 * MIN ? [readYoutube(key, deps)] : [])];
   if (c.cards && Date.now() - (s.cardsAt || 0) > 20 * MIN) jobs.push(readCards(key, { ...deps, first: true }));
   if (c.mako && c.pages.some(p => Date.now() - (s.lists[p]?.at || 0) > 20 * MIN)) jobs.push(readMako(key, deps));
+  // Mako: the programme that was named, by its own page. The rest of the words choose a part, a season or a day of it.
+  let prog = null;
+  if (c.mako) {
+    if (!s.programs?.length) await readMakoIndex(key, deps).catch(() => 0);
+    prog = findProgram(words, s.programs);
+    if (prog) jobs.push(readMakoProgram(key, prog, { season: Number(String(words).match(/עונה\s*(\d{1,4})/)?.[1]) || 0 }, deps));
+  }
   if (jobs.length) await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, waitMs).unref?.())]);
   // Files of a programme page have no length written: the newest that fit are measured now.
   const bare = c.files ? s.items.filter(x => x.media && !x.durationSec && !failed(x) && matches(words, x, c)).sort(newest).slice(0, 9) : [];
   if (bare.length) { const W = deps.web || await import('./web-media.js');
     await Promise.race([Promise.all(bare.map(async x => { const sec = await (deps.mp3 || mp3Seconds)(x.media) || Math.round(Number((await W.probeMediaStreams?.(x.media, { timeoutMs: 12000 }).catch(() => null))?.format?.duration) || 0); if (sec) { x.durationSec = sec; s.ok = Date.now(); s.fails = 0; } })), new Promise(r => setTimeout(r, 13000).unref?.())]); save(); }
-  const hit = s.items.filter(x => !failed(x) && matches(words, x, c)).sort(newest);
+  let hit = s.items.filter(x => !failed(x) && matches(words, x, c)).sort(newest);
+  if (prog) {
+    const of1 = s.items.filter(x => x.prog === prog.id && !failed(x)).sort(newest), se = Number(String(words).match(/עונה\s*(\d{1,4})/)?.[1]), ep = Number(String(words).match(/פרק\s*(\d{1,4})/)?.[1]);
+    let part = of1.filter(x => (!se || x.season === se) && (!ep || x.epNo === ep));
+    const rest = queryWords((prog.rest || []).join(' ')).filter(w => !['עונה', 'במאקו', 'מאקו', 'ערוץ', 'בערוץ', '12'].includes(w) && w !== String(se) && w !== String(ep));
+    if (rest.length) { const by = part.filter(x => rest.every(w => wordIn(w, norm(x.title + ' ' + (x.sub || ''))))); if (by.length) part = by; }
+    if (part.length || of1.length) hit = part.length ? part : of1;
+    // The first page is opened now, together: its lengths are told, and what is for subscribers only is not offered.
+    const open = hit.slice(0, 9).filter(x => !x.durationSec);
+    if (open.length) await Promise.race([Promise.allSettled(open.map(x => resolveChannelPage(x.url, { timeoutMs: 15000, deps }))), new Promise(r => setTimeout(r, 6000).unref?.())]);
+    hit = hit.filter(x => !failed(x));
+  }
   const healthy = s.ok && ((s.fails || 0) < 3 || (c.audio && Date.now() - s.ok < 12 * 60 * MIN)) && !c.mixed; // a slow station is not a closed one
   const item = x => ({ url: x.media || x.url, page: x.url, channelPage: x.media ? null : x.url, title: x.show && !x.title.includes(x.show) ? x.title + ' - ' + x.show : x.title, site: c.hosts[0], siteLabel: c.label, uploadDate: x.uploadDate || null, durationSec: x.durationSec || null, hasVideo: !c.audio, hasAudio: true, live: false });
   const ready = hit.filter(x => x.media || x.good || healthy).map(item);
@@ -390,7 +481,7 @@ export async function channelSearch(q, host, { words = q, waitMs = 14000, deps =
 
 export function catalogStatus() {
   return Object.fromEntries(Object.entries(CHANNELS).map(([k, c]) => { const s = of(k); return [k, { label: c.label, items: s.items.length, youtube: s.yt.length, full: s.items.filter(x => x.full).length || undefined, opened: s.items.filter(x => x.good || x.media).length, newest: s.items[0] ? { title: s.items[0].title, date: s.items[0].uploadDate } : null,
-    newestMain: (c.main && (s.items.find(x => c.main.test(x.title)) || s.yt.find(x => c.main.test(x.title)))?.title) || null, playedOk: s.ok ? new Date(s.ok).toISOString() : null, failsInARow: s.fails || 0, lastPlayer: s.last || null, editionReports: s.yt.filter(x => x.edition).length || undefined, rssPrograms: s.rssIds?.length, programs: s.progs?.map(p => p[1]), shows: s.shows?.length,
+    newestMain: (c.main && (s.items.find(x => c.main.test(x.title)) || s.yt.find(x => c.main.test(x.title)))?.title) || null, playedOk: s.ok ? new Date(s.ok).toISOString() : null, failsInARow: s.fails || 0, lastPlayer: s.last || null, editionReports: s.yt.filter(x => x.edition).length || undefined, rssPrograms: s.rssIds?.length, programs: s.progs?.map(p => p[1]) || s.programs?.map(p => p.name), indexKeys: s.indexKeys, shows: s.shows?.length,
     lists: Object.fromEntries(Object.entries(s.lists).map(([u, l]) => [u, { n: l.n, at: new Date(l.at).toISOString(), ...(l.sample ? { sample: l.sample } : {}) }])) }]; }));
 }
 // The quiet background round: one channel after another, only when the server has room. After the lists are read,
@@ -404,7 +495,7 @@ export async function catalogRound({ log = console, room = null, deps = {} } = {
       if (c.yt && Date.now() - (s.ytAt || 0) > 14 * MIN) n.push(await readYoutube(key, deps));
       if (c.rss && Date.now() - (s.rssAt || 0) > 55 * MIN) n.push(await readRss(key, deps));
       if (c.files) for (const u of (s.recent || []).slice(0, 15)) if (Date.now() - (s.lists[u]?.at || 0) > 60 * MIN) { n.push(await readList(key, { url: u, show: (s.shows || []).find(x => x.url === u)?.title || '' }, deps)); await new Promise(r => setTimeout(r, 1000).unref?.()); }
-      if (c.mako) n.push(await readMako(key, deps));
+      if (c.mako) { n.push(await readMako(key, deps)); if (Date.now() - (s.programsAt || 0) > 6 * 60 * MIN) n.push(await readMakoIndex(key, deps)); }
       if (c.programs && Date.now() - (s.epAt || 0) > 40 * MIN) n.push(await readEpisodes(key, deps));
       if (c.cards && Date.now() - (s.cardsAt || 0) > 40 * MIN) { await wait(); n.push(await readCards(key, deps)); }
       const wantOpen = x => !x.media && !x.good && !failed(x) && (!c.main || c.main.test(x.title)) && (!c.programs || x.full);

@@ -411,11 +411,17 @@ async function directDownloadInner(videoId, output, { mode = 'audio', height, ff
   // YouTube keeps its existing player/download path.
   let streamFail = null;
   if (web && streamDownloaderPath()) {
-    for (const target of targets) {
-      try { return await downloadStreamMedia({ ...web, url: target }, output, { mode, height, ffmpegPath, signal, maxBytes, stallMs, onProgress: p => onProgress?.({ done: p.percent, total: 100 }) }); }
+    for (const [ti, target] of targets.entries()) {
+      // A new address of the same recording at the same server, for a try that goes on from where the last one stopped.
+      const refresh = webOverride || !(web.channelPage || /(?:^|\.)mako\.co\.il$/i.test((() => { try { return new URL(web.page).hostname; } catch { return ''; } })())) ? null : async () => {
+        const w = await refreshMakoItem(await webItem(videoId), { fresh: true }), u = [w.url, ...(w.alternateUrls || [])], host = new URL(target).hostname;
+        const url = u.find(x => new URL(x).hostname === host) || (ti === 0 && u.length === 1 ? u[0] : null);
+        return url && new URL(url).pathname === new URL(target).pathname ? { url, httpHeaders: w.httpHeaders, referer: w.referer } : null;
+      };
+      try { return await downloadStreamMedia({ ...web, url: target }, output, { mode, height, ffmpegPath, signal, maxBytes, stallMs, refresh, log, onProgress: p => onProgress?.({ done: p.percent, total: 100 }) }); }
       catch (e) {
         if (e?.name === 'AbortError' || e?.code === 'too_large') throw e;
-        streamFail = String(e?.message || e).replace(/[?&~](?:hdnea|hmac|token|sig|exp)[^ ]*/gi, '[ticket]').slice(0, 200);
+        streamFail = (streamFail ? streamFail + ' // ' : '') + String(e?.message || e).replace(/[?&~](?:hdnea|hmac|token|sig|exp)[^ ]*/gi, '[ticket]').slice(0, 200);
         log.warn?.('[DIRECT] stream tool failed; trying next free path', { videoId, code: e?.code || 'direct_failed', message: streamFail });
       }
     }

@@ -134,3 +134,20 @@ test('298 Mako: every edition by its day, newest first, opened by the public way
   const r = await resolveChannelPage('https://www.mako.co.il/mako-vod-channel2-news/main-newscast-2026/3dd/VOD-e8.htm', { deps }); assert.equal(r.duration, 3900);
   const other = await channelSearch('ארץ נהדרת במאקו', 'mako.co.il', { words: 'ארץ נהדרת', deps }); assert.equal(other.ready.length + other.check.length, 0);
 });
+test('30.12 Mako: any programme by its name as heard, newest first, only its own episodes, subscribers-only not offered', async () => {
+  const { findProgram, makoProg, makoIndex } = await import('./channel-catalog.js');
+  assert.equal(makoProg('/mako-vod-channel2-news/meet_the_press-2026/db35c76808c02a10/VOD-1.htm'), 'mako-vod-channel2-news/meet_the_press');
+  assert.equal(makoProg('/mako-vod-keshet/eretz_nehederet-s24/VOD-1.htm'), 'mako-vod-keshet/eretz_nehederet');
+  const index = { root: { a: [{ title: 'פגוש את העיתונות', pageUrl: '/mako-vod-channel2-news/meet_the_press' }, { title: 'ארץ נהדרת', pageUrl: '/mako-vod-keshet/eretz_nehederet-s24' }, { title: 'עובדה', pageUrl: '/mako-vod-keshet/uvda-s33' }, { title: 'המהדורה המרכזית כ. סמויות', pageUrl: '/mako-vod-channel2-news/main-newscast-sign' }] } };
+  const progs = makoIndex(index); assert.equal(progs.length, 4);
+  for (const said of ['פגוש את העיתונות', 'את פגוש את העתוניאות', 'פגוש את העתונות', 'תוכנית פגוש את העיתונאות']) assert.equal(findProgram(said, progs)?.name, 'פגוש את העיתונות', said);
+  assert.equal(findProgram('ארץ נהדרת עונה 24 פרק 10', progs)?.name, 'ארץ נהדרת'); assert.equal(findProgram('המהדורה המרכזית', progs), null); assert.equal(findProgram('ראש הממשלה', progs), null);
+  const press = { root: { channelName: 'פגוש את העיתונות', x: [['12.12.26', 'a'], ['26.12.26', 'b'], ['19.12.26', 'c']].map(([d, id]) => ({ title: d, extraInfo: '@' + d, pageUrl: '/mako-vod-channel2-news/meet_the_press-2026/db/VOD-' + id + '.htm' })).concat({ title: 'אחר', extraInfo: '@28.12.26', pageUrl: '/mako-vod-keshet/other-s1/VOD-z.htm' }) } };
+  const eretz = { root: { channelName: 'ארץ נהדרת', x: [{ title: 'מה באמת קרה?', extraInfo: 'פרק 10@23.12.26', pageUrl: '/mako-vod-keshet/eretz_nehederet-s24/VOD-e10.htm' }, { title: 'פתיחה', extraInfo: 'פרק 9@16.12.26', pageUrl: '/mako-vod-keshet/eretz_nehederet-s24/VOD-e9.htm' }] } };
+  _reset({}); const calls = [];
+  const deps = { fetchImpl: async u => { calls.push(u); const j = /vod-index/.test(u) ? index : /meet_the_press/.test(u) ? press : /eretz/.test(u) ? eretz : { root: {} }; return { ok: true, text: async () => JSON.stringify(j) }; }, web: { hlsQuickInfo: async () => ({ duration: 5205, live: false }) }, mako: async u => /VOD-c/.test(u) ? { mediaUrls: [], reason: 'access_denied' } : { mediaUrls: ['https://x.akamaized.net/a.m3u8'], httpHeaders: {} } };
+  const c = await channelSearch('את פגוש את העתוניאות במאקו', 'mako.co.il', { words: 'את פגוש את העתוניאות', deps });
+  assert.deepEqual(c.ready.map(x => x.title), ['פגוש את העיתונות 26.12.26', 'פגוש את העיתונות 12.12.26']); assert.equal(c.ready[0].durationSec, 5205);
+  const e = await channelSearch('ארץ נהדרת עונה 24 פרק 9', 'mako.co.il', { words: 'ארץ נהדרת עונה 24 פרק 9', deps });
+  assert.deepEqual(e.ready.map(x => x.title), ['ארץ נהדרת פרק 9, פתיחה, 16.12.26']);
+});

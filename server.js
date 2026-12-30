@@ -6973,7 +6973,7 @@ app.get('/channel-status',rateLimit(30,60*1000,'channel-status'),async(req,res)=
 // same tools as on the phone, measured, and erased. Nothing is saved or sent to the line. ?start=1 begins it (one at a time,
 // every 20 minutes at most); without it, the last report.
 app.get('/channel-download-check',rateLimit(30,60*1000,'channel-download-check'),async(req,res)=>{
-  try { const C=await import('./channel-download-check.js'); if(req.query.start==='1') C.startDownloadCheck(String(req.query.only||'')); res.set('cache-control','no-store').json(C.downloadReport()); }
+  try { const C=await import('./channel-download-check.js'); if(req.query.start==='1') C.startDownloadCheck(String(req.query.only||''),req.query.only&&/^[a-z0-9]+$/.test(String(req.query.only))?String(req.query.q||''):'',req.query.n); res.set('cache-control','no-store').json(C.downloadReport()); }
   catch(e) { res.status(500).json({error:String(e?.message||e).slice(0,160)}); }
 });
 app.get('/web-search-probe', rateLimit(2, 60 * 1000, 'web-search-probe'), async (req,res)=>{
