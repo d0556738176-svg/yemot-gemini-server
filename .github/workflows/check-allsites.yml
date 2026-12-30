@@ -4,11 +4,8 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io
-          echo "deploy $(curl -s -m 20 $M/deploy-status | jq -r '.main.running[0:7]' 2>/dev/null)"
-          for i in $(seq 1 30); do r=$(curl -s -m 20 "$M/owner-report/04474d80f9be3eef1ade4b0c"); [ ${#r} -gt 100 ] && break; sleep 15; done
-          echo "len ${#r}"
-          echo "$r" | grep -aE "SONG_REQUEST|MUSIC_GENERATION_STARTED|ACE_STEP_TASK_SUBMITTED|SONG_READY|PROVIDER_SELECTED|PROVIDER_FAILED|FAIL|ERROR|duration" | sed 's/^/L: /' | cut -c1-400 | tail -60
+          for i in 1 2 3; do echo "try $i: $(timeout 10 bash -c 'exec 3<>/dev/tcp/176.97.205.33/22 && timeout 8 head -c 60 <&3' 2>&1 | tr -d '\r' | head -c 80 || echo none)"; sleep 3; done
+          timeout 20 ssh -v -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 nobody@176.97.205.33 true 2>&1 | grep -E "Remote protocol|Connection closed|kex_exchange|Permission denied|Connection established|refused|timed out" | sed 's/^/S: /'
