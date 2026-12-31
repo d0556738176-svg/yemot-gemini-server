@@ -4158,7 +4158,7 @@ function startYouTubeVideoJob(video) {
       dest: toDrive ? 'drive' : null, wholeWords: !!DEST.destOf(id),
       store: { read: x => p.readCacheJson(x), write: (x, d) => p.writeCacheJson(x, d) },
       // 27.12: extension 11 with "2" - the video goes to his private Drive instead of Yemot.
-      upload: toDrive ? async (f, r) => { const out = await DEST.saveFileToDrive(f, String(r).split('/').pop(), DEST.mimeOf(f)); await driveCheck(id, f, String(r).split('/').pop()); driveSaved.set(r, out.bytes); return out; } : (f, r) => p.uploadToYemot(f, r, undefined, { convertAudio: false }),
+      upload: toDrive ? async (f, r) => { const out = await DEST.saveFileToDrive(f, String(r).split('/').pop(), DEST.mimeOf(f)); await driveCheck(id, f, String(r).split('/').pop(), out); driveSaved.set(r, out.bytes); return out; } : (f, r) => p.uploadToYemot(f, r, undefined, { convertAudio: false }),
       getFile: r => driveSaved.has(r) ? { file: { exists: true, size: driveSaved.get(r) }, responseStatus: 'OK' } : p.getYemotFile(r), ffmpegPath,
       fetchThumbnail: cover.fetchThumbnail, normalizeCover: cover.normalizeCover, downloadMetadata: cover.downloadMetadata,
       fetchVideoFacts, titleFileName, log: console,
@@ -6216,8 +6216,8 @@ async function resumeSubtitlesToDrive() {
 }
 // Owner, 3.12: key 8, 8 and 3 - the sound to the אודיו folder (YouTube or a site).
 // 31.12: what was really saved in his Drive, read back from the finished file (seen on the check page).
-async function driveCheck(id, file, name) {
-  try { const D = await import('./download-details.js'); (await import('./download-events.js')).downloadEvent('drive-file', id, { ok: true, name, ...(await D.inspectFile(file, (await import('ffmpeg-static')).default)) }); } catch (e) { console.warn('[DRIVE] file not read back', { message: String(e?.message || e).slice(0, 100) }); }
+async function driveCheck(id, file, name, sent = {}) {
+  try { const D = await import('./download-details.js'); (await import('./download-events.js')).downloadEvent('drive-file', id, { ok: true, name, uploadSec: sent.seconds, way: sent.way, ...(await D.inspectFile(file, (await import('ffmpeg-static')).default)) }); } catch (e) { console.warn('[DRIVE] file not read back', { message: String(e?.message || e).slice(0, 100) }); }
 }
 const audioCopyJobs = new Map();
 // 29.12: key 8 -> 'news' (חדשים), key 9 -> 'files' (קבצים שונים).

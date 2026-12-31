@@ -63,12 +63,49 @@ async function call(cfg, body) {
   if (j.error) throw new Error('Google script: ' + String(j.error).slice(0, 200));
   return j;
 }
+// The pieces of an upload that is already open, straight to Google. A cut line goes on from the byte Google has.
+export async function putStraight(session, file, total, mime, { fetchImpl = fetch, piece = 32 * 1024 * 1024, waits = [2000, 5000, 15000, 30000] } = {}) {
+  const u = new URL(session);
+  if (u.protocol !== 'https:' || !/(?:^|\.)googleapis\.com$/.test(u.hostname)) throw new Error('not a Google upload address');
+  const fh = await fs.open(file, 'r');
+  const from = r => { const m = /bytes=0-(\d+)/.exec(r.headers.get('range') || ''); return m ? Number(m[1]) + 1 : 0; };
+  const put = (range, body) => fetchImpl(session, { method: 'PUT', headers: { 'content-type': mime, 'content-range': range }, body, redirect: 'manual', signal: AbortSignal.timeout(10 * 60e3) });
+  try {
+    let at = 0, bad = 0;
+    for (;;) {
+      let r;
+      try {
+        const n = Math.min(piece, total - at), buf = Buffer.alloc(n);
+        if (n > 0) { const got = await fh.read(buf, 0, n, at); if (got.bytesRead !== n) throw new Error('file changed while it was sent'); }
+        r = n > 0 ? await put('bytes ' + at + '-' + (at + n - 1) + '/' + total, buf) : await put('bytes */' + total, '');
+        if (r.status === 200 || r.status === 201) { const j = await r.json(); if (!j?.id) throw new Error('no file id'); return j.id; }
+        if (r.status === 308) { const next = from(r); if (next > at) { at = next; bad = 0; continue; } throw new Error('nothing was taken'); }
+        throw Object.assign(new Error('Google answered ' + r.status), { status: r.status });
+      } catch (e) {
+        if ([400, 401, 403, 404, 410].includes(e.status) || bad >= waits.length) throw e;
+        await new Promise(x => setTimeout(x, waits[bad++]));
+        const s = await put('bytes */' + total, '').catch(() => null); // how much does Google have?
+        if (s?.status === 200 || s?.status === 201) { const j = await s.json(); if (j?.id) return j.id; }
+        if (s?.status === 308) at = from(s);
+      }
+    }
+  } finally { await fh.close(); }
+}
 // A finished local file into his private Drive (the same Google script as extensions 12/13), any size, in pieces.
 export async function saveFileToDrive(file, name, mime = 'application/octet-stream') {
   const cfg = JSON.parse(await fs.readFile(EXTRAS_FILE, 'utf8').catch(() => 'null'));
   if (!cfg?.url) throw new Error('Google Drive is not connected (the Google script of extension 12)');
   const total = (await fs.stat(file)).size;
   if (!total) throw new Error('empty file');
+  const t0 = Date.now();
+  // 31.12: the script opens the upload in his account, and the file then goes straight to Google at the line's full
+  // speed. Through the script (8 MB at a time) a 96 MB recording took many minutes; that way stays as the backup.
+  if (String(process.env.DRIVE_STRAIGHT || 'on') !== 'off') try {
+    const open = await call(cfg, { op: 'drive_start', name, mime, folder: '' });
+    const id = await putStraight(open.session, file, total, mime);
+    console.info('[DRIVE] saved to his Drive', { name, bytes: total, straight: true, seconds: Math.round((Date.now() - t0) / 1000) });
+    return { id, bytes: total, seconds: Math.round((Date.now() - t0) / 1000), way: 'straight' };
+  } catch (e) { console.warn('[DRIVE] straight upload did not go through; sending through the script', { message: String(e?.message || e).slice(0, 160) }); }
   const { session } = await call(cfg, { op: 'drive_start', name, mime, folder: '' });
   let sent = 0, done = null;
   for await (const part of createReadStream(file, { highWaterMark: CHUNK })) {
@@ -81,7 +118,7 @@ export async function saveFileToDrive(file, name, mime = 'application/octet-stre
   }
   if (!done?.id) throw new Error('Drive upload did not finish');
   console.info('[DRIVE] saved to his Drive', { name, bytes: total });
-  return { id: done.id, bytes: total };
+  return { id: done.id, bytes: total, seconds: Math.round((Date.now() - t0) / 1000), way: 'script' };
 }
 export const mimeOf = f => /\.mp3$/i.test(f) ? 'audio/mpeg' : /\.m4a$/i.test(f) ? 'audio/mp4' : /\.flac$/i.test(f) ? 'audio/flac' : /\.mp4$/i.test(f) ? 'video/mp4' : /\.wav$/i.test(f) ? 'audio/wav' : 'application/octet-stream';
 

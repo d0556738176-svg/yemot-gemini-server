@@ -979,7 +979,7 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
     let r=null,lastErr=null;
     for(const [i,w] of [0,15000,45000,120000,300000].entries()){
       if(w)await new Promise(res=>setTimeout(res,w));
-      try{if(DEST.toDrive(id)){ if(DEST.driveSaved(id)){r={bytes:0,already:true};break;} r=await DEST.saveFileToDrive(x.file,remote.split('/').pop(),DEST.mimeOf(x.file)); DEST.noteDriveSaved(id); try{ (await import('./download-events.js')).downloadEvent('drive-file',id,{ok:true,name:remote.split('/').pop(),...(await D.inspectFile(x.file,ffmpegPath))}); }catch{} } else r=await uploadDownloadVerified(x.file,remote,temp);break;}
+      try{if(DEST.toDrive(id)){ if(DEST.driveSaved(id)){r={bytes:0,already:true};break;} r=await DEST.saveFileToDrive(x.file,remote.split('/').pop(),DEST.mimeOf(x.file)); DEST.noteDriveSaved(id); try{ (await import('./download-events.js')).downloadEvent('drive-file',id,{ok:true,name:remote.split('/').pop(),uploadSec:r.seconds,way:r.way,...(await D.inspectFile(x.file,ffmpegPath))}); }catch{} } else r=await uploadDownloadVerified(x.file,remote,temp);break;}
       catch(e){lastErr=e;if(DEST.toDrive(id))try{ (await import('./download-events.js')).downloadEvent('drive-retry',id,{ok:false,attempt:i+1,message:String(e?.message||e)}); }catch{} console.warn('[DOWNLOADS] upload did not go through; trying again',{videoId:id,remote,attempt:i+1,message:String(e?.message||e).slice(0,140)});}
     }
     if(!r)throw lastErr;

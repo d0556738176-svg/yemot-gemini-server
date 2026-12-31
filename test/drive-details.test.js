@@ -58,6 +58,20 @@ test('31.12: an audio save cut by a restart goes on right after it', async () =>
   await C.runDue();
   assert.deepEqual(done, ['aaaaaaaaaaanews']); assert.deepEqual(Object.keys(mem.items), ['bbbbbbbbbbb|news']);
 });
+test('31.12: a file goes straight to Google and goes on after a cut line', async () => {
+  const { putStraight } = await import('../download-dest.js'), dir = await fs.mkdtemp(path.join(os.tmpdir(), 'st-')), f = path.join(dir, 'x');
+  const data = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251)); await fs.writeFile(f, data);
+  let have = Buffer.alloc(0), n = 0;
+  const fetchImpl = async (u, { headers, body }) => {
+    const m = /bytes (\d+)-(\d+)\/1000/.exec(headers['content-range']);
+    if (m) { if (++n === 3) { have = Buffer.concat([have, body.subarray(0, 100)]); throw new Error('line cut'); } assert.equal(+m[1], have.length); have = Buffer.concat([have, body]); if (have.length === 1000) return new Response('{"id":"F"}', { status: 200 }); }
+    return { status: 308, headers: new Headers(have.length ? { range: 'bytes=0-' + (have.length - 1) } : {}) };
+  };
+  assert.equal(await putStraight('https://www.googleapis.com/upload/drive/v3/files?upload_id=1', f, 1000, 'audio/mpeg', { fetchImpl, piece: 256, waits: [1, 1] }), 'F');
+  assert.ok(have.equals(data));
+  await assert.rejects(putStraight('https://evil.example/x', f, 1000, 'a/b', { fetchImpl }), /not a Google/);
+  await fs.rm(dir, { recursive: true, force: true });
+});
 test('31.12: a busy proof-reading service does not hold a long recording back', async () => {
   const { translateCues } = await import('../youtube-subtitles.js');
   const t = Date.now(), r = await translateCues(Array.from({ length: 60 }, (_, i) => ({ start: i, end: i + 1, text: 'שורה ' + i })), { env: {}, log: {}, withinMs: 1, maxWaitMs: 0, fetchImpl: async () => { await new Promise(x => setTimeout(x, 20)); return new Response('{}', { status: 429 }); } });
