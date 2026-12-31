@@ -15,6 +15,7 @@ import { downloadVisionAudio } from './vision-audio.mjs';
 import { resolveApifyAudio, isApifyConfigured, nativeLimits, NATIVE_ACTOR_ID, apifyReceiptPath } from './youtube-apify-source.js';
 import { pickApifyActor } from './youtube-engine-select.js';
 import { directDownload, directEnabled } from './youtube-direct.js';
+import { rawOn, audioRoot } from './raw-audio.js';
 import { preparePhoneAudio, PHONE_AUDIO_VERSION } from './youtube-phone-audio.js';
 import { publishToExt7 } from './branch2-ext7.js';
 import { publishToExt5 } from './branch2-ext5.js';
@@ -584,7 +585,8 @@ export async function listPendingPlaybackJobs(){
 const cacheLookups=new Map();
 export function lookupCachedYouTubeAudio(videoId) {
   const id=String(videoId||'').trim();
-  if(cacheLookups.has(id)) return cacheLookups.get(id);
+  const lk=rawOn()?id+'|raw':id;
+  if(cacheLookups.has(lk)) return cacheLookups.get(lk);
   const job=(async()=>{
     const existing=await audioCache.lookup(id);
     if(existing) return existing;
@@ -631,8 +633,8 @@ export function lookupCachedYouTubeAudio(videoId) {
     await audioCache.save(id,paths);
     console.info('[YouTube IVR] legacy saved audio recovered',{videoId:id,chunks:paths.length,downloadSkipped:true});
     return audioCache.lookup(id);
-  })().finally(()=>cacheLookups.delete(id));
-  cacheLookups.set(id,job);
+  })().finally(()=>cacheLookups.delete(lk));
+  cacheLookups.set(lk,job);
   return job;
 }
 
@@ -1104,7 +1106,7 @@ async function build(videoId, fallbackUrl=null, signal=undefined, onProgress=()=
     // files unconverted (it would then play them wrong), see below.
     tm.downloadSec=Math.round((Date.now()-t00)/1000);tm.sourceMB=Number(((await fs.stat(source).catch(()=>({size:0}))).size/1048576).toFixed(1));
     const tMaster=Date.now();
-    let mastered=await preparePhoneAudio(source,phone,{signal,title:sourceTitle,sampleRate:await phoneRate(),onPercent:percent=>onProgress({stage:'converting',percent})});
+    let mastered=await preparePhoneAudio(source,phone,{signal,title:sourceTitle,raw:rawOn(),sampleRate:await phoneRate(),onPercent:percent=>onProgress({stage:'converting',percent})});
     tm.masterSec=Math.round((Date.now()-tMaster)/1000);tm.phoneMB=Number((mastered.bytes/1048576).toFixed(1));tm.rate=mastered.sampleRate;tm.durationSec=mastered.durationSec;
     // The original audio is kept only when a downloadable MP3 copy will be
     // made from it (after the song is ready); otherwise free the disk now.
@@ -1119,7 +1121,7 @@ async function build(videoId, fallbackUrl=null, signal=undefined, onProgress=()=
       onProgress({stage:'converting',percent:100});
       covered=await addCoverArt(phone,{videoId:id,title:sourceTitle,ffmpegPath});
     }
-    const dir='/2/youtubeaudio/'+Buffer.from(id,'utf8').toString('hex');
+    const dir=audioRoot()+Buffer.from(id,'utf8').toString('hex');
     // The file is named after the original YouTube title (measured 03.11:
     // Yemot stores English and Hebrew names). The video's own folder keeps it
     // unique. BRANCH2_TITLE_FILENAMES=off returns to the technical name.
@@ -1170,7 +1172,7 @@ async function build(videoId, fallbackUrl=null, signal=undefined, onProgress=()=
     // 19.11: also when the phone copy had to go up in pieces (a big file):
     // extension 7 gets the same complete song as ONE file (a big upload is
     // sent in parts and joined by Yemot); before, big files never reached 7.
-    if(String(process.env.BRANCH2_EXT7||'on').toLowerCase()!=='off'){
+    if(!rawOn()&&String(process.env.BRANCH2_EXT7||'on').toLowerCase()!=='off'){
       ext7Job=publishToExt7(id,phone,sourceTitle,{readJson:readCacheJson,writeJson:writeCacheJson,
         upload:(file,remote)=>uploadToYemot(file,remote,undefined,{convertAudio:mastered.sampleRate>8000||!(covered&&!cover.convert)}),log:console})
         .then(async r=>{ (await import('./download-events.js')).downloadEvent('ext7',id,{ok:true,file:r?.file||null}); return r; })
@@ -1211,7 +1213,7 @@ export async function downloadAuthorizedAudioToYemot(videoId, options={}) {
   const fallbackUrl=String(options?.fallbackUrl||'').trim()||null;
   const consent=options?.consentToFallback?true:false;
   const skipDirect=options?.skipDirect?true:false;
-  const jobKey=id+(fallbackUrl?'|alternate':'')+(consent?'|consent':'')+(skipDirect?'|skipdirect':'');
+  const jobKey=id+(rawOn()?'|raw':'')+(fallbackUrl?'|alternate':'')+(consent?'|consent':'')+(skipDirect?'|skipdirect':'');
   if(activeJobs.has(jobKey)) return activeJobs.get(jobKey);
   // The first caller's deadline signal cancels download/ffmpeg/upload so no
   // orphan work keeps running on the free instance after the call gave up.

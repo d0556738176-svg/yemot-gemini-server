@@ -48,7 +48,7 @@ test('production pipeline owns the lease through success, failure and shared cal
  for(const fail of [false,true]){
   const f=fixture();let finish;
   const run=vm.runInNewContext(source.slice(start,end).replace('export async function','async function')+';downloadAuthorizedAudioToYemot',{
-   activeJobs:new Map(),playbackAwake:f.awake,build:()=>new Promise((yes,no)=>finish=()=>fail?no(Error('fixture failure')):yes({playbackPaths:['/2/file']}))
+   activeJobs:new Map(),rawOn:()=>false,playbackAwake:f.awake,build:()=>new Promise((yes,no)=>finish=()=>fail?no(Error('fixture failure')):yes({playbackPaths:['/2/file']}))
   });
   const a=run('abcdefghijk'),b=run('abcdefghijk');await flush();assert.equal(f.awake.activeCount(),1);assert.equal(f.stopped(),0);
   finish();await Promise.allSettled([a,b]);assert.equal(f.awake.activeCount(),0);assert.equal(f.stopped(),1);

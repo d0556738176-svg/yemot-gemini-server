@@ -34,7 +34,7 @@ const b=source.indexOf('\nexport async function downloadAuthorizedAudioToYemot',
 assert.ok(a>=0&&b>a);
 const build=new Function('deps',`
  const {fs,os,path,process,webItem,downloadApifySource,downloadVisionAudio,fetchAuthorizedSource,preparePhoneAudio}=deps;
- const isApifyConfigured=()=>false,phoneRate=async()=>16000,console={info(){},warn(){}};
+ const rawOn=()=>false,audioRoot=()=>'/2/youtubeaudio/',isApifyConfigured=()=>false,phoneRate=async()=>16000,console={info(){},warn(){}};
  ${source.slice(a,b)}
  return build('w1234567890');
 `);

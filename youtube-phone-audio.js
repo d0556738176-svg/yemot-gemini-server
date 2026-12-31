@@ -236,11 +236,25 @@ function runFfmpegWith(bin, args, { signal, timeoutMs = 10800000, collect = fals
   });
 }
 
+// Extension 13 (owner, 31.12): the same WAV file Yemot needs (mono, 16-bit, canonical header) and nothing else:
+// no level, no filters, no compressor, no peak limit.
+async function convertRaw(source, output, { signal, run, sampleRate, onPercent }) {
+  const t0 = Date.now();
+  await run(['-nostdin', '-hide_banner', '-loglevel', 'error', '-xerror', '-y', '-i', source, '-vn', '-ac', '1', '-ar', String(sampleRate), '-c:a', 'pcm_s16le',
+    '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', output], { signal });
+  try { onPercent(99); } catch {}
+  const stat = await fs.stat(output);
+  const result = { version: PHONE_AUDIO_VERSION, master: 'raw', kind: 'raw', sampleRate, durationSec: Number(Math.max(0, (stat.size - 44) / (sampleRate * 2)).toFixed(1)), bytes: stat.size, ms: { total: Date.now() - t0 } };
+  console.info('[YouTube IVR] phone audio converted raw (extension 13)', result);
+  return result;
+}
+
 // Converts any source into one phone-mastered WAV at `output`.
 // Returns measurements for the logs. Temporary files live next to `output`.
-export async function preparePhoneAudio(source, output, { signal, env = process.env, run = runFfmpeg, onStage = () => {}, sampleRate = null, onPercent = () => {}, title = '', kind = null } = {}) {
+export async function preparePhoneAudio(source, output, { signal, env = process.env, run = runFfmpeg, onStage = () => {}, sampleRate = null, onPercent = () => {}, title = '', kind = null, raw = false } = {}) {
   const s = phoneAudioSettings(env);
   sampleRate = sampleRate || s.sampleRate;
+  if (raw) return convertRaw(source, output, { signal, run, sampleRate, onPercent });
   const soxr = await hasSoxr(run);
   const inter = path.join(path.dirname(output), 'phone-prepass.wav');
   const inter2 = path.join(path.dirname(output), 'phone-level.wav');

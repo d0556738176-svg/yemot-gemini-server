@@ -1,9 +1,10 @@
+import { audioRoot } from './raw-audio.js';
 // Persistent completion receipts live in Yemot beside the audio, not on Render's
 // ephemeral disk. Only publish after ALL chunks have been uploaded and verified.
 export function audioCachePaths(videoId, count) {
   if (!/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) throw new Error('Invalid video ID');
   if (!Number.isInteger(count) || count < 1 || count > 10000) throw new Error('Invalid chunk count');
-  const dir='/2/youtubeaudio/'+Buffer.from(videoId,'utf8').toString('hex');
+  const dir=audioRoot()+Buffer.from(videoId,'utf8').toString('hex');
   return Array.from({length:count},(_,i)=>dir+'/'+String(i+1).padStart(3,'0'));
 }
 export function audioManifestPath(videoId) {
