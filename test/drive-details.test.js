@@ -27,6 +27,7 @@ test('31.12: all the words, of any length, in Hebrew', async () => {
   assert.match(await D.fullWords('x', { durationSec: 5000, deps: { full, lyrics: () => { throw new Error('not for long'); } } }), /\[00:00:00\] שלום לכולם/);
   const en = await D.fullWords('x', { existing: 'hello everyone here', durationSec: 60, deps: { full: async () => ({ ...(await full()), hebrew: false, language: 'en' }) } });
   assert.match(en, /^תורגם לעברית מאנגלית/); assert.match(en, /hello everyone here$/);
+  assert.equal(await D.fullWords('x', { existing: '[עברית]\nשלום לכם\n\n[English]\nhello' }), 'שלום לכם');
   let n = 0; const once = { id: 'zzzzzzzzzzz', durationSec: 5000, deps: { full: async () => { n++; return full(); } } };
   const [a, b] = await Promise.all([D.fullWords('x', once), D.fullWords('y', once)]); assert.equal(a, b); assert.equal(n, 1);
   assert.equal(await D.fullWords('x', { durationSec: 5000, whole: false, deps: { full } }), null);

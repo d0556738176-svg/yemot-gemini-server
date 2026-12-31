@@ -4069,7 +4069,7 @@ let videoPendingTurn = Promise.resolve();
 function videoPendingUpdate(fn) {
   const run = async () => {
     const { _pipeline } = await import('./youtube-authorized-playback.js');
-    const list = (await _pipeline.readCacheJson(VIDEO_PENDING).catch(() => null)) || [];
+    const list = (await (await import('./chosen-copies.js')).sureRead(() => _pipeline.readCacheJson(VIDEO_PENDING))) || [];
     await _pipeline.writeCacheJson(VIDEO_PENDING, fn(Array.isArray(list) ? list : [])).catch(() => {});
   };
   return (videoPendingTurn = videoPendingTurn.then(run, run).catch(() => {}));

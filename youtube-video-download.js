@@ -412,6 +412,7 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
           if (m?.file?.exists === true && Number(m?.file?.size) === size) return;
           last = err('video_upload_unverified', 'Video not verified in Yemot');
         } catch (e) { last = e; }
+        if (deps.dest === 'drive') void import('./download-events.js').then(m => m.downloadEvent('drive-retry', videoId, { ok: false, attempt: i + 1, message: String(last?.message || last) })).catch(() => {});
         log.warn?.('[VIDEO] upload did not go through; trying again', { videoId, remote, attempt: i + 1, of: waits.length, message: String(last?.message || last).slice(0, 140) });
       }
       throw last;

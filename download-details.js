@@ -62,7 +62,8 @@ export async function fullWords(source, opts = {}) {
 async function event(id, stages, t0, heard) { if (!id) return; try { (await import('./download-events.js')).downloadEvent('words', id, { ok: heard, seconds: Math.round((Date.now() - t0) / 1000), stages }); } catch {} }
 async function writeWords(source, opts = {}) {
   let { existing = '', durationSec = null, ffmpegPath, temp, whole = true, maxMs = 0, log = console, deps = {} } = opts;
-  let w = tidyWords(existing); // the captions / the uploader's own words first
+  // Captions in two languages: the Hebrew ones are the words.
+  let w = tidyWords(/^\[עברית\]\n/.test(String(existing || '').trim()) ? String(existing).trim().replace(/^\[עברית\]\n/, '').split(/\n\n\[[^\]\n]{2,20}\]\n/)[0] : existing); // the captions / the uploader's own words first
   if (w && isHebrewText(w)) return w;
   const short = !(Number(durationSec) > 15 * 60);
   if (!w && short) {
