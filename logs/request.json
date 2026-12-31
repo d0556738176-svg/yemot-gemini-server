@@ -1,1 +1,1 @@
-{"name":"502f6b07f7558e295b59c87b","hours":20,"units":["ext2"],"grep":"yt-route|via (direct|warp)|download(ed)? .*(s|sec)|not a bot|yt-dlp|stall|403|WARP|\\bMB/s|KiB/s|MiB/s"}
+{"name":"c61943359abddfada008f974","hours":20,"units":["ext2"],"grep":"WARP\\+direct way did not|WARP info failed|split download|media refused|WARP info was not"}
