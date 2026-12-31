@@ -7,7 +7,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import * as D from '../download-details.js';
 import { songTags, makeDownloadCopy } from '../youtube-cover-art.js';
 import { readId3v23 } from '../id3-tags.js';
-import { formatFor } from '../youtube-direct.js';
+import { argsFor } from '../youtube-direct.js';
 import ffmpegPath from 'ffmpeg-static';
 const FF = [ffmpegPath, '/usr/bin/ffmpeg'].find(p => p && spawnSync(p, ['-version']).status === 0);
 
@@ -37,6 +37,16 @@ test('31.12: a site page fills what the search did not give; another day is not 
     await D.enrichWebItem('wabcdefghij', { fetchImpl: async () => ({ ok: true, text: async () => '' }), W: { webItem: async () => ({ page: 'https://a.co.il/x', url: 'u', uploadDate }), registerWebItem: x => { saved = x; } }, S: { bestVideoFromPage: () => ({ description: 'תיאור', thumbnail: 'https://a/i.jpg', published: '2026-12-30T18:00:00.000Z', durationSec: 90 }) } }); return saved; };
   assert.deepEqual([(await run('20261230')).uploadDate, (await run('20261201')).uploadDate, (await run(null)).description], ['2026-12-30T18:00:00.000Z', '20261201', 'תיאור']);
 });
+test('31.12: invented lines over music are dropped; an upright video keeps its size with Hebrew lines', { skip: !FF }, async () => {
+  const S = await import('../youtube-subtitles.js');
+  assert.deepEqual(S.buildCues([{ start: 0, end: 1, word: 'שלום' }, { start: 5, end: 6, word: 'נוצר על ידי DimaTorzok' }]).map(c => c.text), ['שלום']);
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'up-')), src = path.join(dir, 'a.mp4');
+  execFileSync(FF, ['-loglevel', 'error', '-f', 'lavfi', '-i', 'color=blue:s=1080x1920:d=1', '-c:v', 'libx264', '-preset', 'ultrafast', src]);
+  const out = await S.burnSubtitles(src, '1\n00:00:00,000 --> 00:00:01,000\nשלום לכולם וברוכים הבאים\n', dir, { ffmpegPath: FF, height: 1080, log: {} });
+  assert.match((await D.inspectFile(out, FF)).video, /1080x1920/);
+  if (process.env.KEEP_UP) await fs.copyFile(out, process.env.KEEP_UP);
+  await fs.rm(dir, { recursive: true, force: true });
+});
 test('31.12: a busy proof-reading service does not hold a long recording back', async () => {
   const { translateCues } = await import('../youtube-subtitles.js');
   const t = Date.now(), r = await translateCues(Array.from({ length: 60 }, (_, i) => ({ start: i, end: i + 1, text: 'שורה ' + i })), { env: {}, log: {}, withinMs: 1, maxWaitMs: 0, fetchImpl: async () => { await new Promise(x => setTimeout(x, 20)); return new Response('{}', { status: 429 }); } });
@@ -47,9 +57,15 @@ test('31.12: a Drive save that goes on after a restart stays a Drive save', asyn
   DEST.mark('wresumed001|files', 'drive'); DEST.mark('wresumed001');
   assert.equal(DEST.toDrive('wresumed001'), true); assert.equal(DEST.toDrive('wresumed001|files'), true);
 });
+test('31.12: the singer and the album are written in Hebrew; the channel\'s full name stays in the details', () => {
+  const s = songTags('abcdefghijk', { title: 'x', channel: 'שיר דוד גדסי | Shir David Gadasi' }, {}, {});
+  assert.deepEqual([s.artist, s.album], ['שיר דוד גדסי', 'יוטיוב - שיר דוד גדסי']); assert.match(s.comment, /ערוץ: שיר דוד גדסי \| Shir David Gadasi/);
+  assert.equal(D.tidyWords('מהודות [מוזיקה][שירה]\nכמו גשם'), 'מהודות\nכמו גשם');
+});
 test('31.12: best picture for Drive', () => {
   assert.equal(D.driveHeight(200), 2160); assert.equal(D.driveHeight(1500), 1440); assert.equal(D.driveHeight(7200), 1080); assert.equal(D.driveHeight(null), 1080);
-  assert.match(formatFor('video', 2160), /height<=2160.*height<=1080/); assert.doesNotMatch(formatFor('video', 1080), /2160|height>1080/);
+  const a = argsFor('abcdefghijk', 'o', { mode: 'video', height: 2160 }); assert.equal(a[a.indexOf('-S') + 1], 'res:2160,vcodec:h264');
+  assert.ok(!argsFor('abcdefghijk', 'o', { mode: 'audio' }).includes('-S')); assert.match(argsFor('w', 'o', { mode: 'video', height: 1080, target: 'https://a/b' }).join(' '), /height<=1080/);
 });
 test('31.12: MP3 and MP4 carry exact date, views, keywords, description and the words', { skip: !FF }, async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dd-')), f = n => path.join(dir, n);

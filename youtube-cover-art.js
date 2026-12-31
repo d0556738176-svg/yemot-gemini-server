@@ -7,6 +7,7 @@
 // canonical 44 bytes the phone line needs (measured earlier: an extra chunk
 // before the audio was misread). The data chunk keeps its exact size, so a
 // player that respects it never plays the picture.
+import { hebrewName } from './download-details.js';
 import { inBackground } from './resource-guard.js';
 import { webItem } from './web-items.js';
 import { promises as fs } from 'node:fs';
@@ -238,13 +239,15 @@ export function songTags(videoId, facts = {}, metadata = {}, { durationSec = nul
   const url = facts?.webUrl || 'https://www.youtube.com/watch?v=' + videoId;
   const channel = String(facts.channel || '').trim();
   const credits = descriptionCredits(facts.description);
-  const singer = String(credits.artist || channel || '').trim();
+  const hebrewOf = x => hebrewName(x) || x; // "שיר דוד גדסי | Shir David Gadasi" -> the Hebrew name; the full one stays in the comment
+  const singer = hebrewOf(String(credits.artist || channel || '').trim());
   const song = String(credits.title || '').trim();
   const ytTitle = String(facts.title || metadata.title || videoId).trim();
   // "singer - song" when the description names both; otherwise YouTube's own title.
   const title = song && singer ? singer + ' - ' + song : (givenTitle || ytTitle);
   const source = site ? (facts.site || channel || 'אתר') : channel;
-  const artist = singer && source && singer !== source ? singer + '/' + source : (singer || source || '');
+  const from = hebrewOf(source);
+  const artist = singer && from && singer !== from ? singer + '/' + from : (singer || source || '');
   const t = Date.parse(facts.publishedAt || '');
   const israel = Number.isFinite(t) ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(t)) : '';
   const dur = Number(durationSec) || Number(facts.durationSeconds) || 0;
@@ -265,7 +268,7 @@ export function songTags(videoId, facts = {}, metadata = {}, { durationSec = nul
   ].filter(Boolean).join('\n');
   return {
     title, artist, albumArtist: singer || source || null,
-    album: site ? source : (channel ? 'יוטיוב - ' + channel : 'יוטיוב'),
+    album: site ? source : (channel ? 'יוטיוב - ' + hebrewOf(channel) : 'יוטיוב'),
     composer: credits.composer || null, lyricist: credits.lyricist || null,
     year: israel ? israel.slice(0, 4) : null, date: israel ? israel.slice(0, 10) : null, time: israel && !facts.publishedDateOnly ? israel.slice(11, 16) : null,
     genre: HE_GENRES[Number(facts.categoryId)] || metadata.genre || null,

@@ -46,7 +46,8 @@ export const srtText = s => { const out = []; for (const l of String(s || '').sp
 
 // All the words of the song / the video, in Hebrew: what the uploader or the captions gave, else written from the
 // sound; words in another language are translated in full and the source stays under them. null = nothing is said.
-export const tidyWords = t => String(t || '').replace(/^[ \t]*(?:>>|&gt;&gt;|-)[ \t]*/gm, '').replace(/^\s*\[(?:מוזיקה|מחיאות כפיים|music|applause)\]\s*$/gim, '').replace(/\n{3,}/g, '\n\n').trim();
+const INVENTED = /DimaTorzok|Amara\.org|Субтитры|subtitles by/i;
+export const tidyWords = t => String(t || '').split('\n').filter(l => !INVENTED.test(l)).join('\n').replace(/^[ \t]*(?:>>|&gt;&gt;|-)[ \t]*/gm, '').replace(/\[(?:מוזיקה|שירה|מחיאות כפיים|צחוק|music|singing|applause|laughter)\]/gi, ' ').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
 // Sound and video of the same recording asked together: its words are written once, for both.
 const wordsOf = new Map();
 export async function fullWords(source, opts = {}) {
@@ -58,7 +59,7 @@ export async function fullWords(source, opts = {}) {
   return w;
 }
 async function writeWords(source, { existing = '', durationSec = null, ffmpegPath, temp, whole = true, log = console, deps = {} } = {}) {
-  let w = tidyWords(existing);
+  let w = tidyWords(existing); // the captions / the uploader's own words first
   if (w && isHebrewText(w)) return w;
   const short = !(Number(durationSec) > 15 * 60);
   if (!w && short) {
@@ -112,7 +113,7 @@ export async function inspectFile(file, ffmpegPath) {
   const { spawn } = await import('node:child_process');
   const run = args => new Promise(res => { const p = spawn(ffmpegPath, ['-hide_banner', ...args], { stdio: ['ignore', 'pipe', 'pipe'] }); let o = '', e = ''; p.stdout.on('data', d => { o += d; }); p.stderr.on('data', d => { e += d; }); p.on('error', () => res({ o, e })); p.on('close', () => res({ o, e })); });
   const { e } = await run(['-i', file]), { o } = await run(['-v', 'error', '-i', file, '-f', 'ffmetadata', '-']);
-  const tags = {}; for (const m of (o.split(/\n\[/)[0]).matchAll(/^([^=;\n\\]+)=((?:\\[\s\S]|[^\\\n])*)/gm)) { const v = m[2].replace(/\\([=;#\\\n])/g, '$1'); tags[m[1]] = v.length > 160 ? { length: v.length, start: v.slice(0, 160), end: v.slice(-60) } : v; }
+  const tags = {}; for (const m of (o.split(/\n\[(?:STREAM|CHAPTER)\]/)[0]).matchAll(/^([^=;\n\\]+)=((?:\\[\s\S]|[^\\\n])*)/gm)) { const v = m[2].replace(/\\([=;#\\\n])/g, '$1'); tags[m[1]] = v.length > 160 ? { length: v.length, start: v.slice(0, 160), end: v.slice(-60) } : v; }
   const v = /Video: (\w+)(?!.*attached).*?(\d{3,5}x\d{3,5})/.exec(e), a = /Audio: (\w+).*?(\d+ Hz).*?(?:(\d+ kb\/s)|$)/m.exec(e);
   return { bytes: (await fs.stat(file)).size, duration: (/Duration: ([\d:.]+)/.exec(e) || [])[1] || null, video: v ? v[1] + ' ' + v[2] : null, audio: a ? [a[1], a[2], a[3]].filter(Boolean).join(' ') : null, picture: /attached pic/.test(e), tags };
 }

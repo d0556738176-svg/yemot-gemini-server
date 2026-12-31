@@ -339,7 +339,7 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
     if (deps.fullDetails !== false) try {
       const { songTags } = await import('./youtube-cover-art.js');
       const real = (await mediaSeconds(srcFile)) || durationSec, shown = await mediaPicture(ffmpegPath, srcFile);
-      words = (subs?.srt && D.isHebrewText(subs.srt) ? D.srtText(subs.srt) : '') || meta.lyrics || words;
+      words = meta.lyrics || (D.isHebrewText(words) ? words : '') || (subs?.srt && D.isHebrewText(subs.srt) ? D.srtText(subs.srt) : '') || words;
       const lyrics = await D.fullWords(src, { existing: words, durationSec: real, ffmpegPath, temp, log, id: subs?.srt ? '' : videoId, whole: !!deps.dest || !!deps.wholeWords });
       const song = songTags(videoId, facts || { title: video.title || got.item?.title }, { ...meta, lyrics }, { durationSec: real, title: await D.cleanTitle(facts?.title || video.title || got.item?.title || videoId, { singer: facts?.channel, env }), quality: shown ? 'וידאו ' + shown : '' });
       fullTitle = song.title;

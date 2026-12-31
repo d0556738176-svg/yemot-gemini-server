@@ -59,14 +59,15 @@ export function directEnabled(env = process.env) {
   return String(env.YOUTUBE_DIRECT || 'on').toLowerCase() !== 'off';
 }
 
+// 31.12: an upright video (1080x1920) is 1920 high, so "height up to 1080" gave only its 480x854 picture. YouTube's
+// videos are chosen by the short side of the picture ("res" in yt-dlp); in the same size H.264 first (plays everywhere).
+export const videoPick = height => ['-f', 'bestvideo+bestaudio[ext=m4a]/bestvideo+bestaudio/best', '-S', 'res:' + (Number(height) || 720) + ',vcodec:h264'];
 export function formatFor(mode, height) {
   // Owner, 15.11: the best sound YouTube has (usually Opus ~160k, else AAC).
   // 7.12: a player type with no sound-only file gives the smallest picture with
   // it, not the biggest (a 10-minute talk came down as 26 MB instead of ~11).
   if (mode !== 'video') return 'bestaudio/best[height<=360]/best';
   const h = Number(height) || 720;
-  // 31.12: above full HD (his Drive) YouTube has only VP9 / AV1 pictures; VP9 plays on more devices.
-  if (h > 1080) return `bestvideo[height<=${h}][height>1080][vcodec^=vp]+bestaudio[ext=m4a]/bestvideo[height<=${h}][height>1080]+bestaudio[ext=m4a]/` + formatFor(mode, 1080);
   return `bestvideo[height<=${h}][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=${h}]+bestaudio/best[height<=${h}]/best`;
 }
 
@@ -101,7 +102,7 @@ export function argsFor(videoId, output, { chunk = null, mode = 'audio', height,
     // only become 8/16 kHz phone files, so they take YouTube's small sound
     // file (opus ~50-70 kbit/s or m4a 48k) - 2-3 times fewer bytes, the same
     // phone sound, and no extra requests. The owner's downloads keep the best.
-    '-f', target && mode !== 'video' ? (small ? 'bestaudio/worst[height>=140]/worst/best*' : 'bestaudio/best/best*') : (mode === 'audio' && isBg() ? BG_AUDIO_FORMAT : formatFor(mode, height)), '-o', output,
+    ...(!target && mode === 'video' ? videoPick(height) : ['-f', target && mode !== 'video' ? (small ? 'bestaudio/worst[height>=140]/worst/best*' : 'bestaudio/best/best*') : (mode === 'audio' && isBg() ? BG_AUDIO_FORMAT : formatFor(mode, height))]), '-o', output,
     '--print', 'after_move:TITLE:%(title)s', '--print', 'after_move:FMT:%(format_id)s|%(height)s|%(abr)s', '--no-simulate', '--progress'];
   if (mode === 'video') a.push('--merge-output-format', 'mp4');
   if (ffmpegPath) a.push('--ffmpeg-location', ffmpegPath);

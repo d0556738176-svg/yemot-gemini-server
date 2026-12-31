@@ -31,6 +31,8 @@ export function srtTime(sec) {
 }
 
 // Words -> short readable cues (max ~6.5 s / 14 words, break on sentence end or pause).
+// 31.12: lines a speech service invents over music ("subtitles made by ..."); nobody said them.
+export const INVENTED = /DimaTorzok|Amara\.org|Субтитры|^\s*מתנגנת מוזיקה\.?\s*(?:כתוביות)?\s*$|subtitles by/i;
 export function buildCues(words) {
   const cues = []; let cur = null;
   for (const w of words || []) {
@@ -41,6 +43,7 @@ export function buildCues(words) {
     else { cur.end = w.end; cur.text += ' ' + text; cur.n++; }
   }
   if (cur) cues.push(cur);
+  for (let i = cues.length - 1; i >= 0; i--) if (INVENTED.test(cues[i].text)) cues.splice(i, 1);
   // Keep each cue on screen at least 1.2 s when the next one allows it.
   for (let i = 0; i < cues.length; i++) {
     const next = cues[i + 1]?.start ?? Infinity;
@@ -393,7 +396,10 @@ export async function burnSubtitles(videoFile, srtText, tempDir, { ffmpegPath, l
   const out = path.join(tempDir, 'burned.mp4');
   const esc = p => p.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
   const style = "FontName=DejaVu Sans,FontSize=22,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,MarginV=28,WrapStyle=2";
-  const vf = (height ? "scale=-2:'min(" + height + ",ih)'," : '') + "subtitles='" + esc(srt) + "'" + (fonts ? ":fontsdir='" + esc(fonts) + "'" : '') + ":force_style='" + style + "'";
+  // 31.12: an upright video keeps its size (the short side counts), and its lines are smaller so they fit the narrow picture.
+  const dims = await new Promise(res => { const c = spawn(ffmpegPath, ['-hide_banner', '-i', videoFile]); let e = ''; c.stderr.on('data', d => { e += d; }); c.on('error', () => res(null)); c.on('close', () => { const m = /Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(e); res(m ? [+m[1], +m[2]] : null); }); });
+  const upright = !!dims && dims[1] > dims[0];
+  const vf = (height ? (upright ? "scale='min(" + height + ",iw)':-2," : "scale=-2:'min(" + height + ",ih)',") : '') + "subtitles='" + esc(srt) + "'" + (fonts ? ":fontsdir='" + esc(fonts) + "'" : '') + ":force_style='" + (upright ? style.replace('FontSize=22', 'FontSize=11').replace('Outline=2', 'Outline=1') : style) + "'";
   const t0 = Date.now();
   const rate = height && height <= 480 ? 1300 : height && height <= 720 ? 2800 : 5000;
   const ok = await new Promise(resolve => {

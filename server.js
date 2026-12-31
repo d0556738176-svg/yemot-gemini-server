@@ -4064,10 +4064,15 @@ async function existingPreparationStatus(video) {
 // the receipt in Yemot and a small pending list.
 const youtubeVideoJobs = new Map();
 const VIDEO_PENDING = 'ivr2:/2/youtubejobs/video_pending.json';
-async function videoPendingUpdate(fn) {
-  const { _pipeline } = await import('./youtube-authorized-playback.js');
-  const list = (await _pipeline.readCacheJson(VIDEO_PENDING).catch(() => null)) || [];
-  await _pipeline.writeCacheJson(VIDEO_PENDING, fn(Array.isArray(list) ? list : [])).catch(() => {});
+// 31.12: one update at a time. Two at once wrote over each other: a finished video stayed in the list and was started again at every restart.
+let videoPendingTurn = Promise.resolve();
+function videoPendingUpdate(fn) {
+  const run = async () => {
+    const { _pipeline } = await import('./youtube-authorized-playback.js');
+    const list = (await _pipeline.readCacheJson(VIDEO_PENDING).catch(() => null)) || [];
+    await _pipeline.writeCacheJson(VIDEO_PENDING, fn(Array.isArray(list) ? list : [])).catch(() => {});
+  };
+  return (videoPendingTurn = videoPendingTurn.then(run, run).catch(() => {}));
 }
 // The caller's subtitle answer per video, kept in Yemot so a restart resumes
 // the job with the same choice.
