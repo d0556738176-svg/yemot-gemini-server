@@ -73,7 +73,7 @@ test('31.12: the singer and the album are written in Hebrew; the channel\'s full
   assert.equal(D.tidyWords('מהודות [מוזיקה][שירה]\nכמו גשם'), 'מהודות\nכמו גשם');
 });
 test('31.12: best picture for Drive', () => {
-  assert.equal(D.driveHeight(200), 2160); assert.equal(D.driveHeight(1500), 1440); assert.equal(D.driveHeight(7200), 1080); assert.equal(D.driveHeight(null), 1080);
+  assert.equal(D.driveHeight(200), 2160); assert.equal(D.driveHeight(800), 1440); assert.equal(D.driveHeight(7200), 1080); assert.equal(D.driveHeight(null), 1080);
   const a = argsFor('abcdefghijk', 'o', { mode: 'video', height: 2160 }); assert.equal(a[a.indexOf('-S') + 1], 'res:2160,vcodec:h264');
   assert.ok(!argsFor('abcdefghijk', 'o', { mode: 'audio' }).includes('-S')); assert.match(argsFor('w', 'o', { mode: 'video', height: 1080, target: 'https://a/b' }).join(' '), /height<=1080/);
 });

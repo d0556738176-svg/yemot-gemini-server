@@ -126,8 +126,9 @@ export function videoTags(song) {
     comment: song.comment, description: song.comment, synopsis: song.comment, lyrics: song.lyrics, copyright: song.albumArtist ? '© ' + song.albumArtist : null, publisher: song.publisher }).filter(([, v]) => v != null && String(v).trim()));
 }
 export const ffmetadata = tags => ';FFMETADATA1\n' + Object.entries(tags).map(([k, v]) => k + '=' + String(v).replace(/\r/g, '').replace(/\u0000/g, '').replace(/([=;#\\\n])/g, '\\$1')).join('\n') + '\n';
-// The best picture for the Drive: up to 4K for a short video, 2K up to 40 minutes, full HD for longer ones.
-export const driveHeight = sec => { const m = Number(sec) / 60; return m > 0 && m <= 15 ? 2160 : m > 0 && m <= 40 ? 1440 : 1080; };
+// The best picture for the Drive: 4K for a song or a short video, 2K up to a quarter of an hour, full HD for longer ones.
+// (Measured 31.12: when YouTube rests this server's own address the other way gives about 1-2 Mbit/s; a long video in 2K took hours.)
+export const driveHeight = sec => { const m = Number(sec) / 60; return m > 0 && m <= 6 ? 2160 : m > 0 && m <= 15 ? 1440 : 1080; };
 
 // What is really inside the finished file (sent to Drive): length, picture, sound, and how much text each detail holds.
 export async function inspectFile(file, ffmpegPath) {
