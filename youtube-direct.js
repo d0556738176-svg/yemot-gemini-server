@@ -65,6 +65,8 @@ export function formatFor(mode, height) {
   // it, not the biggest (a 10-minute talk came down as 26 MB instead of ~11).
   if (mode !== 'video') return 'bestaudio/best[height<=360]/best';
   const h = Number(height) || 720;
+  // 31.12: above full HD (his Drive) YouTube has only VP9 / AV1 pictures; VP9 plays on more devices.
+  if (h > 1080) return `bestvideo[height<=${h}][height>1080][vcodec^=vp]+bestaudio[ext=m4a]/bestvideo[height<=${h}][height>1080]+bestaudio[ext=m4a]/` + formatFor(mode, 1080);
   return `bestvideo[height<=${h}][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=${h}]+bestaudio/best[height<=${h}]/best`;
 }
 
@@ -394,7 +396,7 @@ async function finishDirect({ videoId, output, mode, client, title, withCaptions
   if (withCaptions) {
     captions = await directCaptions(videoId, output, { bin, client, log, proxy, target, impersonate: !!web?.impersonate, referer: web?.referer, httpHeaders: web?.httpHeaders }).catch(() => []);
     if (captions.length && mode === 'video' && ffmpegPath) await embedCaptions(output, captions, ffmpegPath).catch(e => log.warn?.('[DIRECT] captions not embedded', { videoId, message: String(e?.message || e).slice(0, 120) }));
-    if (captions.length && mode !== 'video') await fs.writeFile(output + '.lyrics.txt', lyricsText(captions)).catch(() => {});
+    if (captions.length) await fs.writeFile(output + '.lyrics.txt', lyricsText(captions)).catch(() => {});
   }
   return { bytes: (await fs.stat(output)).size, title, client, captions: captions.map(c => c.lang) };
 }
@@ -673,5 +675,5 @@ export function lyricsText(captions) {
       last = clean;
     }
     return (captions.length > 1 ? '[' + (NAMES[c.lang.slice(0, 2)] || c.lang) + ']\n' : '') + lines.join('\n');
-  }).join('\n\n').slice(0, 20000);
+  }).join('\n\n').slice(0, 300000);
 }

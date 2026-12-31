@@ -30,6 +30,8 @@ export function id3v23(tags = {}, jpeg = null) {
   const add = (id, v) => { if (v != null && String(v).trim()) frames.push(textFrame(id, String(v).trim())); };
   add('TIT2', t.title); add('TPE1', t.artist); add('TPE2', t.albumArtist); add('TALB', t.album);
   add('TCOM', t.composer); add('TEXT', t.lyricist); add('TYER', t.year); add('TCON', t.genre);
+  if (/^\d{4}-\d\d-\d\d/.test(String(t.date || ''))) add('TDAT', t.date.slice(8, 10) + t.date.slice(5, 7)); // day and month (v2.3)
+  if (/^\d\d:\d\d$/.test(String(t.time || ''))) add('TIME', t.time.replace(':', ''));
   add('TPUB', t.publisher); add('TLEN', t.lengthMs ? String(Math.round(t.lengthMs)) : null);
   if (t.comment && String(t.comment).trim()) frames.push(langFrame('COMM', String(t.comment).trim()));
   if (t.lyrics && String(t.lyrics).trim()) frames.push(langFrame('USLT', String(t.lyrics).trim()));
@@ -68,6 +70,19 @@ export function tagMp3(mp3, tags, jpeg) {
   let end = mp3.length;
   if (end >= 128 && mp3.slice(end - 128, end - 125).toString('latin1') === 'TAG') end -= 128;
   return Buffer.concat([id3v23(tags, jpeg), mp3.slice(start, end), id3v1(tags)]);
+}
+
+// The same for a file of any length, without holding it in memory.
+export async function tagMp3File(raw, out, tags, jpeg) {
+  const { open } = await import('node:fs/promises'), { createReadStream, createWriteStream } = await import('node:fs'), { pipeline } = await import('node:stream/promises');
+  const fh = await open(raw, 'r'); let start = 0, end;
+  try {
+    end = (await fh.stat()).size;
+    const h = Buffer.alloc(10); await fh.read(h, 0, 10, 0);
+    if (h.toString('latin1', 0, 3) === 'ID3') start = 10 + ((h[6] << 21) | (h[7] << 14) | (h[8] << 7) | h[9]);
+    if (end >= 128) { const t = Buffer.alloc(3); await fh.read(t, 0, 3, end - 128); if (t.toString('latin1') === 'TAG') end -= 128; }
+  } finally { await fh.close(); }
+  await pipeline(async function* () { yield id3v23(tags, jpeg); for await (const b of createReadStream(raw, { start, end: end - 1 })) yield b; yield id3v1(tags); }, createWriteStream(out));
 }
 
 // Reads back the frames of an ID3v2.3 tag (for the check after saving).

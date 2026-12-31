@@ -147,6 +147,11 @@ function ffmpeg(ffmpegPath, args) {
 // ffmpegPath, fetchThumbnail, normalizeCover, downloadMetadata, fetchVideoFacts,
 // titleFileName, log.
 // The real length of a media file (ffprobe), or 0.
+// "1920x1080" as it is in the file.
+function mediaPicture(bin, file) {
+  return new Promise(resolve => { const p = spawn(bin, ['-hide_banner', '-i', file], { stdio: ['ignore', 'ignore', 'pipe'] }); let e = ''; p.stderr.on('data', d => { e = (e + d).slice(-20000); });
+    p.on('error', () => resolve('')); p.on('close', () => resolve((/Video:(?!.*attached).*?\b(\d{3,5}x\d{3,5})\b/.exec(e) || [])[1] || '')); });
+}
 function mediaSeconds(file) {
   return new Promise(resolve => {
     const bin = ['/usr/bin/ffprobe', '/usr/local/bin/ffprobe'].find(b => existsSync(b)) || 'ffprobe';
@@ -185,6 +190,8 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
     log.info?.('[VIDEO] saved before but no longer in Yemot; downloading again', { videoId });
     done = null;
   }
+  // 31.12: a video in his Drive is saved again when he asks again later (it may be gone from there, or he wants the full details).
+  if (done?.state === 'done' && deps.dest === 'drive' && !(Date.now() - Date.parse(done.at || 0) < 3600e3)) done = null;
   // video.subtitles: true = Hebrew lines in the picture, false = none (the
   // caller's answer); undefined (old jobs) = as before (subtitles on).
   const wantSubs = video.subtitles !== false;
@@ -203,6 +210,8 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
   const tokens = apifyTokens(env);
   if (!tokens.length && !web) throw err('apify_not_configured', 'No engine keys');
   const { retrying, coverFor } = await import('./youtube-cover-art.js');
+  const D = await import('./download-details.js');
+  if (web) await D.enrichWebItem(videoId);
   const facts = await retrying(() => deps.fetchVideoFacts(videoId, env), { ok: x => !!(x && x.title) });
   const durationSec = facts?.durationSeconds || video.durationSeconds || null;
   const quality = videoQualityFor(durationSec, { subtitles: wantSubs && !!deps.burnSubtitles });
@@ -227,7 +236,7 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
       // Free download: the best picture up to 1080p (owner, 15.11), unless the
       // subtitles will be drawn into the picture (then the size the burning needs).
       const burn = wantSubs && !!deps.burnSubtitles;
-      const r = await directDownload(videoId, path.join(directDir, 'source.mp4'), { mode: 'video', height: burn ? parseInt(quality, 10) : 1080, ffmpegPath, log });
+      const r = await directDownload(videoId, path.join(directDir, 'source.mp4'), { mode: 'video', height: burn ? parseInt(quality, 10) : deps.dest === 'drive' ? D.driveHeight(durationSec) : 1080, ffmpegPath, log });
       got = { actor: 'direct', direct: path.join(directDir, 'source.mp4'), item: { title: r.title || facts?.title || video.title } };
     } catch (e) {
       log.warn?.('[VIDEO] direct download failed', { videoId, consent: !!video.paidConsent, message: String(e?.message || e).slice(0, 160) });
@@ -263,6 +272,7 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
   try {
     const src = path.join(temp, 'source.mp4'), out = path.join(temp, 'video.mp4');
     // The finished file is fetched up to 3 times (a dropped connection is not a failed video).
+    let words = got.direct ? await fs.readFile(got.direct + '.lyrics.txt', 'utf8').catch(() => '') : '';
     if (got.direct) { await fs.rename(got.direct, src).catch(async () => { await fs.copyFile(got.direct, src); }); await fs.rm(directDir, { recursive: true, force: true }).catch(() => {}); }
     else for (let k = 1; ; k++) {
       try {
@@ -324,14 +334,26 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
     if (!jpeg || !facts?.title) log.warn?.('[VIDEO] saved with less than full details', { videoId, picture: !!jpeg, details: !!facts?.title });
     if (jpeg) await fs.writeFile(path.join(temp, 'cover.jpg'), jpeg);
     const meta = deps.downloadMetadata(videoId, facts || {}, video.title || got.item?.title);
+    // 31.12 (owner): the same full details as the MP3, with all the words in Hebrew, inside the video itself.
+    let fullTitle = '';
+    if (deps.fullDetails !== false) try {
+      const { songTags } = await import('./youtube-cover-art.js');
+      const real = (await mediaSeconds(srcFile)) || durationSec, shown = await mediaPicture(ffmpegPath, srcFile);
+      words = (subs?.srt && D.isHebrewText(subs.srt) ? D.srtText(subs.srt) : '') || meta.lyrics || words;
+      const lyrics = await D.fullWords(src, { existing: words, durationSec: real, ffmpegPath, temp, log, whole: !!deps.dest || !!deps.wholeWords });
+      const song = songTags(videoId, facts || { title: video.title || got.item?.title }, { ...meta, lyrics }, { durationSec: real, title: await D.cleanTitle(facts?.title || video.title || got.item?.title || videoId, { singer: facts?.channel, env }), quality: shown ? 'וידאו ' + shown : '' });
+      fullTitle = song.title;
+      Object.assign(meta, D.videoTags(song));
+    } catch (e) { log.warn?.('[VIDEO] full details not built; the basic ones are kept', { videoId, message: String(e?.message || e).slice(0, 160) }); }
     const dress = async (inFile, outFile, tags) => {
       const args = ['-hide_banner', '-loglevel', 'error', '-y', '-i', inFile];
       if (jpeg) args.push('-i', path.join(temp, 'cover.jpg'));
+      const metaFile = outFile + '.meta.txt', metaAt = jpeg ? 2 : 1;
+      await fs.writeFile(metaFile, D.ffmetadata(tags)); args.push('-f', 'ffmetadata', '-i', metaFile);
       args.push('-map', '0:v:0', '-map', '0:a:0?');
       if (jpeg) args.push('-map', '1:v:0', '-disposition:v:1', 'attached_pic');
-      args.push('-map', '0:s?', '-c', 'copy', '-map_metadata:g', '-1'); // stream languages kept (caption tracks)
+      args.push('-map', '0:s?', '-c', 'copy', '-map_metadata:g', metaAt + ':g', '-map_chapters', '-1'); // stream languages kept (caption tracks)
       if (srcFile !== src && !subs?.burned) args.push('-metadata:s:s:0', 'language=heb', '-metadata:s:s:0', 'title=עברית', '-disposition:s:0', 'default');
-      for (const [k, v] of Object.entries(tags)) args.push('-metadata', k + '=' + String(v));
       args.push('-movflags', '+faststart', outFile);
       try { await ffmpeg(ffmpegPath, args); return outFile; }
       catch (e) { log.warn?.('[VIDEO] picture/details not added; saving the video as delivered', { videoId, message: String(e.message).slice(0, 160) }); return inFile; }
@@ -374,7 +396,7 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
     // (/downloads) serves it under the same Hebrew name.
     const { titleFileName } = await import('./youtube-audio-cache.js');
     const { yemotFileName } = await import('./youtube-latin-name.js');
-    const name = await yemotFileName(meta.title || videoId, { env, titleFileName }) || videoId;
+    const name = deps.dest === 'drive' ? D.driveFileName(fullTitle || await D.cleanTitle(meta.title || videoId, { env })) : await yemotFileName(meta.title || videoId, { env, titleFileName }) || videoId;
     const t = Date.now();
     // 15.11: Yemot busy or the line dropped: each upload is tried again
     // (after 15 s, 45 s, 2 and 5 minutes) and checked in Yemot; a whole video
@@ -413,7 +435,7 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
         var piecesCount = pieces.length;
         break;
       } catch (e) {
-        if (round > 0 || pieces.length > 1 || e?.code === 'video_too_large') throw e;
+        if (deps.dest === 'drive' || round > 0 || pieces.length > 1 || e?.code === 'video_too_large') throw e;
         log.warn?.('[VIDEO] the whole video did not go up; sending it in smaller parts', { videoId, message: String(e?.message || e).slice(0, 140) });
       }
     }

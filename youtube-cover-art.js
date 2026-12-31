@@ -153,10 +153,12 @@ export async function makeMp3WithCover(source, out, { jpeg, title, ffmpegPath, b
 // YouTube category numbers -> genre names (the common ones).
 const GENRES = { 1: 'Film & Animation', 2: 'Autos & Vehicles', 10: 'Music', 15: 'Pets & Animals', 17: 'Sports', 19: 'Travel & Events', 20: 'Gaming', 22: 'People & Blogs', 23: 'Comedy', 24: 'Entertainment', 25: 'News & Politics', 26: 'Howto & Style', 27: 'Education', 28: 'Science & Technology', 29: 'Nonprofits & Activism' };
 
-export function publishedText(t) {
+const HE_GENRES = { 1: 'סרטים', 2: 'רכב', 10: 'מוזיקה', 15: 'בעלי חיים', 17: 'ספורט', 19: 'טיולים', 20: 'משחקים', 22: 'אנשים ובלוגים', 23: 'הומור', 24: 'בידור', 25: 'חדשות', 26: 'הדרכה', 27: 'לימוד', 28: 'מדע וטכנולוגיה', 29: 'עמותות' };
+
+export function publishedText(t, dateOnly = false) {
   const f = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const p = Object.fromEntries(f.formatToParts(new Date(t)).map(x => [x.type, x.value]));
-  return 'פורסם ביוטיוב ב ' + p.day + '.' + p.month + '.' + p.year + ' בשעה ' + p.hour + ':' + p.minute + ' (שעון ישראל)';
+  return 'פורסם ביוטיוב ב ' + p.day + '.' + p.month + '.' + p.year + (dateOnly ? '' : ' בשעה ' + p.hour + ':' + p.minute + ' (שעון ישראל)');
 }
 
 // Every tag a player shows, from the YouTube video's own details.
@@ -231,7 +233,7 @@ export function downloadMetadata(videoId, facts = {}, fallbackTitle = null) {
 //   publish time, the length and the video's description (with the words when
 //   the uploader wrote them); the words alone also go to the lyrics frame.
 const hms = sec => { const s = Math.round(Number(sec) || 0); if (!s) return ''; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0'); };
-export function songTags(videoId, facts = {}, metadata = {}, { durationSec = null } = {}) {
+export function songTags(videoId, facts = {}, metadata = {}, { durationSec = null, title: givenTitle = '', quality = '' } = {}) {
   const site = !!facts?.webUrl;
   const url = facts?.webUrl || 'https://www.youtube.com/watch?v=' + videoId;
   const channel = String(facts.channel || '').trim();
@@ -240,26 +242,32 @@ export function songTags(videoId, facts = {}, metadata = {}, { durationSec = nul
   const song = String(credits.title || '').trim();
   const ytTitle = String(facts.title || metadata.title || videoId).trim();
   // "singer - song" when the description names both; otherwise YouTube's own title.
-  const title = song && singer ? singer + ' - ' + song : ytTitle;
+  const title = song && singer ? singer + ' - ' + song : (givenTitle || ytTitle);
   const source = site ? (facts.site || channel || 'אתר') : channel;
   const artist = singer && source && singer !== source ? singer + '/' + source : (singer || source || '');
   const t = Date.parse(facts.publishedAt || '');
+  const israel = Number.isFinite(t) ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(t)) : '';
   const dur = Number(durationSec) || Number(facts.durationSeconds) || 0;
-  const desc = String(facts.description || '').replace(/\r/g, '').trim().slice(0, 6000);
+  const desc = String(facts.description || '').replace(/\r/g, '').trim().slice(0, 10000);
   const comment = [
     (site ? 'קישור לדף: ' : 'קישור ליוטיוב: ') + url,
     source ? (site ? 'אתר: ' : 'ערוץ: ') + source : '',
-    Number.isFinite(t) ? publishedText(t).replace('ביוטיוב', site ? 'באתר' : 'ביוטיוב') : '',
+    Number.isFinite(t) ? publishedText(t, !!facts.publishedDateOnly).replace('ביוטיוב', site ? 'באתר' : 'ביוטיוב') : '',
     dur ? 'אורך: ' + hms(dur) : '',
-    ytTitle && ytTitle !== title ? 'שם הסרטון: ' + ytTitle : '',
+    Number.isFinite(facts.viewCount) && facts.viewCount !== null ? 'צפיות: ' + Number(facts.viewCount).toLocaleString('en-US') + ' (ביום ההורדה)' : '',
+    HE_GENRES[Number(facts.categoryId)] ? 'סוג: ' + HE_GENRES[Number(facts.categoryId)] : '',
+    quality ? 'איכות: ' + quality : '',
+    ytTitle && ytTitle !== title ? (site ? 'השם המלא באתר: ' : 'שם הסרטון: ') + ytTitle : '',
     credits.lyricist ? 'מילים: ' + credits.lyricist : '', credits.composer ? 'לחן: ' + credits.composer : '', credits.arranger ? 'עיבוד: ' + credits.arranger : '',
+    Array.isArray(facts.tags) && facts.tags.length ? 'תגיות: ' + facts.tags.join(', ').slice(0, 1000) : '',
     desc ? '\nתיאור:\n' + desc : '',
+    metadata.lyrics && !desc.includes(String(metadata.lyrics).slice(0, 60)) ? '\nהמילים:\n' + String(metadata.lyrics).slice(0, 30000) + (String(metadata.lyrics).length > 30000 ? '\n(ההמשך בשדה מילות השיר)' : '') : '',
   ].filter(Boolean).join('\n');
   return {
     title, artist, albumArtist: singer || source || null,
     album: site ? source : (channel ? 'יוטיוב - ' + channel : 'יוטיוב'),
     composer: credits.composer || null, lyricist: credits.lyricist || null,
-    year: Number.isFinite(t) ? String(new Date(t).getUTCFullYear()) : null,
+    year: israel ? israel.slice(0, 4) : null, date: israel ? israel.slice(0, 10) : null, time: israel && !facts.publishedDateOnly ? israel.slice(11, 16) : null,
     genre: GENRES[Number(facts.categoryId)] || metadata.genre || null,
     publisher: site ? source : 'YouTube', url, comment,
     lyrics: metadata.lyrics || credits.lyrics || null,
@@ -344,8 +352,8 @@ export async function makeDownloadCopy(source, out, { format = 'm4a', jpeg, meta
       const raw = out + '.raw.mp3';
       await runFfmpeg(ffmpegPath, [...input, '-map', '0:a:0', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '320k', '-ar', '44100', '-ac', '2',
         '-id3v2_version', '0', '-write_id3v1', '0', '-write_xing', '1', '-f', 'mp3', raw], { signal });
-      const { tagMp3 } = await import('./id3-tags.js');
-      await fs.writeFile(out, tagMp3(await fs.readFile(raw), songTagsIn, jpeg));
+      const { tagMp3File } = await import('./id3-tags.js');
+      await tagMp3File(raw, out, songTagsIn, jpeg);
       await fs.rm(raw, { force: true }).catch(() => {});
     } else {
       await runFfmpeg(ffmpegPath, [...input, '-map', '0:a:0', ...pic, '-c:v', 'copy', ...(jpeg ? ['-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)'] : []),

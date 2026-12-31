@@ -94,7 +94,7 @@ test('a big video is saved in numbered parts with full details; a deleted one is
       k++;
       assert.ok((await fs.stat(f)).size <= 2.5 * 1024 * 1024);
       const m = spawnSync(ffmpegPath, ['-hide_banner', '-i', f]).stderr.toString();
-      assert.match(m, new RegExp('חלק ' + k + ' מתוך ' + names.length)); assert.match(m, /ערוץ בדיקה/); assert.match(m, /youtu\.be\/abcdefghijk/); assert.match(m, /640x360/);
+      assert.match(m, new RegExp('חלק ' + k + ' מתוך ' + names.length)); assert.match(m, /ערוץ בדיקה/); assert.match(m, /(?:youtu\.be\/|watch\?v=)abcdefghijk/); assert.match(m, /640x360/);
       assert.equal(spawnSync(ffmpegPath, ['-v', 'error', '-i', f, '-f', 'null', '-']).stderr.toString(), '');
     }
     const n0 = runs;

@@ -1,0 +1,97 @@
+// 31.12 (owner, with a sample file "יוסף אזולאי - לא יכול לקום.mp3"): what he saves to his private Drive carries
+// a clean Hebrew name with spaces, and inside the file every detail there is about it: singer / channel, exact
+// publish time, length, views, the description, and all the words of the song or the video, in Hebrew.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { groqChat } from './groq-chat.js';
+
+const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u200d\ufe0f\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+const HEB = /[א-ת]/;
+const EXTRA = /\s*[([{][^)\]}]*(?:official|video|clip|audio|lyrics?|prod\.?|hd|4k|קליפ|וידאו|רשמי|הרשמי|מילים)[^)\]}]*[)\]}]/giu;
+
+// "עברית | English", emoji, hashtags, "(Official Video)" -> only the Hebrew name. '' when it has no Hebrew.
+export function hebrewName(title) {
+  const t = String(title || '').normalize('NFC').replace(/[֑-ׇ]/g, '').replace(EMOJI, ' ').replace(EXTRA, ' ').replace(/(?:^|\s)#[^\s#]+/gu, ' ');
+  const segs = t.split(/\s*[|｜•]\s*/).map(x => x.trim()).filter(x => HEB.test(x)).map(x => {
+    const last = Math.max(...[...x].map((c, i) => HEB.test(c) ? i : -1)), chars = [...x], tail = chars.slice(last + 1).join('');
+    return (tail.match(/[A-Za-z]{2,}/g) || []).length >= 2 ? chars.slice(0, last + 1).join('') + tail.replace(/^([^A-Za-z]*?)[\s_\-–:]*[A-Za-z][\s\S]*$/, '$1') : x;
+  });
+  return [...new Set(segs)].join(' - ').replace(/_/g, ' ').replace(/\s*[–—]\s*/g, ' - ').replace(/\s+/g, ' ').replace(/(?: - )+/g, ' - ').replace(/^[\s\-,.:]+|[\s\-,:]+$/g, '').trim();
+}
+// The name shown in the file and on it: "singer - song", in Hebrew always (another language is translated).
+export async function cleanTitle(title, { singer = '', env = process.env, chat = groqChat } = {}) {
+  let t = hebrewName(title);
+  if (!t) {
+    const src = String(title || '').replace(EMOJI, ' ').replace(EXTRA, ' ').replace(/(?:^|\s)#[^\s#]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    const tr = src ? String(await Promise.resolve(chat([
+      { role: 'system', content: 'Translate this video title into short, natural Hebrew (Hebrew letters). Write names of people, bands and products in Hebrew letters too. Output only the Hebrew title.' },
+      { role: 'user', content: src }], { env, maxTokens: 120, timeoutMs: 12000 })).catch(() => '') || '').split('\n')[0].replace(/^["'״]+|["'״]+$/g, '').trim() : '';
+    t = HEB.test(tr) ? (hebrewName(tr) || tr) : src;
+  }
+  // "song - singer" -> "singer - song", when the second part is the channel's own name.
+  const p = t.split(' - '), s = hebrewName(singer);
+  if (s && p.length === 2 && p[1].trim() === s && p[0].trim() !== s) t = p[1].trim() + ' - ' + p[0].trim();
+  return t || String(title || '').trim();
+}
+export function driveFileName(title, ext = '', max = 120) {
+  let s = String(title || '').normalize('NFC').replace(EMOJI, ' ').replace(/"/g, '״').replace(/\s*:\s*/g, ' - ').replace(/[\\/]+/g, '-').replace(/[?*<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
+  if ([...s].length > max) s = [...s].slice(0, max).join('').replace(/\s+\S*$/, '');
+  s = s.replace(/^[\s.\-]+|[\s.\-]+$/g, '');
+  return (s || 'קובץ') + (ext ? '.' + ext : '');
+}
+
+const share = t => { const h = (String(t).match(/[א-ת]/g) || []).length, a = (String(t).match(/\p{L}/gu) || []).length; return a ? h / a : 0; };
+export const isHebrewText = t => share(t) >= 0.3;
+export const srtText = s => { const out = []; for (const l of String(s || '').split(/\r?\n/)) { const t = l.replace(/<[^>]+>/g, '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim(); if (t && !/^\d+$/.test(t) && !/-->/.test(t) && t !== out.at(-1)) out.push(t); } return out.join('\n'); };
+
+// All the words of the song / the video, in Hebrew: what the uploader or the captions gave, else written from the
+// sound; words in another language are translated in full and the source stays under them. null = nothing is said.
+export async function fullWords(source, { existing = '', durationSec = null, ffmpegPath, temp, whole = true, log = console, deps = {} } = {}) {
+  let w = String(existing || '').trim();
+  if (w && isHebrewText(w)) return w;
+  const short = !(Number(durationSec) > 15 * 60);
+  if (!w && short) {
+    const lyr = deps.lyrics || (await import('./lyrics-transcribe.js')).transcribedLyrics;
+    w = String(await lyr(source, { durationSec, ffmpegPath, log }).catch(() => '') || '').trim();
+    if (w && isHebrewText(w)) return w;
+  }
+  if (!whole) return w || null; // the full writing / translation only for what he asked to save himself
+  try {
+    const F = await import('./full-transcript.js');
+    const r = await (deps.full || F.fullHebrewText)(source, temp || path.dirname(source), { ffmpegPath, log });
+    const text = F.paragraphs(r.lines).map(p => '[' + F.clock(p.start) + '] ' + p.text).join('\n');
+    const head = r.hebrew ? 'תמלול אוטומטי מלא:' : 'תורגם לעברית' + (F.langName(r.language) ? ' מ' + F.langName(r.language) : '') + ', תמלול אוטומטי מלא:';
+    return head + '\n' + text + (w ? '\n\nהמילים בשפת המקור:\n' + w : '');
+  } catch (e) { log.warn?.('[DETAILS] the words were not written from the sound', { message: String(e?.message || e).slice(0, 160) }); return w || null; }
+}
+
+// A site's recording often comes from the search with a name only: the page itself gives the description, the
+// exact publish time and the picture.
+export async function enrichWebItem(id, { fetchImpl = fetch, log = console, W = null, S = null } = {}) {
+  W ||= await import('./web-items.js'); S ||= await import('./news-site-source.js');
+  const w = await W.webItem(id).catch(() => null);
+  if (!w || !/^https:\/\//.test(String(w.page || ''))) return null;
+  const exact = /T\d\d:\d\d/.test(String(w.uploadDate || ''));
+  if (w.description && w.thumbnail && exact) return null;
+  try {
+    const r = await fetchImpl(w.page, { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36' }, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) return null;
+    const m = S.bestVideoFromPage(await r.text()), add = {};
+    if (!w.description && m.description) add.description = m.description;
+    if (!w.thumbnail && /^https:\/\//.test(m.thumbnail || '')) add.thumbnail = m.thumbnail;
+    const day = String(w.uploadDate || '').replace(/-/g, '').slice(0, 8);
+    if (!exact && m.published && (!day || Math.abs(Date.parse(m.published) - Date.parse(day.slice(0, 4) + '-' + day.slice(4, 6) + '-' + day.slice(6, 8))) < 36 * 3600e3)) add.uploadDate = m.published;
+    if (!w.durationSec && m.durationSec) add.durationSec = m.durationSec;
+    if (Object.keys(add).length) W.registerWebItem({ ...w, ...add });
+    return add;
+  } catch (e) { log.warn?.('[DETAILS] page not read', { id, message: String(e?.message || e).slice(0, 100) }); return null; }
+}
+
+// The same details in a video file (mp4 has its own field names), through a file: they can be longer than a command.
+export function videoTags(song) {
+  return Object.fromEntries(Object.entries({ title: song.title, artist: song.artist, album_artist: song.albumArtist, album: song.album, composer: song.composer, date: song.date || song.year, genre: song.genre,
+    comment: song.comment, description: song.comment, synopsis: song.comment, lyrics: song.lyrics, copyright: song.albumArtist ? '© ' + song.albumArtist : null, publisher: song.publisher }).filter(([, v]) => v != null && String(v).trim()));
+}
+export const ffmetadata = tags => ';FFMETADATA1\n' + Object.entries(tags).map(([k, v]) => k + '=' + String(v).replace(/\r/g, '').replace(/\u0000/g, '').replace(/([=;#\\\n])/g, '\\$1')).join('\n') + '\n';
+// The best picture for the Drive: up to 4K for a short video, 2K up to 40 minutes, full HD for longer ones.
+export const driveHeight = sec => { const m = Number(sec) / 60; return m > 0 && m <= 15 ? 2160 : m > 0 && m <= 40 ? 1440 : 1080; };

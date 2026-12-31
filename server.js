@@ -4095,6 +4095,7 @@ globalThis.__videoSaved = async function (v) {
     const drive = DEST.current() === 'drive';
     const done = await p.readCacheJson(videoReceiptPath(v.videoId, v.folderKind, DEST.current())).catch(() => null);
     if (done?.state !== 'done' || (v.subtitles === true && !/hebrew/.test(String(done.subtitles || '')))) return '';
+    if (drive && !(Date.now() - Date.parse(done.at || 0) < 3600e3)) return ''; // 31.12: asked again later = saved again
     if (!drive && !(await receiptFilesExist(done, r => p.getYemotFile(r)))) return '';
     return 'הסרטון הזה כבר שמור ' + globalThis.__videoWhere(/^w[A-Za-z0-9]{10}$/.test(String(v.videoId))) + ', ואין צורך להוריד אותו שוב.';
   } catch { return ''; }
@@ -4147,7 +4148,7 @@ function startYouTubeVideoJob(video) {
     const p = pb._pipeline;
     const ffmpegPath = (await import('ffmpeg-static')).default;
     return downloadVideoToYemot(video, {
-      dest: toDrive ? 'drive' : null,
+      dest: toDrive ? 'drive' : null, wholeWords: !!DEST.destOf(id),
       store: { read: x => p.readCacheJson(x), write: (x, d) => p.writeCacheJson(x, d) },
       // 27.12: extension 11 with "2" - the video goes to his private Drive instead of Yemot.
       upload: toDrive ? async (f, r) => { const out = await DEST.saveFileToDrive(f, String(r).split('/').pop(), DEST.mimeOf(f)); driveSaved.set(r, out.bytes); return out; } : (f, r) => p.uploadToYemot(f, r, undefined, { convertAudio: false }),
@@ -4205,6 +4206,7 @@ async function videoStartGate(v) {
     const { videoReceiptPath } = await import('./youtube-video-download.js');
     const done = await pb._pipeline.readCacheJson(videoReceiptPath(v.videoId, v.folderKind, DEST.destOf(v.videoId))).catch(() => null);
     if (done?.state === 'running') return null; // a run already going is continued
+    if (done?.state === 'done' && DEST.destOf(v.videoId) === 'drive' && !(Date.now() - Date.parse(done.at || 0) < 3600e3)) return null;
     if (done?.state === 'done') {
       const hadSubs = /hebrew/.test(String(done.subtitles || ''));
       if (!(v.subtitles === true && !hadSubs)) return null; // already saved: nothing is downloaded
@@ -5859,7 +5861,10 @@ const dubJobs = new Map();
 async function ext7Lookup(dir, file) {
   const { _pipeline: p } = await import('./youtube-authorized-playback.js');
   if (!/^\/?[78]$/.test(String(dir).replace(/\/$/, '')) && dir !== '/7') return null;
-  const index = await p.readCacheJson('ivr2:/2/youtubeaudio/ext7_index.json').catch(() => null);
+  // 31.12: Yemot busy for a moment was heard as "no details on this file"; asked again, then the last list read is used.
+  let index = null;
+  for (const w of [0, 700, 1500]) { if (w) await new Promise(x => setTimeout(x, w)); try { index = await p.readCacheJson('ivr2:/2/youtubeaudio/ext7_index.json'); break; } catch {} }
+  if (index) globalThis.__ext7last = index; else index = globalThis.__ext7last;
   for (const [id, e] of Object.entries(index?.items || {})) {
     if (String(e?.file) === String(file)) {
       const dub = /-he$/.test(id);
@@ -6052,8 +6057,6 @@ app.get('/api/ext3/media', rateLimit(240, 60 * 1000, 'ext3-media'), async (req, 
           return j ? { status: j.status === 'skipped' ? 'failed' : j.status, error: j.error ? String(j.error).slice(0, 80) : null, minutes: Math.floor((Date.now() - j.startedAt) / 60000) } : { status: 'none' };
         }
         const kind = /^w[A-Za-z0-9]{10}$/.test(videoId) ? 'web' : 'audio';
-        // Kept in the lasting list too: a restart in the middle only delays the save (what is already saved is not saved again).
-        if (req.query.start === '1') void import('./chosen-copies.js').then(m => m.addChosenCopy(videoId, video.title, { kind, dest, waitMs: 25 * 60e3 })).catch(() => {});
         const j = req.query.start === '1' ? await startAudioCopyJob(video, kind) : audioCopyJobs.get(videoId + '|' + kind + '|' + dest);
         return j ? { status: j.status, minutes: j.startedAt ? Math.floor((Date.now() - j.startedAt) / 60000) : null } : { status: 'none' };
       });
@@ -6168,8 +6171,7 @@ async function makeSubtitlesToDrive(id, title) {
     const r = await fullHebrewText(src, temp, { ffmpegPath, log: console });
     const W = await import('./web-items.js'), w = await W.webItem(id).catch(() => null);
     const facts = w ? W.webFacts(w) : await fetchVideoFacts(id, process.env).catch(() => null);
-    const { titleFileName } = await import('./youtube-audio-cache.js');
-    const shown = title || facts?.title || id, name = (titleFileName(shown) || id) + ' - כל הסרטון כתוב בעברית.docx';
+    const shown = title || facts?.title || id, name = (await (async () => { const D = await import('./download-details.js'); return D.driveFileName(await D.cleanTitle(facts?.title || shown, { singer: facts?.channel })); })()) + ' - כל הסרטון כתוב בעברית.docx';
     const file = path_.join(temp, 'full.docx');
     await fsp.writeFile(file, docxOf(r, { title: shown, source: w ? (w.page || w.url) : 'https://www.youtube.com/watch?v=' + id, channel: facts?.channel || facts?.site || '' }));
     await DEST.saveFileToDrive(file, name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
@@ -6216,6 +6218,8 @@ async function startAudioCopyJob(item, kind = 'news') {
   if (have?.status === 'running') return have;
   const st = { status: 'running', startedAt: Date.now() };
   audioCopyJobs.set(jobKey, st);
+  // Kept in the lasting list too: a restart in the middle only delays the save (what is already saved is not saved again).
+  if (dest === 'drive' || dest === 'yemot') void import('./chosen-copies.js').then(m => m.addChosenCopy(id, item.title || '', { kind, dest, waitMs: 25 * 60e3 })).catch(() => {});
   const { saveAudioCopyNow } = await import('./youtube-authorized-playback.js');
   // The same recording is being saved to the other place right now: its turn comes right after.
   const first = (async () => { for (let i = 0; ; i++) { const r = await saveAudioCopyNow(id, { log: console, kind }); if (!r?.running || i > 720) return r; await new Promise(x => setTimeout(x, 15000)); } })(); // 6.12: extension 11 -> ivr2:/חדשים

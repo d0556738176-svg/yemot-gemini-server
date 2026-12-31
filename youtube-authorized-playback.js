@@ -904,6 +904,8 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
   const t=Date.now();
   const { fetchVideoFacts } = await import('./youtube-video-facts.js');
   const { retrying, coverFor } = await import('./youtube-cover-art.js');
+  const D=await import('./download-details.js');
+  if(await webItem(id))await D.enrichWebItem(id);
   const [facts,jpeg]=await Promise.all([
     retrying(()=>fetchVideoFacts(id,process.env),{ok:x=>!!(x&&x.title)}),
     coverFor(id,{ffmpegPath,maxWidth:1280,quality:2}),
@@ -916,20 +918,20 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
   if(lyrics.trim()&&!metadata.lyrics)metadata.lyrics=lyrics.trim(); // the uploader's own words first
   // 19.11: no words from the uploader or the captions: the song's own audio
   // transcribed (marked as automatic), so the file still carries its words.
-  if(!metadata.lyrics&&String(process.env.BRANCH2_LYRICS_TRANSCRIBE||'on').toLowerCase()!=='off'){
-    try{ const { transcribedLyrics } = await import('./lyrics-transcribe.js');
-      const w=await transcribedLyrics(source,{durationSec:Number(durationSec)||Number(facts?.durationSeconds)||null,ffmpegPath});
+  if(String(process.env.BRANCH2_LYRICS_TRANSCRIBE||'on').toLowerCase()!=='off'){
+    // 31.12 (owner): all the words, of a long recording too, and in Hebrew also when it is in another language.
+    try{ const w=await D.fullWords(source,{existing:metadata.lyrics||'',durationSec:Number(durationSec)||Number(facts?.durationSeconds)||null,ffmpegPath,temp,whole:!!DEST.destOf(id)});
       if(w)metadata.lyrics=w; }catch(e){ console.warn('[DOWNLOADS] song words not transcribed',{videoId:id,message:String(e?.message||e).slice(0,120)}); }
   }
   // A dubbed version (" - דיבוב לעברית") keeps all details, named apart.
   if(titleSuffix)metadata.title=String(metadata.title||title||id)+titleSuffix;
-  const cap=await uploadCapBytes();
+  const cap=DEST.toDrive(id)?Infinity:await uploadCapBytes(); // his Drive takes any size: one whole file, never parts
   let format=policy.format;
   // 6.12 (owner's sample): MP3 with its own tag layout and a square picture.
   let song=null,picture=jpeg;
   if(format==='mp3'){
     const { songTags, squareCover } = await import('./youtube-cover-art.js');
-    song=songTags(id,facts||{title:title||id},metadata,{durationSec});
+    song=songTags(id,facts||{title:title||id},metadata,{durationSec,title:await D.cleanTitle(facts?.title||title||id,{singer:facts?.channel}),quality:'שמע 320 קילוביט לשנייה'});
     if(titleSuffix)song.title+=titleSuffix;
     picture=await squareCover(jpeg,{ffmpegPath});
   }
@@ -961,10 +963,11 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
   // is what remains when Yemot's download erases the Hebrew (owner, 06.11).
   const { titleFileName } = await import('./youtube-audio-cache.js');
   const { yemotFileName } = await import('./youtube-latin-name.js');
-  const base=await yemotFileName(metadata.title||title||id,{titleFileName})||id;
+  const driveName=DEST.toDrive(id)?D.driveFileName(song?.title||await D.cleanTitle(metadata.title||title||id)):'';
+  const base=driveName||await yemotFileName(metadata.title||title||id,{titleFileName})||id;
   const owners=await readCacheJson(ownersFile(kind)).catch(()=>null)||{};
   const ownerId=titleSuffix?id+'-he':id;
-  const name=owners[base]&&owners[base]!==ownerId?base+'_'+id:base;
+  const name=!driveName&&owners[base]&&owners[base]!==ownerId?base+'_'+id:base;
   const folders=await import('./download-folders.js');
   const saved=[];let seen=null;
   for(const x of files){
@@ -983,7 +986,7 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
     await folders.countSaved(kind,{readJson:readCacheJson,writeJson:writeCacheJson});
     saved.push({remote,bytes:r.bytes});seen=seen||r.seen;
   }
-  if(!owners[name]){owners[name]=ownerId;await writeCacheJson(ownersFile(kind),owners).catch(()=>{});}
+  if(!driveName&&!owners[name]){owners[name]=ownerId;await writeCacheJson(ownersFile(kind),owners).catch(()=>{});}
   console.info('[DOWNLOADS] song saved for downloading',{videoId:id,files:saved,format,identicalInYemot:true,
     picture:seen?.picture??!!jpeg,pictureSize:seen?.pictureSize||null,audio:seen?.audio||null,
     title:seen?.tags?.title||null,artist:seen?.tags?.artist||null,date:seen?.tags?.date||null,genre:seen?.tags?.genre||null,

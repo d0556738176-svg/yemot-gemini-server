@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import * as D from '../download-details.js';
+import { songTags, makeDownloadCopy } from '../youtube-cover-art.js';
+import { readId3v23 } from '../id3-tags.js';
+import { formatFor } from '../youtube-direct.js';
+import ffmpegPath from 'ffmpeg-static';
+const FF = [ffmpegPath, '/usr/bin/ffmpeg'].find(p => p && spawnSync(p, ['-version']).status === 0);
+
+test('31.12: clean Hebrew names like the owner\'s sample', async () => {
+  const none = async () => '';
+  assert.equal(await D.cleanTitle('יוסף אזולאי - לא יכול לקום | Yosef Azulay - Lo Yachol Lakum (Official Video)', { chat: none }), 'יוסף אזולאי - לא יכול לקום');
+  assert.equal(await D.cleanTitle('למה אתה שמח 😂🔥 #אדיר #shorts', { chat: none }), 'למה אתה שמח');
+  assert.equal(await D.cleanTitle('לא יכול לקום - יוסף אזולאי', { singer: 'יוסף אזולאי', chat: none }), 'יוסף אזולאי - לא יכול לקום');
+  assert.equal(await D.cleanTitle('How magnets work', { chat: async () => '"איך מגנטים עובדים"' }), 'איך מגנטים עובדים');
+  assert.equal(await D.cleanTitle('How magnets work', { chat: async () => { throw new Error('x'); } }), 'How magnets work');
+  assert.equal(D.driveFileName('שש עם עודד: "מהדורה" 1/2?', 'mp4'), 'שש עם עודד - ״מהדורה״ 1-2.mp4');
+  assert.ok([...D.driveFileName('מילה '.repeat(60))].length <= 120);
+});
+test('31.12: all the words, of any length, in Hebrew', async () => {
+  const full = async () => ({ lines: [{ start: 0, end: 5, text: 'שלום לכולם', translated: false }], hebrew: true, language: 'he' });
+  assert.equal(await D.fullWords('x', { existing: 'מילים בעברית' }), 'מילים בעברית');
+  assert.match(await D.fullWords('x', { durationSec: 5000, deps: { full, lyrics: () => { throw new Error('not for long'); } } }), /\[00:00:00\] שלום לכולם/);
+  const en = await D.fullWords('x', { existing: 'hello everyone here', durationSec: 60, deps: { full: async () => ({ ...(await full()), hebrew: false, language: 'en' }) } });
+  assert.match(en, /^תורגם לעברית מאנגלית/); assert.match(en, /hello everyone here$/);
+  assert.equal(await D.fullWords('x', { durationSec: 5000, whole: false, deps: { full } }), null);
+  assert.equal(await D.fullWords('x', { existing: 'only english', deps: { full: async () => { throw new Error('down'); } }, log: {} }), 'only english');
+});
+test('31.12: a site page fills what the search did not give; another day is not taken', async () => {
+  const run = async (uploadDate) => { let saved = null;
+    await D.enrichWebItem('wabcdefghij', { fetchImpl: async () => ({ ok: true, text: async () => '' }), W: { webItem: async () => ({ page: 'https://a.co.il/x', url: 'u', uploadDate }), registerWebItem: x => { saved = x; } }, S: { bestVideoFromPage: () => ({ description: 'תיאור', thumbnail: 'https://a/i.jpg', published: '2026-12-30T18:00:00.000Z', durationSec: 90 }) } }); return saved; };
+  assert.deepEqual([(await run('20261230')).uploadDate, (await run('20261201')).uploadDate, (await run(null)).description], ['2026-12-30T18:00:00.000Z', '20261201', 'תיאור']);
+});
+test('31.12: best picture for Drive', () => {
+  assert.equal(D.driveHeight(200), 2160); assert.equal(D.driveHeight(1500), 1440); assert.equal(D.driveHeight(7200), 1080); assert.equal(D.driveHeight(null), 1080);
+  assert.match(formatFor('video', 2160), /height<=2160.*height<=1080/); assert.doesNotMatch(formatFor('video', 1080), /2160|height>1080/);
+});
+test('31.12: MP3 and MP4 carry exact date, views, keywords, description and the words', { skip: !FF }, async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dd-')), f = n => path.join(dir, n);
+  const words = 'שורה = אחת; #שתיים \\ סוף\n' + 'מילה '.repeat(9000);
+  const s = songTags('abcdefghijk', { title: 'יוסף - שיר', channel: 'ערוץ', publishedAt: '2026-12-30T22:30:00Z', viewCount: 12345, categoryId: '10', tags: ['א', 'ב'], description: 'תיאור' }, { lyrics: words }, { durationSec: 3 });
+  assert.deepEqual([s.date, s.time, s.year], ['2026-12-31', '00:30', '2026']);
+  for (const re of [/צפיות: 12,345/, /סוג: מוזיקה/, /תגיות: א, ב/, /תיאור:\nתיאור/, /המילים:\nשורה/]) assert.match(s.comment, re);
+  execFileSync(FF, ['-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=d=3', '-f', 'lavfi', '-i', 'color=red:s=320x180:d=3', '-c:a', 'aac', '-c:v', 'libx264', f('a.mp4')]);
+  await makeDownloadCopy(f('a.mp4'), f('o.mp3'), { format: 'mp3', ffmpegPath: FF, songTags: s });
+  const r = readId3v23(await fs.readFile(f('o.mp3')));
+  assert.equal(r.frames.TDAT[0], '3112'); assert.equal(r.frames.TIME[0], '0030'); assert.ok(r.frames.USLT[0].length > 40000);
+  await fs.writeFile(f('m.txt'), D.ffmetadata(D.videoTags(s)));
+  execFileSync(FF, ['-loglevel', 'error', '-i', f('a.mp4'), '-f', 'ffmetadata', '-i', f('m.txt'), '-map', '0', '-c', 'copy', '-map_metadata:g', '1:g', f('b.mp4')]);
+  const back = execFileSync(FF, ['-loglevel', 'error', '-i', f('b.mp4'), '-f', 'ffmetadata', '-']).toString().replace(/\\([=;#\\\n])/g, '$1');
+  assert.ok(back.includes('lyrics=' + words.trim().slice(0, 40000)), 'the words are whole in the mp4'); assert.match(back, /date=2026-12-31/);
+  await fs.rm(dir, { recursive: true, force: true });
+});

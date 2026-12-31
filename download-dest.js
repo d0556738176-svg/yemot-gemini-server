@@ -89,4 +89,4 @@ let savedMap = null;
 function loadSaved() { if (savedMap) return savedMap; try { savedMap = JSON.parse(rfs(SAVED_FILE, 'utf8')) || {}; } catch { savedMap = {}; } return savedMap; }
 import { readFileSync as rfs, writeFileSync as wfs } from 'node:fs';
 export function noteDriveSaved(id) { const m = loadSaved(); m[String(id)] = Date.now(); try { wfs(SAVED_FILE, JSON.stringify(m)); } catch {} }
-export function driveSaved(id) { const t = loadSaved()[String(id)]; return !!t && Date.now() - t < 30 * 24 * 3600e3; }
+export function driveSaved(id) { const t = loadSaved()[String(id)]; return !!t && Date.now() - t < 3600e3; } // 31.12: only guards one request against itself; asked again later, it is saved again
