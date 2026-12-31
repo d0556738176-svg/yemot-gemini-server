@@ -50,6 +50,13 @@ test('31.12: invented lines over music are dropped; an upright video keeps its s
   if (process.env.KEEP_UP) await fs.copyFile(out, process.env.KEEP_UP);
   await fs.rm(dir, { recursive: true, force: true });
 });
+test('31.12: an audio save cut by a restart goes on right after it', async () => {
+  const C = await import('../chosen-copies.js'), done = [], old = new Date(Date.now() - 3600e3).toISOString();
+  let mem = { items: { 'aaaaaaaaaaa|news|drive': { kind: 'news', dest: 'drive', tries: 0, at: old, nextAt: Date.now() + 1e6 }, 'bbbbbbbbbbb|news': { kind: 'news', dest: 'yemot', tries: 0, at: new Date(Date.now() + 1000).toISOString(), nextAt: Date.now() + 1e6 } } };
+  C.useChosenCopies({ store: { read: async () => JSON.parse(JSON.stringify(mem)), write: async (k, d) => { mem = d; } }, saveNow: async (id, kind) => { done.push(id + kind); return { saved: ['x'] }; } });
+  await C.runDue();
+  assert.deepEqual(done, ['aaaaaaaaaaanews']); assert.deepEqual(Object.keys(mem.items), ['bbbbbbbbbbb|news']);
+});
 test('31.12: a busy proof-reading service does not hold a long recording back', async () => {
   const { translateCues } = await import('../youtube-subtitles.js');
   const t = Date.now(), r = await translateCues(Array.from({ length: 60 }, (_, i) => ({ start: i, end: i + 1, text: 'שורה ' + i })), { env: {}, log: {}, withinMs: 1, maxWaitMs: 0, fetchImpl: async () => { await new Promise(x => setTimeout(x, 20)); return new Response('{}', { status: 429 }); } });

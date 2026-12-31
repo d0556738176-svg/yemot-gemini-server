@@ -8,6 +8,7 @@
 import * as DEST from './download-dest.js';
 const LIST = 'ivr2:/2/youtubejobs/chosen_pending.json';
 export const chosenStatus = { at: null, pending: 0, last: [] };
+const STARTED = Date.now();
 let store = null, saveNow = null, running = false, timer = null;
 
 export function useChosenCopies(deps) {
@@ -36,7 +37,9 @@ export async function runDue(now = Date.now()) {
     const l = await readList(); l.items ||= {};
     chosenStatus.at = new Date(now).toISOString(); chosenStatus.pending = Object.keys(l.items).length;
     for (const [id, it] of Object.entries(l.items)) {
-      if ((it.nextAt || 0) > Date.now()) continue;
+      // 31.12: a save cut by a restart goes on right after it; its waiting time was only for the run that was cut.
+      const cut = !it.tries && Date.parse(it.at || '') < STARTED;
+      if (!cut && (it.nextAt || 0) > Date.now()) continue;
       let r = null, err = null;
       const vid = id.split('|')[0];
       if (it.dest) DEST.mark(vid, it.dest);
@@ -45,7 +48,7 @@ export async function runDue(now = Date.now()) {
       if (!fresh.items[id]) continue;
       if (r && (r.already || r.saved || r.running)) {
         if (!r.running) delete fresh.items[id];
-        else fresh.items[id].nextAt = Date.now() + 5 * 60e3;
+        else { fresh.items[id].nextAt = Date.now() + 5 * 60e3; fresh.items[id].at = new Date().toISOString(); }
         chosenStatus.last.unshift({ id, at: new Date().toISOString(), ok: !r.running, saved: r.saved ? (Array.isArray(r.saved) ? r.saved.map(x => x.remote || x).join(' | ') : String(r.saved)) : r.already ? 'already' : 'running' });
       } else {
         const x = fresh.items[id]; x.tries = (x.tries || 0) + 1; x.error = String(err?.message || err || 'failed').slice(0, 120);
