@@ -29,6 +29,8 @@ const srcById = new Map();
 export function markSource(id, src = source()) { if (id && src) srcById.set(String(id), src); }
 export function sourceOf(id) { return srcById.get(String(id || '').replace(/\|.*$/, '')) || source(); }
 export function mark(id, given) {
+  // 31.12: "id|files" is the same recording as "id": a Drive save that went on after a restart lost its place and went to Yemot.
+  id = id ? String(id).replace(/\|.*$/, '') : id;
   const k = byId.get(String(id));
   // What was asked for this very file goes before the line's last choice.
   const dest = given || als.getStore()?.dest || (k && Date.now() - k.at < 24 * 3600e3 ? k.dest : current());

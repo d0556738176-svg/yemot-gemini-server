@@ -42,6 +42,11 @@ test('31.12: a busy proof-reading service does not hold a long recording back', 
   const t = Date.now(), r = await translateCues(Array.from({ length: 60 }, (_, i) => ({ start: i, end: i + 1, text: 'שורה ' + i })), { env: {}, log: {}, withinMs: 1, maxWaitMs: 0, fetchImpl: async () => { await new Promise(x => setTimeout(x, 20)); return new Response('{}', { status: 429 }); } });
   assert.equal(r.cues.length, 60); assert.equal(r.cues[59].text, 'שורה 59'); assert.ok(Date.now() - t < 3000);
 });
+test('31.12: a Drive save that goes on after a restart stays a Drive save', async () => {
+  const DEST = await import('../download-dest.js');
+  DEST.mark('wresumed001|files', 'drive'); DEST.mark('wresumed001');
+  assert.equal(DEST.toDrive('wresumed001'), true); assert.equal(DEST.toDrive('wresumed001|files'), true);
+});
 test('31.12: best picture for Drive', () => {
   assert.equal(D.driveHeight(200), 2160); assert.equal(D.driveHeight(1500), 1440); assert.equal(D.driveHeight(7200), 1080); assert.equal(D.driveHeight(null), 1080);
   assert.match(formatFor('video', 2160), /height<=2160.*height<=1080/); assert.doesNotMatch(formatFor('video', 1080), /2160|height>1080/);
