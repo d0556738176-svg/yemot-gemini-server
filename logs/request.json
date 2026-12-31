@@ -1,1 +1,9 @@
-{"name":"95812f60495a85b35f05fa87","hours":1,"units":["ext2"],"grep":"DIRECT|yt-route|YT_|bot"}
+{
+  "name": "8ebabc6aba3896b3bd4b3804",
+  "hours": 6,
+  "units": [
+    "main",
+    "ext2"
+  ],
+  "grep": ".*"
+}
