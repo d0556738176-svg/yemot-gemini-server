@@ -67,7 +67,7 @@ export function webFacts(w) {
   // 23.12: podcast episodes give a full date ("2026-12-01T05:00:00Z"), the download tool YYYYMMDD.
   const publishedAt = /^\d{8}$/.test(d) ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8) + 'T00:00:00Z' : /^\d{4}-\d\d-\d\d/.test(d) && !Number.isNaN(Date.parse(d)) ? new Date(d).toISOString() : null;
   return {
-    durationSeconds: Number(w.durationSec) || null, publishedAt, ...(/^\d{8}$|^\d{4}-\d\d-\d\d$/.test(d) ? { publishedDateOnly: true } : {}), viewCount: Number.isFinite(w.views) ? w.views : null,
+    durationSeconds: Number(w.durationSec) || null, publishedAt, ...(/^\d{8}$|^\d{4}-\d\d-\d\d$/.test(d) || (publishedAt && new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(publishedAt)) === '00:00') ? { publishedDateOnly: true } : {}), viewCount: Number.isFinite(w.views) ? w.views : null,
     // The site by its own name ("הידברות", not "hidabroot.org"), 19.11.
     title: w.title || null, channel: w.uploader || (w.site ? siteName(w.site) : null), description: w.description || null,
     tags: Array.isArray(w.tags) ? w.tags : null, categoryId: null, audioLanguage: null, hasCaptions: false,

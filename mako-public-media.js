@@ -58,6 +58,7 @@ export async function resolveMakoPublic(url, { fetchImpl = fetch, timeoutMs = 15
       mediaUrls.push(media.href + (media.search ? '&' : '?') + ticket);
     }
     return { media: mediaUrls[0] || null, mediaUrls, title: data?.seo?.title || null, image: data?.seo?.image || null,
+      description: String(data?.seo?.description || vod.description || vod.subtitle || '').trim() || null, detailKeys: Object.keys(vod).slice(0, 60).join(',') + ' | ' + Object.keys(data?.seo || {}).join(','),
       httpHeaders: { 'User-Agent': MAKO_UA, Referer: BASE + '/', Origin: BASE },
       reason: mediaUrls.length ? null : denied ? 'access_denied' : 'unsupported' };
   } catch (e) { return { media: null, mediaUrls: [], reason: /403|401/.test(e.message) ? 'access_denied' : /timeout|abort/i.test(e.message) ? 'timeout' : 'unsupported' }; }

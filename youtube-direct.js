@@ -328,9 +328,9 @@ export async function directDownload(videoId, output, opts = {}) {
     // shorter than the site's own length is replaced by what the page's
     // player really plays (browser engine), when that is longer.
     const want = Number(web?.durationSec) || 0;
-    if (!web || web.live || want < 60) { if (web) webEvent(web, true, first.client || 'yt-dlp'); return fix(first); }
+    if (!web || web.live || want < 60) { if (web) webEvent(web, true, first.client || 'yt-dlp', first.stats?.offered ? 'picture sizes the site offers: ' + first.stats.offered : ''); return fix(first); }
     firstSec = await fileSeconds(output);
-    if (!firstSec || firstSec >= want * 0.6) { webEvent(web, true, first.client || 'yt-dlp'); return fix(first); }
+    if (!firstSec || firstSec >= want * 0.6) { webEvent(web, true, first.client || 'yt-dlp', first.stats?.offered ? 'picture sizes the site offers: ' + first.stats.offered : ''); return fix(first); }
     log.warn?.('[DIRECT] the site gave a much shorter file than the recording; trying the page player', { videoId, gotSec: Math.round(firstSec), wantSec: want });
   }
   if (!(browserAvailable() || streamlinkPath())) {

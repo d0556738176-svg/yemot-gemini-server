@@ -94,6 +94,18 @@ export async function enrichWebItem(id, { fetchImpl = fetch, log = console, W = 
   if (!w || !/^https:\/\//.test(String(w.page || ''))) return null;
   const exact = /T\d\d:\d\d/.test(String(w.uploadDate || ''));
   if (w.description && w.thumbnail && exact) return null;
+  // Mako: the details come with the same answer that gives the recording (its page is not asked again).
+  try {
+    const M = await import('./mako-public-media.js');
+    if (M.isMakoEpisode(w.page)) {
+      const r = await M.resolveMakoPublic(w.page, { fetchImpl }), add = {};
+      if (!w.description && r?.description) add.description = r.description;
+      if (!w.thumbnail && /^https:\/\//.test(r?.image || '')) add.thumbnail = r.image;
+      if (Object.keys(add).length) W.registerWebItem({ ...w, ...add });
+      if (r?.detailKeys) void import('./download-events.js').then(m => m.downloadEvent('site-details', id, { ok: true, keys: r.detailKeys.slice(0, 230) })).catch(() => {});
+      return add;
+    }
+  } catch { return null; }
   try {
     const r = await fetchImpl(w.page, { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36' }, signal: AbortSignal.timeout(15000) });
     if (!r.ok) return null;

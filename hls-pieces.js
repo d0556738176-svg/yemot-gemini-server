@@ -88,6 +88,7 @@ export async function downloadPieces(web, dir, { mode = 'audio', height, small =
   async function small4(url, range = null) { for (let i = 0; ; i++) { try { return await ask(url, range); } catch (e) { if (e.name === 'AbortError' || e.code || i >= 3 || [401, 403, 404, 410].includes(e.status)) throw e; await wait(400 * (i + 1), stop.signal); } } }
   async function load(url) {
     const first = await small4(url), m = parseMaster(first.data.toString('utf8'), first.url);
+    if (m) S.offered = m.variants.map(v => v.height).filter(Boolean).sort((a, b) => b - a).join(',');
     if (!m) return [parseMedia(first.data.toString('utf8'), first.url, web)];
     return Promise.all(chooseTracks(m, { mode, height, small }).map(async u => { const p = await small4(u); return parseMedia(p.data.toString('utf8'), p.url, web); }));
   }
