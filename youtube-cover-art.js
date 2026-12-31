@@ -268,7 +268,7 @@ export function songTags(videoId, facts = {}, metadata = {}, { durationSec = nul
     album: site ? source : (channel ? 'יוטיוב - ' + channel : 'יוטיוב'),
     composer: credits.composer || null, lyricist: credits.lyricist || null,
     year: israel ? israel.slice(0, 4) : null, date: israel ? israel.slice(0, 10) : null, time: israel && !facts.publishedDateOnly ? israel.slice(11, 16) : null,
-    genre: GENRES[Number(facts.categoryId)] || metadata.genre || null,
+    genre: HE_GENRES[Number(facts.categoryId)] || metadata.genre || null,
     publisher: site ? source : 'YouTube', url, comment,
     lyrics: metadata.lyrics || credits.lyrics || null,
     lengthMs: dur ? dur * 1000 : null,

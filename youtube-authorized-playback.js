@@ -920,7 +920,7 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
   // transcribed (marked as automatic), so the file still carries its words.
   if(String(process.env.BRANCH2_LYRICS_TRANSCRIBE||'on').toLowerCase()!=='off'){
     // 31.12 (owner): all the words, of a long recording too, and in Hebrew also when it is in another language.
-    try{ const w=await D.fullWords(source,{existing:metadata.lyrics||'',durationSec:Number(durationSec)||Number(facts?.durationSeconds)||null,ffmpegPath,temp,whole:!!DEST.destOf(id)});
+    try{ const w=await D.fullWords(source,{existing:metadata.lyrics||'',durationSec:Number(durationSec)||Number(facts?.durationSeconds)||null,ffmpegPath,temp,id,whole:!!DEST.destOf(id)});
       if(w)metadata.lyrics=w; }catch(e){ console.warn('[DOWNLOADS] song words not transcribed',{videoId:id,message:String(e?.message||e).slice(0,120)}); }
   }
   // A dubbed version (" - דיבוב לעברית") keeps all details, named apart.
@@ -978,7 +978,7 @@ async function saveDownloadCopyInner(id,source,title,temp,policy,durationSec=nul
     let r=null,lastErr=null;
     for(const [i,w] of [0,15000,45000,120000,300000].entries()){
       if(w)await new Promise(res=>setTimeout(res,w));
-      try{if(DEST.toDrive(id)){ if(DEST.driveSaved(id)){r={bytes:0,already:true};break;} r=await DEST.saveFileToDrive(x.file,remote.split('/').pop(),DEST.mimeOf(x.file)); DEST.noteDriveSaved(id); } else r=await uploadDownloadVerified(x.file,remote,temp);break;}
+      try{if(DEST.toDrive(id)){ if(DEST.driveSaved(id)){r={bytes:0,already:true};break;} r=await DEST.saveFileToDrive(x.file,remote.split('/').pop(),DEST.mimeOf(x.file)); DEST.noteDriveSaved(id); try{ (await import('./download-events.js')).downloadEvent('drive-file',id,{ok:true,name:remote.split('/').pop(),...(await D.inspectFile(x.file,ffmpegPath))}); }catch{} } else r=await uploadDownloadVerified(x.file,remote,temp);break;}
       catch(e){lastErr=e;console.warn('[DOWNLOADS] upload did not go through; trying again',{videoId:id,remote,attempt:i+1,message:String(e?.message||e).slice(0,140)});}
     }
     if(!r)throw lastErr;

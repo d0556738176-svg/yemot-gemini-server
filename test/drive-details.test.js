@@ -27,6 +27,8 @@ test('31.12: all the words, of any length, in Hebrew', async () => {
   assert.match(await D.fullWords('x', { durationSec: 5000, deps: { full, lyrics: () => { throw new Error('not for long'); } } }), /\[00:00:00\] שלום לכולם/);
   const en = await D.fullWords('x', { existing: 'hello everyone here', durationSec: 60, deps: { full: async () => ({ ...(await full()), hebrew: false, language: 'en' }) } });
   assert.match(en, /^תורגם לעברית מאנגלית/); assert.match(en, /hello everyone here$/);
+  let n = 0; const once = { id: 'zzzzzzzzzzz', durationSec: 5000, deps: { full: async () => { n++; return full(); } } };
+  const [a, b] = await Promise.all([D.fullWords('x', once), D.fullWords('y', once)]); assert.equal(a, b); assert.equal(n, 1);
   assert.equal(await D.fullWords('x', { durationSec: 5000, whole: false, deps: { full } }), null);
   assert.equal(await D.fullWords('x', { existing: 'only english', deps: { full: async () => { throw new Error('down'); } }, log: {} }), 'only english');
 });
@@ -34,6 +36,11 @@ test('31.12: a site page fills what the search did not give; another day is not 
   const run = async (uploadDate) => { let saved = null;
     await D.enrichWebItem('wabcdefghij', { fetchImpl: async () => ({ ok: true, text: async () => '' }), W: { webItem: async () => ({ page: 'https://a.co.il/x', url: 'u', uploadDate }), registerWebItem: x => { saved = x; } }, S: { bestVideoFromPage: () => ({ description: 'תיאור', thumbnail: 'https://a/i.jpg', published: '2026-12-30T18:00:00.000Z', durationSec: 90 }) } }); return saved; };
   assert.deepEqual([(await run('20261230')).uploadDate, (await run('20261201')).uploadDate, (await run(null)).description], ['2026-12-30T18:00:00.000Z', '20261201', 'תיאור']);
+});
+test('31.12: a busy proof-reading service does not hold a long recording back', async () => {
+  const { translateCues } = await import('../youtube-subtitles.js');
+  const t = Date.now(), r = await translateCues(Array.from({ length: 60 }, (_, i) => ({ start: i, end: i + 1, text: 'שורה ' + i })), { env: {}, log: {}, withinMs: 1, maxWaitMs: 0, fetchImpl: async () => { await new Promise(x => setTimeout(x, 20)); return new Response('{}', { status: 429 }); } });
+  assert.equal(r.cues.length, 60); assert.equal(r.cues[59].text, 'שורה 59'); assert.ok(Date.now() - t < 3000);
 });
 test('31.12: best picture for Drive', () => {
   assert.equal(D.driveHeight(200), 2160); assert.equal(D.driveHeight(1500), 1440); assert.equal(D.driveHeight(7200), 1080); assert.equal(D.driveHeight(null), 1080);
@@ -53,5 +60,9 @@ test('31.12: MP3 and MP4 carry exact date, views, keywords, description and the 
   execFileSync(FF, ['-loglevel', 'error', '-i', f('a.mp4'), '-f', 'ffmetadata', '-i', f('m.txt'), '-map', '0', '-c', 'copy', '-map_metadata:g', '1:g', f('b.mp4')]);
   const back = execFileSync(FF, ['-loglevel', 'error', '-i', f('b.mp4'), '-f', 'ffmetadata', '-']).toString().replace(/\\([=;#\\\n])/g, '$1');
   assert.ok(back.includes('lyrics=' + words.trim().slice(0, 40000)), 'the words are whole in the mp4'); assert.match(back, /date=2026-12-31/);
+  const chk = await D.inspectFile(f('b.mp4'), FF);
+  assert.match(chk.video, /320x180/); assert.equal(chk.tags.title, 'יוסף - שיר'); assert.ok(chk.tags.lyrics.length > 40000); assert.equal(chk.tags.genre, 'מוזיקה');
+  assert.equal((await D.inspectFile(f('o.mp3'), FF)).audio, 'mp3 44100 Hz 320 kb/s');
+  assert.equal(D.tidyWords('>> שלום\n[מוזיקה]\n>> כן'), 'שלום\n\nכן');
   await fs.rm(dir, { recursive: true, force: true });
 });

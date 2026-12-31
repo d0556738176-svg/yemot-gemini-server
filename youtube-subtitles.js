@@ -159,6 +159,7 @@ async function geminiTranslate(lines, env, fetchImpl, system = SYSTEM) {
 async function translateGroup(texts, system, env, fetchImpl, log, depth = 0, ctx = { waited: 0, max: 10 * 60 * 1000 }) {
   // Groq first (07.11: Gemini's free daily quota ran out on a long video and
   // it is also what extension 1 answers with), Gemini as the backup.
+  if (ctx.until && Date.now() > ctx.until) return texts.map(() => null); // 31.12: out of time, the lines stay as they are
   const groq = async () => parseLines(await groqChat([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(texts) }], { env, fetchImpl, maxTokens: 300 + texts.length * 120, timeoutMs: 60000 }), texts.length);
   let he = await groq();
   if (!he) he = await geminiTranslate(texts, env, fetchImpl, system);
@@ -186,8 +187,8 @@ async function translateGroup(texts, system, env, fetchImpl, log, depth = 0, ctx
   return texts.map(() => null);
 }
 
-export async function translateCues(cues, { env = process.env, fetchImpl = fetch, log = console, batch = 25, system = SYSTEM, maxWaitMs = 10 * 60 * 1000, parallel = Number(env.SUBTITLE_PARALLEL || 3) } = {}) {
-  const ctx = { waited: 0, max: maxWaitMs };
+export async function translateCues(cues, { env = process.env, fetchImpl = fetch, log = console, batch = 25, system = SYSTEM, maxWaitMs = 10 * 60 * 1000, parallel = Number(env.SUBTITLE_PARALLEL || 3), withinMs = 0 } = {}) {
+  const ctx = { waited: 0, max: maxWaitMs, until: withinMs ? Date.now() + withinMs : 0 };
   const groups = [];
   for (let i = 0; i < cues.length; i += batch) groups.push(i);
   const results = new Array(groups.length);

@@ -4130,6 +4130,8 @@ function startYouTubeVideoJob(video) {
   const jobKey = id + (files ? '|files' : news ? '|news' : chosen ? '|chosen' : '') + (toDrive ? '|drive' : '');
   const existing = youtubeVideoJobs.get(jobKey);
   if (existing && existing.status === 'running') return existing;
+  // 31.12: asked for his Drive with key 8 and also with key 9 = one save, not the same file twice.
+  if (toDrive) for (const [k, j] of youtubeVideoJobs) if (k.startsWith(id + '|') && k.endsWith('|drive') && j.status === 'running' && (!!j.subtitles === !!video?.subtitles)) { void videoPendingUpdate(l => l.filter(x => x !== jobKey)); return j; }
   const state = { status: 'running', startedAt: Date.now(), error: null, remote: null, subtitles: video?.subtitles };
   youtubeVideoJobs.set(jobKey, state);
   void import('./download-events.js').then(m => m.downloadEvent('video-start', id, { title: String(video?.title || '').slice(0, 80), subtitles: !!video?.subtitles }));
@@ -4151,7 +4153,7 @@ function startYouTubeVideoJob(video) {
       dest: toDrive ? 'drive' : null, wholeWords: !!DEST.destOf(id),
       store: { read: x => p.readCacheJson(x), write: (x, d) => p.writeCacheJson(x, d) },
       // 27.12: extension 11 with "2" - the video goes to his private Drive instead of Yemot.
-      upload: toDrive ? async (f, r) => { const out = await DEST.saveFileToDrive(f, String(r).split('/').pop(), DEST.mimeOf(f)); driveSaved.set(r, out.bytes); return out; } : (f, r) => p.uploadToYemot(f, r, undefined, { convertAudio: false }),
+      upload: toDrive ? async (f, r) => { const out = await DEST.saveFileToDrive(f, String(r).split('/').pop(), DEST.mimeOf(f)); await driveCheck(id, f, String(r).split('/').pop()); driveSaved.set(r, out.bytes); return out; } : (f, r) => p.uploadToYemot(f, r, undefined, { convertAudio: false }),
       getFile: r => driveSaved.has(r) ? { file: { exists: true, size: driveSaved.get(r) }, responseStatus: 'OK' } : p.getYemotFile(r), ffmpegPath,
       fetchThumbnail: cover.fetchThumbnail, normalizeCover: cover.normalizeCover, downloadMetadata: cover.downloadMetadata,
       fetchVideoFacts, titleFileName, log: console,
@@ -5889,14 +5891,15 @@ async function mediaDetails(videoId, title, dub, hint = {}) {
   // A Hebrew channel name is said exactly as YouTube shows it; a foreign one
   // in Hebrew letters when the translation came, otherwise as it is.
   const HEB = /[\u05d0-\u05ea]/;
-  if (v.channelTitle) lines.push('הערוץ ביוטיוב: ' + await say(HEB.test(v.channelTitle) ? v.channelTitle : h.spokenChannel(v)));
+  const site = !!(await (await import('./web-items.js')).webItem(videoId).catch(() => null)); // 31.12: a site's file is not "from YouTube"
+  if (v.channelTitle) lines.push((site ? 'מהאתר: ' : 'הערוץ ביוטיוב: ') + await say(HEB.test(v.channelTitle) ? v.channelTitle : h.spokenChannel(v)));
   console.info('[KEY8] details', { videoId, channel: v.channelTitle || null, sources: facts?.sources || [] });
   const len = formatAudioLengthHebrew(facts?.durationSeconds);
   if (len) lines.push('אורך: ' + len);
   if (facts?.publishedAt) {
     const d = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(facts.publishedAt));
     const ago = facts.dateOnly ? '' : publishedAgoHebrew(facts.publishedAt);
-    lines.push('עלה ליוטיוב ב' + d + (ago ? ', ' + ago : ''));
+    lines.push((site ? 'פורסם באתר ב' : 'עלה ליוטיוב ב') + d + (ago ? ', ' + ago : ''));
   }
   const views = viewsHebrew(facts?.viewCount);
   if (views) lines.push(views);
@@ -6207,6 +6210,10 @@ async function resumeSubtitlesToDrive() {
   for (const [id, it] of Object.entries(l)) if (Date.now() - Date.parse(it?.at || 0) < 2 * 86400e3) await startSubtitlesToDrive({ videoId: id, title: it.title }).catch(() => {});
 }
 // Owner, 3.12: key 8, 8 and 3 - the sound to the אודיו folder (YouTube or a site).
+// 31.12: what was really saved in his Drive, read back from the finished file (seen on the check page).
+async function driveCheck(id, file, name) {
+  try { const D = await import('./download-details.js'); (await import('./download-events.js')).downloadEvent('drive-file', id, { ok: true, name, ...(await D.inspectFile(file, (await import('ffmpeg-static')).default)) }); } catch (e) { console.warn('[DRIVE] file not read back', { message: String(e?.message || e).slice(0, 100) }); }
+}
 const audioCopyJobs = new Map();
 // 29.12: key 8 -> 'news' (חדשים), key 9 -> 'files' (קבצים שונים).
 const playKind = () => YL.layoutOn() && DEST.source() === 'files' ? 'files' : 'news';
@@ -7292,6 +7299,7 @@ app.get('/live-probe/yt-engine',rateLimit(4,60*60*1000,'yt-engine-probe'),async 
   res.json({running:true,started:true});
 });
 app.get('/branch2-diag',async (req,res)=>{ let commit=''; try { commit=String(readFileSync(new URL('./.git/HEAD',import.meta.url),'utf8')).trim(); if(commit.startsWith('ref:')) commit=String(readFileSync(new URL('./.git/'+commit.slice(5).trim(),import.meta.url),'utf8')).trim(); } catch {} let downloadEvents=[]; try { downloadEvents=await (await import('./download-events.js')).recentDownloadEvents(60); } catch {}
+  if(req.query.short) return res.json({ commit:commit.slice(0,12), events:await (await import('./download-events.js')).recentDownloadEvents(Math.min(30,Number(req.query.short)||8)) }); // 31.12
   let engineTest=null, webEvents=[], browserEvents=[]; try { engineTest=(await import('./web-engine-selftest.js')).state; webEvents=(await import('./youtube-direct.js')).webEvents; browserEvents=(await import('./browser-media.js')).browserEvents; } catch {} res.json({commit:commit.slice(0,12), startedAt:BRANCH2_STARTED_AT, keys:branch2Keys.slice(-100), downloadEvents, engineTest, webEvents:webEvents.slice(-40), browserEvents:browserEvents.slice(-40)}); });
 // Owner, 19.11: what one download really left in Yemot (phone file quality,
 // extension 7, the אודיו copy, the וידאו file). Read-only; ?recent=1 lists

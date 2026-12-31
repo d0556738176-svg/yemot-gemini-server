@@ -55,7 +55,7 @@ export function engineCosts(durationSec) {
 }
 export function videoReceiptPath(videoId, folderKind = null, dest = null) {
   // 29.12: a video saved to his Drive has its own receipt, so it is still saved to Yemot when he asks for that (and back).
-  if (dest === 'drive') return videoReceiptPath(videoId, folderKind).replace(/\.json$/, '_drive.json');
+  if (dest === 'drive') return videoReceiptPath(videoId).replace(/\.json$/, '_drive.json'); // 31.12: one for his Drive, whichever key (8 or 9) asked
   // 6.12: extension 11's copy (ivr2:/חדשים) has its own receipt.
   return 'ivr2:/2/youtubejobs/' + Buffer.from(videoId).toString('hex') + (folderKind === 'news' ? '/video_news.json' : folderKind === 'files' ? '/video_files.json' : folderKind === 'chosen' ? '/video_chosen.json' : '/video.json');
 }
@@ -340,7 +340,7 @@ export async function downloadVideoToYemot(video, deps, env = process.env) {
       const { songTags } = await import('./youtube-cover-art.js');
       const real = (await mediaSeconds(srcFile)) || durationSec, shown = await mediaPicture(ffmpegPath, srcFile);
       words = (subs?.srt && D.isHebrewText(subs.srt) ? D.srtText(subs.srt) : '') || meta.lyrics || words;
-      const lyrics = await D.fullWords(src, { existing: words, durationSec: real, ffmpegPath, temp, log, whole: !!deps.dest || !!deps.wholeWords });
+      const lyrics = await D.fullWords(src, { existing: words, durationSec: real, ffmpegPath, temp, log, id: subs?.srt ? '' : videoId, whole: !!deps.dest || !!deps.wholeWords });
       const song = songTags(videoId, facts || { title: video.title || got.item?.title }, { ...meta, lyrics }, { durationSec: real, title: await D.cleanTitle(facts?.title || video.title || got.item?.title || videoId, { singer: facts?.channel, env }), quality: shown ? 'וידאו ' + shown : '' });
       fullTitle = song.title;
       Object.assign(meta, D.videoTags(song));
