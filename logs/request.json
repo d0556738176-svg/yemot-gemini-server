@@ -1,8 +1,8 @@
 {
-  "name": "8ebabc6aba3896b3bd4b3806",
-  "hours": 4,
+  "name": "8ebabc6aba3896b3bd4b3807",
+  "hours": 12,
   "units": [
     "ext2"
   ],
-  "grep": "16:1[0-8]|17:1[0-8]|17:4[6-9]|17:5[0-5]|18:0[0-9]"
+  "grep": "history|bash|console|command|apt|dpkg|reboot|systemctl"
 }
