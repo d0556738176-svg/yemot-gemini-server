@@ -1,8 +1,8 @@
 {
-  "name": "8ebabc6aba3896b3bd4b3808",
-  "hours": 3,
+  "name": "8ebabc6aba3896b3bd4b3809",
+  "hours": 6,
   "units": [
     "ext2"
   ],
-  "grep": "16:2[2-5]|17:4[8-9]|18:0[1-9]|uploadMs|transferring|converting"
+  "grep": "wHLf7oIg0NP"
 }
