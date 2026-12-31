@@ -58,7 +58,10 @@ export async function fullWords(source, opts = {}) {
   if (!w && wordsOf.get(k) === p) wordsOf.delete(k);
   return w;
 }
-async function writeWords(source, { existing = '', durationSec = null, ffmpegPath, temp, whole = true, log = console, deps = {} } = {}) {
+// How long each step of writing the words took (seen on the check page).
+async function event(id, stages, t0, heard) { if (!id) return; try { (await import('./download-events.js')).downloadEvent('words', id, { ok: heard, seconds: Math.round((Date.now() - t0) / 1000), stages }); } catch {} }
+async function writeWords(source, opts = {}) {
+  let { existing = '', durationSec = null, ffmpegPath, temp, whole = true, maxMs = 0, log = console, deps = {} } = opts;
   let w = tidyWords(existing); // the captions / the uploader's own words first
   if (w && isHebrewText(w)) return w;
   const short = !(Number(durationSec) > 15 * 60);
@@ -70,7 +73,13 @@ async function writeWords(source, { existing = '', durationSec = null, ffmpegPat
   if (!whole) return w || null; // the full writing / translation only for what he asked to save himself
   try {
     const F = await import('./full-transcript.js');
-    const r = await (deps.full || F.fullHebrewText)(source, temp || path.dirname(source), { ffmpegPath, log, proofWithinMs: 5 * 60000 }); // a busy proof-reading service does not hold the file back
+    // 31.12: a busy service does not hold the file back: past the time, the words go in as they were heard.
+    const t0 = Date.now(), stages = {}; let heard = null, timer;
+    const limit = maxMs || Math.max(8 * 60000, Math.min(20 * 60000, (Number(durationSec) || 0) * 1000 / 5));
+    const work = (deps.full || F.fullHebrewText)(source, temp || path.dirname(source), { ffmpegPath, log, proofWithinMs: 4 * 60000, onStage: (s, d) => { stages[s] = Math.round((Date.now() - t0) / 1000); if (d.lines) heard = { ...(heard || {}), ...d }; } });
+    work.catch(() => {});
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('the words took too long')), limit); });
+    const r = await Promise.race([work, late]).catch(e => { if (heard?.hebrew && heard.lines?.length) return { ...heard, early: true }; throw Object.assign(e, { stages }); }).finally(() => { clearTimeout(timer); void event(opts.id, stages, t0, !!heard); });
     const text = F.paragraphs(r.lines).map(p => '[' + F.clock(p.start) + '] ' + p.text).join('\n');
     const head = r.hebrew ? 'תמלול אוטומטי מלא:' : 'תורגם לעברית' + (F.langName(r.language) ? ' מ' + F.langName(r.language) : '') + ', תמלול אוטומטי מלא:';
     return head + '\n' + text + (w ? '\n\nהמילים בשפת המקור:\n' + w : '');

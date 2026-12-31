@@ -35,13 +35,14 @@ export function paragraphs(lines, maxSec = 40) {
 const cut = (ffmpegPath, src, from, sec, out) => new Promise((res, rej) => { const p = spawn(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(from), '-t', String(sec), '-i', src, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '48k', out], { stdio: 'ignore' }); p.on('error', rej); p.on('close', c => c ? rej(new Error('ffmpeg ' + c)) : res()); });
 const secondsOf = (ffmpegPath, f) => new Promise(res => { const c = spawn(ffmpegPath, ['-hide_banner', '-i', f]); let e = ''; c.stderr.on('data', d => { e += d; }); c.on('error', () => res(0)); c.on('close', () => { const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(e); res(m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : 0); }); });
 
-export async function fullHebrewText(src, temp, { ffmpegPath, log = console, deps = {}, proofWithinMs = 0 } = {}) {
+export async function fullHebrewText(src, temp, { ffmpegPath, log = console, deps = {}, proofWithinMs = 0, onStage = () => {} } = {}) {
   const { transcribe = transcribeMedia, timed = transcribeTimed, translate = translateCues, clip = cut, length = secondsOf } = deps;
   const seconds = await length(ffmpegPath, src);
   const tr = await transcribe(src, temp, { ffmpegPath, log });
   if (!tr) throw new Error('the speech services did not answer');
   let list = [...(tr.words || [])];
   if (list.length < 5) throw Object.assign(new Error('no speech in the file'), { final: true });
+  onStage('heard', { words: list.length, language: tr.language, hebrew: !!tr.hebrew, lines: buildCues(list) });
   let filled = 0;
   for (const g of gapsOf(list, seconds).slice(0, 40)) {
     const f = path.join(temp, 'gap.mp3');
@@ -54,10 +55,12 @@ export async function fullHebrewText(src, temp, { ffmpegPath, log = console, dep
   }
   list.sort((a, b) => a.start - b.start);
   const cues = buildCues(list), isForeign = cues.map(c => !tr.hebrew || needsHebrew(c.text));
+  onStage('gaps', { words: list.length, lines: cues });
   const pick = b => cues.map((c, i) => ({ ...c, i })).filter(c => isForeign[c.i] === b);
   const out = new Array(cues.length);
   const own = pick(false), other = pick(true);
   if (own.length) { const r = await translate(own, { log, system: PROOF, ...(proofWithinMs ? { withinMs: proofWithinMs, maxWaitMs: 60000 } : {}) }); r.cues.forEach((c, k) => { const o = own[k], a = words(o.text), b = words(c.text); out[o.i] = { ...o, text: b >= a * 0.75 && b <= a * 1.35 + 1 ? c.text : o.text, translated: false }; }); }
+  if (own.length) onStage('proofread', { of: own.length });
   if (other.length) {
     const r = await translate(other, { log, system: FULL }); r.cues.forEach((c, k) => { out[other[k].i] = { ...other[k], text: c.text, original: other[k].text, translated: true }; });
     // A line that came back in the other language is asked for again, in small groups.

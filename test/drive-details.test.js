@@ -30,6 +30,9 @@ test('31.12: all the words, of any length, in Hebrew', async () => {
   let n = 0; const once = { id: 'zzzzzzzzzzz', durationSec: 5000, deps: { full: async () => { n++; return full(); } } };
   const [a, b] = await Promise.all([D.fullWords('x', once), D.fullWords('y', once)]); assert.equal(a, b); assert.equal(n, 1);
   assert.equal(await D.fullWords('x', { durationSec: 5000, whole: false, deps: { full } }), null);
+  // too slow: the words go in as they were heard
+  const slow = await D.fullWords('x', { durationSec: 5000, maxMs: 50, log: {}, deps: { full: (s, t, { onStage }) => { onStage('heard', { hebrew: true, language: 'he', lines: [{ start: 1, end: 2, text: 'כמו שנשמע' }] }); return new Promise(() => {}); } } });
+  assert.match(slow, /כמו שנשמע/);
   assert.equal(await D.fullWords('x', { existing: 'only english', deps: { full: async () => { throw new Error('down'); } }, log: {} }), 'only english');
 });
 test('31.12: a site page fills what the search did not give; another day is not taken', async () => {
