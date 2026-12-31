@@ -4,9 +4,12 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - run: |
-          M=https://main.176-97-205-33.sslip.io
-          for i in $(seq 1 25); do b=$(curl -s -m 20 $M/deploy-status | jq -r '.ext2.running[0:7]' 2>/dev/null); [ "$b" = f7ced2b ] && break; sleep 15; done; echo "deploy ext2 $b"
-          echo "ext2 health $(curl -s -m 20 -o /dev/null -w '%{http_code}' https://ext2.176-97-205-33.sslip.io/health)"
+          E=https://ext2.176-97-205-33.sslip.io
+          for u in https://www.kan.org.il/ https://www.kan.org.il/content/kan/kan-11/ https://www.kan.org.il/content/kan-news/; do
+            echo "PAGE $u => $(curl -s -m 30 -G $E/site-page-probe --data-urlencode "url=$u")"; done
+          r=$(curl -s -m 280 -G "$E/web-search-probe" --data-urlencode "q=המהדורה המרכזית בכאן 11" --data-urlencode "ms=120000")
+          echo "SEARCH => $(echo "$r" | jq -c '{sec,candidates,checked,n:(.items|length),unavailable:[.unavailable[0:5][]?|{site,reason}]}' 2>/dev/null | head -c 1200)"
+          echo "FROM GITHUB (not our server) kan => $(curl -s -m 20 -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0' https://www.kan.org.il/)"
