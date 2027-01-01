@@ -16,3 +16,12 @@ done < <(find /tmp /var/tmp -xdev -type f -mmin +$age -print0 2>/dev/null)
 find /tmp -xdev -mindepth 1 -type d -empty -mmin +$age -delete 2>/dev/null
 rm -f "$open"
 logger -t yemot-disk "disk ${pct}%: removed $n temporary files older than ${age} min"
+# 1.1.2027 (morning report: only 6.6 GB of 47.4 free): above 80% also the safe system leftovers go -
+# apt package cache, journal above 200 MB, rotated/compressed logs, half-downloaded map files.
+if [ "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -ge 80 ]; then
+  apt-get clean 2>/dev/null
+  journalctl --vacuum-size=200M >/dev/null 2>&1
+  find /var/log -xdev -type f \( -name '*.gz' -o -name '*.[0-9]' -o -name '*.old' \) -delete 2>/dev/null
+  rm -f /var/lib/yemot-data/osm/*.new 2>/dev/null
+  logger -t yemot-disk "disk now $(df --output=pcent / | tail -1 | tr -dc 0-9)%; biggest: $(du -xh --max-depth=2 /var /opt /root /home 2>/dev/null | sort -rh | head -8 | tr '\t\n' ' :;' | cut -c1-600)"
+fi
