@@ -47,6 +47,7 @@ WantedBy=timers.target
 UNIT
 systemctl daemon-reload
 systemctl enable --now yemot-disk.timer
+systemctl start yemot-disk.service || true
 # YouTube changes often: the downloader of extension 2 updates itself every
 # night (and now), so direct downloads keep working (15.11).
 cat > /etc/systemd/system/yemot-ytdlp.service <<'UNIT'
